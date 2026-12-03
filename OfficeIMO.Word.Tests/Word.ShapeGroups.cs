@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Word;
 using Xunit;
@@ -46,8 +47,9 @@ namespace OfficeIMO.Tests {
                 .Descendants<Wpg.WordprocessingGroup>().Single();
             Wps.WordprocessingShape first = xmlGroup.Descendants<Wps.WordprocessingShape>().First();
             Assert.Equal("336699", first.Descendants<RgbColorModelHex>().First().Val!.Value);
-            Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2010)
-                .Validate(reloaded._wordprocessingDocument));
+            using (var package = WordprocessingDocument.Open(new MemoryStream(reloaded.ToBytes(), writable: false), false)) {
+                Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2010).Validate(package));
+            }
         }
 
         [Fact]
@@ -76,8 +78,9 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(persisted);
             Assert.Equal(WordDrawingPlacementKind.Anchored, persisted.Placement);
             Assert.Equal(224D, persisted.Width.ToPoints(), 6);
-            Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2010)
-                .Validate(reloaded._wordprocessingDocument));
+            using (var package = WordprocessingDocument.Open(new MemoryStream(reloaded.ToBytes(), writable: false), false)) {
+                Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2010).Validate(package));
+            }
         }
 
         [Fact]
@@ -117,8 +120,9 @@ namespace OfficeIMO.Tests {
                     .ToArray();
                 Assert.Equal(ids.Length, ids.Distinct().Count());
                 Assert.All(ids.Where(id => id != 100U), id => Assert.True(id > 100U));
+                using var package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes(), writable: false), false);
                 var validationErrors = new OpenXmlValidator(FileFormatVersions.Office2010)
-                    .Validate(document._wordprocessingDocument)
+                    .Validate(package)
                     .Where(error => error.Id != "Sch_AttributeValueDataTypeDetailed" ||
                                     error.Description?.Contains("attribute 'title' has invalid value ''", StringComparison.Ordinal) != true)
                     .ToList();

@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
@@ -183,7 +184,9 @@ public partial class Word {
         Assert.Equal("ReportStep", paragraph.StyleId);
         Assert.Equal("ReportTerm", reopened.Paragraphs.First(item => item.Text == " carefully").CharacterStyleId);
         Assert.Equal("ReportGrid", reopened.Tables[0].Xml().TableProperties!.TableStyle!.Val!.Value);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+        using (var package = WordprocessingDocument.Open(new MemoryStream(reopened.ToBytes(), writable: false), false)) {
+            Assert.Empty(new OpenXmlValidator().Validate(package));
+        }
     }
 
     [Fact]
@@ -366,7 +369,9 @@ public partial class Word {
 
         targetStream.Position = 0;
         using WordDocument reopened = WordDocument.Load(targetStream);
-        Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+        using (var package = WordprocessingDocument.Open(new MemoryStream(reopened.ToBytes(), writable: false), false)) {
+            Assert.Empty(new OpenXmlValidator().Validate(package));
+        }
         Numbering numbering = WordPartXml.Numbering(reopened)!;
         Assert.Equal(numbering.Elements<NumberingInstance>().Count(), numbering.Elements<NumberingInstance>().Select(item => item.NumberID!.Value).Distinct().Count());
         Assert.Equal(numbering.Elements<AbstractNum>().Count(), numbering.Elements<AbstractNum>().Select(item => item.AbstractNumberId!.Value).Distinct().Count());

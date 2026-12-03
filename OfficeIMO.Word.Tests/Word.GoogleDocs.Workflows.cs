@@ -610,13 +610,13 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Second").AddComment("Carol", "C", "Second root");
                 WordComment duplicate = WordComment.GetAllComments(document)
                     .Single(comment => comment.Text == "Second root");
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!
-                    .WordprocessingCommentsExPart!.CommentsEx!;
-                DocumentFormat.OpenXml.Office2013.Word.CommentEx duplicateMetadata = commentsEx
-                    .Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>()
-                    .Single(item => string.Equals(item.ParaId?.Value, duplicate.ParaId,
-                        StringComparison.Ordinal));
-                duplicateMetadata.ParaId = first.ParaId;
+                WordPackageXml.EditCommentsEx(document, commentsEx => {
+                    DocumentFormat.OpenXml.Office2013.Word.CommentEx duplicateMetadata = commentsEx
+                        .Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>()
+                        .Single(item => string.Equals(item.ParaId?.Value, duplicate.ParaId,
+                            StringComparison.Ordinal));
+                    duplicateMetadata.ParaId = first.ParaId;
+                });
 
                 GoogleDocsSyncCheckpoint checkpoint = GoogleDocsDiffPlanner.CreateCheckpoint(document);
 

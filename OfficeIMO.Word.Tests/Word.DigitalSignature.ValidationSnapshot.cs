@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
@@ -13,10 +14,8 @@ namespace OfficeIMO.Tests {
         public void Test_DigitalSignature_ValidationSnapshotIncludesPendingBinaryFeedData() {
             string filePath = CreateSignedDocumentWithImagePart("WordDigitalSignaturePendingBinaryFeedData.docx");
             using WordDocument loaded = WordDocument.Load(filePath);
-            ImagePart imagePart = Assert.Single(loaded._wordprocessingDocument.MainDocumentPart!.ImageParts);
-            using (var replacement = new MemoryStream(new byte[] { 9, 8, 7, 6, 5 })) {
-                imagePart.FeedData(replacement);
-            }
+            WordPartView imagePart = Assert.Single(WordPackageXml.Parts(loaded, WordPackageView.ImageRelationshipType));
+            WordPackageXml.Replace(imagePart, new byte[] { 9, 8, 7, 6, 5 });
 
             AssertLivePackageSignatureInvalid(loaded);
         }
@@ -155,8 +154,7 @@ namespace OfficeIMO.Tests {
         public void Test_DigitalSignature_ValidationSnapshotIncludesPendingPartRemoval() {
             string filePath = CreateSignedDocumentWithImagePart("WordDigitalSignaturePendingPartRemoval.docx");
             using WordDocument loaded = WordDocument.Load(filePath);
-            MainDocumentPart mainPart = loaded._wordprocessingDocument.MainDocumentPart!;
-            mainPart.DeletePart(Assert.Single(mainPart.ImageParts));
+            WordPackageXml.DeletePart(loaded, Assert.Single(WordPackageXml.Parts(loaded, WordPackageView.ImageRelationshipType)));
 
             AssertLivePackageSignatureInvalid(loaded);
         }
