@@ -234,6 +234,7 @@ public sealed partial class PdfCreateOptions {
         clone._showFirstPageFooter = _showFirstPageFooter;
         clone._showEvenPageFooter = _showEvenPageFooter;
         clone._hasExplicitPageNumberStart = _hasExplicitPageNumberStart;
+        clone._textFallbacksBeforeFontFamily = CloneTextFallbacksBeforeFontFamily(clone._embeddedFontFallbacks);
         if (_automaticHyphenation) clone.UseAutomaticHyphenation(_automaticHyphenationLanguage);
         return clone;
     }
