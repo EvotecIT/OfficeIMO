@@ -154,11 +154,6 @@ namespace OfficeIMO.Word {
             WordParagraph.EnsureParagraphCanBeInserted(_document, cell, paragraph,
                 "append a paragraph to the table cell");
             OfficeXmlNode content = paragraph.ParagraphNode;
-            if (cell.IsSdk != content.IsSdk) {
-                _document.OpenSdkPackage("Adding a detached SDK paragraph to a table cell");
-                cell = CellNode;
-                content = paragraph.ParagraphNode;
-            }
             if (content.Parent.Exists && (!removeExistingParagraphs || content.Parent != cell || !content.IsModelElement())) {
                 throw new InvalidOperationException("The paragraph is already attached.");
             }
@@ -191,7 +186,7 @@ namespace OfficeIMO.Word {
                 if (element.Is(W, "p")) {
                     elements.AddRange(_document.ConvertParagraphNodeToWordParagraphs(element));
                 } else if (element.Is(W, "altChunk")) {
-                    elements.Add(WrapEmbeddedDocument(element));
+                    elements.Add(new WordEmbeddedDocument(_document, element));
                 } else if (element.Is(W, "sdt")) {
                     elements.Add(WordDocumentTraversal.ProjectBlockControl(_document, element));
                 } else if (element.Is(W, "tbl")) {

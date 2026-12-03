@@ -1,7 +1,6 @@
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
     // Supports merging multiple documents.
@@ -33,32 +32,19 @@ namespace OfficeIMO.Word {
             if (ReferenceEquals(source, this)) throw new ArgumentException("A document cannot be appended to itself.", nameof(source));
 
             WordDocumentMergeOptions mergeOptions = options ?? new WordDocumentMergeOptions();
-            if (_ownedModel is { } model && source._ownedModel is { } sourceModel) {
-                WordOwnedEdits.PrepareBodyEdit(model);
-                // A source body without section properties is read with Word's defaults, as the SDK path loads it.
-                WordOwnedSave.EnsureBodySectionProperties(sourceModel);
-                bool sourceHasFields = sourceModel.BodyHasFieldsOrContentControls;
-                new WordDocumentMerge(this, WordPackageView.For(source).Main!, WordPackageView.For(this).Main!, mergeOptions)
-                    .Append(new OfficeXmlNode(sourceModel.Document, sourceModel.Body), new OfficeXmlNode(model.Document, model.Body));
-                model.MarkChanged();
-                if (sourceHasFields) model.NoteBodyFieldAdded();
-                InvalidateBuiltInStyleIndex();
-                model.InvalidateOwnedStyles();
-                _ownedSections = null;
-                return;
-            }
-
-            var sourceMain = source._wordprocessingDocument.MainDocumentPart;
-            var destinationMain = _wordprocessingDocument.MainDocumentPart;
-            Body? sourceBody = sourceMain?.Document?.Body;
-            Body? destinationBody = destinationMain?.Document?.Body;
-            if (sourceMain == null || destinationMain == null || sourceBody == null || destinationBody == null) return;
-
-            new WordDocumentMerge(this, WordPackageView.For(source).Main!, sourceMain, destinationMain, mergeOptions)
-                .Append(OfficeXmlNode.FromSdk(sourceBody), OfficeXmlNode.FromSdk(destinationBody));
-
+            WordPackageModel model = Model;
+            WordPackageModel sourceModel = source.Model;
+            WordOwnedEdits.PrepareBodyEdit(model);
+            // A source body without section properties is read with Word's defaults.
+            WordOwnedSave.EnsureBodySectionProperties(sourceModel);
+            bool sourceHasFields = sourceModel.BodyHasFieldsOrContentControls;
+            new WordDocumentMerge(this, WordPackageView.For(source).Main!, WordPackageView.For(this).Main!, mergeOptions)
+                .Append(new OfficeXmlNode(sourceModel.Document, sourceModel.Body), new OfficeXmlNode(model.Document, model.Body));
+            model.MarkChanged();
+            if (sourceHasFields) model.NoteBodyFieldAdded();
             InvalidateBuiltInStyleIndex();
-            LoadSections();
+            model.InvalidateOwnedStyles();
+            _ownedSections = null;
         }
     }
 }

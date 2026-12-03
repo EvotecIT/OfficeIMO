@@ -308,40 +308,47 @@ internal sealed class WordPackageModel : IDisposable {
     }
 
     /// <summary>Records an edit, so the package is written from the model instead of copied.</summary>
+    /// <summary>
+    /// Set on the copy a disposed document keeps for reading retained elements. Edits to it are refused, since they would
+    /// change nothing the caller can save.
+    /// </summary>
+    internal bool IsDisposedReadCopy { get; set; }
+
     internal void MarkChanged() {
+        if (IsDisposedReadCopy) throw new ObjectDisposedException("WordDocument");
         _isChanged = true;
         LastSavedBytes = null;
     }
 
     /// <summary>
-    /// Opens a Transitional Word document with a recognized main content type and <c>w:document</c> root. Returns null for anything else, which
-    /// the SDK then opens exactly as before.
+    /// Opens a Word document with a recognized main content type and <c>w:document</c> root; a Strict document opens in its
+    /// Transitional form. A package that isn't one is rejected with <see cref="OfficePackageSecurityException"/> for a
+    /// malformed package, and a part that isn't well-formed XML with <see cref="XmlException"/>.
     /// </summary>
-    internal static WordPackageModel? TryOpen(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings = null) =>
-        TryOpen(bytes, maximumCharactersInPart, settings, encodedSourceBytes: null);
+    internal static WordPackageModel Open(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings = null) =>
+        Open(bytes, maximumCharactersInPart, settings, encodedSourceBytes: null);
 
-    private static WordPackageModel? TryOpen(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings,
+    private static WordPackageModel Open(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings,
         byte[]? encodedSourceBytes) {
-        if (bytes.Length < 4) return null;
+        if (bytes.Length < 4) throw Malformed("The package is too short to be a Word document.");
         var source = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
         OfficeOpcEditablePackage? editable = null;
-        XmlException? limitExceeded = null;
+        WordPackageModel? model = null;
         try {
-            string? main;
+            string main;
             bool hasPackageSignatures;
             bool advertisesSignatures;
             bool hasApplicationSignature;
-            using (OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true)) {
+            try {
+                using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
                 main = FindMainPart(package, maximumCharactersInPart, out hasPackageSignatures, out advertisesSignatures, out hasApplicationSignature);
+                source.Position = 0;
+                editable = OfficeOpcEditablePackage.Open(source, leaveOpen: true, poolTrees: true);
+            } catch (Exception exception) when (IsPackageReadFailure(exception)) {
+                throw Malformed("The package can't be opened as a Word document: " + exception.Message);
             }
-            if (main == null) {
-                source.Dispose();
-                return null;
-            }
-            source.Position = 0;
-            editable = OfficeOpcEditablePackage.Open(source, leaveOpen: true, poolTrees: true);
             WordMarkupCompatibility.Apply(editable, main, settings);
-            var model = new WordPackageModel(bytes, source, editable, main) {
+            model = new WordPackageModel(bytes, source, editable, main) {
                 EncodedSourceBytes = encodedSourceBytes ?? bytes,
                 MaximumCharactersInPart = maximumCharactersInPart,
                 _sharesSourceStyles = settings == null || settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.NoProcess,
@@ -349,36 +356,41 @@ internal sealed class WordPackageModel : IDisposable {
                 AdvertisesXmlSignatures = advertisesSignatures,
                 HasApplicationSignatureMetadata = hasApplicationSignature
             };
-            try {
-                model.EnsureWithinCharacterLimit(atSave: false);
-            } catch (XmlException exception) {
-                model.Dispose();
-                limitExceeded = exception;
-                throw;
-            }
-            // The main part is parsed now, so a part the owned reader can't parse goes to the SDK at load.
+            model.EnsureWithinCharacterLimit(atSave: false);
+            // The main part is parsed now, so a document whose markup can't be read fails at load.
             OfficeXmlTree document = model.Document;
             if (!document.IsElement(document.Root, OfficeXmlNamespaces.WordprocessingML, "document")) {
-                model.Dispose();
-                return null;
+                throw Malformed("The main document part does not hold a w:document element.");
             }
             if (document.UriIdOf(document.Root) != OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.WordprocessingML)) {
                 // A Strict document is edited and saved in its Transitional form; signatures still check the bytes read.
                 model.Dispose();
+                model = null;
                 byte[]? transitional = encodedSourceBytes == null ? WordStrictPackage.Translate(bytes) : null;
-                return transitional == null ? null : TryOpen(transitional, maximumCharactersInPart, settings, bytes);
+                if (transitional == null) throw Malformed("The Strict document can't be read in its Transitional form.");
+                return Open(transitional, maximumCharactersInPart, settings, bytes);
             }
             _ = model.Body;
             return model;
-        } catch (Exception exception) when (!ReferenceEquals(exception, limitExceeded) && exception is InvalidDataException or XmlException or IOException
-            or ArgumentException or FormatException or NotSupportedException or InvalidOperationException or OverflowException) {
-            editable?.Dispose();
-            source.Dispose();
-            return null;
+        } catch {
+            if (model != null) model.Dispose();
+            else {
+                editable?.Dispose();
+                source.Dispose();
+            }
+            throw;
         }
     }
 
-    private static string? FindMainPart(OfficeOpcPackage package, long maximumCharactersInPart,
+    private static bool IsPackageReadFailure(Exception exception) =>
+        exception is not OfficePackageSecurityException and not OfficeInspectionResourceLimitException
+        && exception is InvalidDataException or XmlException or IOException or ArgumentException or FormatException
+            or NotSupportedException or InvalidOperationException or OverflowException;
+
+    private static OfficePackageSecurityException Malformed(string message) =>
+        new(OfficePackageSecurityRule.MalformedPackage, message);
+
+    private static string FindMainPart(OfficeOpcPackage package, long maximumCharactersInPart,
         out bool hasPackageSignatures, out bool advertisesSignatures, out bool hasApplicationSignature) {
         hasApplicationSignature = false;
         hasPackageSignatures = false;
@@ -387,18 +399,22 @@ internal sealed class WordPackageModel : IDisposable {
         foreach (var relationship in package.GetRelationships(null)) {
             if (relationship.Type != DigitalSignatureOriginRelationshipType || relationship.IsExternal) continue;
             // A signature chain that names a part the package lacks, or a part of another type, is not a package
-            // Word opens; it is rejected as before.
-            if (!IsTargetOfType(package, relationship.TargetPartName, WordPackageSignatureMarkup.OriginContentType)) return null;
+            // Word opens.
+            if (!IsTargetOfType(package, relationship.TargetPartName, WordPackageSignatureMarkup.OriginContentType)) {
+                throw Malformed("The digital signature origin relationship does not point to a signature origin part.");
+            }
             foreach (var signature in package.GetRelationships(relationship.TargetPartName)) {
                 if (signature.Type == WordPackageSignatureMarkup.SignatureRelationshipType && !signature.IsExternal &&
-                    !IsTargetOfType(package, signature.TargetPartName, XmlSignatureContentType)) return null;
+                    !IsTargetOfType(package, signature.TargetPartName, XmlSignatureContentType)) {
+                    throw Malformed("A digital signature relationship does not point to an XML signature part.");
+                }
             }
             hasPackageSignatures = true;
         }
         string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
-        if (main == null || !package.PartExists(main)
-            || WordFormatCatalog.GetOpenXmlDescriptor(package.GetContentType(main)) == null) {
-            return null;
+        if (main == null || !package.PartExists(main)) throw Malformed("The package has no main document part.");
+        if (WordFormatCatalog.GetOpenXmlDescriptor(package.GetContentType(main)) == null) {
+            throw Malformed("The main part's content type '" + package.GetContentType(main) + "' is not a Word document type.");
         }
         string? application = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
         if (application != null && package.PartExists(application)) {

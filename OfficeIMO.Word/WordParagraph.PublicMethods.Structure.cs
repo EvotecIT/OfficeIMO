@@ -89,9 +89,6 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode source = ParagraphNode;
             OfficeXmlNode inserted = wordParagraph.ParagraphNode;
-            if (source.IsSdk != inserted.IsSdk) {
-                WordConverterNodes.ResolveParagraphInsertNodes(this, wordParagraph, out source, out inserted);
-            }
             if (source.Parent.IsNone) throw new InvalidOperationException("The paragraph must be attached before adding a sibling.");
             if (inserted.Parent.Exists) throw new InvalidOperationException("The supplied paragraph is already attached.");
             // A paragraph detached in another tree, such as the body's for a paragraph added in a header, is copied here.
@@ -292,7 +289,7 @@ namespace OfficeIMO.Word {
             if (container.Is(W, "body")) return "the document body";
             if (container.Is(W, "hdr")) return "a document header";
             if (container.Is(W, "ftr")) return "a document footer";
-            return container.SdkElement?.GetType().Name ?? container.LocalName;
+            return container.LocalName;
         }
 
         private static WordSection? GetSectionForParagraph(WordDocument document, WordParagraph paragraph) {

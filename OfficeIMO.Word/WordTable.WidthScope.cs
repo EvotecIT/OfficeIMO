@@ -6,13 +6,8 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     public partial class WordTable {
-        private sealed class LayoutSectionScope {
-            internal LayoutSectionScope(WordSection section) { Section = section; }
-            internal WordSection Section { get; }
-        }
 
         private static readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<int, WordSection>> LayoutSectionsByTree = new();
-        private static readonly ConditionalWeakTable<object, LayoutSectionScope> LayoutSectionsByElement = new();
 
         /// <summary>
         /// Retains a known layout section when a header or footer is shared by sections with different geometry.
@@ -22,9 +17,6 @@ namespace OfficeIMO.Word {
             if (TableNode.Tree is { } tree) {
                 if (running) LayoutSectionsByTree.GetOrCreateValue(tree)[TableNode.Node] = section;
                 else if (LayoutSectionsByTree.TryGetValue(tree, out Dictionary<int, WordSection>? sections)) sections.Remove(TableNode.Node);
-            } else if (TableNode.SdkElement is { } element) {
-                LayoutSectionsByElement.Remove(element);
-                if (running) LayoutSectionsByElement.Add(element, new LayoutSectionScope(section));
             }
         }
 
@@ -33,8 +25,7 @@ namespace OfficeIMO.Word {
                 return LayoutSectionsByTree.TryGetValue(tree, out Dictionary<int, WordSection>? sections) &&
                     sections.TryGetValue(TableNode.Node, out WordSection? section) ? section : null;
             }
-            return TableNode.SdkElement is { } element && LayoutSectionsByElement.TryGetValue(element, out LayoutSectionScope? scope)
-                ? scope.Section : null;
+            return null;
         }
 
         private OfficeXmlNode FindRunningStory() {

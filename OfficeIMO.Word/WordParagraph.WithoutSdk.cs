@@ -22,6 +22,33 @@ namespace OfficeIMO.Word {
         internal int _ownedRunNode;
         internal int _ownedBookmarkNode;
 
+        /// <summary>
+        /// Initializes a new paragraph.
+        /// </summary>
+        /// <param name="document">Parent document.</param>
+        /// <param name="newParagraph">Create a new paragraph element.</param>
+        /// <param name="newRun">Create a new run inside the paragraph.</param>
+        public WordParagraph(WordDocument? document = null, bool newParagraph = true, bool newRun = true) {
+            // A paragraph created without a document is held by a document of its own until it is added to one.
+            if (newParagraph && document == null) document = WordDocument.CreateDetachedParagraphHost();
+            _document = document!;
+            if (newParagraph) {
+                // A new paragraph starts as a detached element of its document's tree.
+                WordPackageModel model = document!._ownedModel ?? throw new ObjectDisposedException(nameof(WordDocument));
+                OfficeXmlTree tree = model.Document;
+                int paragraph = tree.CreateElement(W, "p");
+                tree.Append(paragraph, tree.CreateElement(W, "pPr"));
+                int run = NoNode;
+                if (newRun) tree.Append(paragraph, run = tree.CreateElement(W, "r"));
+                _ownedTree = tree;
+                _ownedParagraphNode = paragraph;
+                _ownedRunNode = run;
+                _ownedBookmarkNode = NoNode;
+                model.ParagraphsHandedOut = true;
+            }
+            InvalidateParent();
+        }
+
         internal static WordParagraph CreateOwned(WordDocument document, OfficeXmlTree tree, int paragraph,
             int run = NoNode, int bookmark = NoNode) {
             var wordParagraph = new WordParagraph(document, newParagraph: false, newRun: false) {
@@ -63,8 +90,6 @@ namespace OfficeIMO.Word {
                 if (tree == null || _document == null) return null;
                 WordPackageModel? model = _document._ownedModel;
                 if (model != null) return model.IsDocumentParsed && _document.OwnsWordTree(model, tree) ? model : null;
-                // Once the SDK package is open, it is the document for every paragraph, the kept copy included.
-                if (_document._ownedNodeElements != null) return null;
                 WordPackageModel? disposed = _document.DisposedReadModel;
                 if (disposed == null) return null;
                 if (ReferenceEquals(disposed.Document, tree) || RebindOwned(disposed)) return disposed;

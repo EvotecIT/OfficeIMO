@@ -58,6 +58,9 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>The target as text, including one <see cref="Uri"/> can't parse.</summary>
+        internal string? UriText => Uri?.ToString() ?? WordPackageView.PartContaining(_document, ParagraphElement)?.HyperlinkTarget(Id);
+
         /// <summary>Gets or sets the hyperlink relationship's identifier.</summary>
         public string? Id {
             get => ElementNode.Attribute(WordXml.R, "id");
@@ -243,9 +246,7 @@ namespace OfficeIMO.Word {
             ElementNode.Remove();
             // Relationships belong to an entire part. Retained compatibility markup can share the same ID.
             if (part != null && !part.Root.DescendantElements().Any(node => node.Attribute(WordXml.R, "id") == id)) {
-                if (part.SdkPart is { } sdkPart) {
-                    DeleteSdkHyperlinkRelationship(sdkPart, id);
-                } else if (part.HyperlinkTarget(id) != null) {
+                if (part.HyperlinkTarget(id) != null) {
                     OfficeXmlTree tree = part.Package.OwnedPackage.GetRelationships(part.PartName);
                     var root = new OfficeXmlNode(tree, tree.Root);
                     OfficeXmlNode relationship = root.Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship")

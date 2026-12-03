@@ -38,25 +38,14 @@ namespace OfficeIMO.Word {
 
         /// <summary>The chart's <c>w:drawing</c>.</summary>
         private OfficeXmlNode DrawingNode {
-            get {
-                RebindAfterSdkOpened();
-                return _drawingNode;
-            }
+            get => _drawingNode;
             set => _drawingNode = value;
         }
 
         /// <summary>The chart's <c>c:chart</c>, or none until the first series creates it.</summary>
         private OfficeXmlNode ChartNode {
-            get {
-                RebindAfterSdkOpened();
-                return _chartNode;
-            }
+            get => _chartNode;
             set => _chartNode = value;
-        }
-
-        /// <summary>A chart read from OfficeIMO's own package follows the document once the SDK package holds it.</summary>
-        private void RebindAfterSdkOpened() {
-            if (_drawingNode.Tree != null && _document._ownedModel == null && !_document.IsDisposed) BindSdkDrawing();
         }
 
         /// <summary>

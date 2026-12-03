@@ -172,10 +172,7 @@ namespace OfficeIMO.Word {
                 return token == null ? null : Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordThemeColor parsed), parsed, token);
             }
             set {
-                if (OwnedModel == null) {
-                    SdkThemeColor = value;
-                    return;
-                }
+                if (OwnedModel == null) throw new ObjectDisposedException(nameof(WordDocument));
                 // w:val is required; it caches the theme colour for applications that ignore the theme. A fresh
                 // element replaces any previous colour, tint and shade.
                 string? token = value?.ToOpenXmlToken();

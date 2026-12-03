@@ -7,7 +7,7 @@ namespace OfficeIMO.Word.OpenXml;
 /// The changes a load and save through the SDK path make to a document the owned layer holds, applied to the owned
 /// package so both paths write the same XML: a body without final section properties gets Word's default ones, section
 /// breaks without a revision identifier get one, the final section properties move before trailing extensions, and
-/// absolute relationship targets become relative, as <see cref="WordPackageCompatibility"/> writes them.
+/// absolute relationship targets become relative, as Word writes them.
 /// </summary>
 internal static class WordOwnedSave {
     private const int W = OfficeXmlNamespaces.WordprocessingML;

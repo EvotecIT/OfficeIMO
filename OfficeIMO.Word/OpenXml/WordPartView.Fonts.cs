@@ -8,7 +8,6 @@ internal sealed partial class WordPartView {
     private const string FontTableContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml";
 
     internal WordPartView EnsureFontTablePart() {
-        if (SdkPart != null) return Package.SdkPart(WordPackageView.SdkEnsureFontTablePart(SdkPart));
         if (FirstPart(WordPackageView.FontTableRelationshipType) is { } existing) return existing;
 
         OfficeOpcEditablePackage package = Package.OwnedPackage;
@@ -22,7 +21,6 @@ internal sealed partial class WordPartView {
     }
 
     internal string AddTrueTypeFont(byte[] content) {
-        if (SdkPart != null) return Added(WordPackageView.SdkAddTrueTypeFont(SdkPart, content));
         const string contentType = "application/x-font-ttf";
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         string folder = PartName.Substring(0, PartName.LastIndexOf('/') + 1);

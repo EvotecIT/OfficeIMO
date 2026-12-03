@@ -1,3 +1,4 @@
+using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word {
     public partial class WordDocument {
         /// <summary>
@@ -41,18 +42,16 @@ namespace OfficeIMO.Word {
         /// password-protected documents can be copied too.
         /// </summary>
         internal byte[] CreatePackageSnapshot() {
-            if (_ownedModel is { } owned) {
-                if (IsOwnedReadOnly) return owned.CurrentBytes();
-                if (AutoUpdateToc || _generatedTableOfContent != null) {
-                    if (PrepareOwnedDocumentForSave(owned)) return owned.CurrentBytes();
-                } else {
-                    WordCustomProperties.Write(this);
-                    if (_documentVariables != null) WordDocumentVariables.Write(this);
-                    _bibliography?.Write(this);
-                    return owned.CurrentBytes();
-                }
+            WordPackageModel owned = Model;
+            if (IsOwnedReadOnly) return owned.CurrentBytes();
+            if (AutoUpdateToc || _generatedTableOfContent != null) {
+                PrepareOwnedDocumentForSave(owned);
+            } else {
+                WordCustomProperties.Write(this);
+                if (_documentVariables != null) WordDocumentVariables.Write(this);
+                _bibliography?.Write(this);
             }
-            return CreateSdkSplitSnapshot();
+            return owned.CurrentBytes();
         }
     }
 }

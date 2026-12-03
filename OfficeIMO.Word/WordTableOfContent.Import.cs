@@ -14,7 +14,7 @@ public partial class WordTableOfContent {
     }
 
     private static WordTableOfContent? WrapImportedTable(WordDocument document, OfficeXmlNode control) =>
-        control.IsSdk ? WrapSdkControl(document, control) : new WordTableOfContent(document, control);
+        new WordTableOfContent(document, control);
 
     private static WordTableOfContent? WrapBareTable(WordDocument document, OfficeXmlNode body) {
         var paragraphs = body.Children(TocNamespace, "p").ToList();

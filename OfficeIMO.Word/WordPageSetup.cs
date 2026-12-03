@@ -73,7 +73,7 @@ namespace OfficeIMO.Word {
                 return _section.ResolveEvenHeader() != null || _section.ResolveEvenFooter() != null;
             }
             set {
-                if (!_section.TrySetOwnedOddEvenStories(value)) WordHeadersAndFooters.SetSdkOddEvenStories(_section, value);
+                if (!_section.TrySetOwnedOddEvenStories(value)) throw new ObjectDisposedException(nameof(WordDocument));
             }
         }
 

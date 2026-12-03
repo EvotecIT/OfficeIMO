@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -7,17 +6,9 @@ namespace OfficeIMO.Word.OpenXml;
 
 internal sealed partial class WordPartView {
     internal string CopyImagePart(WordPartView source, string contentType) {
-        if (SdkPart is OpenXmlPart sdk && source.SdkPart is ImagePart sourceImage)
-            return Added(sdk.GetIdOfPart(sdk.AddPart(sourceImage)));
-
-        if (Package.IsSdk) {
-            using Stream sourceContent = source.OpenRead();
-            return AddImagePart(contentType, sourceContent);
-        }
-
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         string target;
-        if (!source.Package.IsSdk && ReferenceEquals(package, source.Package.OwnedPackage)) {
+        if (ReferenceEquals(package, source.Package.OwnedPackage)) {
             target = source.PartName;
             foreach (WordPartRelationship existing in Relationships) {
                 if (!existing.IsExternal && existing.Type == WordPackageView.ImageRelationshipType &&
@@ -41,17 +32,7 @@ internal sealed partial class WordPartView {
         WordPartRelationship image = Relationships.FirstOrDefault(relationship => relationship.Id == id &&
             relationship.Type == WordPackageView.ImageRelationshipType);
         if (image.Target == null) return false;
-        if (SdkPart is OpenXmlPart sdk) {
-            if (!image.IsExternal) {
-                if (!sdk.DeletePart(id)) return false;
-            } else {
-                ExternalRelationship? link = sdk.ExternalRelationships.FirstOrDefault(relationship => relationship.Id == id);
-                if (link == null) return false;
-                sdk.DeleteExternalRelationship(link);
-            }
-        } else {
-            RemoveOwnedInlineAssetRelationships(new HashSet<string>(StringComparer.Ordinal) { id });
-        }
+        RemoveOwnedInlineAssetRelationships(new HashSet<string>(StringComparer.Ordinal) { id });
         Added(id);
         return true;
     }

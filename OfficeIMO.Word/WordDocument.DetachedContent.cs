@@ -13,13 +13,12 @@ namespace OfficeIMO.Word {
         internal bool IsDetachedParagraphHost { get; private set; }
 
         /// <summary>
-        /// A document on OfficeIMO's own package to hold a paragraph created without a document, or null when documents
-        /// can't be created without the SDK.
+        /// A document on OfficeIMO's own package to hold a paragraph created without a document.
         /// </summary>
-        internal static WordDocument? CreateDetachedParagraphHost() {
-            WordDocument? host = TryCreateWithoutSdk(filePath: null, stream: null, DocumentPersistenceMode.Explicit,
+        internal static WordDocument CreateDetachedParagraphHost() {
+            WordDocument host = CreateOwned(filePath: null, stream: null, DocumentPersistenceMode.Explicit,
                 DefaultThemedDocumentPackage.Value);
-            if (host != null) host.IsDetachedParagraphHost = true;
+            host.IsDetachedParagraphHost = true;
             return host;
         }
     }

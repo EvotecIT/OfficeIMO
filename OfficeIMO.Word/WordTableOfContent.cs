@@ -1,8 +1,6 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Text;
-using DocumentFormat.OpenXml.Wordprocessing;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
@@ -28,41 +26,19 @@ namespace OfficeIMO.Word {
         private const int TocNamespace = OfficeXmlNamespaces.WordprocessingML;
         private static readonly string TocLevelSwitchPattern = @"\\o\s+(?:""\d+-\d+""|&quot;\d+-\d+&quot;)";
         private readonly WordDocument _document;
-        private SdtBlock? _sdkSdtBlock;
-        private SdtBlock _sdtBlock {
-            get {
-                if (_sdkSdtBlock != null) return _sdkSdtBlock;
-                if (_document.IsDisposed) _document.OpenSdkPackageAfterDispose();
-                else _document.OpenSdkPackage(null);
-                return _sdkSdtBlock = (SdtBlock?)ResolveControl().SdkElement
-                    ?? throw new InvalidOperationException("The table of contents is no longer attached to the document.");
-            }
-        }
 
-        /// <summary>
-        /// Exposes the underlying structured document tag for this table of contents.
-        /// </summary>
-        internal SdtBlock SdtBlock => _sdtBlock;
-
-        internal OfficeXmlNode SdtNode => _sdkSdtBlock != null ? OfficeXmlNode.FromSdk(_sdkSdtBlock) : ResolveControl();
+        internal OfficeXmlNode SdtNode => ResolveControl();
         private OfficeXmlNode ContentNode => SdtNode.Child(TocNamespace, "sdtContent");
 
         private OfficeXmlNode GetGlossaryRoot(bool create) {
             if (_document._ownedModel is { } owned) return GetOwnedGlossaryRoot(owned, create);
             if (_document.IsDisposed && _document.DisposedReadModel is { } copy)
                 return GetOwnedGlossaryRoot(copy, create: false);
-            MainDocumentPart? main = _document._wordprocessingDocument.MainDocumentPart;
-            GlossaryDocumentPart? glossary = main?.GlossaryDocumentPart;
-            if (create) {
-                glossary ??= main!.AddNewPart<GlossaryDocumentPart>();
-                glossary.GlossaryDocument ??= new GlossaryDocument();
-            }
-            return OfficeXmlNode.FromSdk(glossary?.GlossaryDocument);
+            return default;
         }
 
         private void LocalizeGeneratedStyles(OfficeXmlNode content) {
             if (_document._ownedModel is { } model) LocalizeOwnedTocStyles(content, model);
-            else if (content.IsSdk) _document.LocalizeBuiltInStyleReferences(content);
         }
 
         internal WordDocument Document => _document;
@@ -160,15 +136,9 @@ namespace OfficeIMO.Word {
             get {
                 OfficeXmlNode title = GetTitleParagraphNode();
                 if (title.IsNone) return null;
-                if (title.Tree is { } tree) {
-                    OfficeXmlNode ownedRun = WordFieldInventory.EnumerateFieldContent(title)
-                        .FirstOrDefault(node => node.Is(TocNamespace, "r"));
-                    return WordParagraph.CreateOwned(_document, tree, title.Node, ownedRun.Node);
-                }
-                var paragraph = (Paragraph)title.SdkElement!;
-
-                Run? run = paragraph.Descendants<Run>().FirstOrDefault();
-                return run == null ? new WordParagraph(_document, paragraph) : new WordParagraph(_document, paragraph, run);
+                OfficeXmlNode ownedRun = WordFieldInventory.EnumerateFieldContent(title)
+                    .FirstOrDefault(node => node.Is(TocNamespace, "r"));
+                return WordParagraph.CreateOwned(_document, title.Tree!, title.Node, ownedRun.Node);
             }
         }
 
@@ -201,16 +171,7 @@ namespace OfficeIMO.Word {
         public WordTableOfContent(WordDocument wordDocument, WordTableOfContentsStyle tableOfContentStyle, int minLevel = 1, int maxLevel = 3) {
             _document = wordDocument ?? throw new ArgumentNullException(nameof(wordDocument));
             Style = tableOfContentStyle;
-            if (!TryAppendOwnedTemplate(tableOfContentStyle)) {
-                _sdkSdtBlock = PrepareTemplate(wordDocument, tableOfContentStyle);
-                GetPlaceholderPart();
-                _document.AppendBlockToBody(_sdkSdtBlock);
-                _document.EnsureStyleDefinitionsInitialized();
-                WordTableOfContentStyles.EnsureDefined(_document._wordprocessingDocument.MainDocumentPart?.StyleDefinitionsPart);
-                _document.InvalidateBuiltInStyleIndex();
-                _document.UseBuiltInStyle("TOCHeading");
-                _document.LocalizeBuiltInStyleReferences(OfficeXmlNode.FromSdk(_sdkSdtBlock));
-            }
+            if (!TryAppendOwnedTemplate(tableOfContentStyle)) throw new ObjectDisposedException(nameof(WordDocument));
             _document._generatedTableOfContent = this;
 
             var (normalizedMin, normalizedMax) = NormalizeLevels(minLevel, maxLevel);
@@ -218,17 +179,6 @@ namespace OfficeIMO.Word {
             QueueUpdateOnOpen();
         }
 
-        /// <summary>Wraps an imported structured document tag representing a table of contents.</summary>
-        internal WordTableOfContent(WordDocument wordDocument, SdtBlock sdtBlock, bool queueUpdateOnOpen = true) {
-            _document = wordDocument ?? throw new ArgumentNullException(nameof(wordDocument));
-            _sdkSdtBlock = sdtBlock ?? throw new ArgumentNullException(nameof(sdtBlock));
-            Style = WordTableOfContentsStyle.Template1;
-            GetPlaceholderPart();
-            if (queueUpdateOnOpen) QueueUpdateOnOpen();
-        }
-
-        private static WordTableOfContent? WrapSdkControl(WordDocument document, OfficeXmlNode control) =>
-            control.SdkElement is SdtBlock block ? new WordTableOfContent(document, block, queueUpdateOnOpen: false) : null;
 
         /// <summary>
         /// Flags the document to update this table of contents when the file is opened.
@@ -375,19 +325,5 @@ namespace OfficeIMO.Word {
         public WordTableOfContent Regenerate() {
             return _document.RegenerateTableOfContent();
         }
-
-        /// <summary>
-        /// Returns a predefined structured document tag matching the chosen style.
-        /// </summary>
-        /// <param name="document">Document that will own the structured document tag.</param>
-        /// <param name="style">Template identifier to retrieve.</param>
-        private static SdtBlock PrepareTemplate(WordDocument document, WordTableOfContentsStyle style) {
-            var block = GetStyle(style);
-            document.AssignNewSdtIds(OfficeXmlNode.FromSdk(block));
-            return block;
-        }
-
-        private static SdtBlock GetStyle(WordTableOfContentsStyle style) =>
-            WordEmbeddedMarkup.CreateBuildingBlock(WordEmbeddedMarkup.TablesOfContents, style.ToString(), nameof(style));
     }
 }

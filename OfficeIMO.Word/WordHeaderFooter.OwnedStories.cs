@@ -1,6 +1,3 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
@@ -26,12 +23,11 @@ public partial class WordHeaderFooter {
     }
 
     internal string? StoryPartName => _ownedPartName is { } name && IsCurrentOwnedStory(name)
-        ? name : ((OpenXmlPartRootElement?)_headerElement ?? _footerElement)?.OpenXmlPart?.Uri.OriginalString;
+        ? name : null;
 
     internal OfficeXmlNode StoryRoot {
         get {
-            if (ReadOwnedStory(out _) is { } tree) return new OfficeXmlNode(tree, tree.Root);
-            return OfficeXmlNode.FromSdk((OpenXmlCompositeElement?)_header ?? _footer);
+            return ReadOwnedStory(out _) is { } tree ? new OfficeXmlNode(tree, tree.Root) : default;
         }
     }
 
@@ -126,21 +122,6 @@ public partial class WordHeaderFooter {
         return state == null;
     }
 
-    internal bool BindSdkStory(WordHeaderFooter loaded) {
-        OpenXmlPartRootElement? root = (OpenXmlPartRootElement?)loaded._headerElement ?? loaded._footerElement;
-        if (_ownedPartName == null || !IsCurrentOwnedStory(_ownedPartName) ||
-            root?.OpenXmlPart?.Uri.OriginalString != _ownedPartName) return false;
-        _headerElement = loaded._headerElement;
-        _footerElement = loaded._footerElement;
-        return true;
-    }
-
-    private OpenXmlPartRootElement? ResolveSdkStory() {
-        if (_ownedPartName == null || !IsCurrentOwnedStory(_ownedPartName)) return null;
-        if (_document.IsDisposed && _document._ownedNodeElements == null) _document.OpenSdkPackageAfterDispose();
-        _document.OpenSdkPackage(null);
-        return _document.FindSdkRunningStory(_ownedPartName);
-    }
 }
 
 public partial class WordDocument {
@@ -151,8 +132,6 @@ public partial class WordDocument {
         internal int[]? OriginalPositions { get; set; }
         internal OfficeXmlTree? CopyTree { get; set; }
         internal int[]? CopyNodes { get; set; }
-        internal object?[]? SdkElements { get; set; }
-        internal object?[]? CopySdkElements { get; set; }
     }
 
     private Dictionary<OfficeXmlTree, RunningStoryBinding>? _runningStoryBindings;
@@ -186,88 +165,9 @@ public partial class WordDocument {
         return ReferenceEquals(tree.Package, model.Package);
     }
 
-    private HashSet<OfficeXmlTree>? _retainedTrees;
-    private Dictionary<OfficeXmlTree, object?[]>? _retainedPartNodeMaps;
 
     internal bool IsRetiredRunningStory(OfficeXmlTree tree) =>
         _runningStoryBindings != null && _runningStoryBindings.TryGetValue(tree, out RunningStoryBinding? story) && story.Retired;
-
-    internal object?[]? FindSdkWordNodeMap(OfficeXmlTree tree) {
-        if (ReferenceEquals(tree, _ownedNodeTree)) return _ownedNodeElements;
-        if (_retainedPartNodeMaps != null && _retainedPartNodeMaps.TryGetValue(tree, out object?[]? elements)) return elements;
-        if (_runningStoryBindings == null) return null;
-        if (_runningStoryBindings.TryGetValue(tree, out RunningStoryBinding? binding)) return binding.Retired ? null : binding.SdkElements;
-        foreach (RunningStoryBinding story in _runningStoryBindings.Values) {
-            if (!story.Retired && ReferenceEquals(tree, story.CopyTree)) return story.CopySdkElements;
-        }
-        return null;
-    }
-
-    internal OpenXmlPartRootElement? FindSdkRunningStory(string partName) {
-        MainDocumentPart? main = _wordprocessingDocumentValue?.MainDocumentPart;
-        if (main == null) return null;
-        foreach (IdPartPair pair in main.Parts) {
-            if (pair.OpenXmlPart.Uri.OriginalString != partName) continue;
-            if (pair.OpenXmlPart is HeaderPart header) return header.Header;
-            if (pair.OpenXmlPart is FooterPart footer) return footer.Footer;
-            if (pair.OpenXmlPart is FootnotesPart footnotes) return footnotes.Footnotes;
-            if (pair.OpenXmlPart is EndnotesPart endnotes) return endnotes.Endnotes;
-            if (pair.OpenXmlPart is NumberingDefinitionsPart numbering) return numbering.Numbering;
-            if (pair.OpenXmlPart is StyleDefinitionsPart styles) return styles.Styles;
-        }
-        return null;
-    }
-
-    private void BindOwnedRunningStories(WordPackageModel model) {
-        if (_runningStoryBindings == null) return;
-        foreach (var pair in _runningStoryBindings) {
-            RunningStoryBinding binding = pair.Value;
-            if (binding.Retired || FindSdkRunningStory(binding.PartName) is not { } root) continue;
-            if (binding.OriginalPositions == null) {
-                binding.SdkElements = WordOpenXmlSdkBridge.MapOwnedTree(pair.Key, root);
-                WordParagraph.BindPageNumberFormatting(pair.Key, binding.SdkElements);
-            } else if (GetDisposedRunningStoryTree(model, pair.Key) is { } copy) {
-                object?[] elements = WordOpenXmlSdkBridge.MapOwnedTree(copy, root);
-                binding.CopySdkElements = elements;
-                int[] positions = binding.OriginalPositions;
-                int[] copyNodes = binding.CopyNodes!;
-                var mapped = new object?[positions.Length];
-                for (int index = 0; index < positions.Length; index++) {
-                    int position = positions[index];
-                    if (position >= 0 && position < copyNodes.Length) mapped[index] = elements[copyNodes[position]];
-                }
-                binding.SdkElements = mapped;
-                WordParagraph.BindPageNumberFormatting(pair.Key, mapped);
-                WordParagraph.BindPageNumberFormatting(copy, elements);
-            }
-        }
-    }
-
-    private void BindRetainedPartNodes(WordPackageModel model) {
-        if (_retainedTrees is not { } trees || _wordprocessingDocumentValue is not { } document) return;
-        _retainedTrees = null;
-        if (trees.All(tree => FindSdkWordNodeMap(tree) != null || IsRetiredRunningStory(tree))) return;
-
-        // The main and registered running stories already have maps. Other retained nodes may belong
-        // to charts, comments, numbering or running stories read through the package directly.
-        var byName = new Dictionary<string, OfficeXmlTree>(StringComparer.OrdinalIgnoreCase);
-        foreach (string partName in model.Package.PartNames) {
-            if (model.Package.GetParsedXml(partName) is not { } tree || !trees.Contains(tree) ||
-                FindSdkWordNodeMap(tree) != null || IsRetiredRunningStory(tree)) continue;
-            byName[OfficeOpcPackage.GetPartIdentity(partName)] = tree;
-        }
-        if (byName.Count == 0) return;
-        _retainedPartNodeMaps = new Dictionary<OfficeXmlTree, object?[]>();
-        foreach (OpenXmlPart part in WordPackageParts.Enumerate(document, int.MaxValue)) {
-            if (byName.TryGetValue(OfficeOpcPackage.GetPartIdentity(part.Uri.OriginalString), out OfficeXmlTree? tree) &&
-                part.RootElement is { } root) {
-                _retainedPartNodeMaps.Add(tree, WordOpenXmlSdkBridge.MapOwnedTree(tree, root));
-            }
-        }
-        foreach (OfficeXmlTree tree in byName.Values) {
-            if (!_retainedPartNodeMaps.ContainsKey(tree)) _retainedPartNodeMaps.Add(tree, Array.Empty<object?>());
-        }
-    }
 
     private void CaptureRunningStoryPositions() {
         if (_runningStoryBindings == null) return;

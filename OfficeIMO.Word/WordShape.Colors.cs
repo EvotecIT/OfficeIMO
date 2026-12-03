@@ -93,8 +93,6 @@ public partial class WordShape {
             color.Resolve(_document.EffectiveCreationTheme) : color;
 
     private OfficeXmlNode ReadShapeColorScheme() {
-        OfficeXmlNode retained = _document.RetainedColorSchemeNode;
-        if (!retained.IsNone) return retained;
         const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
         OfficeXmlNode theme = WordPackageView.For(_document).Main?.FirstPart(relationship)?.RootNamed(WordXml.A, "theme") ?? default;
         return theme.Child(WordXml.A, "themeElements").Child(WordXml.A, "clrScheme");

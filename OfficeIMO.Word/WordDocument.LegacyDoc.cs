@@ -121,13 +121,7 @@ namespace OfficeIMO.Word {
                 AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
                 PersistenceMode = DocumentPersistenceMode.Explicit
             };
-            WordDocument document = TryLoadWithoutSdk(package, options, filePath: null, originalStream: null)
-                ?? Load(new MemoryStream(package, writable: false), options);
-            // Like a new document made from the default package, the projection carries no package signatures and
-            // no relationships from other producers.
-            document._packageContentTypesAdvertiseXmlSignatures = false;
-            document._normalizeOpenOfficeRelationshipsOnSave = false;
-            return document;
+            return LoadOwned(package, options, filePath: null, originalStream: null);
         }
 
         private static void ApplyLegacyDocCustomProperties(WordDocument document, LegacyDocDocumentProperties properties) {

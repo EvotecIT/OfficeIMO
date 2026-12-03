@@ -1,5 +1,4 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.OpenXml.Internal;
 using System.Text.RegularExpressions;
@@ -121,31 +120,13 @@ namespace OfficeIMO.Word {
         private void RefreshGeneratedTableOfContent() {
             WordTableOfContent? generated = _generatedTableOfContent;
             if (generated == null) return;
-            OfficeXmlNode body = _ownedModel is { } model
-                ? new OfficeXmlNode(model.Document, model.Body)
-                : OfficeXmlNode.FromSdk(_wordprocessingDocument.MainDocumentPart?.Document?.Body);
+            WordPackageModel model = Model;
+            OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
             if (!generated.BelongsToBody(body)) {
                 _generatedTableOfContent = null;
                 return;
             }
             generated.RefreshEntriesOnSave();
-        }
-
-        private void PreSaving() {
-            MoveSectionProperties();
-            Dictionary<OfficeXmlNode, List<OfficeXmlNode>> tablesByRoot = RepairEmptyTableStructure();
-            // Keep tblGrid consistent for online viewers without changing authoring semantics.
-            NormalizeTablesForOnline(tablesByRoot);
-            SaveNumbering();
-            if (AutoUpdateToc && TableOfContent != null) {
-                TableOfContent.Update();
-            }
-            RefreshGeneratedTableOfContent();
-            WordCustomProperties.Write(this);
-            if (_documentVariables != null) WordDocumentVariables.Write(this);
-            _bibliography?.Write(this);
-            // Identifiers written outside the allocators since the last save are picked up again on the next add.
-            InvalidateIdentifierState();
         }
     }
 }

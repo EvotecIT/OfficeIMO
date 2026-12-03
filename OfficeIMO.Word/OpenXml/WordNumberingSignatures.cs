@@ -37,7 +37,6 @@ internal static partial class WordNumberingSignatures {
     /// use.
     /// </summary>
     internal static string ListNumberingSignature(WordPartView? numberingPart, string numberId, string level, bool compareGeneratedIds) {
-        if (WordPackageView.TrySdkListNumberingSignature(numberingPart, numberId, level, compareGeneratedIds, out string sdkText)) return sdkText;
 
         XElement? numbering = GetNumberingMarkup(numberingPart);
         if (numbering == null || string.IsNullOrWhiteSpace(numberId)) {
@@ -90,7 +89,6 @@ internal static partial class WordNumberingSignatures {
     /// resolved. Similarity scores read this text, so it is kept as it was.
     /// </summary>
     internal static string NumberingDefinitionSignature(WordPartView? numberingPart, int numberingId, string level) {
-        if (WordPackageView.TrySdkNumberingDefinitionSignature(numberingPart, numberingId, level, out string sdkText)) return sdkText;
 
         XElement? numbering = GetNumberingMarkup(numberingPart);
         if (numbering == null) {

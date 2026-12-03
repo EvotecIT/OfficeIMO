@@ -1,13 +1,11 @@
-using System.Runtime.CompilerServices;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.OpenXml;
 
-/// <summary>Maintains row and cell wrapper identity while nodes move or their package changes representation.</summary>
+/// <summary>Maintains row and cell wrapper identity while nodes move between trees.</summary>
 internal sealed class WordNodeWrapperCache<T> where T : class {
     private readonly Func<T, OfficeXmlNode> _readNode;
-    private readonly ConditionalWeakTable<object, StrongBox<T>> _sdkWrappers = new();
     private Dictionary<int, WeakReference<T>>? _ownedWrappers;
     private OfficeXmlTree? _tree;
 
@@ -15,12 +13,9 @@ internal sealed class WordNodeWrapperCache<T> where T : class {
 
     internal T? Find(OfficeXmlNode node) {
         Rebind(node.Tree);
-        if (node.Tree != null) {
-            return _ownedWrappers!.TryGetValue(node.Node, out WeakReference<T>? reference) && reference.TryGetTarget(out T? wrapper)
-                ? wrapper : null;
-        }
-        return node.SdkElement is { } element && _sdkWrappers.TryGetValue(element, out StrongBox<T>? existing)
-            ? existing.Value : null;
+        if (node.Tree == null) return null;
+        return _ownedWrappers!.TryGetValue(node.Node, out WeakReference<T>? reference) && reference.TryGetTarget(out T? wrapper)
+            ? wrapper : null;
     }
 
     internal void Remember(T wrapper) {
@@ -41,11 +36,8 @@ internal sealed class WordNodeWrapperCache<T> where T : class {
     }
 
     private void Store(OfficeXmlNode node, T wrapper) {
-        if (node.Tree != null && ReferenceEquals(node.Tree, _tree)) {
-            if (!_ownedWrappers!.TryGetValue(node.Node, out WeakReference<T>? previous) || !previous.TryGetTarget(out _))
-                _ownedWrappers[node.Node] = new WeakReference<T>(wrapper);
-        } else if (node.SdkElement is { } element && !_sdkWrappers.TryGetValue(element, out _)) {
-            _sdkWrappers.Add(element, new StrongBox<T>(wrapper));
-        }
+        if (node.Tree == null || !ReferenceEquals(node.Tree, _tree)) return;
+        if (!_ownedWrappers!.TryGetValue(node.Node, out WeakReference<T>? previous) || !previous.TryGetTarget(out _))
+            _ownedWrappers[node.Node] = new WeakReference<T>(wrapper);
     }
 }

@@ -41,9 +41,6 @@ namespace OfficeIMO.Word {
             if (wordParagraph is null) {
                 // we create paragraph (and within that add it to document)
                 wordParagraph = new WordParagraph(this, newParagraph: true, newRun: false);
-            } else if (_ownedModel != null && wordParagraph.ParagraphNode.IsSdk) {
-                // A paragraph built from SDK elements joins the SDK body as it is, so its elements stay the document's.
-                OpenSdkPackage("append an SDK paragraph");
             }
 
             OfficeXmlNode body = this.MainBodyNode();
@@ -374,7 +371,6 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(anchor);
             ArgumentNullException.ThrowIfNull(table);
 
-            if (_ownedModel != null && (table.TableNode.IsSdk || anchor.ParagraphNode.IsSdk)) OpenSdkPackage(nameof(InsertTableAfter));
             OfficeXmlNode paragraph = anchor.ParagraphNode;
             if (paragraph.Parent.IsNone) throw new InvalidOperationException("The paragraph has no parent.");
             if (table.TableNode.Parent.Exists) throw new InvalidOperationException("The table already has a parent.");
@@ -393,7 +389,6 @@ namespace OfficeIMO.Word {
         public WordParagraph InsertParagraphAt(int index, WordParagraph? paragraph = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
             if (paragraph?._document?._movedNodes != null) paragraph.FollowMovedNodes();
-            if (_ownedModel != null && paragraph?.ParagraphNode.IsSdk == true) OpenSdkPackage(nameof(InsertParagraphAt));
             OfficeXmlNode body = WordInlineCollections.Body(this);
             if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
             OfficeXmlNode[] paragraphs = body.ModelChildren("p").ToArray();
@@ -587,8 +582,7 @@ namespace OfficeIMO.Word {
 
         private WordSection AddSectionCore(WordSectionBreakType breakType) {
             string breakToken = breakType.ToOpenXmlToken();
-            if (_ownedModel is { } model) return WordSection.AddOwnedSection(this, model, breakToken);
-            return WordSection.AddSdkSection(this, breakType);
+            return WordSection.AddOwnedSection(this, Model, breakToken);
         }
 
         /// <summary>

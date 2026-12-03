@@ -815,8 +815,8 @@ internal static class WordStreamedBodyText {
         int depth = reader.Depth;
         while (reader.Read() && !(reader.NodeKind == OfficeXmlNodeKind.EndElement && reader.Depth == depth)) {
             if (reader.NodeKind == OfficeXmlNodeKind.Text) {
-                // The model reads a text element's value up to the first comment or processing instruction.
-                if (!reader.FollowsCommentOrInstruction) reader.AppendText(builder);
+                // Like the model, the value runs across comments and processing instructions inside the element.
+                reader.AppendText(builder);
             } else if (reader.NodeKind == OfficeXmlNodeKind.StartElement) {
                 return context.Decline("element inside w:t");
             }

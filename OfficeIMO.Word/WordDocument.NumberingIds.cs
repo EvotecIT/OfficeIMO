@@ -1,8 +1,6 @@
 using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
@@ -40,32 +38,15 @@ namespace OfficeIMO.Word {
                 return new OfficeXmlNode(tree, tree.Root);
             }
 
-            MainDocumentPart? mainPart = _wordprocessingDocument.MainDocumentPart;
-            if (mainPart == null) {
-                if (create) throw new InvalidOperationException("The document does not contain a main document part.");
-                return OfficeXmlNode.None;
-            }
-            NumberingDefinitionsPart? part = mainPart.NumberingDefinitionsPart;
-            if (part == null) {
-                if (!create) return OfficeXmlNode.None;
-                part = mainPart.AddNewPart<NumberingDefinitionsPart>();
-            }
-            if (create) part.Numbering ??= new Numbering();
-            return OfficeXmlNode.FromSdk(part.Numbering);
+            if (create) throw new ObjectDisposedException(nameof(WordDocument));
+            return OfficeXmlNode.None;
         }
 
         /// <summary>Stores a picture referenced by the numbering part.</summary>
         internal string AddNumberingImage(Stream stream, OfficeImageFormat format) {
-            if (_ownedModel is { } model) {
-                string owner = WordOwnedSave.RelatedParts(model, WordPackageView.NumberingRelationshipType).First();
-                return WordImage.StoreOwnedImage(model, owner, stream, format, "/media/");
-            }
-
-            NumberingDefinitionsPart numberingPart = _wordprocessingDocument.MainDocumentPart?.NumberingDefinitionsPart
-                ?? throw new InvalidOperationException("The document does not contain a numbering part.");
-            ImagePart part = numberingPart.AddImagePart(OfficeImageInfo.GetMimeType(format));
-            part.FeedData(stream);
-            return numberingPart.GetIdOfPart(part);
+            WordPackageModel model = Model;
+            string owner = WordOwnedSave.RelatedParts(model, WordPackageView.NumberingRelationshipType).First();
+            return WordImage.StoreOwnedImage(model, owner, stream, format, "/media/");
         }
 
         /// <summary>Removes the numbering part when no definitions remain.</summary>
@@ -85,11 +66,7 @@ namespace OfficeIMO.Word {
                 RetireOwnedRunningStories(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { part });
                 model.Package.DeletePart(part);
                 model.MarkChanged();
-                return;
             }
-
-            MainDocumentPart? main = _wordprocessingDocument.MainDocumentPart;
-            if (main?.NumberingDefinitionsPart is { } numbering) main.DeletePart(numbering);
         }
 
         /// <summary>

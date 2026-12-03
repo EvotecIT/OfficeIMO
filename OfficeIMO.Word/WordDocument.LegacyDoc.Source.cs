@@ -10,35 +10,11 @@ namespace OfficeIMO.Word {
         /// for saving by the caller.
         /// </summary>
         internal LegacyDocSourcePackage OpenLegacyDocSource() {
-            if (_ownedModel is { } model && PrepareOwnedDocumentForSave(model)) {
-                // The DOC writer reads what a save writes, application properties included.
-                model.EnsureWithinCharacterLimit(atSave: true);
-                return LegacyDocSourcePackage.FromModel(model);
-            }
-            return LegacyDocSourcePackage.Open(CreateSavedPackageBytes(), PackageMaxCharactersInPart);
-        }
-
-        /// <summary>
-        /// Writes a document whose SDK package was never opened as native DOC, when the save needs nothing the owned layer
-        /// lacks. Returns false, having written nothing, when the save has to go through the SDK path.
-        /// </summary>
-        private bool TryCreateLegacyDocBytesWithoutSdk(WordSaveOptions? options, bool isTemplate, out byte[] bytes) {
-            bytes = Array.Empty<byte>();
-            WordPackageModel? model = _ownedModel;
-            if (model == null || model.HasSignatureMarkup || ResolveSavePassword(options) != null) return false;
-            bytes = LegacyDocWriter.WriteDocument(this, options, isTemplate);
-            return true;
-        }
-
-        /// <summary>
-        /// The owned-layer counterpart of saving to a .doc or .dot path: checks the destination first, as the SDK path
-        /// does before encoding. Returns false for other paths, password-protected output and saves that need the SDK.
-        /// </summary>
-        private bool TryCreateLegacyDocFileBytesWithoutSdk(string filePath, WordSaveOptions? options, out byte[] bytes) {
-            bytes = Array.Empty<byte>();
-            if (_ownedModel is not { HasSignatureMarkup: false } || !IsLegacyDocPath(filePath) || ResolveSavePassword(options) != null) return false;
-            EnsureDestinationFileWritable(filePath);
-            return TryCreateLegacyDocBytesWithoutSdk(options, IsLegacyDocTemplatePath(filePath), out bytes);
+            WordPackageModel model = Model;
+            PrepareOwnedDocumentForSave(model);
+            // The DOC writer reads what a save writes, application properties included.
+            model.EnsureWithinCharacterLimit(atSave: true);
+            return LegacyDocSourcePackage.FromModel(model);
         }
 
         private static bool IsLegacyDocTemplatePath(string filePath) =>

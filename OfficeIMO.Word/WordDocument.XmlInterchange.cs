@@ -1,4 +1,4 @@
-using System.IO.Packaging;
+using OfficeIMO.Core.Internal.OpenXml;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Xml;
@@ -162,18 +162,12 @@ internal static class WordXmlInterchange {
             }
             string name = (string?)part.Attribute(FlatOpc + "name") ?? string.Empty;
             string contentType = (string?)part.Attribute(FlatOpc + "contentType") ?? string.Empty;
-            if (!MediaTypeHeaderValue.TryParse(contentType, out _) || !Uri.TryCreate(name, UriKind.Relative, out Uri? uri) ||
+            if (!MediaTypeHeaderValue.TryParse(contentType, out _) || !Uri.TryCreate(name, UriKind.Relative, out _) ||
                 !name.StartsWith("/", StringComparison.Ordinal) || name.IndexOfAny(new[] { '\\', '#', '?' }) >= 0) {
                 throw new InvalidDataException("Flat OPC contains an invalid part name or content type.");
             }
-            Uri partUri;
-            try {
-                partUri = PackUriHelper.CreatePartUri(uri);
-            } catch (ArgumentException error) {
-                throw new InvalidDataException("Flat OPC contains an invalid package part name.", error);
-            }
-            if (!string.Equals(name, partUri.OriginalString, StringComparison.Ordinal) ||
-                parts.ContainsKey(partUri.OriginalString)) {
+            if (!OfficeOpcPartNames.IsCanonicalPartPath(name) || name.EndsWith(".", StringComparison.Ordinal) ||
+                parts.ContainsKey(name)) {
                 throw new InvalidDataException("Flat OPC contains an invalid or duplicate package part name.");
             }
             if (name.StartsWith("/_xmlsignatures/", StringComparison.OrdinalIgnoreCase) ||
@@ -208,7 +202,7 @@ internal static class WordXmlInterchange {
                     "Flat OPC exceeds the aggregate decoded size limit.", aggregate + length, aggregateLimit);
             }
             aggregate += length;
-            parts.Add(partUri.OriginalString, part);
+            parts.Add(name, part);
         }
         return GetWordMainPartContentType(parts);
     }
@@ -244,17 +238,13 @@ internal static class WordXmlInterchange {
         }
 
         string target = (string?)rootTargets[0].Attribute("Target") ?? string.Empty;
-        if (!Uri.TryCreate(target, UriKind.Relative, out Uri? relativeTarget) ||
+        if (!Uri.TryCreate(target, UriKind.Relative, out _) ||
             target.StartsWith("//", StringComparison.Ordinal) || target.IndexOfAny(new[] { '\\', '#', '?' }) >= 0) {
             throw new InvalidDataException("Flat OPC contains an invalid Word main part target.");
         }
-        Uri targetPart;
-        try {
-            targetPart = PackUriHelper.ResolvePartUri(new Uri("/", UriKind.Relative), relativeTarget);
-        } catch (ArgumentException error) {
-            throw new InvalidDataException("Flat OPC contains an invalid Word main part target.", error);
-        }
-        string? contentType = parts.TryGetValue(targetPart.OriginalString, out XElement? main)
+        string targetPart = OfficeOpcPartNames.ResolveRelationshipTargetFrom("/", target)
+            ?? throw new InvalidDataException("Flat OPC contains an invalid Word main part target.");
+        string? contentType = parts.TryGetValue(targetPart, out XElement? main)
             ? (string?)main.Attribute(FlatOpc + "contentType")
             : null;
         if (contentType is not (WordPackageModel.DocumentMainContentType or WordFormatCatalog.TemplateContentType or

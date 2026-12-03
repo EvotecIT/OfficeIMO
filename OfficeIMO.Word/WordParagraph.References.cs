@@ -7,7 +7,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public WordBookmark? Bookmark {
             get {
-                if (OwnedModel == null) return SdkBookmark;
+                if (OwnedModel == null) return null;
                 var start = new OfficeXmlNode(_ownedTree!, _ownedBookmarkNode);
                 return start.Exists ? new WordBookmark(_document, ParagraphNode, start) : null;
             }
@@ -15,12 +15,11 @@ namespace OfficeIMO.Word {
 
         internal void RememberBookmark(OfficeXmlNode start) {
             if (start.Tree != null) _ownedBookmarkNode = start.Node;
-            else SdkRememberBookmark(start);
         }
 
         private OfficeXmlNode InlineEquationNode => !_ownedEquation.IsNone
             ? _document.ReadRetainedNode(_ownedEquation)
-            : OfficeXmlNode.FromSdk(SdkEquationElement);
+            : default;
 
         /// <summary>
         /// Gets the mathematical equation contained in this paragraph, if any.
@@ -28,8 +27,7 @@ namespace OfficeIMO.Word {
         public WordEquation? Equation {
             get {
                 OfficeXmlNode math = InlineEquationNode;
-                OfficeXmlNode mathContainer = math.IsSdk ? OfficeXmlNode.FromSdk(SdkMathParagraphElement) : default;
-                if (!math.IsNone) return new WordEquation(this, math, mathContainer);
+                if (!math.IsNone) return new WordEquation(this, math, default);
                 if (Field is { FieldType: WordFieldType.EQ } eqField) return new WordEquation(this, eqField);
                 OfficeXmlNode wrapper = InlineHyperlinkNode;
                 if (wrapper.IsNone) wrapper = InlineControl;
@@ -40,7 +38,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the field contained in this paragraph, if any.
         /// </summary>
-        public WordField? Field => _authoredField ?? SdkField;
+        public WordField? Field => _authoredField;
         /// <summary>
         /// Gets the hyperlink contained in this paragraph, if present.
         /// </summary>

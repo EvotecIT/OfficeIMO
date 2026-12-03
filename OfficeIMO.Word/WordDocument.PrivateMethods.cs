@@ -1,7 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
 using static OfficeIMO.Word.OpenXml.WordXml;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Wordprocessing;
 using System.Text;
 using System.Xml.Linq;
 
@@ -9,54 +7,6 @@ namespace OfficeIMO.Word;
 
 // Contains internal helper methods for WordDocument.
 public partial class WordDocument {
-    private void SaveNumbering() {
-        var numbering = GetNumbering();
-        if (numbering == null || HasCanonicalNumberingOrder(numbering)) {
-            return;
-        }
-
-        // it seems the order of numbering instance/abstractnums in numbering matters...
-
-        var listAbstractNum = numbering.ChildElements.OfType<AbstractNum>().ToArray();
-        var listNumberingInstance = numbering.ChildElements.OfType<NumberingInstance>().ToArray();
-        var listNumberPictures = numbering.ChildElements.OfType<NumberingPictureBullet>().ToArray();
-
-        numbering.RemoveAllChildren();
-
-        foreach (var pictureBullet in listNumberPictures) {
-            numbering.Append(pictureBullet);
-        }
-
-        foreach (var abstractNum in listAbstractNum) {
-            numbering.Append(abstractNum);
-        }
-
-        foreach (var numberingInstance in listNumberingInstance) {
-            numbering.Append(numberingInstance);
-        }
-    }
-
-    private static bool HasCanonicalNumberingOrder(Numbering numbering) {
-        int previousGroup = 0;
-        foreach (OpenXmlElement child in numbering.ChildElements) {
-            int currentGroup = child switch {
-                NumberingPictureBullet => 0,
-                AbstractNum => 1,
-                NumberingInstance => 2,
-                _ => -1
-            };
-            if (currentGroup < previousGroup) {
-                return false;
-            }
-            previousGroup = currentGroup;
-        }
-        return true;
-    }
-
-    private Numbering? GetNumbering() {
-        return _wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
-    }
-
     private static int CombineIdenticalRuns(OfficeXmlNode paragraph) {
         List<OfficeXmlNode> runs = paragraph.ModelChildren("r").ToList();
         OfficeXmlNode[] texts = runs.Select(run => {

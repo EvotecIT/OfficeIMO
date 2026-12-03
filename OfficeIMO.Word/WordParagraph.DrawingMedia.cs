@@ -128,9 +128,7 @@ namespace OfficeIMO.Word {
             if (!control.IsNone) return control.Elements();
             OfficeXmlNode hyperlink = InlineHyperlinkNode;
             if (!hyperlink.IsNone) return hyperlink.Elements();
-            if (_ownedTree == null) {
-                return SdkSimpleFieldElement is { } simple ? OfficeXmlNode.FromSdk(simple).Elements() : SdkFieldRunNodes;
-            }
+            if (_ownedTree == null) return null;
             if (_authoredField == null) return null;
             (OfficeXmlNode simpleField, List<OfficeXmlNode> runs) = _authoredField.CurrentNodes();
             return simpleField.Exists ? simpleField.Elements() : runs;

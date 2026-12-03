@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Security;
@@ -13,19 +12,10 @@ namespace OfficeIMO.Word {
         /// Use <see cref="ValidateSignatures(IOfficeSecurityProvider, WordSignatureValidationOptions?)"/> for transform-aware digest and trust validation.
         /// </summary>
         public WordSignatureInfo InspectSignatures() {
-            if (_ownedModel is { } model) {
-                OfficeIMO.Security.OfficePackageSignatureInfo owned = OfficePackageSignatureService.Inspect(model.CurrentBytes(),
-                    new OfficePackageSignatureInspectionOptions { VerifyDigests = false });
-                return CreateWordSignatureInfo(owned, hasLiveOrigin: model.HasPackageSignatureMarkup, ApplicationProperties.HasDigitalSignatureMetadata);
-            }
-
-            using var snapshot = new MemoryStream();
-            using (WordPackageSnapshot.Clone(_wordprocessingDocument, snapshot)) { }
-            OfficeIMO.Security.OfficePackageSignatureInfo shared = OfficePackageSignatureService.Inspect(
-                snapshot.ToArray(), new OfficePackageSignatureInspectionOptions { VerifyDigests = false });
-            return CreateWordSignatureInfo(shared,
-                _wordprocessingDocument.DigitalSignatureOriginPart != null,
-                ApplicationProperties.HasDigitalSignatureMetadata);
+            WordPackageModel model = Model;
+            OfficeIMO.Security.OfficePackageSignatureInfo owned = OfficePackageSignatureService.Inspect(model.CurrentBytes(),
+                new OfficePackageSignatureInspectionOptions { VerifyDigests = false });
+            return CreateWordSignatureInfo(owned, hasLiveOrigin: model.HasPackageSignatureMarkup, ApplicationProperties.HasDigitalSignatureMetadata);
         }
 
         private static WordSignatureInfo CreateWordSignatureInfo(
@@ -120,8 +110,6 @@ namespace OfficeIMO.Word {
                         Func<bool>? readCurrentApplicationMetadata = null;
                         if (_ownedModel is { } owned && ReadPendingApplicationProperties(owned, options.MaxPartBytes) is { } pending) {
                             readCurrentApplicationMetadata = () => ReadCurrentApplicationSignatureMetadata(pending, options.MaxPartBytes);
-                        } else if (_wordprocessingDocumentValue != null) {
-                            readCurrentApplicationMetadata = () => ReadCurrentApplicationSignatureMetadata(options.MaxPartBytes);
                         }
                         return WordSignatureValidationReport.From(WordSignatureInspector.Inspect(original, options,
                             verifyDigests: false, readCurrentApplicationMetadata: readCurrentApplicationMetadata));
@@ -137,9 +125,7 @@ namespace OfficeIMO.Word {
 
                     byte[] packageBytes;
                     try {
-                        packageBytes = _ownedModel is { } model
-                            ? CreateOwnedSignatureValidationSnapshot(model, options)
-                            : CreateSignatureValidationSnapshot(options);
+                        packageBytes = CreateOwnedSignatureValidationSnapshot(Model, options);
                         if (packageBytes.LongLength > options.MaxPackageBytes) {
                             throw new InvalidDataException("The current OPC package exceeds the " + options.MaxPackageBytes + " byte validation limit.");
                         }
@@ -237,31 +223,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private bool ReadCurrentApplicationSignatureMetadata(long maxPartBytes) {
-            if (_wordprocessingDocumentValue?.ExtendedFilePropertiesPart is not { } part) return false;
-            try {
-                byte[] content = ReadCurrentSignatureSnapshotPart(part, maxPartBytes);
-                return WordSignatureParts.ReadApplicationMetadata(
-                    new OfficeXmlPullReader(content, content.Length, processMarkupCompatibility: false));
-            } catch (SignatureValidationSnapshotResourceException exception) {
-                throw new OfficePackageSignatureResourceLimitException(exception.Message);
-            }
-        }
-
         private T WithEncodedSignatureSource<T>(Func<Stream, T> action) {
-            if (_ownedModel is { } model) {
-                using var input = new MemoryStream(model.EncodedSourceBytes, writable: false);
-                return action(input);
-            }
-            Stream inputStream = _ownedPackageStream
-                ?? throw new InvalidDataException("The current OPC package has no encoded package stream available for validation.");
-            long position = inputStream.Position;
-            try {
-                inputStream.Position = 0;
-                return action(inputStream);
-            } finally {
-                inputStream.Position = position;
-            }
+            using var input = new MemoryStream(Model.EncodedSourceBytes, writable: false);
+            return action(input);
         }
 
         /// <summary>

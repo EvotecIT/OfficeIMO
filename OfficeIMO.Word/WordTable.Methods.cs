@@ -286,7 +286,6 @@ namespace OfficeIMO.Word {
             PrepareCopy(row.RowNode, copy);
             OfficeXmlNode inserted = WordTableXml.InsertionAnchor(TableNode, last, before: false).InsertAfterSelf(copy);
             if (inserted != copy) WordTable.CopyGridNormalizationState(copy, inserted);
-            InvalidateRowElements();
             return LastRow;
         }
 

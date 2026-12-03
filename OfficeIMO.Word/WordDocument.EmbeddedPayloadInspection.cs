@@ -12,11 +12,9 @@ public partial class WordDocument {
 
     /// <summary>Inventories inert native payloads and creates a bounded cumulative read session. Keep this document open for new reads; returned streams are detached and caller-owned.</summary>
     public OfficeEmbeddedPayloadInspection InspectEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null, CancellationToken cancellationToken = default) {
-        if (_ownedModel is { } model) {
-            return new OfficeEmbeddedPayloadInspection(FindOwnedPayloads(model).Select(payload => CreateOwnedPayloadSource(model, payload)),
-                options, cancellationToken);
-        }
-        return OfficeOpenXmlPackagePayload.Inspect(_wordprocessingDocument, options, cancellationToken);
+        WordPackageModel model = Model;
+        return new OfficeEmbeddedPayloadInspection(FindOwnedPayloads(model).Select(payload => CreateOwnedPayloadSource(model, payload)),
+            options, cancellationToken);
     }
 
     /// <summary>Inventories payloads within explicit count/member/aggregate/work ceilings without scanning unrequested bytes unless hashing is requested.</summary>
@@ -28,7 +26,7 @@ public partial class WordDocument {
 
     /// <summary>Opens a complete bounded read-only detached payload stream. The caller owns its lifetime; no external target is accessed.</summary>
     public Stream OpenEmbeddedPayload(string id, long maximumBytes, CancellationToken cancellationToken = default) {
-        if (_ownedModel is not { } model) return OfficeOpenXmlPackagePayload.OpenDetached(_wordprocessingDocument, id, maximumBytes, cancellationToken);
+        WordPackageModel model = Model;
         ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
         cancellationToken.ThrowIfCancellationRequested();
         OwnedPayload payload = FindOwnedPayload(model, id);

@@ -50,7 +50,6 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode clonedRow = WordPackageView.ElementOf(tgtRow).Clone();
                 MarkParagraphsAsInserted(clonedRow);
                 WordPackageView.ElementOf(result).Append(clonedRow);
-                result.InvalidateRowElements();
             }
         }
 
