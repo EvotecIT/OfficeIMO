@@ -76,6 +76,9 @@ public partial class ExcelDocument {
         private readonly Stream _output;
         private readonly Stream? _stagedDestination;
         private readonly string? _stagedPath;
+        // A password-protected workbook is staged in memory, so its unencrypted package never reaches the disk.
+        private readonly MemoryStream? _plainPackage;
+        private readonly Stream? _encryptedDestination;
         private readonly ExcelPositionReportingWriteStream? _position;
         private ExcelPackageArchive? _archive;
         private readonly ExcelFileFormat _format;
@@ -108,7 +111,10 @@ public partial class ExcelDocument {
             _options = options; _theme = theme; _leaveOpen = leaveOpen;
             _path = path; _temporaryPath = temporaryPath; _format = format;
             _documentProperties = WriteStreamingDocumentProperties(options.DocumentProperties);
-            if (path == null && options.SaveOptions != null) {
+            if (format == ExcelFileFormat.Xlsx && options.SaveOptions?.ResolvePassword(null) != null) {
+                _encryptedDestination = output;
+                _output = _plainPackage = new MemoryStream();
+            } else if (path == null && options.SaveOptions != null) {
                 _stagedDestination = output;
                 _stagedPath = Path.Combine(Path.GetTempPath(), "OfficeIMO-Excel-Package-" + Guid.NewGuid().ToString("N") + ".xlsx");
                 _output = OfficeTemporaryFile.CreateAtPath(_stagedPath, 4096, FileOptions.None);
@@ -197,8 +203,13 @@ public partial class ExcelDocument {
                         else _binary!.Complete(_output, _sheets.Select(sheet => sheet.SheetName).ToArray());
                     }
                 } finally { try { _archive?.Dispose(); } finally { _binary?.Dispose(); } }
+                if (!_failed && _plainPackage != null) {
+                    WriteEncryptedPackage(_plainPackage, _encryptedDestination!, _options);
+                    // The temporary file is closed before it replaces the destination.
+                    if (_path != null) _encryptedDestination!.Dispose();
+                }
                 if (!_failed && (!_leaveOpen || _stagedPath != null)) _output.Dispose();
-                if (!_failed && _format == ExcelFileFormat.Xlsx && (_temporaryPath ?? _stagedPath) is string packagePath)
+                if (!_failed && _plainPackage == null && _format == ExcelFileFormat.Xlsx && (_temporaryPath ?? _stagedPath) is string packagePath)
                     FinalizeStreamingFile(packagePath, _options);
                 if (!_failed && _stagedDestination != null) {
                     if (_stagedDestination.CanSeek) PrepareDestinationStreamForWrite(_stagedDestination);
@@ -214,6 +225,7 @@ public partial class ExcelDocument {
                 Cleanup(() => _position?.Dispose());
                 if (!_leaveOpen || _stagedPath != null) Cleanup(_output.Dispose);
                 if (!_leaveOpen && _stagedDestination != null) Cleanup(_stagedDestination.Dispose);
+                if (_encryptedDestination != null && (_path != null || !_leaveOpen)) Cleanup(_encryptedDestination.Dispose);
                 if (_stagedPath != null) Cleanup(() => File.Delete(_stagedPath));
                 if (_temporaryPath != null) Cleanup(() => File.Delete(_temporaryPath));
             }

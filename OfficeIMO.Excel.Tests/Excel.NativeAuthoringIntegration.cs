@@ -277,6 +277,35 @@ public sealed class ExcelNativeAuthoringIntegrationTests {
         Assert.Equal("retained value", restored.Sheets.Single().Cell(2, 1).GetValue<string>());
     }
 
+    [Fact]
+    public void PasswordProtectedWriterNeverStagesAnUnencryptedPackageBesideTheDestination() {
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-EncryptedWriter-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string path = Path.Combine(directory, "protected.xlsx");
+            var options = new ExcelWriterOptions { SaveOptions = new ExcelSaveOptions { Password = "synthetic-writer-password" } };
+            using (var workbook = ExcelDocument.CreateWriter(path, options)) {
+                using var rows = workbook.BeginTable("Protected");
+                rows.WriteRow(new[] { "Text" }, new object?[] { "retained value" });
+                rows.Complete();
+                // The writer holds its temporary file open, so only its size can be observed: nothing is written there yet.
+                Assert.All(Directory.GetFiles(directory), file => Assert.Equal(0, new FileInfo(file).Length));
+            }
+
+            Assert.False(IsZipPackage(path));
+            using var restored = ExcelDocument.Load(path, new ExcelLoadOptions { Password = "synthetic-writer-password" });
+            Assert.Equal("retained value", restored.Sheets.Single().Cell(2, 1).GetValue<string>());
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+
+        static bool IsZipPackage(string file) {
+            byte[] header = new byte[2];
+            using FileStream stream = File.OpenRead(file);
+            return stream.Read(header, 0, 2) == 2 && header[0] == (byte)'P' && header[1] == (byte)'K';
+        }
+    }
+
     private static bool IsBold(Font font) => font.Bold?.Val?.Value ?? font.Bold != null;
     private static Cell Cell(WorksheetPart part, string reference) => part.Worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == reference);
     private static CellFormat Format(Stylesheet styles, Cell cell) => styles.CellFormats!.Elements<CellFormat>().ElementAt((int)(cell.StyleIndex?.Value ?? 0U));
