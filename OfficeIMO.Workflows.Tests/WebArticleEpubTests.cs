@@ -273,6 +273,25 @@ public sealed class WebArticleEpubTests {
     }
 
     [Fact]
+    public async Task ArticleTableKeepsZeroRowspanForTheRestOfItsRowGroup() {
+        const string html = """
+            <article><p>The survey report groups observations by station.</p>
+            <table><tbody><tr><th rowspan="0">North station</th><td colspan="0">Rainfall</td></tr>
+            <tr><td>Wind direction</td></tr></tbody>
+            <tbody><tr><td rowspan="2">South station</td><td>Temperature</td></tr>
+            <tr><td>Humidity</td></tr></tbody></table></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        Assert.Equal("0", (string?)Assert.Single(chapter.Descendants(xhtml + "th")).Attribute("rowspan"));
+        XElement[] cells = chapter.Descendants(xhtml + "td").ToArray();
+        Assert.Null(cells.Single(cell => cell.Value == "Rainfall").Attribute("colspan"));
+        Assert.Equal("2", (string?)cells.Single(cell => cell.Value == "South station").Attribute("rowspan"));
+    }
+
+    [Fact]
     public async Task SelectedOrderedListKeepsItsContainerAndNumbering() {
         const string html = """
             <ol itemprop="articleBody" start="5" reversed>

@@ -235,7 +235,8 @@ public static partial class WebArticleEpubCapture {
                     continue;
                 }
                 if (element.LocalName is "td" or "th" && name is "rowspan" or "colspan" &&
-                    int.TryParse(attribute.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int span) && span > 0) continue;
+                    int.TryParse(attribute.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int span) &&
+                    (span > 0 || name == "rowspan" && span == 0)) continue;
                 element.RemoveAttribute(name);
             }
             if (uri != null) {
