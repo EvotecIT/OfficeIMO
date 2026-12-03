@@ -99,7 +99,33 @@ public static partial class WordPdfConverterExtensions {
         internal bool TryGetValue(NativeNoteKey key, out int token) => tokensById.TryGetValue(key, out token);
         internal string GetLabel(int token) => labelsByToken[token];
 
+        // A reference with w:customMarkFollows shows the mark typed after it instead of a
+        // generated number, and Word does not count it when numbering the other notes.
+        private HashSet<NativeNoteKey>? customMarkReferences;
+
+        private bool HasCustomMark(NativeNoteKey key) {
+            if (customMarkReferences == null) {
+                customMarkReferences = new HashSet<NativeNoteKey>();
+                foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
+                    foreach (OfficeXmlNode reference in root.DescendantElements()) {
+                        bool footnote = reference.IsW("footnoteReference");
+                        if (!footnote && !reference.IsW("endnoteReference")) continue;
+                        if (WordXml.ParseBoolean(reference.WAttr("customMarkFollows")) != true) continue;
+                        if (WordXml.ParseInt64(reference.WAttr("id")) is not long id) continue;
+                        customMarkReferences.Add(footnote ? GetNativeFootnoteKey(id) : GetNativeEndnoteKey(id));
+                    }
+                }
+            }
+            return customMarkReferences.Contains(key);
+        }
+
         internal string Add(NativeNoteKey key, bool endnote) {
+            if (HasCustomMark(key)) {
+                int customToken = tokensById.Count + 1;
+                tokensById.Add(key, customToken);
+                labelsByToken.Add(customToken, string.Empty);
+                return string.Empty;
+            }
             int number = (endnote ? nextEndnote : nextFootnote) ?? 1;
             if (endnote) { nextEndnote = checked(number + 1); hasEndnotes = true; }
             else { nextFootnote = checked(number + 1); hasFootnotes = true; }

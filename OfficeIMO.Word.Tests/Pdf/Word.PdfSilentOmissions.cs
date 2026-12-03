@@ -1,0 +1,280 @@
+using System.IO.Compression;
+using OfficeIMO;
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>
+/// Word content the PDF export cannot draw as Word does is either drawn or reported, so a
+/// conversion report never claims a faithful PDF while content is missing.
+/// </summary>
+public partial class Word {
+    private const string SilentOmissionNamespaces =
+        "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" " +
+        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" " +
+        "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
+        "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" " +
+        "xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\" " +
+        "xmlns:v=\"urn:schemas-microsoft-com:vml\" " +
+        "xmlns:o=\"urn:schemas-microsoft-com:office:office\" " +
+        "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" " +
+        "xmlns:w14=\"http://schemas.microsoft.com/office/word/2010/wordml\" mc:Ignorable=\"w14\"";
+
+    private static string FormFieldParagraph(string label, string fieldData, string instruction) =>
+        "<w:p><w:r><w:t xml:space=\"preserve\">" + label + " </w:t></w:r>" +
+        "<w:r><w:fldChar w:fldCharType=\"begin\"><w:ffData><w:name w:val=\"Field\"/><w:enabled/>" + fieldData + "</w:ffData></w:fldChar></w:r>" +
+        "<w:r><w:instrText xml:space=\"preserve\"> " + instruction + " </w:instrText></w:r>" +
+        "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:t xml:space=\"preserve\"> After</w:t></w:r></w:p>";
+
+    [Fact]
+    public void SaveAsPdf_DrawsLegacyCheckBoxState() {
+        string body =
+            FormFieldParagraph("Ticked", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/></w:checkBox>", "FORMCHECKBOX") +
+            FormFieldParagraph("Cleared", "<w:checkBox><w:sizeAuto/><w:default w:val=\"1\"/><w:checked w:val=\"0\"/></w:checkBox>", "FORMCHECKBOX");
+
+        string text = ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        Assert.Contains("Ticked☒After", text, StringComparison.Ordinal);
+        Assert.Contains("Cleared☐After", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "native-field-result-unavailable");
+    }
+
+    [Fact]
+    public void SaveAsPdf_DrawsLegacyDropDownSelection() {
+        string body = FormFieldParagraph("Pick",
+            "<w:ddList><w:result w:val=\"1\"/><w:listEntry w:val=\"Apple\"/><w:listEntry w:val=\"Banana\"/></w:ddList>", "FORMDROPDOWN");
+
+        string text = ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        Assert.Contains("PickBananaAfter", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Apple", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "native-field-result-unavailable");
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsDisplayFieldsWithoutResultWhatEverTheirType() {
+        string body =
+            "<w:p><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> IF 1 = 1 \"Yes\" \"No\" </w:instrText></w:r>" +
+            "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p>" +
+            "<w:p><w:fldSimple w:instr=\" DISPLAYBARCODE &quot;12345&quot; QR \"/></w:p>" +
+            "<w:p><w:fldSimple w:instr=\" SET Total 5 \"/><w:fldSimple w:instr=\" XE &quot;Entry&quot; \"/></w:p>";
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        List<OfficeDiagnostic> fields = report.Diagnostics.Where(item => item.Code == "native-field-result-unavailable").ToList();
+        Assert.Equal(2, fields.Count);
+        Assert.All(fields, item => Assert.Equal(OfficeConversionLossKind.Omission, item.LossKind));
+        Assert.True(report.HasLoss);
+    }
+
+    [Fact]
+    public void SaveAsPdf_DrawsSymbolFontCharactersAsUnicode() {
+        string body = "<w:p><w:r><w:t xml:space=\"preserve\">Angle </w:t></w:r>" +
+            "<w:r><w:sym w:font=\"Symbol\" w:char=\"F061\"/></w:r><w:r><w:t xml:space=\"preserve\"> end</w:t></w:r></w:p>";
+
+        string text = ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        Assert.Contains("Angleαend", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "content-omitted");
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsSymbolsWithoutUnicodeEquivalent() {
+        string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
+            "<w:r><w:sym w:font=\"Wingdings\" w:char=\"F0FC\"/></w:r></w:p>";
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        AssertSilentOmissionReported(report, "content-omitted", OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsInkWhoseFallbackIsNotDrawn() {
+        string body = "<w:p><w:r><mc:AlternateContent><mc:Choice Requires=\"w14\">" +
+            "<w14:contentPart r:id=\"rIdInk\"><w14:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"900000\" cy=\"300000\"/></w14:xfrm></w14:contentPart>" +
+            "</mc:Choice><mc:Fallback><w:t>fallback</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>";
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        AssertSilentOmissionReported(report, "native-body-element-unsupported", OfficeConversionLossKind.Omission);
+    }
+
+    private static string InlineGraphicParagraph(string uri, string content) =>
+        "<w:p><w:r><w:drawing><wp:inline><wp:extent cx=\"3600000\" cy=\"2000000\"/><wp:docPr id=\"71\" name=\"Graphic\"/>" +
+        "<a:graphic><a:graphicData uri=\"" + uri + "\">" + content + "</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>" +
+        "<w:p><w:r><w:t>after</w:t></w:r></w:p>";
+
+    [Fact]
+    public void SaveAsPdf_ReportsExtendedChartsWithoutFallback() {
+        string body = InlineGraphicParagraph("http://schemas.microsoft.com/office/drawing/2014/chartex",
+            "<cx:chart xmlns:cx=\"http://schemas.microsoft.com/office/drawing/2014/chartex\" r:id=\"rIdCx\"/>");
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        AssertSilentOmissionReported(report, "native-body-chart-unsupported", OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsGraphicsOfAnUnreadKind() {
+        string body = InlineGraphicParagraph("http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas",
+            "<lc:lockedCanvas xmlns:lc=\"http://schemas.openxmlformats.org/drawingml/2006/lockedCanvas\"/>");
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        AssertSilentOmissionReported(report, "native-body-element-unsupported", OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
+    public void SaveAsPdf_DrawsHeaderTextWatermarkWithoutBuildingBlock() {
+        string header = "<w:hdr " + SilentOmissionNamespaces + "><w:p><w:r><w:pict>" +
+            "<v:shape id=\"PowerPlusWaterMarkObject1\" o:spid=\"_x0000_s1025\" type=\"#_x0000_t136\" " +
+            "style=\"position:absolute;margin-left:0;margin-top:0;width:400pt;height:100pt;rotation:315;z-index:-251657216;" +
+            "mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin\" " +
+            "fillcolor=\"silver\" stroked=\"f\"><v:fill opacity=\".5\"/>" +
+            "<v:textpath style=\"font-family:&quot;Calibri&quot;;font-size:1pt\" string=\"DRAFTCOPY\"/></v:shape></w:pict></w:r></w:p></w:hdr>";
+
+        string text = ConvertSilentOmissionDocument("<w:p><w:r><w:t>Body under watermark</w:t></w:r></w:p>", out _, headerXml: header);
+
+        Assert.Contains("DRAFTCOPY", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CustomMarkFootnoteShowsOnlyItsMarkAndIsNotCounted() {
+        string body =
+            "<w:p><w:r><w:t>Starred</w:t></w:r><w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr>" +
+            "<w:footnoteReference w:customMarkFollows=\"1\" w:id=\"1\"/><w:t>*</w:t></w:r></w:p>" +
+            "<w:p><w:r><w:t>Numbered</w:t></w:r><w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"2\"/></w:r></w:p>";
+        string footnotes = "<w:footnotes " + SilentOmissionNamespaces + ">" +
+            "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:id=\"1\"><w:p><w:r><w:t>StarNote</w:t></w:r></w:p></w:footnote>" +
+            "<w:footnote w:id=\"2\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t>NumberedNote</w:t></w:r></w:p></w:footnote></w:footnotes>";
+
+        string text = ConvertSilentOmissionDocument(body, out _, footnotesXml: footnotes);
+
+        // Superscript marks sit above the baseline, so the extracted order puts them first.
+        Assert.Contains("*Starred", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("1*", text, StringComparison.Ordinal);
+        Assert.Contains("1Numbered", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("2", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsPageBorders() {
+        ConvertSilentOmissionDocument("<w:p><w:r><w:t>Bordered</w:t></w:r></w:p>", out OfficeConversionReport report,
+            sectionProperties: "<w:pgBorders w:offsetFrom=\"page\"><w:top w:val=\"single\" w:sz=\"12\" w:space=\"24\" w:color=\"FF0000\"/></w:pgBorders>");
+
+        AssertSilentOmissionReported(report, "content-omitted", OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsLineNumbers() {
+        ConvertSilentOmissionDocument("<w:p><w:r><w:t>Numbered line</w:t></w:r></w:p>", out OfficeConversionReport report,
+            sectionProperties: "<w:lnNumType w:countBy=\"1\" w:restart=\"continuous\"/>");
+
+        AssertSilentOmissionReported(report, "content-omitted", OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsVerticalSectionTextDirection() {
+        ConvertSilentOmissionDocument("<w:p><w:r><w:t>Vertical section</w:t></w:r></w:p>", out OfficeConversionReport report,
+            sectionProperties: "<w:textDirection w:val=\"tbRl\"/>");
+
+        AssertSilentOmissionReported(report, "content-approximated", OfficeConversionLossKind.Approximation);
+    }
+
+    [Fact]
+    public void SaveAsPdf_DrawsRubyBaseTextAndReportsTheGuide() {
+        string body = "<w:p><w:r><w:t xml:space=\"preserve\">Ruby </w:t></w:r><w:r><w:ruby>" +
+            "<w:rubyPr><w:rubyAlign w:val=\"distributeSpace\"/><w:hps w:val=\"10\"/><w:hpsRaise w:val=\"18\"/><w:hpsBaseText w:val=\"20\"/><w:lid w:val=\"ja-JP\"/></w:rubyPr>" +
+            "<w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase><w:r><w:t>BASE</w:t></w:r></w:rubyBase></w:ruby></w:r></w:p>";
+
+        string text = ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        Assert.Contains("RubyBASE", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("GUIDE", text, StringComparison.Ordinal);
+        AssertSilentOmissionReported(report, "content-omitted", OfficeConversionLossKind.Omission);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsVerticalAndCombinedEastAsianRuns() {
+        string body = "<w:p><w:r><w:rPr><w:eastAsianLayout w:id=\"1\" w:vert=\"1\"/></w:rPr><w:t>Upright</w:t></w:r>" +
+            "<w:r><w:rPr><w:eastAsianLayout w:id=\"2\" w:combine=\"1\"/></w:rPr><w:t>Combined</w:t></w:r></w:p>";
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        AssertSilentOmissionReported(report, "content-approximated", OfficeConversionLossKind.Approximation);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsTextFittedToAWidth() {
+        string body = "<w:p><w:r><w:rPr><w:fitText w:val=\"600\" w:id=\"5\"/></w:rPr><w:t>Squeezed</w:t></w:r></w:p>";
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        AssertSilentOmissionReported(report, "content-approximated", OfficeConversionLossKind.Approximation);
+    }
+
+    private static void AssertSilentOmissionReported(OfficeConversionReport report, string code, OfficeConversionLossKind lossKind) {
+        OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == code);
+        Assert.Equal(lossKind, diagnostic.LossKind);
+        Assert.True(report.HasLoss);
+    }
+
+    /// <summary>Converts the document and returns its first page's words joined without spaces.</summary>
+    private static string ConvertSilentOmissionDocument(string bodyXml, out OfficeConversionReport report,
+        string sectionProperties = "", string? headerXml = null, string? footnotesXml = null) {
+        using WordDocument document = LoadSilentOmissionDocument(bodyXml, sectionProperties, headerXml, footnotesXml);
+        using var output = document.ToPdf(null, out report);
+        using PdfPigDocument pdf = PdfPigDocument.Open(output.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        return string.Concat(pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    private static WordDocument LoadSilentOmissionDocument(string bodyXml, string sectionProperties, string? headerXml, string? footnotesXml) {
+        var package = new MemoryStream();
+        using (WordDocument template = WordDocument.Create()) {
+            template.AddParagraph("placeholder");
+            template.Save(package);
+        }
+
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string headerReference = headerXml == null ? string.Empty : "<w:headerReference w:type=\"default\" r:id=\"rIdSilentHeader\"/>";
+            ReplaceReviewMarkupEntry(archive, "word/document.xml",
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document " + SilentOmissionNamespaces + "><w:body>" +
+                bodyXml + "<w:sectPr>" + headerReference + sectionProperties +
+                "<w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
+            if (headerXml != null) {
+                AddSilentOmissionPart(archive, "header1.xml", "rIdSilentHeader", headerXml,
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/header",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml");
+            }
+            if (footnotesXml != null) {
+                AddSilentOmissionPart(archive, "footnotes.xml", "rIdSilentFootnotes", footnotesXml,
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml");
+            }
+        }
+
+        package.Position = 0;
+        return WordDocument.Load(package);
+    }
+
+    private static void AddSilentOmissionPart(ZipArchive archive, string target, string relationshipId, string xml,
+        string relationshipType, string contentType) {
+        string name = "word/" + target;
+        bool related = archive.GetEntry(name) != null;
+        ReplaceReviewMarkupEntry(archive, name, "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + xml);
+        // The template already relates its notes part; a story found by relationship type needs no new one.
+        if (related) return;
+        string relationships = ReadReviewMarkupEntry(archive, "word/_rels/document.xml.rels");
+        ReplaceReviewMarkupEntry(archive, "word/_rels/document.xml.rels", relationships.Replace("</Relationships>",
+            "<Relationship Id=\"" + relationshipId + "\" Type=\"" + relationshipType + "\" Target=\"" + target + "\"/></Relationships>"));
+        string contentTypes = ReadReviewMarkupEntry(archive, "[Content_Types].xml");
+        ReplaceReviewMarkupEntry(archive, "[Content_Types].xml", contentTypes.Replace("</Types>",
+            "<Override PartName=\"/" + name + "\" ContentType=\"" + contentType + "\"/></Types>"));
+    }
+}

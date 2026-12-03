@@ -286,7 +286,12 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (WordWatermark watermark in section.Watermarks) {
                     yield return watermark.Text;
                 }
+                yield return ResolveNativeHeaderWatermark(section.ResolveDefaultHeader())?.Text;
+                yield return ResolveNativeHeaderWatermark(section.ResolveFirstHeader())?.Text;
+                yield return ResolveNativeHeaderWatermark(section.ResolveEvenHeader())?.Text;
             }
+
+            yield return GetNativeGeneratedInlineText(document);
         }
 
         private static bool TryApplyNativeDefaultFontCandidate(string? familyName, PdfCore.PdfCreateOptions pdfOptions, bool embedSystemFont,

@@ -73,7 +73,8 @@ namespace OfficeIMO.Word.Pdf {
             "native-paragraph-bar-tab-omitted" or
             "native-bookmark-target-unprojected" or
             "native-bookmark-target-missing" or
-            "comments-omitted" => OfficeIMO.OfficeConversionLossKind.Omission,
+            "comments-omitted" or
+            "content-omitted" => OfficeIMO.OfficeConversionLossKind.Omission,
             _ => OfficeIMO.OfficeConversionLossKind.Approximation
         };
     }

@@ -5,12 +5,130 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         /// <summary>
         /// Reports document content the PDF does not show as Word does: comments, which are never
-        /// drawn, and equations, which are written as their linear text instead of being typeset.
+        /// drawn; equations, which are written as their linear text instead of being typeset; and
+        /// section and inline features the layout does not draw (page borders, line numbers,
+        /// vertical text, symbols without a Unicode character, ink, unread graphics, ruby and
+        /// East Asian run layout).
         /// </summary>
         private static void ReportNativeContentFidelity(WordDocument document, WordPdfExportOptions options) {
             if (document.DocumentNode().IsNone) return;
             ReportNativeOmittedComments(document, options);
             ReportNativeLinearEquations(document, options);
+            ReportNativeSectionDecorations(document, options);
+            ReportNativeUnrenderedInlineContent(document, options);
+        }
+
+        private static void ReportNativeSectionDecorations(WordDocument document, WordPdfExportOptions options) {
+            int borders = 0, lineNumbers = 0, verticalText = 0;
+            foreach (WordSection section in document.Sections) {
+                OfficeXmlNode properties = section.Node();
+                if (properties.WChild("pgBorders").Elements().Any(border => border.WAttr("val") is string value && value is not ("none" or "nil"))) borders++;
+                OfficeXmlNode numbering = properties.WChild("lnNumType");
+                if (numbering.Exists && WordXml.ParseInt32(numbering.WAttr("countBy")) is not (null or <= 0)) lineNumbers++;
+                if (properties.WChild("textDirection").WAttr("val") is string direction && direction is not ("lrTb" or "tb")) verticalText++;
+            }
+
+            if (borders > 0) {
+                AddNativeExportWarning(options, "content-omitted", "page borders",
+                    Count(borders) + " section(s) have page borders, which the PDF does not draw.");
+            }
+            if (lineNumbers > 0) {
+                AddNativeExportWarning(options, "content-omitted", "line numbers",
+                    Count(lineNumbers) + " section(s) number their lines; the PDF does not draw line numbers.");
+            }
+            if (verticalText > 0) {
+                AddNativeExportWarning(options, "content-approximated", "section text direction",
+                    Count(verticalText) + " section(s) use a vertical or rotated text direction; their text is laid out horizontally.");
+            }
+        }
+
+        private static void ReportNativeUnrenderedInlineContent(WordDocument document, WordPdfExportOptions options) {
+            int symbols = 0, ink = 0, unknownGraphics = 0, extendedCharts = 0, ruby = 0, eastAsianLayout = 0, fittedText = 0;
+            foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
+                foreach (OfficeXmlNode element in EnumerateNativeSelectedElements(root)) {
+                    if (element.IsW("sym")) {
+                        if (!TryMapNativeSymbol(element, out _) && IsNativeContentVisibleInView(element)) symbols++;
+                    } else if (element.LocalName == "contentPart" && element.NamespaceUri is WordInkNamespaceUri or Word2010NamespaceUri) {
+                        if (IsNativeContentVisibleInView(element)) ink++;
+                    } else if (element.Is(WordXml.A, "graphicData")) {
+                        string uri = element.Attr("uri") ?? string.Empty;
+                        if (IsNativeRenderedGraphicData(uri) || !IsNativeContentVisibleInView(element)) continue;
+                        if (uri.IndexOf("/chartex", StringComparison.Ordinal) >= 0) extendedCharts++;
+                        else unknownGraphics++;
+                    } else if (element.IsW("ruby")) {
+                        if (IsNativeContentVisibleInView(element)) ruby++;
+                    } else if (element.IsW("eastAsianLayout")) {
+                        if ((WordXml.ParseBoolean(element.WAttr("vert")) == true || WordXml.ParseBoolean(element.WAttr("combine")) == true) &&
+                            IsNativeContentVisibleInView(element)) eastAsianLayout++;
+                    } else if (element.IsW("fitText")) {
+                        if (WordXml.ParseInt32(element.WAttr("val")) is > 0 && IsNativeContentVisibleInView(element)) fittedText++;
+                    }
+                }
+            }
+
+            if (symbols > 0) {
+                AddNativeExportWarning(options, "content-omitted", "symbols",
+                    Count(symbols) + " symbol character(s) from symbol fonts such as Wingdings have no Unicode equivalent and are not drawn.");
+            }
+            if (ink > 0) {
+                AddNativeExportWarning(options, "native-body-element-unsupported", "ink",
+                    Count(ink) + " ink drawing(s) are not drawn.");
+            }
+            if (unknownGraphics > 0) {
+                AddNativeExportWarning(options, "native-body-element-unsupported", "graphics",
+                    Count(unknownGraphics) + " graphic object(s) of a kind the PDF export does not read are not drawn.");
+            }
+            if (extendedCharts > 0) {
+                AddNativeExportWarning(options, "native-body-chart-unsupported", "charts",
+                    Count(extendedCharts) + " chart(s) of the newer chart types (such as waterfall, treemap or histogram) have no fallback picture and are not drawn.");
+            }
+            if (ruby > 0) {
+                AddNativeExportWarning(options, "content-omitted", "ruby",
+                    Count(ruby) + " phonetic guide(s) (ruby) are drawn as their base text only; the guide text above it is not drawn.");
+            }
+            if (eastAsianLayout > 0) {
+                AddNativeExportWarning(options, "content-approximated", "east Asian layout",
+                    Count(eastAsianLayout) + " run(s) with vertical or combined characters are drawn as ordinary horizontal text.");
+            }
+            if (fittedText > 0) {
+                AddNativeExportWarning(options, "content-approximated", "fit text",
+                    Count(fittedText) + " run(s) fitted to a set width are drawn at their natural width.");
+            }
+        }
+
+        private const string WordInkNamespaceUri = "http://schemas.microsoft.com/office/word/2010/wordprocessingInk";
+        private const string Word2010NamespaceUri = "http://schemas.microsoft.com/office/word/2010/wordml";
+
+        private static bool IsNativeRenderedGraphicData(string uri) => uri is
+            "http://schemas.openxmlformats.org/drawingml/2006/picture" or
+            "http://schemas.openxmlformats.org/drawingml/2006/chart" or
+            "http://schemas.openxmlformats.org/drawingml/2006/diagram" or
+            "http://schemas.microsoft.com/office/word/2010/wordprocessingShape" or
+            "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" or
+            "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas";
+
+        private static string Count(int count) => count.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// The elements under <paramref name="root"/> as Word shows them: of each
+        /// <c>mc:AlternateContent</c> only the branch that is drawn, and no extension lists.
+        /// </summary>
+        private static IEnumerable<OfficeXmlNode> EnumerateNativeSelectedElements(OfficeXmlNode root) {
+            var pending = new Stack<OfficeXmlNode>();
+            pending.Push(root);
+            while (pending.Count > 0) {
+                OfficeXmlNode node = pending.Pop();
+                for (OfficeXmlNode child = node.LastChild; !child.IsNone; child = child.PreviousSibling) {
+                    if (child.Is(WordXml.Mc, "AlternateContent")) {
+                        OfficeXmlNode branch = WordAlternateContentResolver.SelectBranch(child);
+                        if (branch.Exists) pending.Push(branch);
+                        continue;
+                    }
+                    if (child.LocalName == "extLst") continue;
+                    yield return child;
+                    pending.Push(child);
+                }
+            }
         }
 
         private static void ReportNativeOmittedComments(WordDocument document, WordPdfExportOptions options) {
@@ -29,7 +147,7 @@ namespace OfficeIMO.Word.Pdf {
             foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
                 foreach (OfficeXmlNode element in root.DescendantElements()) {
                     if (!element.Is(WordXml.M, "oMath") || IsNestedNativeEquation(element)) continue;
-                    if (!IsNativeEquationVisibleInView(element)) continue;
+                    if (!IsNativeContentVisibleInView(element)) continue;
                     // An equation without linear text is reported by the unsupported-equation diagnostics.
                     if (string.IsNullOrWhiteSpace(WordConverterNodes.MathText(element))) continue;
                     count++;
@@ -49,9 +167,9 @@ namespace OfficeIMO.Word.Pdf {
             return false;
         }
 
-        private static bool IsNativeEquationVisibleInView(OfficeXmlNode equation) {
+        private static bool IsNativeContentVisibleInView(OfficeXmlNode element) {
             if (CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup) return true;
-            for (OfficeXmlNode ancestor = equation.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
+            for (OfficeXmlNode ancestor = element.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                 if (ancestor.IsTrackedChangeContainer() && ancestor.LocalName is "del" or "moveFrom") return false;
             }
             return true;

@@ -600,13 +600,17 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode nested = default;
                 OfficeXmlNode nestedHyperlink = frame.Hyperlink;
                 if (element.IsW("r")) {
+                    bool visibleBeforeRun = fieldVisibility.IsVisible;
                     OfficeXmlNode visibleRun = fieldVisibility.GetVisibleRunNode(element, out var visibleSourceChildren);
                     OfficeXmlNode markupRun = visibleRun.IsNone ? element : ApplyNativeTrackedChangeMarkup(element);
-                    if (visibleRun.Exists && markupRun != element)
+                    if (visibleRun == element && markupRun == element && element.WChild("ruby").Exists)
+                        AddNativeRubyBaseRuns(runs, paragraph, element, frame.Hyperlink);
+                    else if (visibleRun.Exists && markupRun != element)
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, markupRun, frame.Hyperlink));
                     else if (visibleRun.Exists)
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, element, frame.Hyperlink,
                             visibleRun == element ? default : visibleRun, visibleSourceChildren));
+                    if (visibleBeforeRun) AddNativeLegacyFormFieldRun(runs, paragraph, element, frame.Hyperlink);
                 } else if (element.IsW("hyperlink")) {
                     nested = element;
                     nestedHyperlink = element;

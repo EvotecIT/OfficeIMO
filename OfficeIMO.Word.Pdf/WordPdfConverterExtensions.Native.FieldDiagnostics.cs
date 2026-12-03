@@ -21,7 +21,7 @@ public static partial class WordPdfConverterExtensions {
         NativeFieldResultDiagnosticIndex index = options.FieldResultDiagnostics ??=
             new NativeFieldResultDiagnosticIndex(paragraph._document);
         foreach (WordFieldInventory.FieldInfoCandidate field in index.FieldsByParagraph[paragraphNode]) {
-            if (!index.DiagnosedSources.Add(field.SourceNode()) || !IsNativeDisplayResultField(field.Info.FieldType) ||
+            if (!index.DiagnosedSources.Add(field.SourceNode()) || !IsNativeDisplayResultField(field) ||
                 !WordConverterNodes.IsFieldVisibleBefore(field.SourceNode())) continue;
             // These running counters are calculated by the pagination owner even
             // when the source has no result separator or display cache.
@@ -35,26 +35,15 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
-    // Keep non-displaying instructions (including ASK, SET, TC, XE and mail-merge
-    // control fields) distinct from fields whose visible result needs a cache.
-    private static bool IsNativeDisplayResultField(WordFieldType? type) => type is
-        WordFieldType.AddressBlock or WordFieldType.Author or WordFieldType.AutoNum or
-        WordFieldType.AutoNumLgl or WordFieldType.AutoNumOut or WordFieldType.AutoText or
-        WordFieldType.AutoTextList or WordFieldType.Bibliography or WordFieldType.Citation or
-        WordFieldType.Comments or WordFieldType.Compare or WordFieldType.CreateDate or
-        WordFieldType.Database or WordFieldType.Date or WordFieldType.DocProperty or
-        WordFieldType.DocVariable or WordFieldType.FileName or WordFieldType.FileSize or
-        WordFieldType.GoToButton or WordFieldType.GreetingLine or WordFieldType.HyperlinkIf or
-        WordFieldType.IncludeText or WordFieldType.Index or WordFieldType.Info or
-        WordFieldType.Keywords or WordFieldType.LastSavedBy or WordFieldType.ListNum or
-        WordFieldType.MacroButton or WordFieldType.MergeField or WordFieldType.MergeRec or
-        WordFieldType.MergeSeq or WordFieldType.NoteRef or WordFieldType.NumChars or
-        WordFieldType.NumPages or WordFieldType.NumWords or WordFieldType.Page or
-        WordFieldType.PageRef or WordFieldType.PrintDate or WordFieldType.Quote or
-        WordFieldType.Ref or WordFieldType.RevNum or WordFieldType.SaveDate or
-        WordFieldType.Section or WordFieldType.SectionPages or WordFieldType.Seq or
-        WordFieldType.StyleRef or WordFieldType.Subject or WordFieldType.Symbol or
-        WordFieldType.Template or WordFieldType.Time or WordFieldType.Title or
-        WordFieldType.TOA or WordFieldType.TOC or WordFieldType.UserAddress or
-        WordFieldType.UserInitials or WordFieldType.UserName or WordFieldType.Formula or WordFieldType.EQ;
+    // Fields that show nothing in Word (prompts, bookmarks, index and table entries,
+    // mail-merge record control) need no cached result. Every other field, an
+    // unknown or unparsed instruction included, has a visible result that the PDF
+    // only shows when the source stores it.
+    private static bool IsNativeDisplayResultField(WordFieldInventory.FieldInfoCandidate field) =>
+        !IsNativeNonDisplayField(field.Info.FieldType) && !IsNativeRenderedLegacyFormField(field.SourceNode());
+
+    private static bool IsNativeNonDisplayField(WordFieldType? type) => type is
+        WordFieldType.Advance or WordFieldType.Ask or WordFieldType.Next or WordFieldType.NextIf or
+        WordFieldType.Print or WordFieldType.Private or WordFieldType.RD or WordFieldType.Set or
+        WordFieldType.SkipIf or WordFieldType.TA or WordFieldType.TC or WordFieldType.XE;
 }

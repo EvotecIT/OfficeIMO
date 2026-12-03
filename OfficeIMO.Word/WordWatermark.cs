@@ -130,7 +130,29 @@ namespace OfficeIMO.Word {
 
         internal static bool IsWatermarkBlock(OfficeXmlNode block) => block.Is(WordXml.W, "sdt") && !FindPicture(block).IsNone;
         private static OfficeXmlNode FindPicture(OfficeXmlNode block) =>
+            block.Is(WordXml.W, "p") ? FindParagraphTextWatermarkPicture(block) :
             block.WChild("sdtContent").WChild("p").WChild("r").WChild("pict");
+
+        /// <summary>
+        /// A text watermark Word wrote straight into a header paragraph, without the building-block
+        /// content control around it; or <see langword="null"/>. Rendering uses it; the
+        /// <see cref="WordHeaderFooter.Watermarks"/> collection keeps listing building blocks only.
+        /// </summary>
+        internal static WordWatermark? FromParagraph(WordDocument document, OfficeXmlNode paragraph) =>
+            paragraph.Is(WordXml.W, "p") && FindParagraphTextWatermarkPicture(paragraph).Exists
+                ? new WordWatermark(document, paragraph) : null;
+
+        private static OfficeXmlNode FindParagraphTextWatermarkPicture(OfficeXmlNode paragraph) {
+            foreach (OfficeXmlNode run in paragraph.WElements("r")) {
+                foreach (OfficeXmlNode picture in run.WElements("pict")) {
+                    OfficeXmlNode shape = WordFieldInventory.EnumerateFieldContent(picture)
+                        .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
+                    if (shape.Child(WordXml.V, "textpath").Exists &&
+                        (shape.Attribute("id") ?? string.Empty).IndexOf("WaterMark", StringComparison.OrdinalIgnoreCase) >= 0) return picture;
+                }
+            }
+            return default;
+        }
 
         private string? ImageId => Shape.Child(WordXml.V, "imagedata").Attribute(WordXml.R, "id");
         internal bool HasImage => !string.IsNullOrWhiteSpace(ImageId);
