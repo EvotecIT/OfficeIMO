@@ -44,8 +44,11 @@ public static partial class MobiReader {
             XElement wrapper = body.Elements().Single();
             body.ReplaceAttributes(wrapper.Attributes().Where(attribute => !attribute.IsNamespaceDeclaration));
             body.ReplaceNodes(wrapper.Nodes());
-            if (part.Body.ParentElement is { } sourceRoot) ApplyKindlePresentation(sourceRoot, html, part.File);
-            head.Add(ReadChapterStyles(sourceHead, part.File));
+            if (part.Body.ParentElement is { } sourceRoot) {
+                ApplyKindlePresentation(sourceRoot, html, part);
+                if (part.Anchor(sourceRoot) is { } rootAnchor) html.SetAttributeValue("id", rootAnchor);
+            }
+            head.Add(ReadChapterStyles(sourceHead, part));
             foreach (XElement stylesheet in body.Descendants(EpubPublication.Html + "style").ToArray()) {
                 stylesheet.Remove();
                 head.Add(stylesheet);

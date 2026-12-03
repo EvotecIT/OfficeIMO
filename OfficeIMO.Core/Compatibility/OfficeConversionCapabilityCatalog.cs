@@ -806,7 +806,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         if (source == "Mobipocket and Kindle") {
             if (target == "EPUB") {
                 return (OfficeConversionTextFormattingKind.SyntaxSubset,
-                    "Preserves semantic chapter markup, supported KF8 stylesheets and inline styling, and embedded TrueType and OpenType fonts.");
+                    "Preserves semantic chapter markup, supported KF8 stylesheets and inline styling, and embedded TrueType and OpenType fonts within size limits. Oversized fonts are reported as omissions.");
             }
             if (target == "PDF") {
                 return (OfficeConversionTextFormattingKind.FixedLayoutAppearance,

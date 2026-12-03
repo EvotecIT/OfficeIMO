@@ -4,7 +4,8 @@ using OfficeIMO.Html.Css;
 namespace OfficeIMO.Mobi;
 
 /// <summary>Projects static CSS while rewriting resource tokens to local EPUB paths.</summary>
-internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action omitted, CancellationToken token) {
+internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action omitted, CancellationToken token,
+    Func<string, string>? rewriteSelector = null) {
     private static readonly HtmlCssSyntaxOptions Options = new() {
         MaxNestingDepth = 32, MaxSyntaxNodes = 50_000, MaxTokens = 100_000
     };
@@ -22,7 +23,7 @@ internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action 
         }
     }
 
-    private void Write(IReadOnlyList<HtmlCssSyntaxNode> nodes, StringBuilder output) {
+    private void Write(IReadOnlyList<HtmlCssSyntaxNode> nodes, StringBuilder output, bool fontFace = false) {
         foreach (var node in nodes) {
             token.ThrowIfCancellationRequested();
             switch (node) {
@@ -34,11 +35,12 @@ internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action 
                 case HtmlCssAtRule at when at.Block is { IsClosed: true } &&
                     at.Name.ToLowerInvariant() is "media" or "page" or "font-face" or "supports":
                     output.Append('@').Append(at.Name).Append(' ').Append(at.PreludeText).Append('{');
-                    Write(at.Contents, output);
+                    Write(at.Contents, output, at.Name.Equals("font-face", StringComparison.OrdinalIgnoreCase));
                     output.Append('}');
                     continue;
                 case HtmlCssQualifiedRule rule when rule.Block is { IsClosed: true }:
-                    output.Append(rule.PreludeText).Append('{');
+                    string selector = rule.PreludeText;
+                    output.Append(rewriteSelector?.Invoke(selector) ?? selector).Append('{');
                     Write(rule.Contents, output);
                     output.Append('}');
                     continue;
@@ -48,7 +50,8 @@ internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action 
                     if (name.Length == 0 || !name.All(IsNameCharacter) ||
                         name.ToLowerInvariant() is "behavior" or "-ms-behavior" or "-moz-binding")
                         break;
-                    string? value = RewriteValues(declaration.Values);
+                    string? value = fontFace && name.Equals("src", StringComparison.OrdinalIgnoreCase)
+                        ? RewriteFontSources(declaration.Values) : RewriteValues(declaration.Values);
                     if (value == null) break;
                     output.Append(name).Append(':').Append(value).Append(';');
                     continue;
@@ -71,7 +74,28 @@ internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action 
         return true;
     }
 
-    private string? RewriteValues(IReadOnlyList<HtmlCssComponentValue> values) {
+    private string? RewriteFontSources(IReadOnlyList<HtmlCssComponentValue> values) {
+        var kept = new List<string>();
+        var source = new List<HtmlCssComponentValue>();
+        int rejected = 0;
+        foreach (var value in values) {
+            if (value is HtmlCssTokenValue { Token.Kind: HtmlCssTokenKind.Comma }) FinishSource();
+            else source.Add(value);
+        }
+        FinishSource();
+        if (kept.Count == 0) return null;
+        if (rejected != 0) omitted();
+        return string.Join(", ", kept);
+
+        void FinishSource() {
+            string? rewritten = RewriteValues(source)?.Trim();
+            if (string.IsNullOrEmpty(rewritten)) rejected++;
+            else kept.Add(rewritten!);
+            source.Clear();
+        }
+    }
+
+    private string? RewriteValues(IReadOnlyList<HtmlCssComponentValue> values, bool math = false) {
         var result = new StringBuilder();
         foreach (var component in values) {
             if (ReadUrl(component) is { } source) {
@@ -80,12 +104,17 @@ internal sealed class Kf8ReadStyles(Func<string, bool, string?> resolve, Action 
             } else if (component is HtmlCssFunctionValue function) {
                 string name = function.Name;
                 // String-based image URLs and executable legacy functions are outside this static profile.
+                string normalizedName = name.ToLowerInvariant();
                 if (!function.IsClosed || !name.All(IsNameCharacter) ||
-                    name.ToLowerInvariant() is "url" or "expression" or "image" or "image-set" or "-webkit-image-set" or "src")
+                    normalizedName is "url" or "expression" or "image" or "image-set" or "-webkit-image-set" or "src")
                     return null;
-                string? children = RewriteValues(function.Values);
+                string? children = RewriteValues(function.Values, normalizedName is "calc" or "min" or "max" or "clamp");
                 if (children == null) return null;
                 result.Append(name).Append('(').Append(children).Append(')');
+            } else if (math && component is HtmlCssSimpleBlock { IsClosed: true, OpeningKind: HtmlCssTokenKind.OpenParenthesis } group) {
+                string? children = RewriteValues(group.Values, math: true);
+                if (children == null) return null;
+                result.Append('(').Append(children).Append(')');
             } else if (component is HtmlCssSimpleBlock ||
                 component is HtmlCssTokenValue { Token.Kind: HtmlCssTokenKind.BadUrl or HtmlCssTokenKind.BadString }) {
                 return null;

@@ -53,7 +53,7 @@ public static partial class MobiReader {
             }
         }
 
-        private XElement ProjectSvg(XElement source, string location, int depth = 0, bool inline = false) {
+        private XElement ProjectSvg(XElement source, string location, int depth = 0, MarkupPart? part = null) {
             bool omitted = false;
             XElement projected = Copy(source)!;
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -63,7 +63,7 @@ public static partial class MobiReader {
                     omitted = true;
                 }
             }
-            if (!inline) {
+            if (part == null) {
                 ReconcileSvgReferences(projected, ids, location);
             }
             if (omitted) Warn("MOBI_SVG_CONTENT_OMITTED", "A Kindle SVG contained unsupported content or a missing resource.", location);
@@ -83,14 +83,16 @@ public static partial class MobiReader {
                     string value = XmlText(attribute.Value);
                     if ((attribute.Name.Namespace == XLink || attribute.Name.Namespace == XNamespace.None) && local == "href") {
                         string? targetHref = name == "image" ? ResolveImage(value, depth)?.Href
-                            : value.Length > 1 && value[0] == '#' && IsXmlId(value.Substring(1)) ? value : null;
+                            : value.Length > 1 && value[0] == '#' && (part != null || IsXmlId(value.Substring(1))) ? value : null;
                         if (targetHref != null) target.SetAttributeValue(XLink + "href", targetHref);
                         else omitted = true;
                     } else if ((attribute.Name == XNamespace.Xml + "lang" || attribute.Name == "lang") &&
                         EpubLanguageTag.IsWellFormed(value)) {
                         target.SetAttributeValue(XNamespace.Xml + "lang", value);
+                    } else if (name == "style" && attribute.Name == "media") {
+                        target.SetAttributeValue("media", value);
                     } else if (attribute.Name.Namespace == XNamespace.None && local == "style") {
-                        string css = RewriteCss(value, location, inline: true, depth: depth);
+                        string css = RewriteCss(value, location, inline: true, depth: depth, part: part, remapIds: part != null);
                         if (css.Length != 0) target.SetAttributeValue("style", XmlText(css));
                     } else if (attribute.Name.Namespace == XNamespace.None && StaticSvgAttributes.Contains(local) &&
                         (local != "id" || IsXmlId(value))) {
@@ -105,7 +107,7 @@ public static partial class MobiReader {
                     }
                 }
                 if (name == "style") {
-                    target.Value = XmlText(RewriteCss(element.Value, location, depth: depth));
+                    target.Value = XmlText(RewriteCss(element.Value, location, depth: depth, part: part, remapIds: part != null));
                 } else {
                     foreach (XNode node in element.Nodes()) {
                         if (node is XElement child) target.Add(Copy(child));
@@ -119,7 +121,7 @@ public static partial class MobiReader {
                 // Use the CSS tokenizer on a single declaration. A semicolon cannot be part
                 // of a supported SVG presentation attribute and must not introduce another declaration.
                 if (value.IndexOf(';') >= 0) { omitted = true; return; }
-                string rewritten = RewriteCss(name + ":" + value, location, inline: true, depth: depth);
+                string rewritten = RewriteCss(name + ":" + value, location, inline: true, depth: depth, part: part, remapIds: part != null);
                 if (rewritten.Length > name.Length + 2)
                     target.SetAttributeValue(name, XmlText(rewritten.Substring(name.Length + 1, rewritten.Length - name.Length - 2)));
             }
@@ -129,7 +131,8 @@ public static partial class MobiReader {
             foreach (XElement element in root.DescendantsAndSelf().Where(element => element.Name.Namespace == Svg)) {
                 token.ThrowIfCancellationRequested();
                 if (element.Attribute(XLink + "href") is { } href && href.Value.StartsWith("#", StringComparison.Ordinal)) {
-                    if (Resolve(href.Value.Substring(1)) is { } target) href.Value = "#" + target;
+                    if (Resolve(Uri.UnescapeDataString(href.Value.Substring(1)), fragment: true) is { } target)
+                        href.Value = "#" + Uri.EscapeDataString(target);
                     else Remove(href);
                 }
                 foreach (XAttribute relationship in EpubContentIdentifiers.GetReferenceAttributes(element).ToArray()) {
@@ -144,8 +147,8 @@ public static partial class MobiReader {
                 }
             }
 
-            string? Resolve(string original) {
-                string target = part?.ResolveId(original) ?? original;
+            string? Resolve(string original, bool fragment = false) {
+                string target = (fragment ? part?.ResolveFragment(original) : part?.ResolveId(original)) ?? original;
                 return ids.Contains(target) ? target : null;
             }
 
@@ -168,7 +171,7 @@ public static partial class MobiReader {
 
         private object RenderInlineSvg(IElement source, MarkupPart part) {
             XElement markup = CopyDom(source);
-            XElement result = ProjectSvg(markup, part.File, inline: true);
+            XElement result = ProjectSvg(markup, part.File, part: part);
             // Keep stable IDs for inbound links, including targets on omitted SVG elements.
             var retained = new HashSet<string>(result.DescendantsAndSelf().Attributes("id").Select(a => a.Value), StringComparer.Ordinal);
             var anchors = source.QuerySelectorAll("*").Prepend(source).Select(part.Anchor)
@@ -179,7 +182,7 @@ public static partial class MobiReader {
                 token.ThrowIfCancellationRequested();
                 var svgNode = new XElement(XName.Get(element.LocalName, element.NamespaceUri ?? string.Empty));
                 foreach (IAttr attribute in element.Attributes) {
-                    if (!IsXmlId(attribute.LocalName) || attribute.Name == "xmlns") continue;
+                    if (!IsXmlId(attribute.LocalName) || attribute.Name == "xmlns" || attribute.LocalName == "id") continue;
                     svgNode.SetAttributeValue(XName.Get(attribute.LocalName, attribute.NamespaceUri ?? string.Empty), XmlText(attribute.Value));
                 }
                 if (part.Anchor(element) is { } id) svgNode.SetAttributeValue("id", id);

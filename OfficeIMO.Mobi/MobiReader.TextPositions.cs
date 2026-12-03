@@ -89,7 +89,7 @@ public static partial class MobiReader {
         private string AnchorText(IText node, int offset) {
             if (!_textAnchors.TryGetValue(node, out var anchors)) _textAnchors.Add(node, anchors = new());
             if (anchors.Count > 0 && anchors[anchors.Count - 1].Offset == offset) return anchors[anchors.Count - 1].Id;
-            string id = "mobi-text-" + Number(++_textAnchorCount);
+            string id = GeneratedAnchor("mobi-text-", ref _textAnchorCount);
             anchors.Add((offset, id));
             return id;
         }

@@ -120,11 +120,14 @@ internal sealed class HuffCdicText {
             throw InvalidTable("cyclic or deeply nested CDIC phrase");
         phrase.Expanding = true;
         int length = Expand(phrase.Bytes, output, depth + 1);
-        if (length == 0 || length > MobiHeader.MaximumExpandedText - _cachedBytes)
-            throw InvalidTable("decoded dictionary size");
-        _cachedBytes += length;
-        phrase.Bytes = output.Slice(0, length).ToArray();
-        phrase.Literal = true;
+        if (length == 0) throw InvalidTable("empty decoded phrase");
+        // Caching is optional. Every successful phrase emits at least one byte,
+        // so uncached work is bounded by the output size and nesting depth.
+        if (length <= MobiHeader.MaximumExpandedText - _cachedBytes) {
+            _cachedBytes += length;
+            phrase.Bytes = output.Slice(0, length).ToArray();
+            phrase.Literal = true;
+        }
         phrase.Expanding = false;
         return length;
     }

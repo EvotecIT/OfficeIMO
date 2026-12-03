@@ -22624,7 +22624,7 @@
       "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-html",
@@ -22638,7 +22638,7 @@
       "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-markdown",
@@ -22652,7 +22652,7 @@
       "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-pdf",
@@ -22666,7 +22666,7 @@
       "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:odt-epub",

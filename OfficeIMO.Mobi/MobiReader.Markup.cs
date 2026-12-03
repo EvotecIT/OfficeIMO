@@ -76,10 +76,11 @@ public static partial class MobiReader {
                     head.QuerySelectorAll("style").Any(style => !string.IsNullOrWhiteSpace(style.TextContent))))
                     Warn("MOBI_STYLE_OMITTED", "Source stylesheets are omitted. Semantic formatting is retained.");
                 parts[i] = new MarkupPart(i, document.Body ?? throw new InvalidDataException("Mobipocket markup has no document body."),
-                    XmlText(document.Title ?? string.Empty), inputs[i].Length, insertedClosers, kindle != null, token);
+                    XmlText(document.Title ?? string.Empty), inputs[i].Length, insertedClosers, token);
                 positions[i] = new HashSet<int>();
             }
 
+            InitializeMarkupAnchors(parts, kindle != null);
             var navigation = ReadNavigation(kindle);
             foreach (Navigation item in navigation) {
                 if (item.Target is { } target) AddPosition(target);
@@ -116,7 +117,7 @@ public static partial class MobiReader {
                     projected[i].Add(part.Body.ChildNodes.Select(node => Render(node, i, parts, kindle)));
                 }
                 if (part.Anchor(part.Body) is { } id) projected[i].SetAttributeValue("id", id);
-                if (kindle != null) ApplyKindlePresentation(part.Body, projected[i], part.File);
+                if (kindle != null) ApplyKindlePresentation(part.Body, projected[i], part);
                 projected[i].SetAttributeValue("dir", TextDirection(part.Body) ?? TextDirection(root));
                 SetMarkupLanguage(projected[i], MarkupLanguage(part.Body) ?? MarkupLanguage(root));
             }
@@ -206,8 +207,7 @@ public static partial class MobiReader {
             if (kindle != null && source.NamespaceUri == Svg.NamespaceName && tag == "svg")
                 return RenderInlineSvg(source, part);
             if (kindle != null && tag == "style") {
-                string css = RewriteCss(source.TextContent, part.File);
-                XElement? stylesheet = css.Length == 0 ? null : new XElement(EpubPublication.Html + "style", XmlText(css));
+                XElement? stylesheet = ProjectKindleStyle(source, part);
                 return part.Anchor(source) is { } anchor
                     ? new object?[] { new XElement("span", new XAttribute("id", anchor)), stylesheet }
                     : stylesheet;
@@ -234,7 +234,7 @@ public static partial class MobiReader {
             if (tag != targetTag || (kindle == null && HasInlineStyle(source))) WarnApproximateMarkup(tag);
 
             var target = new XElement(targetTag);
-            if (kindle != null) ApplyKindlePresentation(source, target, part.File);
+            if (kindle != null) ApplyKindlePresentation(source, target, part);
             if (part.Anchor(source) is { } id) target.SetAttributeValue("id", id);
             target.SetAttributeValue("dir", TextDirection(source));
             SetMarkupLanguage(target, MarkupLanguage(source));
@@ -265,9 +265,9 @@ public static partial class MobiReader {
                 if (LinkPosition(href, filepos, kindle) is { } position)
                     TryResolvePosition(position, parts, out resolved);
                 if (resolved != null) target.SetAttributeValue("href", resolved);
-                else if (href == "#") target.SetAttributeValue("href", "#" + part.TopAnchor);
-                else if (href is { Length: > 1 } && href[0] == '#' && part.ResolveId(href.Substring(1)) is { } local)
-                    target.SetAttributeValue("href", "#" + local);
+                else if (href == "#") target.SetAttributeValue("href", "#" + Uri.EscapeDataString(part.TopAnchor));
+                else if (href is { Length: > 1 } && href[0] == '#' && part.ResolveFragment(Uri.UnescapeDataString(href.Substring(1))) is { } local)
+                    target.SetAttributeValue("href", "#" + Uri.EscapeDataString(local));
                 else if (href != null && EpubImportedPublication.IsWebLink(href)) target.SetAttributeValue("href", XmlText(href));
                 else if (href != null || filepos != null)
                     Warn("MOBI_LINK_OMITTED", "A Mobipocket link target could not be resolved safely.", href ?? filepos);
@@ -321,19 +321,18 @@ public static partial class MobiReader {
         private readonly Dictionary<string, string> _names = new(StringComparer.Ordinal);
         private readonly Dictionary<int, string> _positions = new();
         private readonly List<IElement> _elements = new();
-        private readonly bool _keepIds;
+        private IReadOnlyDictionary<string, string>? _sourceIdMap;
+        private HashSet<string> _reservedIds = null!;
+        private int _nextAnchor;
         private readonly List<(int Offset, int Length)>? _insertedClosers;
 
         internal MarkupPart(int index, IElement body, string title, int length,
-            List<(int Offset, int Length)>? insertedClosers, bool keepIds, CancellationToken token) {
-            _keepIds = keepIds;
+            List<(int Offset, int Length)>? insertedClosers, CancellationToken token) {
             Body = body;
             Length = length;
             Title = title;
             File = "part-" + Number(index + 1) + ".xhtml";
             _insertedClosers = insertedClosers;
-            if (body.ParentElement?.GetAttribute("id") is { Length: > 0 } rootId)
-                _ids.Add(rootId, TopAnchor);
             var pending = new Stack<(IElement Element, int Depth)>();
             pending.Push((body, 0));
             while (pending.Count > 0) {
@@ -342,12 +341,24 @@ public static partial class MobiReader {
                 if (depth > MaximumBodyDepth || _elements.Count >= 150_000)
                     throw new InvalidDataException("Mobipocket HTML exceeds its nesting or node count limit.");
                 _elements.Add(element);
+                for (IElement? child = element.LastElementChild; child != null; child = child.PreviousElementSibling)
+                    pending.Push((child, depth + 1));
+            }
+        }
+
+        internal void InitializeAnchors(IReadOnlyDictionary<string, string>? sourceIdMap, HashSet<string> reservedIds,
+            CancellationToken token) {
+            _sourceIdMap = sourceIdMap;
+            _reservedIds = reservedIds;
+            IElement? root = Body.ParentElement;
+            if (root?.GetAttribute("id") is { Length: > 0 } rootId)
+                _ids.Add(rootId, sourceIdMap != null ? EnsureAnchor(root!) : TopAnchor);
+            foreach (IElement element in _elements) {
+                token.ThrowIfCancellationRequested();
                 string? id = element.GetAttribute("id");
                 if (!string.IsNullOrEmpty(id) && !_ids.ContainsKey(id!)) _ids.Add(id!, EnsureAnchor(element));
                 string? name = element.LocalName == "a" ? element.GetAttribute("name") : null;
                 if (!string.IsNullOrEmpty(name) && !_names.ContainsKey(name!)) _names.Add(name!, EnsureAnchor(element));
-                for (IElement? child = element.LastElementChild; child != null; child = child.PreviousElementSibling)
-                    pending.Push((child, depth + 1));
             }
         }
 
@@ -359,24 +370,27 @@ public static partial class MobiReader {
         internal IReadOnlyList<IElement> Elements => _elements;
         internal string? AnchorAt(int offset) => _positions.TryGetValue(offset, out string? id) ? id : null;
         internal string? Anchor(IElement element) => _anchors.TryGetValue(element, out string? id) ? id : null;
-        internal string? ResolveId(string id) {
-            if (FindLocalAnchor(id) is { } anchor) return anchor;
-            string decoded = id.IndexOf('%') >= 0 ? Uri.UnescapeDataString(id) : id;
-            if (decoded != id && FindLocalAnchor(decoded) is { } decodedAnchor) return decodedAnchor;
-            return decoded.Equals("top", StringComparison.OrdinalIgnoreCase) ? TopAnchor : null;
-        }
+        internal string? ResolveFragment(string decodedId) =>
+            ResolveId(decodedId) ?? (decodedId.Equals("top", StringComparison.OrdinalIgnoreCase) ? TopAnchor : null);
 
-        private string? FindLocalAnchor(string fragment) =>
-            _ids.TryGetValue(fragment, out string? anchor) || _names.TryGetValue(fragment, out anchor) ? anchor : null;
+        internal string? ResolveId(string id) =>
+            _ids.TryGetValue(id, out string? anchor) || _names.TryGetValue(id, out anchor) ? anchor : null;
 
         private string EnsureAnchor(IElement element) {
             if (!_anchors.TryGetValue(element, out string? id)) {
                 string? original = element.GetAttribute("id");
-                id = _keepIds && original is { } && !original.StartsWith("mobi-", StringComparison.Ordinal) &&
-                    !_ids.ContainsKey(original) && Projection.IsXmlId(original)
-                    ? original : "mobi-" + Number(_anchors.Count + 1);
+                id = _sourceIdMap != null && original != null && original.Length != 0 && !_ids.ContainsKey(original)
+                    ? (_sourceIdMap.TryGetValue(original, out string? replacement) ? replacement : original)
+                    : GeneratedAnchor("mobi-", ref _nextAnchor);
                 _anchors.Add(element, id);
             }
+            return id;
+        }
+
+        private string GeneratedAnchor(string prefix, ref int counter) {
+            string id;
+            do { id = prefix + Number(++counter); }
+            while (_reservedIds.Contains(id));
             return id;
         }
     }

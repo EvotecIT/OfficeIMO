@@ -85,12 +85,14 @@ internal static class EpubImportedPublication {
             writer.WriteStartElement("section");
             if (!markdownAnchors) writer.WriteAttributeString("id", chapterId);
             XElement? body = null;
+            string? rootId = null;
             if (chapter.Html is { Length: > 0 } markup) {
                 using var input = XmlReader.Create(new StringReader(markup), new XmlReaderSettings {
                     DtdProcessing = DtdProcessing.Ignore, XmlResolver = null
                 });
                 XDocument content = XDocument.Load(input, LoadOptions.PreserveWhitespace);
                 body = content.Root?.Element(Xhtml + "body");
+                rootId = (string?)content.Root?.Attribute("id");
                 if ((string?)body?.Attribute("lang") is { } language) writer.WriteAttributeString("lang", language);
                 if ((string?)body?.Attribute("dir") is { } direction) {
                     if (markdownAnchors) Omit("EBOOK_MARKDOWN_DIRECTION_OMITTED", "Explicit text direction is omitted from Markdown.", chapter.Path);
@@ -103,6 +105,7 @@ internal static class EpubImportedPublication {
                     Omit("EBOOK_HTML_STYLE_OMITTED", "The static projection omits chapter stylesheets and page styles.", chapter.Path);
             }
             if (markdownAnchors) WriteAnchor(chapterId);
+            if (!string.IsNullOrEmpty(rootId)) WriteAnchor(Anchor(chapterId, rootId));
             if ((string?)body?.Attribute("id") is { } bodyId) WriteAnchor(Anchor(chapterId, bodyId));
             if (body != null) {
                 foreach (XNode node in body.Nodes()) WriteNode(node, chapter.Path);
@@ -121,7 +124,7 @@ internal static class EpubImportedPublication {
                 writer.WriteStartElement("li");
                 if (item.Target is { } target && chapters.TryGetValue(target, out string? chapterId)) {
                     writer.WriteStartElement("a");
-                    writer.WriteAttributeString("href", "#" + Anchor(chapterId, item.Fragment));
+                    writer.WriteAttributeString("href", "#" + Uri.EscapeDataString(Anchor(chapterId, item.Fragment)));
                     writer.WriteString(item.Label);
                     writer.WriteEndElement();
                 } else writer.WriteString(item.Label);
@@ -193,7 +196,7 @@ internal static class EpubImportedPublication {
                     if (name == "src" && reference.ContainerPath is { } path && images.TryGetValue(path, out var data))
                         value = data.Value;
                     else if (name == "href" && reference.ContainerPath is { } target && chapters.TryGetValue(target, out string? destinationId))
-                        value = "#" + Anchor(destinationId, reference.Fragment);
+                        value = "#" + Uri.EscapeDataString(Anchor(destinationId, reference.Fragment));
                     else if (name != "href" || !IsWebLink(value)) {
                         Omit("EBOOK_HTML_REFERENCE_OMITTED", "The reference could not be included in the standalone HTML.", value);
                         value = null;

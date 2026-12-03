@@ -78,7 +78,9 @@ public sealed class MobiWriterTests {
         XNamespace html = "http://www.w3.org/1999/xhtml";
         var first = XDocument.Parse(imported.Chapters[0].Html!);
         XElement link = Assert.Single(first.Descendants(html + "a"));
-        Assert.Equal(Path.GetFileName(target.Target) + "#" + target.Fragment, (string?)link.Attribute("href"));
+        var linkTarget = EpubReference.Resolve(imported.Chapters[0].Path, null, (string)link.Attribute("href")!);
+        Assert.Equal(target.Target, linkTarget.ContainerPath);
+        Assert.Equal(target.Fragment, linkTarget.Fragment);
         var second = XDocument.Parse(imported.Chapters[1].Html!);
         XElement anchor = Assert.Single(second.Descendants(), node => (string?)node.Attribute("id") == target.Fragment);
         Assert.Equal("Dernière écluse", anchor.Value);
