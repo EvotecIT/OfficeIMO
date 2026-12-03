@@ -3,7 +3,7 @@ using System.Data;
 namespace OfficeIMO.Reporting.Model;
 
 internal sealed record ReportDataset(string Name, IReadOnlyDictionary<string, string> Fields,
-    IReadOnlyDictionary<string, Type>? FieldTypes = null) {
+    IReadOnlyDictionary<string, Type>? FieldTypes = null, ReportRecordExecution? Execution = null) {
     internal DataTable Snapshot(DataTable source, CancellationToken cancellationToken) {
         var table = new DataTable(Name);
         var columns = new DataColumn[Fields.Count];

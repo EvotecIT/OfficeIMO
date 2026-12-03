@@ -8,22 +8,25 @@ internal sealed partial class CrystalLayoutReader {
     internal const string DatasetName = "Records";
     private const ushort Schema = 0x0700;
     private readonly CrystalSavedIndexCatalog _catalog;
+    private readonly ReportDataset _dataset;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly List<int> _sums = new();
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
     private int _remainingCharacters;
 
-    private CrystalLayoutReader(CrystalSavedIndexCatalog catalog, OfficeLegacyImportLimits limits, CancellationToken token) {
+    private CrystalLayoutReader(CrystalSavedIndexCatalog catalog, ReportDataset dataset, OfficeLegacyImportLimits limits,
+        CancellationToken token) {
         _catalog = catalog;
+        _dataset = dataset;
         _limits = limits;
         _token = token;
         _remainingCharacters = limits.MaxTextCharacters;
     }
 
-    internal static ReportDefinition Read(byte[] data, CrystalSavedIndexCatalog catalog,
+    internal static ReportDefinition Read(byte[] data, CrystalSavedIndexCatalog catalog, ReportDataset dataset,
         int defaultMarginTwips, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) =>
-        new CrystalLayoutReader(catalog, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
+        new CrystalLayoutReader(catalog, dataset, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips) {
         var reader = new CrystalRecordReader(data);
@@ -55,11 +58,6 @@ internal sealed partial class CrystalLayoutReader {
                 case 0x007f:
                     ReadSummary(value);
                     break;
-                case 0x0077:
-                    var formula = value.ReadRecord(0x0076, Schema);
-                    formula.ReadRecord(0x0071, Schema);
-                    Require(formula.ReadUInt16() == 0 && ReadString(formula).Length == 0, "Selection or calculated formula");
-                    break;
                 case 0x006c:
                     Require(ReadString(value).Length == 0 && ReadString(value).Length == 0, "Multi-column layout");
                     for (int i = 0; i < 4; i++) Require(value.ReadInt32() == 0, "Multi-column layout");
@@ -73,18 +71,8 @@ internal sealed partial class CrystalLayoutReader {
                 case 0x0086:
                     ReadAreaPair(reader, 0x0087, 0x0095, 0x0095, emptyFooter: true);
                     break;
-                case 0x016d:
-                    while (value.Remaining != 0) Require(value.ReadUInt16() == 0, "Report prompts");
-                    break;
-                case 0x0160: // ReportOptions
-                    value.Skip(2);
-                    value.ReadNarrow();
-                    Require(value.ReadUInt16() == 0, "Default substitution for null database values");
-                    value.Skip(22);
-                    Require(value.ReadUInt16() == 0, "Default substitution for other null values");
-                    break;
-                case 0x018b: // InteractiveSortEntry
-                    Require(value.ReadInt32() == 0 && value.Remaining == 0, "Interactive sort override");
+                // Data rules already validated by CrystalReportProgram.
+                case 0x0077: case 0x0160: case 0x016d: case 0x018b:
                     break;
                 // Definition framing, inert database descriptors, saved-data and authoring metadata.
                 case 0x0001: case 0x0002: case 0x0043: case 0x0044: case 0x0061: case 0x0062:
@@ -112,9 +100,7 @@ internal sealed partial class CrystalLayoutReader {
         }
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, body, pageBands, UseStandardFontMetrics: true);
-        var fields = _catalog.Fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
-        var fieldTypes = _catalog.Fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
-        return new ReportDefinition("Crystal-Classic-PositionedBands", new[] { new ReportDataset(DatasetName, fields, fieldTypes) },
+        return new ReportDefinition("Crystal-Classic-PositionedBands", new[] { _dataset },
             new[] { section }, CultureInfo.GetCultureInfo("en-US"));
     }
 

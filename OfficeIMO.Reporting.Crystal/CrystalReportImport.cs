@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
+using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
 
@@ -63,11 +64,14 @@ public static class CrystalReportImport {
         CancellationToken cancellationToken = default) =>
         ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
             var input = ReadDefinitionAndCatalog(compound, formatKey, settings, cancellationToken);
+            var dataset = CrystalReportProgram.Read(input.Definition, input.Catalog, settings, cancellationToken);
             ReportDefinition definition;
             try {
-                definition = CrystalLayoutReader.Read(input.Definition, input.Catalog, defaultPrintMarginTwips, settings, cancellationToken);
-            } catch (NotSupportedException exception) {
-                throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", exception.Message, exception);
+                definition = CrystalLayoutReader.Read(input.Definition, input.Catalog, dataset, defaultPrintMarginTwips, settings, cancellationToken);
+            } catch (Exception exception) when (exception is NotSupportedException || exception is ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }) {
+                var printDiagnostic = new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", exception.Message, exception);
+                definition = new ReportDefinition("Crystal-Classic-Records", new[] { dataset }, Array.Empty<ReportSection>(),
+                    CultureInfo.GetCultureInfo("en-US"), printDiagnostic);
             }
             var saved = useSavedData ? ReadIndex(compound, input.Catalog, input.DecodedBytes, formatKey, settings, cancellationToken) : null;
             return (definition, saved);

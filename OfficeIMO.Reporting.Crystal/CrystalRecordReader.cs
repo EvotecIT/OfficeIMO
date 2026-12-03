@@ -52,6 +52,14 @@ internal sealed class CrystalRecordReader {
     internal int ReadSignedInt32() => unchecked((int)ReadUnsigned(4));
     internal int ReadUInt16() => (int)ReadUnsigned(2);
 
+    internal bool Matches(byte[] expected) {
+        if (Remaining != expected.Length) return false;
+        foreach (byte value in expected) {
+            if (ReadUnsigned(1) != value) return false;
+        }
+        return true;
+    }
+
     internal int ReadWideNarrow() {
         int first = ReadUInt16();
         return (first & 0x8000) == 0 ? first : ((first & 0x7fff) << 16) | ReadUInt16();
@@ -62,7 +70,7 @@ internal sealed class CrystalRecordReader {
         return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | (int)ReadUnsigned(1);
     }
 
-    internal string ReadName(int characterLimit, ref int remainingCharacters) {
+    internal string ReadName(int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false) {
         int count = ReadInt32();
         if (count < 1) throw new InvalidDataException("A Crystal field name is missing its terminator.");
         EnsureAvailable(count);
@@ -73,7 +81,7 @@ internal sealed class CrystalRecordReader {
         var name = new StringBuilder(count - 1);
         for (int i = 1; i < count; i++) {
             int character = _bytes[_position++] ^ _mask;
-            if (character < 0x20 || character > 0x7e) {
+            if ((character < 0x20 && !(allowFormulaWhitespace && character is 9 or 10 or 13)) || character > 0x7e) {
                 throw new NotSupportedException("The Crystal field name is outside the qualified ASCII name profile.");
             }
             name.Append((char)character);

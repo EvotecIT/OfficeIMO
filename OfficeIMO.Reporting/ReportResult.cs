@@ -8,10 +8,11 @@ public sealed class ReportResult {
     private readonly IReadOnlyDictionary<string, DataTable> _tables;
 
     internal ReportResult(ReportOutputs outputs, IReadOnlyList<ReportPage> pages,
-        IReadOnlyDictionary<string, DataTable> tables) {
+        IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, ReportEvaluatedRecords> evaluatedRecords) {
         Outputs = outputs;
         Pages = pages;
         _tables = tables;
+        EvaluatedRecords = evaluatedRecords;
     }
 
     /// <summary>Gets the output profiles requested by the plan.</summary>
@@ -23,6 +24,7 @@ public sealed class ReportResult {
     internal IReadOnlyList<ReportPage> Pages { get; }
 
     internal IEnumerable<DataTable> Tables => _tables.Values;
+    internal IReadOnlyDictionary<string, ReportEvaluatedRecords> EvaluatedRecords { get; }
 
     internal void Require(ReportOutputs output) {
         if ((Outputs & output) == 0) {

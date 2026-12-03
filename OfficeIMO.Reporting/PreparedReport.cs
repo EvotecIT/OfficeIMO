@@ -8,15 +8,18 @@ namespace OfficeIMO.Reporting;
 public sealed class PreparedReport {
     private readonly ReportOutputs _outputs;
     private readonly IReadOnlyList<ReportSection> _sections;
+    private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyDictionary<string, DataTable> _tables;
     private readonly CultureInfo _culture;
     private readonly int _maxPages;
     private readonly int _maxWork;
 
     internal PreparedReport(ReportOutputs outputs, IReadOnlyList<ReportSection> sections,
+        IReadOnlyList<ReportDataset> datasets,
         IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maxPages, int maxWork) {
         _outputs = outputs;
         _sections = sections;
+        _datasets = datasets;
         _tables = tables;
         _culture = culture;
         _maxPages = maxPages;
@@ -26,14 +29,28 @@ public sealed class PreparedReport {
     /// <summary>Evaluates the report and materializes the requested output data without calling a database.</summary>
     public ReportResult Run(CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        var pages = new List<ReportPage>();
-        if ((_outputs & ReportOutputs.Pdf) != 0) {
-            var scope = ReportScope.Root(_tables, _culture, _maxWork);
-            foreach (var section in _sections) {
-                ReportPaginator.AddSection(section, scope, pages, _maxPages, cancellationToken);
+        var evaluated = new Dictionary<string, ReportEvaluatedRecords>(StringComparer.Ordinal);
+        try {
+            ReportScope? inputScope = null;
+            foreach (var dataset in _datasets) {
+                if (dataset.Execution is null) continue;
+                cancellationToken.ThrowIfCancellationRequested();
+                inputScope ??= ReportScope.Root(_tables, _culture, _maxWork);
+                evaluated.Add(dataset.Name, dataset.Execution.Evaluate(_tables[dataset.Name], inputScope, cancellationToken));
             }
+            var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,
+                pair => evaluated.TryGetValue(pair.Key, out var result) ? result.Table : pair.Value, StringComparer.Ordinal);
+            var pages = new List<ReportPage>();
+            if ((_outputs & ReportOutputs.Pdf) != 0) {
+                var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated);
+                foreach (var section in _sections) {
+                    ReportPaginator.AddSection(section, scope, pages, _maxPages, cancellationToken);
+                }
+            }
+            return new ReportResult(_outputs, pages, tables, evaluated);
+        } catch {
+            foreach (var result in evaluated.Values) result.Table.Dispose();
+            throw;
         }
-
-        return new ReportResult(_outputs, pages, _tables);
     }
 }

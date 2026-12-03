@@ -55,7 +55,7 @@ public sealed class ReportPlan {
             snapshots.Add(dataset.Name, dataset.Snapshot(options.Data[dataset.Name], cancellationToken));
         }
 
-        return new PreparedReport(Outputs, _sections, snapshots,
+        return new PreparedReport(Outputs, _sections, _datasets, snapshots,
             CultureInfo.ReadOnly((CultureInfo)culture.Clone()), options.MaxPages, options.MaxWork);
     }
 }

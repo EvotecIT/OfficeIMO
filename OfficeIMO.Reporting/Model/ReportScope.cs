@@ -17,12 +17,13 @@ internal sealed class ReportScope {
     }
 
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
-        int maximumWork) =>
-        new(new ExecutionState(datasets, culture, maximumWork), Array.Empty<DataRow>(), null, null);
+        int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null) =>
+        new(new ExecutionState(datasets, culture, maximumWork, evaluated), Array.Empty<DataRow>(), null, null);
 
     internal CultureInfo Culture => _state.Culture;
 
     internal IReadOnlyList<DataRow> Rows { get; }
+    internal int RemainingWork => _state.RemainingWork;
 
     internal ReportScope Child(string? name, IReadOnlyList<DataRow> rows) =>
         new(_state, rows, name, this);
@@ -53,6 +54,12 @@ internal sealed class ReportScope {
         }
 
         return rows;
+    }
+
+    internal object RecordSummary(string dataset, int index) {
+        if (_state.Evaluated is not null && _state.Evaluated.TryGetValue(dataset, out var records)
+            && records.Summaries.TryGetValue(index, out var result)) return result;
+        throw new ReportException("REPORT_SUMMARY_MISSING", dataset, "The requested dataset summary was not evaluated.");
     }
 
     internal IReadOnlyList<DataRow> AggregateRows(string? name) {
@@ -89,16 +96,19 @@ internal sealed class ReportScope {
     }
 
     private sealed class ExecutionState {
-        internal ExecutionState(IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maximumWork) {
+        internal ExecutionState(IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maximumWork,
+            IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated) {
             Datasets = tables.ToDictionary(pair => pair.Key,
                 pair => (IReadOnlyList<DataRow>)pair.Value.Rows.Cast<DataRow>().ToArray(), StringComparer.Ordinal);
             Culture = culture;
             RemainingWork = maximumWork;
+            Evaluated = evaluated;
         }
 
         internal IReadOnlyDictionary<string, IReadOnlyList<DataRow>> Datasets { get; }
         internal CultureInfo Culture { get; }
         internal int RemainingWork { get; set; }
+        internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
     }
 }

@@ -1,0 +1,101 @@
+using System.Data;
+
+namespace OfficeIMO.Reporting.Model;
+
+internal sealed record ReportRecordGroup(string Field, StringComparer Comparer);
+internal sealed record ReportRecordSum(int Index, string Field, bool InGroup);
+internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries);
+internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
+    IReadOnlyDictionary<int, object> Summaries);
+
+/// <summary>Evaluates selection, stable group ordering and sums over one prepared typed dataset.</summary>
+internal sealed class ReportRecordExecution {
+    private readonly Func<DataRow, bool>? _include;
+    private readonly ReportRecordGroup? _group;
+    private readonly ReportRecordSum[] _groupSums;
+    private readonly ReportRecordSum[] _reportSums;
+
+    internal ReportRecordExecution(Func<DataRow, bool>? include, ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums) {
+        _include = include;
+        _group = group;
+        _groupSums = sums.Where(summary => summary.InGroup).ToArray();
+        _reportSums = sums.Where(summary => !summary.InGroup).ToArray();
+    }
+
+    internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token) {
+        var result = input.Clone();
+        try {
+            var selected = new List<DataRow>();
+            foreach (DataRow row in input.Rows) {
+                token.ThrowIfCancellationRequested();
+                scope.SpendWork(1);
+                if (_include is null || _include(row)) selected.Add(row);
+            }
+            var groups = new List<ReportGroupResult>();
+            if (_group is { } group) {
+                var grouped = selected.GroupBy(row => {
+                    token.ThrowIfCancellationRequested();
+                    scope.SpendWork(1);
+                    return ReportScope.Field(row, group.Field) as string
+                        ?? throw new ReportException("REPORT_GROUP_KEY", group.Field, "The report requires a non-null text group key.");
+                }, StringComparer.Ordinal).ToArray();
+                for (int count = grouped.Length; count > 1; count = (count + 1) / 2) {
+                    scope.SpendWork(grouped.Length);
+                }
+                foreach (var grouping in grouped.OrderBy(g => g.Key, group.Comparer).ThenBy(g => g.Key, StringComparer.Ordinal)) {
+                    token.ThrowIfCancellationRequested();
+                    var rows = new List<DataRow>();
+                    foreach (var row in grouping) {
+                        token.ThrowIfCancellationRequested();
+                        result.ImportRow(row);
+                        rows.Add(result.Rows[result.Rows.Count - 1]);
+                    }
+                    groups.Add(new ReportGroupResult(grouping.Key, rows, Sum(_groupSums, rows, input.Columns, scope, token)));
+                }
+            } else {
+                foreach (var row in selected) {
+                    token.ThrowIfCancellationRequested();
+                    result.ImportRow(row);
+                }
+            }
+            return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, selected, input.Columns, scope, token));
+        } catch {
+            result.Dispose();
+            throw;
+        }
+    }
+
+    private static IReadOnlyDictionary<int, object> Sum(IReadOnlyList<ReportRecordSum> definitions, IReadOnlyList<DataRow> rows,
+        DataColumnCollection columns, ReportScope scope, CancellationToken token) {
+        var sums = new Dictionary<int, object>();
+        foreach (var summary in definitions) {
+            token.ThrowIfCancellationRequested();
+            scope.SpendWork(rows.Count + 1);
+            sums.Add(summary.Index, SumValues(rows, summary.Field, columns[summary.Field]?.DataType == typeof(double), token));
+        }
+        return sums;
+    }
+
+    private static object SumValues(IReadOnlyList<DataRow> rows, string field, bool floating, CancellationToken token) {
+        try {
+            decimal exact = 0;
+            double number = 0;
+            foreach (var row in rows) {
+                token.ThrowIfCancellationRequested();
+                switch (ReportScope.Field(row, field)) {
+                    case int integer: exact += integer; break;
+                    case decimal currency: exact += currency; break;
+                    case double value: number += value; break;
+                    case null: break;
+                    default: throw new ReportException("REPORT_SUM_TYPE", field, "The summary requires a numeric field.");
+                }
+            }
+            if (double.IsInfinity(number) || double.IsNaN(number)) {
+                throw new ReportException("REPORT_SUM_RANGE", field, "The report summary requires a finite total.");
+            }
+            return floating ? (object)number : exact;
+        } catch (OverflowException exception) {
+            throw new ReportException("REPORT_SUM_RANGE", field, "The report summary exceeds the supported decimal range.", exception);
+        }
+    }
+}

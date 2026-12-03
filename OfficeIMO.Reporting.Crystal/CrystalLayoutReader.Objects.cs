@@ -51,7 +51,7 @@ internal sealed partial class CrystalLayoutReader {
                 "Unresolved field or summary scope");
             var resolved = _catalog.Fields[sum ? _sums[field.Index] : field.Index];
             Require(sum || resolved.Name == field.Name, "Conflicting qualified field name");
-            expression = new CrystalStaticExpression(field.Name, resolved.Name, sum ? resolved.Type : null);
+            expression = new CrystalStaticExpression(field.Name, resolved.Name, sum ? field.Index : null);
             (size, bold) = ReadFont(records);
             numberFormat = ReadFieldFormats(records, resolved.Type);
             records.ReadRecord(0x00a0, Schema);
