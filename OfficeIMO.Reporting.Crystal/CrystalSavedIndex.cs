@@ -48,13 +48,17 @@ internal static class CrystalSavedIndex {
                 for (int row = 0; row < batch.Rows; row++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     int start = headerLength + row * batch.Width;
-                    if (logical[start] != (1 << layout.Length) - 1) {
+                    int presence = logical[start];
+                    if ((presence >> layout.Length) != 0) {
                         throw new NotSupportedException("The Crystal saved record has an unqualified field-presence bitmap.");
                     }
                     var values = new object[layout.Length];
                     for (int column = 0; column < layout.Length; column++) {
                         var slot = layout[column];
-                        values[column] = ReadValue(logical, start + slot.Offset, slot, ref remainingCharacters, limits.MaxTextCharacters);
+                        int offset = start + slot.Offset;
+                        values[column] = (presence & (1 << column)) != 0
+                            ? ReadValue(logical, offset, slot, ref remainingCharacters, limits.MaxTextCharacters)
+                            : ReadAbsentValue(logical, offset, slot);
                     }
                     table.Rows.Add(values);
                 }
@@ -97,6 +101,21 @@ internal static class CrystalSavedIndex {
             throw new InvalidDataException("The compacted Crystal field widths disagree with the saved batch stride.");
         }
         return layout;
+    }
+
+    private static object ReadAbsentValue(byte[] bytes, int offset, (CrystalSavedFieldType Type, int Offset, int Width) slot) {
+        if (slot.Type != CrystalSavedFieldType.String) {
+            throw new NotSupportedException("An absent Crystal saved field is outside the qualified string profile.");
+        }
+
+        for (int i = 0; i < slot.Width; i++) {
+            if (bytes[offset + i] != 0) {
+                throw new NotSupportedException("An absent Crystal saved string contains unqualified payload data.");
+            }
+        }
+
+        // A cleared presence bit with a zeroed string slot denotes a database null.
+        return DBNull.Value;
     }
 
     private static object ReadValue(byte[] bytes, int offset, (CrystalSavedFieldType Type, int Offset, int Width) slot,
