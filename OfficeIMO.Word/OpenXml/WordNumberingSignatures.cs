@@ -12,7 +12,7 @@ namespace OfficeIMO.Word.OpenXml;
 /// empty elements closed with <c> /&gt;</c>, and the attributes of known elements in their schema order (see
 /// <see cref="NumberingKinds"/>).
 /// </summary>
-internal sealed partial class WordPackageView {
+internal static partial class WordNumberingSignatures {
     private static readonly ConditionalWeakTable<WordPartView, StrongBox<XElement?>> NumberingMarkupByPart = new();
     private static readonly XNamespace NumberingNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static readonly XName NumberingRootName = NumberingNamespace + "numbering";
@@ -37,7 +37,7 @@ internal sealed partial class WordPackageView {
     /// use.
     /// </summary>
     internal static string ListNumberingSignature(WordPartView? numberingPart, string numberId, string level, bool compareGeneratedIds) {
-        if (numberingPart?.SdkPart != null) return SdkListNumberingSignature(numberingPart, numberId, level, compareGeneratedIds);
+        if (WordPackageView.TrySdkListNumberingSignature(numberingPart, numberId, level, compareGeneratedIds, out string sdkText)) return sdkText;
 
         XElement? numbering = GetNumberingMarkup(numberingPart);
         if (numbering == null || string.IsNullOrWhiteSpace(numberId)) {
@@ -90,7 +90,7 @@ internal sealed partial class WordPackageView {
     /// resolved. Similarity scores read this text, so it is kept as it was.
     /// </summary>
     internal static string NumberingDefinitionSignature(WordPartView? numberingPart, int numberingId, string level) {
-        if (numberingPart?.SdkPart != null) return SdkNumberingDefinitionSignature(numberingPart, numberingId, level);
+        if (WordPackageView.TrySdkNumberingDefinitionSignature(numberingPart, numberingId, level, out string sdkText)) return sdkText;
 
         XElement? numbering = GetNumberingMarkup(numberingPart);
         if (numbering == null) {

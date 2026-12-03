@@ -327,7 +327,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string GetListNumberingDefinitionSignature(WordPartView? numberingPart, string numberId, string level, WordComparisonOptions options) {
-            return NormalizeComparisonText(WordPackageView.ListNumberingSignature(numberingPart, numberId, level, options.CompareGeneratedIds), options);
+            return NormalizeComparisonText(WordNumberingSignatures.ListNumberingSignature(numberingPart, numberId, level, options.CompareGeneratedIds), options);
         }
 
         private static Dictionary<string, WordPartView> GetMainPartDescendantsByUri(WordPartView mainPart) {

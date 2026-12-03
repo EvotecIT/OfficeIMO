@@ -103,7 +103,7 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode inserted = paragraph.CreateElement(W, "ins");
             inserted.SetAttribute(W, "author", "Comparer");
-            inserted.SetAttribute(W, "date", WordPackageView.FormatDateTime(DateTime.Now));
+            inserted.SetAttribute(W, "date", WordNumberingSignatures.FormatDateTime(DateTime.Now));
             inserted.SetAttribute(W, "id", WordHeadersAndFooters.GenerateRevisionId());
             inserted.Append(run);
             paragraph.Append(inserted);

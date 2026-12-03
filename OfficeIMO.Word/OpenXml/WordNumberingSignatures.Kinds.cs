@@ -2,7 +2,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Word.OpenXml;
 
-internal sealed partial class WordPackageView {
+internal static partial class WordNumberingSignatures {
     private const int UnknownKind = -1;
     private const int AbstractNumKind = 0;
     private const int NumKind = 1;

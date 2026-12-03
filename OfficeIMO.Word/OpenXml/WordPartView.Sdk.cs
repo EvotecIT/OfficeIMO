@@ -217,6 +217,18 @@ internal sealed partial class WordPackageView {
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordPartView, System.Runtime.CompilerServices.StrongBox<Numbering?>> NumberingByPart = new();
 
+    /// <summary>The list numbering text of a numbering part the SDK package holds; false for a part of OfficeIMO's own package.</summary>
+    internal static bool TrySdkListNumberingSignature(WordPartView? numberingPart, string numberId, string level, bool compareGeneratedIds, out string text) {
+        text = numberingPart?.SdkPart != null ? SdkListNumberingSignature(numberingPart, numberId, level, compareGeneratedIds) : string.Empty;
+        return numberingPart?.SdkPart != null;
+    }
+
+    /// <summary>The numbering definition text of a numbering part the SDK package holds; false for a part of OfficeIMO's own package.</summary>
+    internal static bool TrySdkNumberingDefinitionSignature(WordPartView? numberingPart, int numberingId, string level, out string text) {
+        text = numberingPart?.SdkPart != null ? SdkNumberingDefinitionSignature(numberingPart, numberingId, level) : string.Empty;
+        return numberingPart?.SdkPart != null;
+    }
+
     /// <summary>
     /// The numbering definition text of a list item as reports carry it: copies of its <c>w:num</c> and <c>w:abstractNum</c>
     /// with volatile and, unless they are compared, generated identifiers cleared, then the level and level override in
