@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../OfficeIMO.TestAssets/PdfEpubFixture.cs" Link="PdfEpubFixture.cs" />
+    <Compile Include="../../../OfficeIMO.TestAssets/WebArticleEpubFixture.cs" Link="WebArticleEpubFixture.cs" />
     <None Include="../../../OfficeIMO.TestAssets/ScanQuality/phototest.png" Link="PdfEpub/phototest.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../OfficeIMO.TestAssets/ScanQuality/phototest.pdf" Link="PdfEpub/phototest.pdf" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/Carlito-Regular.ttf" LogicalName="OfficeIMO.Epub.Fixtures.Carlito-Regular.ttf" />

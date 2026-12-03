@@ -1,5 +1,7 @@
 using OfficeIMO.Epub;
 using OfficeIMO.Html;
+using OfficeIMO.TestAssets;
+using OfficeIMO.Workflows;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -61,6 +63,14 @@ WriteFixture("fixed-layout-item-overrides", FixedLayoutFixture.Create(false, fal
 WriteFixture("fixed-layout-ltr", FixedLayoutFixture.Create(false));
 WriteFixture("fixed-layout-rtl", FixedLayoutFixture.Create(true));
 var manuscripts = await ManuscriptImportFixtures.CreateAsync();
+using (var articleClient = new HttpClient(new WebArticleEpubFixture())) {
+    WebArticleEpubResult capture = await WebArticleEpubCapture.CaptureAsync(WebArticleEpubFixture.Sources(),
+        new WebArticleEpubOptions { Title = "Weekend reading", HttpClient = articleClient });
+    byte[] bytes = capture.Publication.Write(new EpubSaveOptions {
+        ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
+    }).Bytes;
+    WriteFixtureBytes("web-articles", bytes, capture.Publication, hasReviewedAccessibilityMetadata: false);
+}
 foreach (var fixture in manuscripts.Imports) WriteFixture(fixture.Key, fixture.Value);
 foreach (var fixture in await PdfEpubEvidence.CreateAsync()) manuscripts.Catalog.Add(fixture.Key, fixture.Value);
 foreach (var fixture in manuscripts.Catalog) {

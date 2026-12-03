@@ -231,6 +231,10 @@
       "family": "web"
     },
     {
+      "name": "Web article list",
+      "family": "web"
+    },
+    {
       "name": "Confluence",
       "family": "web"
     },
@@ -4735,6 +4739,20 @@
       ],
       "cmdlet": "Export-OfficeDocumentImage",
       "example": "Export-OfficeDocumentImage -Path ./in.vsdx -OutputDirectory ./Images -Format Webp"
+    },
+    {
+      "id": "web-articles-epub",
+      "source": "Web article list",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
     },
     {
       "id": "word-xml-docx",

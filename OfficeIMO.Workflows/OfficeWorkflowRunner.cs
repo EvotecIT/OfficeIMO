@@ -591,7 +591,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             case ".epub" when request.Registration is null && OfficeWorkflow.IsPublicationEpubRoute(request.Route?.Id): {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
                 var settings = request.UnifiedConversionOptions?.RegisteredSettings as OfficeWorkflowRouteSettings;
-                var retentionLimits = request.Route!.Id == "pdf-epub" ? null : settings?.EpubManuscript?.RetentionLimits;
+                var retentionLimits = request.Route!.Id is "pdf-epub" or "web-articles-epub" ? null : settings?.EpubManuscript?.RetentionLimits;
                 await OfficeWorkflow.ValidateManuscriptArtifactAsync(stream, request.Limits.MaximumOutputBytes,
                     retentionLimits, cancellationToken).ConfigureAwait(false);
                 break;

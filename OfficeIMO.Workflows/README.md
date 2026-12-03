@@ -35,7 +35,7 @@ Conversions run in process through the OfficeIMO format packages; no office suit
 - **Convert** single files and batches, with saved, versioned job definitions that Studio, the CLI and PSWriteOffice run the same way, run reports and optional checkpoints to resume.
 - **Print** any convertible document to installed or IPP printers on Windows, macOS and Linux, with sheet layout, preview and job tracking.
 - **PDF jobs**: protected or unencrypted copies, PDF/A conversion, page extraction and splitting, certificate-signed copies, form value review and redaction with review.
-- **Book publishing**: import DOCX, Markdown, HTML, TXT, RTF and ODT into reflowable EPUB. Export EPUB to static HTML or editable DOCX with fidelity diagnostics. Book projects also support EPUB and PDF editions, delivery bundles, offline KDP delivery and ONIX bibliographic export.
+- **Book publishing**: import DOCX, Markdown, HTML, TXT, RTF and ODT into reflowable EPUB, or capture static web articles with `WebArticleEpubCapture`. Export EPUB to static HTML or editable DOCX with fidelity diagnostics. Book projects also support EPUB and PDF editions, delivery bundles, offline KDP delivery and ONIX bibliographic export. See the [web article capture guide](../Docs/officeimo.workflows-guide.md#web-articles-to-epub).
 - **Evidence and dossiers** from email conversations, and invoice inspection, conversion and rendering.
 - **Project reports** and table exchange for Microsoft Project files.
 - **Scans and images**: review OCR before publication, save prepared scan copies, inspect concealed text in raster images and optimize embedded Word images.
@@ -87,7 +87,7 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 | Edit | 1 | 0 | 0 | 0 | 0 | 0 |
 | Preserve | 1 | 0 | 0 | 0 | 0 | 0 |
 | Validate | 0 | 1 | 0 | 0 | 0 | 0 |
-| Convert | 0 | 42 | 0 | 0 | 0 | 0 |
+| Convert | 0 | 43 | 0 | 0 | 0 | 0 |
 | Export | 1 | 5 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Workflows` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).

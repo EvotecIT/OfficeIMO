@@ -122,7 +122,7 @@ internal static class FormatMapProjection {
         "Email", "EML", "MSG", "OFT", "TNEF",
         "BibTeX", "BibLaTeX", "CSL JSON", "RIS", "NBIB/MEDLINE", "EndNote XML",
         "Markdown", "AsciiDoc", "LaTeX", "Plain text", "OfficeIMO Markup",
-        "HTML", "Confluence", "ADF"
+        "HTML", "Web article list", "Confluence", "ADF"
     ];
 
     private static int Rank(string format) {
@@ -140,7 +140,7 @@ internal static class FormatMapProjection {
         "Email" or "EML" or "MSG" or "OFT" or "TNEF" => "email",
         "BibTeX" or "BibLaTeX" or "CSL JSON" or "RIS" or "NBIB/MEDLINE" or "EndNote XML" => "bibliography",
         "Markdown" or "AsciiDoc" or "LaTeX" or "Plain text" or "OfficeIMO Markup" => "markup",
-        "HTML" or "Confluence" or "ADF" => "web",
+        "HTML" or "Web article list" or "Confluence" or "ADF" => "web",
         _ => "other"
     };
 }

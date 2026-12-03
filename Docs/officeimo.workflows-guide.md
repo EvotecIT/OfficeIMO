@@ -196,6 +196,78 @@ runner reopens and publishes the artifact. See the [native preservation limits](
 
 Ordinary batches support the existing `Fail`, `Rename` and `Replace` conflict policies. Directory discovery is incremental and skips filesystem links. Outputs retain the full relative source filename plus the target extension, so `report.doc` and `report.docx` have distinct PDF names. Explicit files retain relative paths when `InputDirectory` supplies their common root; otherwise they use their filenames, and destination collisions follow the selected policy.
 
+## Web articles to EPUB
+
+`WebArticleEpubCapture` turns an ordered set of HTTP(S) pages into an editable
+`EpubPublication` with one chapter and a table-of-contents entry per article.
+Each chapter includes its source link and any available byline, publication date
+and site name. The result also exposes the extracted metadata, including
+language and canonical URL, in chapter order.
+
+```csharp
+using OfficeIMO.Workflows;
+
+var capture = await WebArticleEpubCapture.CaptureAsync(new[] {
+    new WebArticleSource(new Uri("https://example.org/articles/harbour")),
+    new WebArticleSource(new Uri("https://example.org/articles/orchard"))
+}, new WebArticleEpubOptions { Title = "Weekend reading" });
+
+using var publication = capture.Publication;
+await publication.SaveAsync("reading.epub");
+foreach (var diagnostic in capture.Report.Diagnostics)
+    Console.WriteLine($"{diagnostic.Location} {diagnostic.Message}");
+```
+
+Supply `new WebArticleSource(finalUrl, savedHtml)` to use an existing HTML
+snapshot. The final URL resolves relative links and images. Pages and images
+use [Reader Web](../OfficeIMO.Reader.Web/README.md) for address, scheme, redirect,
+timeout and response limits. The default transport blocks private addresses.
+Set `Web.AllowedHosts` to restrict the sites and image hosts the capture can
+contact. Query strings are omitted from source attribution and skipped-resource
+locations by default. Set `Web.IncludeQueryInMetadata` to preserve them.
+
+The extractor scores semantic containers and prose density, with a penalty for
+link-heavy regions. It reads Open Graph, schema.org JSON-LD and HTML metadata as
+data. Script-rendered articles, publisher styles and interactive media are
+outside the static capture profile. Image collection recognizes common lazy
+attributes and tries responsive candidates and their image fallback in order. Valid PNG, JPEG and
+GIF images are embedded with names from alternative text, accessibility labels,
+or a caption for a single-image figure. Explicitly decorative images can have
+empty alternative text. The report lists omitted images that are tiny, blocked,
+unavailable, unsupported or undescribed. Skipped images retain any available
+description as prose. MathML equations produce an omission
+diagnostic and keep any authored description. Email and telephone links remain
+clickable in the EPUB.
+
+One collection accepts 32 articles, with up to 8 MiB per HTML page and 16 MiB
+of HTML in total. The HTML parser allows up to 100,000 nodes per source page
+and 200,000 nodes in the assembled manuscript. Images are limited to 128 distinct
+download attempts, 5 MiB per image, 32 MiB of image responses and 32 megapixels per image. A lower
+`Web.MaxResponseBytes` applies to both pages and images. Resolved links and
+image URLs are limited to 8,192 characters each. Resolved references and
+expanded image and task names share a 2,097,152-character collection limit. An unreadable article
+fails the collection. Use `capture.Report.ThrowIfLoss()` before saving when
+omitted resources should stop publication. Customize the resulting cover and
+reader output using the existing EPUB authoring and save APIs.
+
+For file-based conversion, save the URLs as a UTF-8 `.webarticles` file with one
+URL per line. Blank lines are ignored. Register the Workflows routes and convert
+through `OfficeConverter` or select `web-articles-epub` in
+`OfficeWorkflowRunner`.
+
+```csharp
+using OfficeIMO;
+using OfficeIMO.Workflows;
+
+OfficeWorkflow.RegisterConversions();
+var report = await OfficeConverter.ConvertAsync("reading.webarticles", "reading.epub",
+    new OfficeConversionOptions {
+        RegisteredSettings = new OfficeWorkflowRouteSettings {
+            WebArticleEpub = new WebArticleEpubOptions { Title = "Weekend reading" }
+        }
+    });
+```
+
 ## PDF to EPUB
 
 Convert a PDF to an EPUB with the same route in the workflow runner, CLI,
