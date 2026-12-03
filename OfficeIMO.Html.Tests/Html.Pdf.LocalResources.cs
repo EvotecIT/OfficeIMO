@@ -62,6 +62,18 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
     }
 
     [Fact]
+    public void ExtendedLengthWindowsPathLoadsWithItsPlainDirectory() {
+        if (Path.DirectorySeparatorChar != '\\') return;
+        var options = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() };
+
+        HtmlConversionDocument document = HtmlConversionDocument.Load(@"\\?\" + _page);
+        byte[] pdf = document.ToPdf(options, out _).ToBytes();
+
+        Assert.Equal(_page, document.BaseUri!.LocalPath);
+        Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(pdf));
+    }
+
+    [Fact]
     public void DocumentResourcePolicyStillLimitsTrustedHost() {
         var documentOptions = new HtmlConversionDocumentOptions { ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() };
         var options = new HtmlPdfExportOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() };
