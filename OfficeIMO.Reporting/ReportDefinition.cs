@@ -1,0 +1,46 @@
+using System.Globalization;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting;
+
+/// <summary>A report definition with no open data connections or active run state.</summary>
+public sealed class ReportDefinition {
+    private readonly IReadOnlyList<ReportDataset> _datasets;
+    private readonly IReadOnlyList<ReportSection> _sections;
+    private readonly CultureInfo _defaultCulture;
+    private readonly ReportException? _printDiagnostic;
+
+    internal ReportDefinition(string profile, IReadOnlyList<ReportDataset> datasets,
+        IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, ReportException? printDiagnostic = null) {
+        Profile = profile;
+        _datasets = datasets;
+        _sections = sections;
+        _defaultCulture = defaultCulture;
+        _printDiagnostic = printDiagnostic;
+        DatasetNames = Array.AsReadOnly(datasets.Select(dataset => dataset.Name).ToArray());
+    }
+
+    /// <summary>Gets the input format and profile identifier recognized by the importer.</summary>
+    public string Profile { get; }
+
+    /// <summary>Gets the names of the data bindings the report expects.</summary>
+    public IReadOnlyList<string> DatasetNames { get; }
+
+    /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
+    public ReportPlan Compile(ReportOutputs outputs) {
+        const ReportOutputs supported = ReportOutputs.Pdf | ReportOutputs.TabularXlsx;
+        if (outputs == 0 || (outputs & ~supported) != 0) {
+            throw new ArgumentOutOfRangeException(nameof(outputs));
+        }
+
+        if ((outputs & ReportOutputs.Pdf) != 0 && _printDiagnostic is { } issue) {
+            throw new ReportException(issue.Code, issue.Location, issue.Message, issue.InnerException);
+        }
+
+        if ((outputs & ReportOutputs.TabularXlsx) != 0 && _datasets.Count == 0) {
+            throw new ReportException("REPORT_XLSX_EMPTY", "Report", "Tabular export requires a dataset.");
+        }
+
+        return new ReportPlan(outputs, _datasets, _sections, _defaultCulture);
+    }
+}

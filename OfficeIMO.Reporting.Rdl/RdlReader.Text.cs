@@ -1,0 +1,162 @@
+using System.Data;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Rdl;
+
+internal sealed partial class RdlReader {
+    private static readonly Regex FieldPattern = new(@"^Fields!([a-zA-Z_][a-zA-Z0-9_]*)\.Value$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex SumPattern = new("^Sum\\(\\s*Fields!([a-zA-Z_][a-zA-Z0-9_]*)\\.Value\\s*(?:,\\s*\"([^\"]+)\"\\s*)?\\)$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private ReportTextItem ReadTextbox(XElement element, double? cellWidth, double? cellHeight,
+        string? dataset, IReadOnlyList<string> scopes, bool allowField) {
+        Only(element, "Paragraphs", "Left", "Top", "Width", "Height", "CanGrow", "CanShrink", "Style");
+        CheckEmptyStyle(element);
+        if (HasTrueValue(element, "CanGrow") || HasTrueValue(element, "CanShrink")) {
+            throw Unsupported(element);
+        }
+
+        XElement paragraphs = Required(element, "Paragraphs");
+        Only(paragraphs, "Paragraph");
+        XElement paragraph = Required(paragraphs, "Paragraph");
+        Only(paragraph, "TextRuns", "Style");
+        CheckEmptyStyle(paragraph);
+        XElement textRuns = Required(paragraph, "TextRuns");
+        Only(textRuns, "TextRun");
+        var values = new List<ReportExpression>();
+        double? fontSize = null;
+        foreach (XElement run in textRuns.Elements(_ns + "TextRun")) {
+            Only(run, "Value", "Style");
+            double currentSize = 10;
+            if (Optional(run, "Style") is { } style) {
+                Only(style, "FontSize", "FontFamily");
+                if (Optional(style, "FontFamily") is { Value: not "Arial" } family) {
+                    throw Unsupported(family);
+                }
+                currentSize = Length(style, "FontSize", 10);
+            }
+
+            if (fontSize is not null && fontSize != currentSize) {
+                throw Unsupported(run);
+            }
+
+            fontSize = currentSize;
+            values.Add(ReadValue(Required(run, "Value"), dataset, scopes, allowField, allowAggregate: true));
+        }
+
+        return new ReportTextItem(Rectangle(element, cellWidth, cellHeight), values, fontSize ?? 10, alignNumbersRight: true);
+    }
+
+    private bool HasTrueValue(XElement element, string property) {
+        XElement? setting = Optional(element, property);
+        if (setting is null) {
+            return false;
+        }
+        try {
+            return XmlConvert.ToBoolean(setting.Value);
+        } catch (FormatException) {
+            throw Error(setting, "RDL_BOOLEAN", $"'{property}' must be an XML boolean.");
+        }
+    }
+
+    private ReportExpression ReadValue(XElement element, string? dataset, IReadOnlyList<string> scopes,
+        bool allowField, bool allowAggregate) {
+        string source = element.Value;
+        if (!source.StartsWith("=", StringComparison.Ordinal)) {
+            return new RdlExpression(source, ExpressionKind.Literal);
+        }
+
+        string expression = source.Substring(1).Trim();
+        Match field = FieldPattern.Match(expression);
+        if (field.Success && allowField) {
+            string name = field.Groups[1].Value;
+            ValidateField(element, dataset, name);
+            return new RdlExpression(source, ExpressionKind.Field, name);
+        }
+
+        Match sum = SumPattern.Match(expression);
+        if (sum.Success && allowAggregate) {
+            string name = sum.Groups[1].Value;
+            string? scopeName = sum.Groups[2].Success ? sum.Groups[2].Value : null;
+            if (scopeName is not null && _datasets.ContainsKey(scopeName)) {
+                dataset = scopeName;
+            } else if (scopeName is not null && !scopes.Contains(scopeName, StringComparer.Ordinal)) {
+                throw Error(element, "RDL_SCOPE_UNKNOWN", $"Aggregate scope '{scopeName}' is not in scope.");
+            }
+            ValidateField(element, dataset, name);
+            return new RdlExpression(source, ExpressionKind.Sum, name, scopeName);
+        }
+
+        throw Unsupported(element);
+    }
+
+    private void ValidateField(XElement element, string? dataset, string field) {
+        if (dataset is null || !_datasets.TryGetValue(dataset, out ReportDataset? definition)
+                || !definition.Fields.ContainsKey(field)) {
+            throw Error(element, "RDL_FIELD_UNKNOWN", $"Field '{field}' is not declared in the expression's dataset.");
+        }
+    }
+
+    private enum ExpressionKind { Literal, Field, Sum }
+
+    private sealed class RdlExpression(
+        string source, ExpressionKind kind, string? field = null, string? scopeName = null)
+        : ReportExpression(source) {
+        internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) => kind switch {
+            ExpressionKind.Field => ReportScope.Field(scope.Rows.FirstOrDefault(), field!),
+            ExpressionKind.Sum => EvaluateSum(scope, cancellationToken),
+            _ => Source,
+        };
+
+        private object? EvaluateSum(ReportScope scope, CancellationToken cancellationToken) {
+            var rows = scope.AggregateRows(scopeName);
+            return scope.CachedAggregate(this, rows, () => {
+                scope.SpendWork(rows.Count);
+                return Sum(rows, field!, cancellationToken);
+            });
+        }
+    }
+
+    private static object? Sum(IReadOnlyList<DataRow> rows, string field, CancellationToken cancellationToken) {
+        decimal decimalSum = 0;
+        double floatingSum = 0;
+        bool any = false;
+        bool hasDecimal = false;
+        bool hasFloating = false;
+        foreach (DataRow row in rows) {
+            cancellationToken.ThrowIfCancellationRequested();
+            object? value = ReportScope.Field(row, field);
+            if (value is null) {
+                continue;
+            }
+
+            any = true;
+            if (value is decimal number) {
+                if (hasFloating) throw MixedNumericTypes(field);
+                hasDecimal = true;
+                try {
+                    decimalSum += number;
+                } catch (OverflowException exception) {
+                    throw new ReportException("RDL_SUM_OVERFLOW", field, "An aggregate exceeds the decimal range.", exception);
+                }
+            } else if (value is double or float or byte or sbyte or short or ushort or int or uint or long or ulong) {
+                if (hasDecimal) throw MixedNumericTypes(field);
+                hasFloating = true;
+                floatingSum += Convert.ToDouble(value, CultureInfo.InvariantCulture);
+                if (double.IsInfinity(floatingSum) || double.IsNaN(floatingSum)) {
+                    throw new ReportException("RDL_SUM_OVERFLOW", field, "An aggregate has no finite value.");
+                }
+            } else {
+                throw new ReportException("RDL_SUM_TYPE", field, "Sum requires numeric field values.");
+            }
+        }
+
+        return !any ? null : hasDecimal ? (object)decimalSum : floatingSum;
+    }
+    private static ReportException MixedNumericTypes(string field) =>
+        new("RDL_SUM_TYPE", field, "Sum requires one consistent numeric representation.");
+}

@@ -1,0 +1,33 @@
+using System.Data;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting;
+
+/// <summary>The data and pages produced by one evaluated report run.</summary>
+public sealed class ReportResult {
+    private readonly IReadOnlyDictionary<string, DataTable> _tables;
+
+    internal ReportResult(ReportOutputs outputs, IReadOnlyList<ReportPage> pages,
+        IReadOnlyDictionary<string, DataTable> tables) {
+        Outputs = outputs;
+        Pages = pages;
+        _tables = tables;
+    }
+
+    /// <summary>Gets the output profiles requested by the plan.</summary>
+    public ReportOutputs Outputs { get; }
+
+    /// <summary>Gets the number of pages, or zero when no paginated output was requested.</summary>
+    public int PageCount => Pages.Count;
+
+    internal IReadOnlyList<ReportPage> Pages { get; }
+
+    internal IEnumerable<DataTable> Tables => _tables.Values;
+
+    internal void Require(ReportOutputs output) {
+        if ((Outputs & output) == 0) {
+            throw new ReportException("REPORT_OUTPUT_NOT_PREPARED", output.ToString(),
+                $"The report was not prepared for '{output}'.");
+        }
+    }
+}

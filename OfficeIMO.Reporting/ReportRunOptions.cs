@@ -1,0 +1,25 @@
+using System.Data;
+using System.Globalization;
+
+namespace OfficeIMO.Reporting;
+
+/// <summary>Application-supplied data and environment for a report run.</summary>
+public sealed class ReportRunOptions {
+    /// <summary>Gets the application tables by report dataset name. Preparation snapshots the data.</summary>
+    public IDictionary<string, DataTable> Data { get; } = new Dictionary<string, DataTable>(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets the culture used for numeric and date display.</summary>
+    public CultureInfo? Culture { get; set; }
+
+    /// <summary>Gets or sets the maximum total supplied rows the engine may snapshot in one run.</summary>
+    public int MaxRows { get; set; } = 100_000;
+
+    /// <summary>Gets or sets the maximum total cells the engine may snapshot in one run.</summary>
+    public int MaxDataCells { get; set; } = 2_000_000;
+
+    /// <summary>Gets or sets the maximum work units per run, including row visits, layout operations and emitted characters.</summary>
+    public int MaxWork { get; set; } = 2_000_000;
+
+    /// <summary>Gets or sets the maximum pages the engine may allocate in one run.</summary>
+    public int MaxPages { get; set; } = 1_000;
+}

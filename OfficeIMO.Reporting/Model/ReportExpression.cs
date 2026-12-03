@@ -1,0 +1,10 @@
+namespace OfficeIMO.Reporting.Model;
+
+/// <summary>A source-preserving expression that is evaluated by its format owner.</summary>
+internal abstract class ReportExpression {
+    protected ReportExpression(string source) => Source = source;
+
+    internal string Source { get; }
+
+    internal abstract object? Evaluate(ReportScope scope, CancellationToken cancellationToken);
+}
