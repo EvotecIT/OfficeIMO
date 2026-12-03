@@ -1,6 +1,5 @@
 ﻿using System.Globalization;
 using System.Text;
-using DocumentFormat.OpenXml.Validation;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -19,26 +18,6 @@ namespace OfficeIMO.Tests {
             string unique = Guid.NewGuid().ToString("N");
             _directoryWithFiles = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TempDocuments1", unique);
             Directory.CreateDirectory(_directoryWithFiles);
-        }
-
-        internal static string FormatValidationErrors(IEnumerable<ValidationErrorInfo> errors) {
-            return string.Join(Environment.NewLine + Environment.NewLine,
-                errors.Select(error =>
-                    $"Description: {error.Description}\n" +
-                    $"Id: {error.Id}\n" +
-                    $"ErrorType: {error.ErrorType}\n" +
-                    $"Part: {error.Part?.Uri}\n" +
-                    $"Path: {error.Path?.XPath}"));
-        }
-
-        internal static string FormatValidationErrors(IEnumerable<OfficeOpenXmlValidationError> errors) {
-            return string.Join(Environment.NewLine + Environment.NewLine,
-                errors.Select(error =>
-                    $"Description: {error.Description}\n" +
-                    $"Id: {error.Id}\n" +
-                    $"ErrorType: {error.ErrorType}\n" +
-                    $"Part: {error.PartUri}\n" +
-                    $"Path: {error.Path}"));
         }
 
         internal static void AssertRoundTripNumericText(double expected, string? actual) {

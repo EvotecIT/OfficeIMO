@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Load(filePath)) {
                 var errors = document.ValidateDocument();
-                Assert.True(errors.Count == 0, Excel.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
                 Assert.True(document.DocumentIsValid);
             }
         }

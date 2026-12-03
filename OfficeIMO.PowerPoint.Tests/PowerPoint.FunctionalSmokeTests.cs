@@ -205,26 +205,6 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static string FormatValidationErrors(IEnumerable<ValidationErrorInfo> errors) {
-            return string.Join(Environment.NewLine + Environment.NewLine,
-                errors.Select(error =>
-                    $"Description: {error.Description}\n" +
-                    $"Id: {error.Id}\n" +
-                    $"ErrorType: {error.ErrorType}\n" +
-                    $"Part: {error.Part?.Uri}\n" +
-                    $"Path: {error.Path?.XPath}"));
-        }
-
-        private static string FormatValidationErrors(IEnumerable<OfficeOpenXmlValidationError> errors) {
-            return string.Join(Environment.NewLine + Environment.NewLine,
-                errors.Select(error =>
-                    $"Description: {error.Description}\n" +
-                    $"Id: {error.Id}\n" +
-                    $"ErrorType: {error.ErrorType}\n" +
-                    $"Part: {error.PartUri}\n" +
-                    $"Path: {error.Path}"));
-        }
-
         private static string CreateTempFilePath(string extension) {
             string path = Path.GetTempFileName();
             File.Delete(path);

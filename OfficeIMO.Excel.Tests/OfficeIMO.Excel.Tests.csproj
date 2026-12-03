@@ -63,6 +63,7 @@
     <Compile Include="..\OfficeIMO.TestAssets\RasterColorTestSupport.cs" Link="RasterColorTestSupport.cs" />
     <Compile Include="..\TestSupport\OpenXml\OpenXmlSdkReferenceCounter.cs" Link="Shared\OpenXmlSdkReferenceCounter.cs" />
     <Compile Include="..\TestSupport\Zip\PackageEntries.cs" Link="Shared\PackageEntries.cs" />
+    <Compile Include="..\OfficeIMO.TestAssets\OpenXmlValidationFormatting.cs" Link="Shared\OpenXmlValidationFormatting.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.cs" Link="ManagedTextShapingTestAssets.cs" />
   </ItemGroup>
 
@@ -76,6 +77,7 @@
     <Using Include="System.Text" />
     <Using Include="System.Collections" />
     <Using Include="OfficeIMO.TestSupport" />
+    <Using Include="OfficeIMO.Tests.OpenXmlValidationFormatting" Static="true" />
     <Using Include="OfficeIMO.Drawing" />
   </ItemGroup>
 
