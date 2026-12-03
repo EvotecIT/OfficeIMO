@@ -37,9 +37,6 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
     /// <summary>The chart part whose root is <paramref name="space"/>, or null when it is not a part's chart space root.</summary>
     internal static IOfficeChartPart? ChartPartOfSpace(OfficeXmlNode space) {
         if (!space.Is(NsC, "chartSpace") || !space.Parent.IsNone) return null;
-#if !OFFICEIMO_OWNED_XML
-        if (space.SdkElement is { } element) return OfficeSdkChartPart.OfSpace(element);
-#endif
         if (space.Tree is { } tree && space.Node == tree.Root && TreeChartParts.TryGetValue(tree, out IOfficeChartPart? held)) return held;
         return null;
     }

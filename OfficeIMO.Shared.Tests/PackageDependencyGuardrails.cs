@@ -538,13 +538,6 @@ public sealed class PackageDependencyGuardrailTests {
                 "OfficeIMO.SharedSource/OpenXml/OfficeOpenXmlThemeColorResolver.cs",
                 "OfficeIMO.SharedSource/OpenXml/OfficeXmlNode.cs",
                 "OfficeIMO.SharedSource/OpenXml/OfficeXmlThemeColors.cs",
-                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlContractMappings.cs",
-                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlHiddenData.cs",
-                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlPackagePayload.cs",
-                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlPackagePayload.Inspection.cs",
-                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeOpenXmlReadOnlyPackage.cs",
-                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeSdkChartPart.cs",
-                "OfficeIMO.SharedSource/OpenXmlSdk/OfficeSdkXml.cs",
                 "OfficeIMO.SharedSource/OpenXmlSdk/OfficeVbaProjectPartEditor.cs",
                 "OfficeIMO.SharedSource/Packaging/OfficeCrc32Combine.cs",
                 "OfficeIMO.SharedSource/Packaging/OfficeDeflateEncoder.cs",
@@ -567,21 +560,13 @@ public sealed class PackageDependencyGuardrailTests {
 
     [Fact]
     public void SharedOpenXmlSource_NamesNeitherTheSdkNorSystemIOPackaging() {
-        // Shared code that still works on Open XML SDK packages or elements lives in OpenXmlSdk/, which only engines
-        // that reference the SDK compile.
+        // Shared code that still works on Open XML SDK packages lives in OpenXmlSdk/, which only tests compile.
         string root = GetRepositoryPath("OfficeIMO.SharedSource/OpenXml");
         foreach (string file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)) {
             string source = File.ReadAllText(file);
             Assert.DoesNotMatch(@"\bDocumentFormat\.OpenXml\b", source);
             Assert.DoesNotMatch(@"\bSystem\.IO\.Packaging\b", source);
         }
-    }
-
-    [Fact]
-    public void SharedSdkElementBridge_DoesNotGrow() {
-        const int baseline = 377;
-        int lines = File.ReadLines(GetRepositoryPath("OfficeIMO.SharedSource/OpenXmlSdk/OfficeSdkXml.cs")).Count();
-        Assert.True(lines <= baseline, $"The shared SDK element bridge grew from {baseline} to {lines} lines.");
     }
 
     [Theory]

@@ -15,11 +15,7 @@ namespace OfficeIMO.OpenXml.Internal {
     }
 
     /// <summary>
-    /// An element of a part, wherever the part is held: in OfficeIMO's own tree while the document works without the
-    /// Open XML SDK, or in the SDK package once the engine's <c>OpenXmlDocument</c> opened it, where edits go to the
-    /// SDK's elements in place so references the caller holds stay current. Engine code reads and edits elements through
-    /// this type only, so it has one path for both. The SDK side is <c>OfficeSdkXml</c>, which each engine compiles into
-    /// its SDK bridge folder.
+    /// An element of a part held in OfficeIMO's own tree. Engine code reads and edits elements through this type only.
     /// </summary>
     /// <remarks>
     /// Children are elements only: text is read and written through <see cref="InnerText"/>, and comments and
@@ -29,37 +25,16 @@ namespace OfficeIMO.OpenXml.Internal {
     internal readonly struct OfficeXmlNode : IEquatable<OfficeXmlNode> {
         private readonly OfficeXmlTree? _tree;
         private readonly int _node;
-#if !OFFICEIMO_OWNED_XML
-        private readonly object? _sdk;
-#endif
 
         internal OfficeXmlNode(OfficeXmlTree tree, int node) {
             _tree = node == OfficeXmlTree.NoNode ? null : tree;
             _node = node;
-#if !OFFICEIMO_OWNED_XML
-            _sdk = null;
-#endif
         }
 
-#if !OFFICEIMO_OWNED_XML
-        private OfficeXmlNode(object element) {
-            _tree = null;
-            _node = OfficeXmlTree.NoNode;
-            _sdk = element;
-        }
-
-        /// <summary>An element of the SDK package, passed as <see cref="object"/> so engine code names no SDK type.</summary>
-        internal static OfficeXmlNode FromSdk(object? element) => element == null ? default : new OfficeXmlNode(element);
-
-#endif
         /// <summary>No element: what a lookup returns when nothing matches.</summary>
         internal static OfficeXmlNode None => default;
 
-#if !OFFICEIMO_OWNED_XML
-        internal bool IsNone => _tree == null && _sdk == null;
-#else
         internal bool IsNone => _tree == null;
-#endif
         internal bool Exists => !IsNone;
 
         /// <summary>The tree that holds the element, or null when it is an SDK element.</summary>
@@ -68,19 +43,9 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>The element's node in <see cref="Tree"/>.</summary>
         internal int Node => _tree == null ? OfficeXmlTree.NoNode : _node;
 
-#if !OFFICEIMO_OWNED_XML
-        /// <summary>The SDK element, or null when the element is in a tree.</summary>
-        internal object? SdkElement => _sdk;
-
-        internal bool IsSdk => _sdk != null;
-
-#endif
         // ---- Name -----------------------------------------------------------------------------------------------
 
         internal string LocalName => _tree != null ? _tree.LocalNameOf(_node)
-#if !OFFICEIMO_OWNED_XML
-            : _sdk != null ? OfficeSdkXml.LocalName(_sdk)
-#endif
             : string.Empty;
 
         /// <summary>The fixed namespace id, or <see cref="OfficeXmlNamespaces.None"/> for a namespace outside them.</summary>
@@ -90,27 +55,16 @@ namespace OfficeIMO.OpenXml.Internal {
                     int id = _tree.NamespaceOf(_node);
                     return OfficeXmlNamespaces.IsEcma376(id) ? id : OfficeXmlNamespaces.None;
                 }
-#if !OFFICEIMO_OWNED_XML
-                return _sdk != null ? OfficeSdkXml.NamespaceId(_sdk) : OfficeXmlNamespaces.None;
-#else
                 return OfficeXmlNamespaces.None;
-#endif
             }
         }
 
         internal string NamespaceUri => _tree != null ? _tree.Namespaces.GetUri(_tree.NamespaceOf(_node))
-#if !OFFICEIMO_OWNED_XML
-            : _sdk != null ? OfficeSdkXml.NamespaceUri(_sdk)
-#endif
             : string.Empty;
 
         internal bool Is(int namespaceId, string localName) =>
             _tree != null ? _tree.IsElement(_node, namespaceId, localName)
-#if !OFFICEIMO_OWNED_XML
-            : _sdk != null && OfficeSdkXml.Is(_sdk, namespaceId, localName);
-#else
             : false;
-#endif
 
         internal bool Is(string namespaceUri, string localName) =>
             !IsNone && string.Equals(LocalName, localName, StringComparison.Ordinal) && string.Equals(NamespaceUri, namespaceUri, StringComparison.Ordinal);
@@ -120,55 +74,35 @@ namespace OfficeIMO.OpenXml.Internal {
         internal OfficeXmlNode Parent {
             get {
                 if (_tree != null) return new OfficeXmlNode(_tree, _tree.ParentOf(_node));
-#if !OFFICEIMO_OWNED_XML
-                return _sdk != null ? FromSdk(OfficeSdkXml.Parent(_sdk)) : default;
-#else
                 return default;
-#endif
             }
         }
 
         internal OfficeXmlNode FirstChild {
             get {
                 if (_tree != null) return new OfficeXmlNode(_tree, SkipToElement(_tree, _tree.FirstChildOf(_node), forward: true));
-#if !OFFICEIMO_OWNED_XML
-                return _sdk != null ? FromSdk(OfficeSdkXml.FirstChild(_sdk)) : default;
-#else
                 return default;
-#endif
             }
         }
 
         internal OfficeXmlNode LastChild {
             get {
                 if (_tree != null) return new OfficeXmlNode(_tree, SkipToElement(_tree, _tree.LastChildOf(_node), forward: false));
-#if !OFFICEIMO_OWNED_XML
-                return _sdk != null ? FromSdk(OfficeSdkXml.LastChild(_sdk)) : default;
-#else
                 return default;
-#endif
             }
         }
 
         internal OfficeXmlNode NextSibling {
             get {
                 if (_tree != null) return new OfficeXmlNode(_tree, SkipToElement(_tree, _tree.NextSiblingOf(_node), forward: true));
-#if !OFFICEIMO_OWNED_XML
-                return _sdk != null ? FromSdk(OfficeSdkXml.NextSibling(_sdk)) : default;
-#else
                 return default;
-#endif
             }
         }
 
         internal OfficeXmlNode PreviousSibling {
             get {
                 if (_tree != null) return new OfficeXmlNode(_tree, SkipToElement(_tree, _tree.PreviousSiblingOf(_node), forward: false));
-#if !OFFICEIMO_OWNED_XML
-                return _sdk != null ? FromSdk(OfficeSdkXml.PreviousSibling(_sdk)) : default;
-#else
                 return default;
-#endif
             }
         }
 
@@ -182,12 +116,6 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>The first child element with this name, or <see cref="None"/>.</summary>
         internal OfficeXmlNode Child(int namespaceId, string localName) {
             if (_tree != null) return new OfficeXmlNode(_tree, _tree.FindChild(_node, namespaceId, localName));
-#if !OFFICEIMO_OWNED_XML
-            if (_sdk == null) return default;
-            for (OfficeXmlNode child = FirstChild; !child.IsNone; child = child.NextSibling) {
-                if (child.Is(namespaceId, localName)) return child;
-            }
-#endif
             return default;
         }
 
@@ -216,13 +144,6 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>The elements with this name below this one, in document order.</summary>
         internal List<OfficeXmlNode> Descendants(int namespaceId, string localName) {
             var found = new List<OfficeXmlNode>();
-#if !OFFICEIMO_OWNED_XML
-            if (_sdk != null) {
-                // The SDK walks its own tree faster than a walk through this handle, one sibling at a time.
-                OfficeSdkXml.CollectDescendants(_sdk, namespaceId, localName, found);
-                return found;
-            }
-#endif
             CollectDescendants(this, namespaceId, localName, found);
             return found;
         }
@@ -237,12 +158,6 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>The elements with this name below this one, in document order, outside extension markup.</summary>
         internal List<OfficeXmlNode> ContentDescendants(int namespaceId, string localName) {
             var found = new List<OfficeXmlNode>();
-#if !OFFICEIMO_OWNED_XML
-            if (_sdk != null) {
-                OfficeSdkXml.CollectDescendants(_sdk, namespaceId, localName, found, contentOnly: true);
-                return found;
-            }
-#endif
             OfficeXmlNode current = FirstChild;
             while (!current.IsNone) {
                 bool extension = current.IsExtensionMarkup();
@@ -299,11 +214,7 @@ namespace OfficeIMO.OpenXml.Internal {
                     while (_tree.ParentOf(node) != OfficeXmlTree.NoNode) node = _tree.ParentOf(node);
                     return node == _tree.Root;
                 }
-#if !OFFICEIMO_OWNED_XML
-                return _sdk != null && OfficeSdkXml.IsAttached(_sdk);
-#else
                 return false;
-#endif
             }
         }
 
@@ -313,9 +224,6 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal string? Attribute(int namespaceId, string localName) =>
             _tree != null ? _tree.GetAttribute(_node, namespaceId, localName)
-#if !OFFICEIMO_OWNED_XML
-            : _sdk != null ? OfficeSdkXml.GetAttribute(_sdk, namespaceId, localName)
-#endif
             : null;
 
         /// <summary>
@@ -338,10 +246,6 @@ namespace OfficeIMO.OpenXml.Internal {
                     string uri = namespaceId == OfficeXmlNamespaces.None ? string.Empty : _tree.Namespaces.GetUri(namespaceId);
                     attributes.Add(new OfficeXmlAttribute(uri, localName, value));
                 }
-#if !OFFICEIMO_OWNED_XML
-            } else if (_sdk != null) {
-                OfficeSdkXml.CollectAttributes(_sdk, attributes);
-#endif
             }
         }
 
@@ -356,20 +260,13 @@ namespace OfficeIMO.OpenXml.Internal {
                     }
                     return false;
                 }
-#if !OFFICEIMO_OWNED_XML
-                return _sdk != null && OfficeSdkXml.HasAttributes(_sdk);
-#else
                 return false;
-#endif
             }
         }
 
         /// <summary>Declares <paramref name="prefix"/> for <paramref name="namespaceUri"/> on the element.</summary>
         internal void DeclareNamespace(string prefix, string namespaceUri) {
             if (_tree != null) _tree.DeclareNamespace(_node, prefix, namespaceUri);
-#if !OFFICEIMO_OWNED_XML
-            else if (_sdk != null) OfficeSdkXml.DeclareNamespace(_sdk, prefix, namespaceUri);
-#endif
             else throw new InvalidOperationException("There is no element to declare the namespace on.");
         }
 
@@ -385,10 +282,6 @@ namespace OfficeIMO.OpenXml.Internal {
             if (_tree != null) {
                 if (value == null) _tree.RemoveAttribute(_node, namespaceId, localName);
                 else _tree.SetAttribute(_node, namespaceId, localName, value);
-#if !OFFICEIMO_OWNED_XML
-            } else if (_sdk != null) {
-                OfficeSdkXml.SetAttribute(_sdk, namespaceId, localName, value);
-#endif
             } else {
                 throw new InvalidOperationException("There is no element to set the attribute on.");
             }
@@ -419,18 +312,12 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>The text of the element and its descendants.</summary>
         internal string InnerText =>
             _tree != null ? _tree.GetDescendantText(_node)
-#if !OFFICEIMO_OWNED_XML
-            : _sdk != null ? OfficeSdkXml.InnerText(_sdk)
-#endif
             : string.Empty;
 
         /// <summary>Replaces the element's content with text, as for <c>a:t</c>.</summary>
         internal void SetInnerText(string text) {
             ArgumentNullException.ThrowIfNull(text);
             if (_tree != null) _tree.SetInnerText(_node, text);
-#if !OFFICEIMO_OWNED_XML
-            else if (_sdk != null) OfficeSdkXml.SetInnerText(_sdk, text);
-#endif
             else throw new InvalidOperationException("There is no element to set the text of.");
         }
 
@@ -449,10 +336,6 @@ namespace OfficeIMO.OpenXml.Internal {
         /// </summary>
         internal OfficeXmlNode CreateElement(int namespaceId, string localName) {
             if (_tree != null) return new OfficeXmlNode(_tree, _tree.CreateElement(namespaceId, localName));
-#if !OFFICEIMO_OWNED_XML
-            if (_sdk != null && OfficeXmlNamespaces.KnownUri(namespaceId) != null
-                && OfficeSdkXml.CreateElement(_sdk, namespaceId, localName) is { } typed) return FromSdk(typed);
-#endif
             OfficeXmlTree scratch = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), namespaceId, localName, 8);
             return new OfficeXmlNode(scratch, scratch.Root);
         }
@@ -464,9 +347,6 @@ namespace OfficeIMO.OpenXml.Internal {
         /// </summary>
         internal OfficeXmlNode CreateElement(string namespaceUri, string localName, string prefix) {
             if (_tree != null) return new OfficeXmlNode(_tree, _tree.CreateElement(namespaceUri, localName, prefix));
-#if !OFFICEIMO_OWNED_XML
-            if (_sdk != null) return FromSdk(OfficeSdkXml.CreateElement(_sdk, namespaceUri, localName, prefix));
-#endif
             var table = new OfficeXmlNamespaces.Table();
             OfficeXmlTree scratch = OfficeXmlTree.Create(table, OfficeXmlNamespaces.None, "scratch", 8);
             int node = scratch.CreateElement(namespaceUri, localName, prefix);
@@ -488,32 +368,13 @@ namespace OfficeIMO.OpenXml.Internal {
                 int node;
                 if (ReferenceEquals(child._tree, _tree)) {
                     node = child._node;
-#if !OFFICEIMO_OWNED_XML
-                } else if (child._tree != null) {
-                    node = _tree.ImportElement(child._tree, child._node);
-                } else {
-                    // An SDK element into a tree: its markup is read into the tree.
-                    byte[] markup = OfficeSdkXml.OuterXml(child._sdk!);
-                    OfficeXmlTree parsed = OfficeXmlTree.Parse(markup, markup.Length, _tree.Namespaces);
-                    node = _tree.ImportElement(parsed, parsed.Root);
-#else
                 } else {
                     node = _tree.ImportElement(child._tree!, child._node);
-#endif
                 }
                 _tree.InsertBefore(_node, node, reference.Node);
                 return new OfficeXmlNode(_tree, node);
             }
-#if !OFFICEIMO_OWNED_XML
-            if (_sdk == null) throw new InvalidOperationException("There is no element to insert into.");
-            if (child._sdk != null) return FromSdk(OfficeSdkXml.InsertBefore(_sdk, child._sdk, reference._sdk));
-            // An element of a tree becomes the SDK's typed elements directly when it can, and is parsed otherwise.
-            return FromSdk(OfficeSdkXml.CreateFromTree(_sdk, child._tree!, child._node) is { } built
-                ? OfficeSdkXml.InsertBefore(_sdk, built, reference._sdk)
-                : OfficeSdkXml.InsertMarkupBefore(_sdk, child._tree!.WriteElement(child._node), reference._sdk));
-#else
             throw new InvalidOperationException("There is no element to insert into.");
-#endif
         }
 
         /// <summary>Inserts a parsed fragment without discarding comments or processing instructions.</summary>
@@ -523,13 +384,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 _tree.InsertBefore(_node, node, reference.Node);
                 return new OfficeXmlNode(_tree, node);
             }
-#if !OFFICEIMO_OWNED_XML
-            if (_sdk == null) throw new InvalidOperationException("There is no element to insert into.");
-            return FromSdk(OfficeSdkXml.InsertMarkupBefore(_sdk, fragment.WriteFragment(fragment.Root), reference._sdk,
-                previous._sdk, preserveNamespaceDeclarations: true));
-#else
             throw new InvalidOperationException("There is no element to insert into.");
-#endif
         }
 
         /// <summary>Inserts a detached element right after this one and returns it as it is now held.</summary>
@@ -599,9 +454,6 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>Detaches the element and its subtree.</summary>
         internal void Remove() {
             if (_tree != null) _tree.Remove(_node);
-#if !OFFICEIMO_OWNED_XML
-            else if (_sdk != null) OfficeSdkXml.Remove(_sdk);
-#endif
         }
 
         /// <summary>Preserves preceding comments and instructions when removing an element, and optionally keeps those inside an empty wrapper.</summary>
@@ -610,12 +462,6 @@ namespace OfficeIMO.OpenXml.Internal {
                 _tree.RemoveKeepingLeadingMarkup(_node, keepEmptyElementMarkup);
                 return;
             }
-#if !OFFICEIMO_OWNED_XML
-            if (keepEmptyElementMarkup && _sdk != null) {
-                byte[] markup = OfficeSdkXml.OuterXml(_sdk);
-                if (OfficeXmlTree.HasCommentsOrInstructions(markup, 0, markup.Length)) return;
-            }
-#endif
             Remove();
         }
 
@@ -633,11 +479,7 @@ namespace OfficeIMO.OpenXml.Internal {
         /// <summary>A detached deep copy of the element in the same part, optionally keeping comments and processing instructions.</summary>
         internal OfficeXmlNode Clone(bool preserveMarkup = false) {
             if (_tree != null) return new OfficeXmlNode(_tree, _tree.CloneElementKeepingPrefixes(_node, preserveMarkup));
-#if !OFFICEIMO_OWNED_XML
-            return _sdk != null ? FromSdk(OfficeSdkXml.Clone(_sdk)) : default;
-#else
             return default;
-#endif
         }
 
         /// <summary>The element's markup as UTF-8, every prefix it uses declared on it.</summary>
@@ -647,27 +489,18 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal byte[] OuterXml() =>
             _tree != null ? _tree.WriteElement(_node)
-#if !OFFICEIMO_OWNED_XML
-            : _sdk != null ? OfficeSdkXml.OuterXml(_sdk)
-#endif
             : Array.Empty<byte>();
 
         // ---- Identity -------------------------------------------------------------------------------------------
 
         public bool Equals(OfficeXmlNode other) =>
             ReferenceEquals(_tree, other._tree)
-#if !OFFICEIMO_OWNED_XML
-            && ReferenceEquals(_sdk, other._sdk)
-#endif
             && (_tree == null || _node == other._node);
 
         public override bool Equals(object? obj) => obj is OfficeXmlNode other && Equals(other);
 
         public override int GetHashCode() =>
             _tree != null ? (_tree.GetHashCode() * 397) ^ _node
-#if !OFFICEIMO_OWNED_XML
-            : _sdk != null ? System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_sdk)
-#endif
             : 0;
 
         public static bool operator ==(OfficeXmlNode left, OfficeXmlNode right) => left.Equals(right);
