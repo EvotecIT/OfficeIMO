@@ -40,8 +40,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument source = WordDocument.Create()) {
                 source.ApplicationProperties.Words = null;
                 source.AddParagraph("Two words");
-                AddNestedInstructionComplexField(source.AddParagraph()._paragraph, " ", " QUOTE \"NUMWORDS\" ",
-                    "TITLE", " ", "stale count");
+                source.AddParagraph().Edit(p => AddNestedInstructionComplexField(p, " ", " QUOTE \"NUMWORDS\" ",
+                    "TITLE", " ", "stale count"));
                 bytes = source.ToBytes();
             }
 
@@ -83,13 +83,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFieldsAndGetReport_ClassifiesFailedLayoutFieldsAsNotEvaluated() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("stale"))) {
-                Instruction = " TOC ",
-                FieldLock = true
-            });
-            document.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("stale"))) {
-                Instruction = " INDEX ",
-                FieldLock = true
+            document.AddParagraph().Edit(p => {
+                p.Append(new SimpleField(new Run(new Text("stale"))) {
+                    Instruction = " TOC ",
+                    FieldLock = true
+                });
+                p.Append(new SimpleField(new Run(new Text("stale"))) {
+                    Instruction = " INDEX ",
+                    FieldLock = true
+                });
             });
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
@@ -104,8 +106,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFieldsAndGetReport_ClassifiesLayoutFieldsWithoutQueuingDocumentWideRefresh() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(" TOC ", "stale-toc"));
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(" INDEX ", "stale-index"));
+            document.AddParagraph().Edit(p => {
+                p.Append(BuildSimpleField(" TOC ", "stale-toc"));
+                p.Append(BuildSimpleField(" INDEX ", "stale-index"));
+            });
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
 
@@ -121,14 +125,14 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsAndGetReport_PreservesContainingReplacementReasonForNestedLayoutField() {
             using WordDocument document = WordDocument.Create();
             document.Properties.Creator = "Ada";
-            AddNestedComplexFields(
-                document.AddParagraph()._paragraph,
+            document.AddParagraph().Edit(p => AddNestedComplexFields(
+                p,
                 " AUTHOR ",
                 " TOC ",
                 "outer stale ",
                 "nested toc stale",
                 " outer tail",
-                innerLocked: true);
+                innerLocked: true));
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
 
@@ -142,10 +146,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFieldsAndGetReport_PreservesParseDiagnosticForLockedMalformedField() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("stale"))) {
+            document.AddParagraph().Edit(p => p.Append(new SimpleField(new Run(new Text("stale"))) {
                 Instruction = " SILLYFIELD value ",
                 FieldLock = true
-            });
+            }));
 
             WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
 
@@ -161,9 +165,11 @@ namespace OfficeIMO.Tests {
                 document.Properties.Title = "Quarterly review";
                 document.CustomProperties["Amount"] = new WordCustomProperty(1234L);
                 document.DocumentVariables["Region"] = "North";
-                document.AddParagraph()._paragraph.Append(BuildSimpleField(" TITLE ", "stale"));
-                document.AddParagraph()._paragraph.Append(BuildSimpleField(" DOCPROPERTY Amount ", "stale"));
-                document.AddParagraph()._paragraph.Append(BuildSimpleField(" DOCVARIABLE Region ", "stale"));
+                document.AddParagraph().Edit(p => {
+                    p.Append(BuildSimpleField(" TITLE ", "stale"));
+                    p.Append(BuildSimpleField(" DOCPROPERTY Amount ", "stale"));
+                    p.Append(BuildSimpleField(" DOCVARIABLE Region ", "stale"));
+                });
                 bytes = document.ToBytes();
             }
 
@@ -204,7 +210,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Client: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"ClientName\"" });
                 document.AddParagraph("Ticket: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Ticket\"" });
                 document.AddParagraph("Reviewed: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Reviewed\"" });
-                document.AddParagraph("Due: ")._paragraph.Append(BuildSimpleField(" DOCPROPERTY Due \\@ \"yyyy-MM-dd\" ", "stale-due"));
+                document.AddParagraph("Due: ").Edit(p => p.Append(BuildSimpleField(" DOCPROPERTY Due \\@ \"yyyy-MM-dd\" ", "stale-due")));
                 document.AddParagraph("File: ").AddField(WordFieldType.FileName);
                 document.Save();
             }
@@ -258,8 +264,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.CustomProperties["Client.Name"] = new WordCustomProperty("Evotec");
                 document.SetDocumentVariable("Case.Id", "INC-42");
-                document.AddParagraph("Client: ")._paragraph.Append(BuildSimpleField(" DOCPROPERTY Client.Name ", "stale-client"));
-                document.AddParagraph("Case: ")._paragraph.Append(BuildSimpleField(" DOCVARIABLE Case.Id ", "stale-case"));
+                document.AddParagraph("Client: ").Edit(p => p.Append(BuildSimpleField(" DOCPROPERTY Client.Name ", "stale-client")));
+                document.AddParagraph("Case: ").Edit(p => p.Append(BuildSimpleField(" DOCVARIABLE Case.Id ", "stale-case")));
                 document.Save();
             }
 
@@ -284,10 +290,10 @@ namespace OfficeIMO.Tests {
                 document.SetDocumentVariable("Status", "mixed status");
 
                 document.AddParagraph("Client: ").AddField(WordFieldType.DocVariable, parameters: new List<string> { "\"ClientName\"" });
-                document.AddParagraph("Ticket: ")._paragraph.Append(BuildSimpleField(" DOCVARIABLE Ticket ", "stale-ticket"));
-                document.AddParagraph("Case-insensitive: ")._paragraph.Append(BuildSimpleField(" DOCVARIABLE clientname ", "stale-client-lower"));
-                document.AddParagraph("Formatted: ")._paragraph.Append(BuildSimpleField(" DOCVARIABLE Status \\* Upper ", "stale-status"));
-                document.AddParagraph("Missing: ")._paragraph.Append(BuildSimpleField(" DOCVARIABLE MissingVariable ", "stale-missing"));
+                document.AddParagraph("Ticket: ").Edit(p => p.Append(BuildSimpleField(" DOCVARIABLE Ticket ", "stale-ticket")));
+                document.AddParagraph("Case-insensitive: ").Edit(p => p.Append(BuildSimpleField(" DOCVARIABLE clientname ", "stale-client-lower")));
+                document.AddParagraph("Formatted: ").Edit(p => p.Append(BuildSimpleField(" DOCVARIABLE Status \\* Upper ", "stale-status")));
+                document.AddParagraph("Missing: ").Edit(p => p.Append(BuildSimpleField(" DOCVARIABLE MissingVariable ", "stale-missing")));
                 document.Save();
             }
 
@@ -352,7 +358,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.SignificantWhitespace.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Padded quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \" padded value \" ", "stale"));
+                document.AddParagraph("Padded quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \" padded value \" ", "stale")));
                 document.Save();
             }
 
@@ -376,7 +382,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Properties.Creator = "Ada Lovelace";
-                document.AddParagraph("Author: ")._paragraph.Append(new SimpleField { Instruction = " AUTHOR " });
+                document.AddParagraph("Author: ").Edit(p => p.Append(new SimpleField { Instruction = " AUTHOR " }));
                 document.Save();
             }
 
@@ -402,17 +408,17 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Page one: ").AddField(WordFieldType.Page);
                 document.AddPageBreak();
                 document.AddParagraph("Page two: ").AddField(WordFieldType.Page);
-                document.AddParagraph("Roman page: ")._paragraph.Append(BuildSimpleField(" PAGE \\* Roman ", "stale-page-roman"));
+                document.AddParagraph("Roman page: ").Edit(p => p.Append(BuildSimpleField(" PAGE \\* Roman ", "stale-page-roman")));
                 document.AddPageBreak();
-                document.AddParagraph("Two explicit breaks")._paragraph.Append(
+                document.AddParagraph("Two explicit breaks").Edit(p => p.Append(
                     new Run(new Break { Type = BreakValues.Page }),
-                    new Run(new Break { Type = BreakValues.Page }));
+                    new Run(new Break { Type = BreakValues.Page })));
                 document.AddParagraph("Total pages: ").AddField(WordFieldType.NumPages);
-                document.AddParagraph("Formatted page: ")._paragraph.Append(BuildSimpleField(" PAGE \\# \"000\" ", "stale-page-picture"));
-                document.AddParagraph("Formatted total pages: ")._paragraph.Append(BuildSimpleField(" NUMPAGES \\# \"000\" ", "stale-total-picture"));
-                document.AddParagraph("Roman total pages: ")._paragraph.Append(BuildSimpleField(" NUMPAGES \\* Roman ", "stale-total-roman"));
+                document.AddParagraph("Formatted page: ").Edit(p => p.Append(BuildSimpleField(" PAGE \\# \"000\" ", "stale-page-picture")));
+                document.AddParagraph("Formatted total pages: ").Edit(p => p.Append(BuildSimpleField(" NUMPAGES \\# \"000\" ", "stale-total-picture")));
+                document.AddParagraph("Roman total pages: ").Edit(p => p.Append(BuildSimpleField(" NUMPAGES \\* Roman ", "stale-total-roman")));
                 document.AddParagraph("Unsupported: ").AddField(WordFieldType.Database);
-                document.AddParagraph()._paragraph.Append(BuildSimpleField(" SILLYFIELD value ", "Unknown"));
+                document.AddParagraph().Edit(p => p.Append(BuildSimpleField(" SILLYFIELD value ", "Unknown")));
                 document.Save();
             }
 
@@ -474,8 +480,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.FileNameFormat.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Upper file: ")._paragraph.Append(BuildSimpleField(" FILENAME \\* Upper ", "stale-upper"));
-                document.AddParagraph("Lower path: ")._paragraph.Append(BuildSimpleField(" FILENAME \\p \\* Lower ", "stale-lower"));
+                document.AddParagraph("Upper file: ").Edit(p => p.Append(BuildSimpleField(" FILENAME \\* Upper ", "stale-upper")));
+                document.AddParagraph("Lower path: ").Edit(p => p.Append(BuildSimpleField(" FILENAME \\p \\* Lower ", "stale-lower")));
                 document.Save();
             }
 
@@ -504,9 +510,9 @@ namespace OfficeIMO.Tests {
 
                 WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
                 secondSection.AddParagraph("Second section: ").AddField(WordFieldType.Section);
-                secondSection.AddParagraph("Second section formatted: ")._paragraph.Append(BuildSimpleField(" SECTION \\* Roman ", "stale-section-roman"));
-                secondSection.AddParagraph()._paragraph.Append(new Run(new Break { Type = BreakValues.Page }));
-                secondSection.AddParagraph("Second section pages: ")._paragraph.Append(BuildSimpleField(" SECTIONPAGES \\# \"000\" ", "stale-section-pages"));
+                secondSection.AddParagraph("Second section formatted: ").Edit(p => p.Append(BuildSimpleField(" SECTION \\* Roman ", "stale-section-roman")));
+                secondSection.AddParagraph().Edit(p => p.Append(new Run(new Break { Type = BreakValues.Page })));
+                secondSection.AddParagraph("Second section pages: ").Edit(p => p.Append(BuildSimpleField(" SECTIONPAGES \\# \"000\" ", "stale-section-pages")));
 
                 WordSection thirdSection = document.AddSection(WordSectionBreakType.Continuous);
                 thirdSection.AddParagraph("Third section: ").AddField(WordFieldType.Section);
@@ -560,11 +566,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Default size: ").AddField(WordFieldType.FileSize);
-                document.AddParagraph("Kilobytes: ")._paragraph.Append(BuildSimpleField(" FILESIZE \\k ", "stale-k"));
-                document.AddParagraph("Megabytes: ")._paragraph.Append(BuildSimpleField(" FILESIZE \\m ", "stale-m"));
-                document.AddParagraph("Formatted kilobytes: ")._paragraph.Append(BuildSimpleField(" FILESIZE \\k \\# \"000\" ", "stale-picture"));
-                document.AddParagraph("Roman kilobytes: ")._paragraph.Append(BuildSimpleField(" FILESIZE \\k \\* Roman ", "stale-roman"));
-                document.AddParagraph("Unsupported switch: ")._paragraph.Append(BuildSimpleField(" FILESIZE \\p ", "stale-switch"));
+                document.AddParagraph("Kilobytes: ").Edit(p => p.Append(BuildSimpleField(" FILESIZE \\k ", "stale-k")));
+                document.AddParagraph("Megabytes: ").Edit(p => p.Append(BuildSimpleField(" FILESIZE \\m ", "stale-m")));
+                document.AddParagraph("Formatted kilobytes: ").Edit(p => p.Append(BuildSimpleField(" FILESIZE \\k \\# \"000\" ", "stale-picture")));
+                document.AddParagraph("Roman kilobytes: ").Edit(p => p.Append(BuildSimpleField(" FILESIZE \\k \\* Roman ", "stale-roman")));
+                document.AddParagraph("Unsupported switch: ").Edit(p => p.Append(BuildSimpleField(" FILESIZE \\p ", "stale-switch")));
                 document.Save();
             }
 
@@ -662,10 +668,10 @@ namespace OfficeIMO.Tests {
 
                 document.AddParagraph("Words: ").AddField(WordFieldType.NumWords);
                 document.AddParagraph("Characters: ").AddField(WordFieldType.NumChars);
-                document.AddParagraph("Padded words: ")._paragraph.Append(BuildSimpleField(" NUMWORDS \\# \"000\" ", "stale-padded-words"));
-                document.AddParagraph("Grouped characters: ")._paragraph.Append(BuildSimpleField(" NUMCHARS \\# \"#,##0\" ", "stale-grouped-characters"));
-                document.AddParagraph("Roman words: ")._paragraph.Append(BuildSimpleField(" NUMWORDS \\* Roman ", "stale-roman-words"));
-                document.AddParagraph("Roman characters: ")._paragraph.Append(BuildSimpleField(" NUMCHARS \\* Roman ", "stale-roman-characters"));
+                document.AddParagraph("Padded words: ").Edit(p => p.Append(BuildSimpleField(" NUMWORDS \\# \"000\" ", "stale-padded-words")));
+                document.AddParagraph("Grouped characters: ").Edit(p => p.Append(BuildSimpleField(" NUMCHARS \\# \"#,##0\" ", "stale-grouped-characters")));
+                document.AddParagraph("Roman words: ").Edit(p => p.Append(BuildSimpleField(" NUMWORDS \\* Roman ", "stale-roman-words")));
+                document.AddParagraph("Roman characters: ").Edit(p => p.Append(BuildSimpleField(" NUMCHARS \\* Roman ", "stale-roman-characters")));
                 document.Save();
             }
 
@@ -774,7 +780,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Properties.Created = new DateTime(2024, 1, 2, 3, 4, 5);
-                document.AddParagraph("Created upper: ")._paragraph.Append(BuildSimpleField(" CREATEDATE \\@ \"MMMM d, yyyy\" \\* Upper ", "stale-created"));
+                document.AddParagraph("Created upper: ").Edit(p => p.Append(BuildSimpleField(" CREATEDATE \\@ \"MMMM d, yyyy\" \\* Upper ", "stale-created")));
                 document.Save();
             }
 
@@ -805,10 +811,10 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Info revision: ").AddField(WordFieldType.Info, parameters: new List<string> { "Revision" });
                 document.AddParagraph("Info version: ").AddField(WordFieldType.Info, parameters: new List<string> { "Version" });
                 document.AddParagraph("Info printed: ").AddField(WordFieldType.Info, parameters: new List<string> { "LastPrinted" });
-                document.AddParagraph("Info printed custom: ")._paragraph.Append(BuildSimpleField(" INFO LastPrinted \\@ \"yyyy/MM/dd\" ", "stale-info-printed"));
+                document.AddParagraph("Info printed custom: ").Edit(p => p.Append(BuildSimpleField(" INFO LastPrinted \\@ \"yyyy/MM/dd\" ", "stale-info-printed")));
                 document.AddParagraph("Property category: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Category\"" });
                 document.AddParagraph("Property version: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Version\"" });
-                document.AddParagraph("Missing info: ")._paragraph.Append(BuildSimpleField(" INFO MissingBuiltInProperty ", "stale-missing-info"));
+                document.AddParagraph("Missing info: ").Edit(p => p.Append(BuildSimpleField(" INFO MissingBuiltInProperty ", "stale-missing-info")));
                 document.Save();
             }
 
@@ -892,8 +898,8 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Target heading").AddBookmark("TargetBookmark");
-                document.AddParagraph("Unknown named format: ")._paragraph.Append(BuildSimpleField(" REF TargetBookmark \\* FutureCase ", "stale-ref"));
-                document.AddParagraph("Unsupported numeric picture: ")._paragraph.Append(BuildSimpleField(" AUTHOR \\# \"000\" ", "stale-author"));
+                document.AddParagraph("Unknown named format: ").Edit(p => p.Append(BuildSimpleField(" REF TargetBookmark \\* FutureCase ", "stale-ref")));
+                document.AddParagraph("Unsupported numeric picture: ").Edit(p => p.Append(BuildSimpleField(" AUTHOR \\# \"000\" ", "stale-author")));
                 document.Save();
             }
 
@@ -975,9 +981,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.QuoteLiterals.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Simple quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"Automation ready\" ", "stale-simple"));
-                AddComplexField(document.AddParagraph("Complex quote: ")._paragraph, "stale-complex", " QUOTE ", "\"Complex literal\" ");
-                document.AddParagraph("Container quote: ")._paragraph.Append(BuildSimpleField(" QUOTE ", "stale-empty"));
+                document.AddParagraph("Simple quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"Automation ready\" ", "stale-simple")));
+                document.AddParagraph("Complex quote: ").Edit(p => AddComplexField(p, "stale-complex", " QUOTE ", "\"Complex literal\" "));
+                document.AddParagraph("Container quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE ", "stale-empty")));
                 document.Save();
             }
 
@@ -1029,21 +1035,21 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.QuoteFormats.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Upper quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"mixed status\" \\* Upper ", "stale-upper"));
-                AddComplexField(document.AddParagraph("Caps quote: ")._paragraph, "stale-caps", " QUOTE ", "\"network status\" ", "\\* Caps ");
-                document.AddParagraph("Roman quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"12\" \\* Roman ", "stale-roman-number"));
-                document.AddParagraph("Lower roman quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"12\" \\* roman ", "stale-lower-roman-number"));
-                document.AddParagraph("Alphabetic quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"27\" \\* ALPHABETICAL ", "stale-alpha-number"));
-                document.AddParagraph("Ordinal quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"21\" \\* Ordinal ", "stale-ordinal-number"));
-                document.AddParagraph("Hex quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"255\" \\* Hex ", "stale-hex-number"));
-                document.AddParagraph("Cardinal text quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"21\" \\* CardText ", "stale-card-text"));
-                document.AddParagraph("Ordinal text quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"21\" \\* OrdText ", "stale-ord-text"));
-                document.AddParagraph("Dollar text quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"12\" \\* DollarText ", "stale-dollar-text"));
-                document.AddParagraph("Numeric picture quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"1234.5\" \\# \"#,##0.00\" ", "stale-picture"));
-                document.AddParagraph("Unsupported quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"seven\" \\* Roman ", "stale-roman"));
-                document.AddParagraph("Unsupported negative hex quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"-1\" \\* Hex ", "stale-negative-hex"));
-                document.AddParagraph("Unsupported negative dollar quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"-1\" \\* DollarText ", "stale-negative-dollar"));
-                document.AddParagraph("Unsupported mixed quote formats: ")._paragraph.Append(BuildSimpleField(" QUOTE \"1234\" \\* Roman \\# \"0000\" ", "stale-mixed-picture-format"));
+                document.AddParagraph("Upper quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"mixed status\" \\* Upper ", "stale-upper")));
+                document.AddParagraph("Caps quote: ").Edit(p => AddComplexField(p, "stale-caps", " QUOTE ", "\"network status\" ", "\\* Caps "));
+                document.AddParagraph("Roman quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"12\" \\* Roman ", "stale-roman-number")));
+                document.AddParagraph("Lower roman quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"12\" \\* roman ", "stale-lower-roman-number")));
+                document.AddParagraph("Alphabetic quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"27\" \\* ALPHABETICAL ", "stale-alpha-number")));
+                document.AddParagraph("Ordinal quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"21\" \\* Ordinal ", "stale-ordinal-number")));
+                document.AddParagraph("Hex quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"255\" \\* Hex ", "stale-hex-number")));
+                document.AddParagraph("Cardinal text quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"21\" \\* CardText ", "stale-card-text")));
+                document.AddParagraph("Ordinal text quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"21\" \\* OrdText ", "stale-ord-text")));
+                document.AddParagraph("Dollar text quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"12\" \\* DollarText ", "stale-dollar-text")));
+                document.AddParagraph("Numeric picture quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"1234.5\" \\# \"#,##0.00\" ", "stale-picture")));
+                document.AddParagraph("Unsupported quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"seven\" \\* Roman ", "stale-roman")));
+                document.AddParagraph("Unsupported negative hex quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"-1\" \\* Hex ", "stale-negative-hex")));
+                document.AddParagraph("Unsupported negative dollar quote: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"-1\" \\* DollarText ", "stale-negative-dollar")));
+                document.AddParagraph("Unsupported mixed quote formats: ").Edit(p => p.Append(BuildSimpleField(" QUOTE \"1234\" \\* Roman \\# \"0000\" ", "stale-mixed-picture-format")));
                 document.Save();
             }
 
@@ -1187,11 +1193,11 @@ namespace OfficeIMO.Tests {
                 document.Properties.Creator = "Ada Lovelace";
                 document.Properties.Title = "MIXED TITLE";
                 document.Properties.Subject = "release status";
-                document.AddParagraph("Author upper: ")._paragraph.Append(BuildSimpleField(" AUTHOR \\* Upper ", "stale-author"));
-                document.AddParagraph("Title lower: ")._paragraph.Append(BuildSimpleField(" TITLE \\* Lower ", "stale-title"));
-                document.AddParagraph("Subject caps: ")._paragraph.Append(BuildSimpleField(" SUBJECT \\* Caps ", "stale-subject"));
-                document.AddParagraph("Unsupported author: ")._paragraph.Append(BuildSimpleField(" AUTHOR \\* Roman ", "stale-roman-author"));
-                document.AddParagraph("Unsupported property: ")._paragraph.Append(BuildSimpleField(" DOCPROPERTY Author \\* Roman ", "stale-roman-property"));
+                document.AddParagraph("Author upper: ").Edit(p => p.Append(BuildSimpleField(" AUTHOR \\* Upper ", "stale-author")));
+                document.AddParagraph("Title lower: ").Edit(p => p.Append(BuildSimpleField(" TITLE \\* Lower ", "stale-title")));
+                document.AddParagraph("Subject caps: ").Edit(p => p.Append(BuildSimpleField(" SUBJECT \\* Caps ", "stale-subject")));
+                document.AddParagraph("Unsupported author: ").Edit(p => p.Append(BuildSimpleField(" AUTHOR \\* Roman ", "stale-roman-author")));
+                document.AddParagraph("Unsupported property: ").Edit(p => p.Append(BuildSimpleField(" DOCPROPERTY Author \\* Roman ", "stale-roman-property")));
                 document.Save();
             }
 
@@ -1232,20 +1238,20 @@ namespace OfficeIMO.Tests {
                 document.Properties.Creator = "Ada Lovelace";
                 document.Properties.Title = "Premium Gap Plan";
 
-                AddNestedComplexFields(
-                    document.AddParagraph()._paragraph,
+                document.AddParagraph().Edit(p => AddNestedComplexFields(
+                    p,
                     " QUOTE ",
                     " AUTHOR ",
                     "Outer start ",
                     "Nested Author stale",
-                    " outer end");
-                AddNestedComplexFields(
-                    document.AddParagraph()._paragraph,
+                    " outer end"));
+                document.AddParagraph().Edit(p => AddNestedComplexFields(
+                    p,
                     " AUTHOR ",
                     " TITLE ",
                     "Outer author stale ",
                     "Nested Title stale",
-                    " author tail");
+                    " author tail"));
                 document.Save();
             }
 
@@ -1300,15 +1306,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.ComplexEndRunTrailingText.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                Paragraph paragraph = document.AddParagraph("Value: ")._paragraph;
-                paragraph.Append(
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                    new Run(new FieldCode(" QUOTE \"updated\" ") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                    new Run(new Text("stale") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(
-                        new FieldChar { FieldCharType = FieldCharValues.End },
-                        new Text(" trailing") { Space = SpaceProcessingModeValues.Preserve }));
+                document.AddParagraph("Value: ").Edit(paragraph => {
+                    paragraph.Append(
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                        new Run(new FieldCode(" QUOTE \"updated\" ") { Space = SpaceProcessingModeValues.Preserve }),
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                        new Run(new Text("stale") { Space = SpaceProcessingModeValues.Preserve }),
+                        new Run(
+                            new FieldChar { FieldCharType = FieldCharValues.End },
+                            new Text(" trailing") { Space = SpaceProcessingModeValues.Preserve }));
+                });
                 document.Save();
             }
 
@@ -1337,15 +1344,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.ComplexResultSharesEndRun.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                Paragraph paragraph = document.AddParagraph("Value: ")._paragraph;
-                paragraph.Append(
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                    new Run(new FieldCode(" QUOTE \"fresh\" ") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                    new Run(
-                        new Text("stale") { Space = SpaceProcessingModeValues.Preserve },
-                        new FieldChar { FieldCharType = FieldCharValues.End },
-                        new Text(" suffix") { Space = SpaceProcessingModeValues.Preserve }));
+                document.AddParagraph("Value: ").Edit(paragraph => {
+                    paragraph.Append(
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                        new Run(new FieldCode(" QUOTE \"fresh\" ") { Space = SpaceProcessingModeValues.Preserve }),
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                        new Run(
+                            new Text("stale") { Space = SpaceProcessingModeValues.Preserve },
+                            new FieldChar { FieldCharType = FieldCharValues.End },
+                            new Text(" suffix") { Space = SpaceProcessingModeValues.Preserve }));
+                });
                 document.Save();
             }
 
@@ -1365,13 +1373,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.SameRunComplexFieldMarkers.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                Paragraph paragraph = document.AddParagraph("Value: ")._paragraph;
-                paragraph.Append(new Run(
-                    new FieldChar { FieldCharType = FieldCharValues.Begin },
-                    new FieldCode(" QUOTE \"fresh\" ") { Space = SpaceProcessingModeValues.Preserve },
-                    new FieldChar { FieldCharType = FieldCharValues.Separate },
-                    new Text("stale") { Space = SpaceProcessingModeValues.Preserve },
-                    new FieldChar { FieldCharType = FieldCharValues.End }));
+                document.AddParagraph("Value: ").Edit(paragraph => {
+                    paragraph.Append(new Run(
+                        new FieldChar { FieldCharType = FieldCharValues.Begin },
+                        new FieldCode(" QUOTE \"fresh\" ") { Space = SpaceProcessingModeValues.Preserve },
+                        new FieldChar { FieldCharType = FieldCharValues.Separate },
+                        new Text("stale") { Space = SpaceProcessingModeValues.Preserve },
+                        new FieldChar { FieldCharType = FieldCharValues.End }));
+                });
                 document.Save();
             }
 
@@ -1391,7 +1400,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.QuoteLiteralWithSwitchText.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph()._paragraph.Append(BuildSimpleField("QUOTE \"Use \\* Upper here\"", "stale"));
+                document.AddParagraph().Edit(p => p.Append(BuildSimpleField("QUOTE \"Use \\* Upper here\"", "stale")));
                 document.Save();
             }
 
@@ -1411,13 +1420,13 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.CustomProperties["Rate"] = new WordCustomProperty("0.125");
-                AddNestedInstructionComplexField(
-                    document.AddParagraph()._paragraph,
+                document.AddParagraph().Edit(p => AddNestedInstructionComplexField(
+                    p,
                     " = ",
                     " DOCPROPERTY Rate ",
                     "stale-rate",
                     " * 100 \\# \"0.0\" ",
-                    "stale-formula");
+                    "stale-formula"));
                 document.Save();
             }
 
@@ -1508,10 +1517,10 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Body source").AddBookmark("BodyBookmark");
                 _ = document.PageSetup.Header;
 
-                Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-                Footer footer = document._wordprocessingDocument.MainDocumentPart!.FooterParts.Single().Footer!;
-                AppendBookmarkedParagraph(header, "HeaderBookmark", "7201", "Header source");
-                AppendBookmarkedParagraph(footer, "FooterBookmark", "7202", "Footer source");
+                Assert.Single(WordPartXml.Headers(document));
+                Assert.Single(WordPartXml.Footers(document));
+                document.PageSetup.Header.Edit(document, header => AppendBookmarkedParagraph(header, "HeaderBookmark", "7201", "Header source"));
+                document.PageSetup.Footer.Edit(document, footer => AppendBookmarkedParagraph(footer, "FooterBookmark", "7202", "Footer source"));
 
                 document.AddParagraph("Footnote reference anchor").AddFootNote("Footnote body");
                 document.AddParagraph("Endnote reference anchor").AddEndNote("Endnote body");
@@ -1526,13 +1535,13 @@ namespace OfficeIMO.Tests {
                     endnote.Append(new Paragraph(new Run(new Text("Endnote field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF FooterBookmark ", "stale-endnote-field")));
                 });
 
-                document.AddParagraph("Header reference: ")._paragraph.Append(BuildSimpleField(" REF HeaderBookmark ", "stale-header"));
-                document.AddParagraph("Footer reference: ")._paragraph.Append(BuildSimpleField(" REF FooterBookmark ", "stale-footer"));
-                document.AddParagraph("Footnote reference: ")._paragraph.Append(BuildSimpleField(" REF FootnoteBookmark ", "stale-footnote"));
-                document.AddParagraph("Endnote reference: ")._paragraph.Append(BuildSimpleField(" REF EndnoteBookmark ", "stale-endnote"));
-                document.AddParagraph("Related-part page reference: ")._paragraph.Append(BuildSimpleField(" PAGEREF HeaderBookmark ", "stale-page"));
-                header.Append(new Paragraph(new Run(new Text("Header field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF FootnoteBookmark ", "stale-header-field")));
-                footer.Append(new Paragraph(new Run(new Text("Footer field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF EndnoteBookmark ", "stale-footer-field")));
+                document.AddParagraph("Header reference: ").Edit(p => p.Append(BuildSimpleField(" REF HeaderBookmark ", "stale-header")));
+                document.AddParagraph("Footer reference: ").Edit(p => p.Append(BuildSimpleField(" REF FooterBookmark ", "stale-footer")));
+                document.AddParagraph("Footnote reference: ").Edit(p => p.Append(BuildSimpleField(" REF FootnoteBookmark ", "stale-footnote")));
+                document.AddParagraph("Endnote reference: ").Edit(p => p.Append(BuildSimpleField(" REF EndnoteBookmark ", "stale-endnote")));
+                document.AddParagraph("Related-part page reference: ").Edit(p => p.Append(BuildSimpleField(" PAGEREF HeaderBookmark ", "stale-page")));
+                document.PageSetup.Header.Edit(document, header => header.Append(new Paragraph(new Run(new Text("Header field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF FootnoteBookmark ", "stale-header-field"))));
+                document.PageSetup.Footer.Edit(document, footer => footer.Append(new Paragraph(new Run(new Text("Footer field: ") { Space = SpaceProcessingModeValues.Preserve }), BuildSimpleField(" REF EndnoteBookmark ", "stale-footer-field"))));
 
                 document.Save();
             }
@@ -1598,7 +1607,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Cardinal text page reference: ").AddField(WordFieldType.PageRef, WordFieldFormat.CardText, parameters: new List<string> { "PageBookmark" });
                 document.AddParagraph("Ordinal text page reference: ").AddField(WordFieldType.PageRef, WordFieldFormat.OrdText, parameters: new List<string> { "PageBookmark" });
                 document.AddParagraph("Dollar text page reference: ").AddField(WordFieldType.PageRef, WordFieldFormat.DollarText, parameters: new List<string> { "PageBookmark" });
-                document.AddParagraph("Padded page reference: ")._paragraph.Append(BuildSimpleField(" PAGEREF PageBookmark \\# \"000\" ", "stale-pageref-picture"));
+                document.AddParagraph("Padded page reference: ").Edit(p => p.Append(BuildSimpleField(" PAGEREF PageBookmark \\# \"000\" ", "stale-pageref-picture")));
                 document.Save();
             }
 
@@ -1647,26 +1656,28 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("First page");
-                document.AddParagraph("Two explicit page breaks")._paragraph.Append(
+                document.AddParagraph("Two explicit page breaks").Edit(p => p.Append(
                     new Run(new Break { Type = BreakValues.Page }),
-                    new Run(new Break { Type = BreakValues.Page }));
-                Paragraph pageStart = document.AddParagraph("Page-start bookmark target")._paragraph;
-                pageStart.ParagraphProperties = new ParagraphProperties(new PageBreakBefore());
-                pageStart.InsertBefore(new BookmarkStart { Name = "PageStartBookmark", Id = "101" }, pageStart.GetFirstChild<Run>());
-                pageStart.Append(new BookmarkEnd { Id = "101" });
-                pageStart.Append(new Run(new Text(" Current page: ") { Space = SpaceProcessingModeValues.Preserve }));
-                pageStart.Append(BuildSimpleField(" PAGE ", "stale-page"));
-                document.AddParagraph("Page reference: ")._paragraph.Append(BuildSimpleField(" PAGEREF PageStartBookmark ", "stale-pageref"));
-                Paragraph inlineBreak = document.AddParagraph("Inline break target")._paragraph;
-                inlineBreak.Append(
-                    new Run(new Break { Type = BreakValues.Page }),
-                    new Run(new Text(" After break ") { Space = SpaceProcessingModeValues.Preserve }),
-                    new BookmarkStart { Name = "InlineBreakBookmark", Id = "102" },
-                    new Run(new Text("bookmarked") { Space = SpaceProcessingModeValues.Preserve }),
-                    new BookmarkEnd { Id = "102" },
-                    new Run(new Text(" Current page: ") { Space = SpaceProcessingModeValues.Preserve }),
-                    BuildSimpleField(" PAGE ", "stale-inline-page"));
-                document.AddParagraph("Inline page reference: ")._paragraph.Append(BuildSimpleField(" PAGEREF InlineBreakBookmark ", "stale-inline-pageref"));
+                    new Run(new Break { Type = BreakValues.Page })));
+                document.AddParagraph("Page-start bookmark target").Edit(pageStart => {
+                    pageStart.ParagraphProperties = new ParagraphProperties(new PageBreakBefore());
+                    pageStart.InsertBefore(new BookmarkStart { Name = "PageStartBookmark", Id = "101" }, pageStart.GetFirstChild<Run>());
+                    pageStart.Append(new BookmarkEnd { Id = "101" });
+                    pageStart.Append(new Run(new Text(" Current page: ") { Space = SpaceProcessingModeValues.Preserve }));
+                    pageStart.Append(BuildSimpleField(" PAGE ", "stale-page"));
+                });
+                document.AddParagraph("Page reference: ").Edit(p => p.Append(BuildSimpleField(" PAGEREF PageStartBookmark ", "stale-pageref")));
+                document.AddParagraph("Inline break target").Edit(inlineBreak => {
+                    inlineBreak.Append(
+                        new Run(new Break { Type = BreakValues.Page }),
+                        new Run(new Text(" After break ") { Space = SpaceProcessingModeValues.Preserve }),
+                        new BookmarkStart { Name = "InlineBreakBookmark", Id = "102" },
+                        new Run(new Text("bookmarked") { Space = SpaceProcessingModeValues.Preserve }),
+                        new BookmarkEnd { Id = "102" },
+                        new Run(new Text(" Current page: ") { Space = SpaceProcessingModeValues.Preserve }),
+                        BuildSimpleField(" PAGE ", "stale-inline-page"));
+                });
+                document.AddParagraph("Inline page reference: ").Edit(p => p.Append(BuildSimpleField(" PAGEREF InlineBreakBookmark ", "stale-inline-pageref")));
                 document.Save();
             }
 
@@ -1700,9 +1711,10 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("First page");
-                Paragraph paragraph = document.AddParagraph("Still first page")._paragraph;
-                paragraph.ParagraphProperties = new ParagraphProperties(new PageBreakBefore { Val = false });
-                paragraph.Append(BuildSimpleField(" PAGE ", "stale-page"));
+                document.AddParagraph("Still first page").Edit(paragraph => {
+                    paragraph.ParagraphProperties = new ParagraphProperties(new PageBreakBefore { Val = false });
+                    paragraph.Append(BuildSimpleField(" PAGE ", "stale-page"));
+                });
                 document.Save();
             }
 
@@ -1719,8 +1731,8 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Target heading").AddBookmark("TextBookmark");
-                document.AddParagraph("Unsupported reference: ")._paragraph.Append(BuildSimpleField(" REF TextBookmark \\* Roman ", "stale-ref"));
-                document.AddParagraph("Unsupported page reference: ")._paragraph.Append(BuildSimpleField(" PAGEREF TextBookmark \\* Upper ", "stale-page"));
+                document.AddParagraph("Unsupported reference: ").Edit(p => p.Append(BuildSimpleField(" REF TextBookmark \\* Roman ", "stale-ref")));
+                document.AddParagraph("Unsupported page reference: ").Edit(p => p.Append(BuildSimpleField(" PAGEREF TextBookmark \\* Upper ", "stale-page")));
                 document.Save();
             }
 
@@ -1765,15 +1777,15 @@ namespace OfficeIMO.Tests {
                 list.AddItem("Child one", 1);
                 list.AddItem("Grandchild one", 2).AddBookmark("GrandchildOne");
                 WordParagraph childTwo = list.AddItem("Child two cross reference: ", 1);
-                childTwo._paragraph.Append(BuildSimpleField(" REF GrandchildOne \\r ", "stale-r"));
+                childTwo.Edit(p => p.Append(BuildSimpleField(" REF GrandchildOne \\r ", "stale-r")));
 
-                document.AddParagraph("No context: ")._paragraph.Append(BuildSimpleField(" REF GrandchildOne \\n ", "stale-n"));
-                document.AddParagraph("Full context: ")._paragraph.Append(BuildSimpleField(" REF GrandchildOne \\w ", "stale-w"));
-                document.AddParagraph("Full context without text: ")._paragraph.Append(BuildSimpleField(" REF GrandchildOne \\w \\t ", "stale-wt"));
+                document.AddParagraph("No context: ").Edit(p => p.Append(BuildSimpleField(" REF GrandchildOne \\n ", "stale-n")));
+                document.AddParagraph("Full context: ").Edit(p => p.Append(BuildSimpleField(" REF GrandchildOne \\w ", "stale-w")));
+                document.AddParagraph("Full context without text: ").Edit(p => p.Append(BuildSimpleField(" REF GrandchildOne \\w \\t ", "stale-wt")));
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 bulletList.AddItem("Bullet target").AddBookmark("BulletTarget");
-                document.AddParagraph("Unsupported bullet reference: ")._paragraph.Append(BuildSimpleField(" REF BulletTarget \\n ", "stale-bullet"));
+                document.AddParagraph("Unsupported bullet reference: ").Edit(p => p.Append(BuildSimpleField(" REF BulletTarget \\n ", "stale-bullet")));
                 document.Save();
             }
 
@@ -1830,13 +1842,13 @@ namespace OfficeIMO.Tests {
                 });
 
                 WordParagraph target = document.AddParagraph("Override target");
-                target._paragraph.ParagraphProperties = new ParagraphProperties(
+                target.Edit(p => p.ParagraphProperties = new ParagraphProperties(
                     new NumberingProperties(
                         new NumberingLevelReference { Val = 0 },
-                        new NumberingId { Val = numberingId }));
+                        new NumberingId { Val = numberingId })));
                 target.AddBookmark("OverrideTarget");
-                document.AddParagraph("Override reference: ")._paragraph.Append(BuildSimpleField(" REF OverrideTarget \\n ", "stale-n"));
-                document.AddParagraph("Override full reference: ")._paragraph.Append(BuildSimpleField(" REF OverrideTarget \\w ", "stale-w"));
+                document.AddParagraph("Override reference: ").Edit(p => p.Append(BuildSimpleField(" REF OverrideTarget \\n ", "stale-n")));
+                document.AddParagraph("Override full reference: ").Edit(p => p.Append(BuildSimpleField(" REF OverrideTarget \\w ", "stale-w")));
                 document.Save();
             }
 
@@ -1857,12 +1869,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 int numberingId = AddReferenceNumberingDefinition(document, "(%1)");
                 WordParagraph target = document.AddParagraph("Parenthesized target");
-                target._paragraph.ParagraphProperties = new ParagraphProperties(
+                target.Edit(p => p.ParagraphProperties = new ParagraphProperties(
                     new NumberingProperties(
                         new NumberingLevelReference { Val = 0 },
-                        new NumberingId { Val = numberingId }));
+                        new NumberingId { Val = numberingId })));
                 target.AddBookmark("ParenthesizedTarget");
-                document.AddParagraph("Full reference: ")._paragraph.Append(BuildSimpleField(" REF ParenthesizedTarget \\w ", "stale-w"));
+                document.AddParagraph("Full reference: ").Edit(p => p.Append(BuildSimpleField(" REF ParenthesizedTarget \\w ", "stale-w")));
                 document.Save();
             }
 
@@ -1891,11 +1903,11 @@ namespace OfficeIMO.Tests {
                 AddStyledParagraph(document, "Styled child target", "StyledNumberedLevel1").AddBookmark("StyledChild");
 
                 WordParagraph source = AddStyledParagraph(document, "Styled child source relative: ", "StyledNumberedLevel1");
-                source._paragraph.Append(BuildSimpleField(" REF StyledChild \\r ", "stale-r"));
+                source.Edit(p => p.Append(BuildSimpleField(" REF StyledChild \\r ", "stale-r")));
 
-                document.AddParagraph("Style no context: ")._paragraph.Append(BuildSimpleField(" REF StyledChild \\n ", "stale-n"));
-                document.AddParagraph("Style full context: ")._paragraph.Append(BuildSimpleField(" REF StyledChild \\w ", "stale-w"));
-                document.AddParagraph("Style full context without text: ")._paragraph.Append(BuildSimpleField(" REF StyledChild \\w \\t ", "stale-wt"));
+                document.AddParagraph("Style no context: ").Edit(p => p.Append(BuildSimpleField(" REF StyledChild \\n ", "stale-n")));
+                document.AddParagraph("Style full context: ").Edit(p => p.Append(BuildSimpleField(" REF StyledChild \\w ", "stale-w")));
+                document.AddParagraph("Style full context without text: ").Edit(p => p.Append(BuildSimpleField(" REF StyledChild \\w \\t ", "stale-wt")));
                 document.Save();
             }
 
@@ -1942,11 +1954,11 @@ namespace OfficeIMO.Tests {
                 AddStyledParagraph(document, "Linked child target", "LinkedNumberedLevel1").AddBookmark("LinkedChild");
 
                 WordParagraph source = AddStyledParagraph(document, "Linked child source relative: ", "LinkedNumberedLevel1");
-                source._paragraph.Append(BuildSimpleField(" REF LinkedChild \\r ", "stale-r"));
+                source.Edit(p => p.Append(BuildSimpleField(" REF LinkedChild \\r ", "stale-r")));
 
-                document.AddParagraph("Linked style no context: ")._paragraph.Append(BuildSimpleField(" REF LinkedChild \\n ", "stale-n"));
-                document.AddParagraph("Linked style full context: ")._paragraph.Append(BuildSimpleField(" REF LinkedChild \\w ", "stale-w"));
-                document.AddParagraph("Linked style full context without text: ")._paragraph.Append(BuildSimpleField(" REF LinkedChild \\w \\t ", "stale-wt"));
+                document.AddParagraph("Linked style no context: ").Edit(p => p.Append(BuildSimpleField(" REF LinkedChild \\n ", "stale-n")));
+                document.AddParagraph("Linked style full context: ").Edit(p => p.Append(BuildSimpleField(" REF LinkedChild \\w ", "stale-w")));
+                document.AddParagraph("Linked style full context without text: ").Edit(p => p.Append(BuildSimpleField(" REF LinkedChild \\w \\t ", "stale-wt")));
                 document.Save();
             }
 
@@ -2034,8 +2046,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.HiddenSequence.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Hidden figure ")._paragraph.Append(BuildSimpleField(" SEQ Figure \\h ", "stale-hidden"));
-                document.AddParagraph("Visible figure ")._paragraph.Append(BuildSimpleField(" SEQ Figure ", "stale-visible"));
+                document.AddParagraph("Hidden figure ").Edit(p => p.Append(BuildSimpleField(" SEQ Figure \\h ", "stale-hidden")));
+                document.AddParagraph("Visible figure ").Edit(p => p.Append(BuildSimpleField(" SEQ Figure ", "stale-visible")));
                 document.Save();
             }
 
@@ -2066,8 +2078,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.SequenceCharFormat.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Roman figure ")._paragraph.Append(BuildSimpleField(" SEQ Figure \\* Roman \\* CHARFORMAT ", "stale"));
-                document.AddParagraph("Plain figure ")._paragraph.Append(BuildSimpleField(" SEQ Figure ", "stale"));
+                document.AddParagraph("Roman figure ").Edit(p => p.Append(BuildSimpleField(" SEQ Figure \\* Roman \\* CHARFORMAT ", "stale")));
+                document.AddParagraph("Plain figure ").Edit(p => p.Append(BuildSimpleField(" SEQ Figure ", "stale")));
                 document.Save();
             }
 
@@ -2139,25 +2151,25 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.Formulas.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Formula: ")._paragraph.Append(BuildSimpleField(" = 2 + 3 * (4 + 1) ", "stale"));
-                document.AddParagraph("Formula with trailing switch: ")._paragraph.Append(BuildSimpleField(" = 2 + 3 \\* MERGEFORMAT ", "stale-mergeformat"));
-                document.AddParagraph("Formula with Roman switch: ")._paragraph.Append(BuildSimpleField(" = 12 \\* Roman ", "stale-roman"));
-                document.AddParagraph("Decimal formula: ")._paragraph.Append(BuildSimpleField(" = 7 / 2 ", "stale"));
-                document.AddParagraph("Sum formula: ")._paragraph.Append(BuildSimpleField(" = SUM(1, 2, 3 + 4) ", "stale"));
-                document.AddParagraph("Average formula: ")._paragraph.Append(BuildSimpleField(" = AVERAGE(2, 4, 6) ", "stale"));
-                document.AddParagraph("Min formula: ")._paragraph.Append(BuildSimpleField(" = MIN(5, 3, 7) ", "stale"));
-                document.AddParagraph("Max formula: ")._paragraph.Append(BuildSimpleField(" = MAX(5, 3, 7) ", "stale"));
-                document.AddParagraph("Product formula: ")._paragraph.Append(BuildSimpleField(" = PRODUCT(2, 3, 4) ", "stale"));
-                document.AddParagraph("Count formula: ")._paragraph.Append(BuildSimpleField(" = COUNT(2, 3, 4) ", "stale"));
-                document.AddParagraph("Grouped percent formula: ")._paragraph.Append(BuildSimpleField(" = (20 + 5)% ", "stale"));
-                document.AddParagraph("Function percent formula: ")._paragraph.Append(BuildSimpleField(" = ABS(-25)% ", "stale"));
-                document.AddParagraph("Round/abs formula: ")._paragraph.Append(BuildSimpleField(" = ROUND(ABS(-2.345), 2) ", "stale"));
-                document.AddParagraph("Negative-place round formula: ")._paragraph.Append(BuildSimpleField(" = ROUND(1265, -2) ", "stale"));
-                document.AddParagraph("Positive integer formula: ")._paragraph.Append(BuildSimpleField(" = INT(7 / 2) ", "stale"));
-                document.AddParagraph("Negative integer formula: ")._paragraph.Append(BuildSimpleField(" = INT(-3.2) ", "stale"));
-                document.AddParagraph("Defined expression formula: ")._paragraph.Append(BuildSimpleField(" = DEFINED(1 + 2) ", "stale"));
-                document.AddParagraph("Undefined expression formula: ")._paragraph.Append(BuildSimpleField(" = DEFINED(MEDIAN(1, 2, 3)) ", "stale"));
-                document.AddParagraph("Unsupported formula: ")._paragraph.Append(BuildSimpleField(" = MEDIAN(1, 2, 3) ", "stale"));
+                document.AddParagraph("Formula: ").Edit(p => p.Append(BuildSimpleField(" = 2 + 3 * (4 + 1) ", "stale")));
+                document.AddParagraph("Formula with trailing switch: ").Edit(p => p.Append(BuildSimpleField(" = 2 + 3 \\* MERGEFORMAT ", "stale-mergeformat")));
+                document.AddParagraph("Formula with Roman switch: ").Edit(p => p.Append(BuildSimpleField(" = 12 \\* Roman ", "stale-roman")));
+                document.AddParagraph("Decimal formula: ").Edit(p => p.Append(BuildSimpleField(" = 7 / 2 ", "stale")));
+                document.AddParagraph("Sum formula: ").Edit(p => p.Append(BuildSimpleField(" = SUM(1, 2, 3 + 4) ", "stale")));
+                document.AddParagraph("Average formula: ").Edit(p => p.Append(BuildSimpleField(" = AVERAGE(2, 4, 6) ", "stale")));
+                document.AddParagraph("Min formula: ").Edit(p => p.Append(BuildSimpleField(" = MIN(5, 3, 7) ", "stale")));
+                document.AddParagraph("Max formula: ").Edit(p => p.Append(BuildSimpleField(" = MAX(5, 3, 7) ", "stale")));
+                document.AddParagraph("Product formula: ").Edit(p => p.Append(BuildSimpleField(" = PRODUCT(2, 3, 4) ", "stale")));
+                document.AddParagraph("Count formula: ").Edit(p => p.Append(BuildSimpleField(" = COUNT(2, 3, 4) ", "stale")));
+                document.AddParagraph("Grouped percent formula: ").Edit(p => p.Append(BuildSimpleField(" = (20 + 5)% ", "stale")));
+                document.AddParagraph("Function percent formula: ").Edit(p => p.Append(BuildSimpleField(" = ABS(-25)% ", "stale")));
+                document.AddParagraph("Round/abs formula: ").Edit(p => p.Append(BuildSimpleField(" = ROUND(ABS(-2.345), 2) ", "stale")));
+                document.AddParagraph("Negative-place round formula: ").Edit(p => p.Append(BuildSimpleField(" = ROUND(1265, -2) ", "stale")));
+                document.AddParagraph("Positive integer formula: ").Edit(p => p.Append(BuildSimpleField(" = INT(7 / 2) ", "stale")));
+                document.AddParagraph("Negative integer formula: ").Edit(p => p.Append(BuildSimpleField(" = INT(-3.2) ", "stale")));
+                document.AddParagraph("Defined expression formula: ").Edit(p => p.Append(BuildSimpleField(" = DEFINED(1 + 2) ", "stale")));
+                document.AddParagraph("Undefined expression formula: ").Edit(p => p.Append(BuildSimpleField(" = DEFINED(MEDIAN(1, 2, 3)) ", "stale")));
+                document.AddParagraph("Unsupported formula: ").Edit(p => p.Append(BuildSimpleField(" = MEDIAN(1, 2, 3) ", "stale")));
                 document.Save();
             }
 
@@ -2195,7 +2207,7 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsAndGetReport_EvaluatesHugeIntegralExponentInLogarithmicSteps() {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.FormulaExponent.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Formula: ")._paragraph.Append(BuildSimpleField(" = 1 ^ 2147483647 ", "stale"));
+                document.AddParagraph("Formula: ").Edit(p => p.Append(BuildSimpleField(" = 1 ^ 2147483647 ", "stale")));
                 document.Save();
             }
 
@@ -2211,7 +2223,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.FormulaExponentChain.docx");
             string expression = string.Join(" ^ ", Enumerable.Repeat("1", 4096));
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Formula: ")._paragraph.Append(BuildSimpleField(" = " + expression + " ", "stale"));
+                document.AddParagraph("Formula: ").Edit(p => p.Append(BuildSimpleField(" = " + expression + " ", "stale")));
                 document.Save();
             }
 
@@ -2226,9 +2238,9 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsAndGetReport_AppliesUnarySignsAfterExponentiation() {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.FormulaUnaryExponent.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Signed base: ")._paragraph.Append(BuildSimpleField(" = -2 ^ 2 ", "stale"));
-                document.AddParagraph("Grouped base: ")._paragraph.Append(BuildSimpleField(" = (-2) ^ 2 ", "stale"));
-                document.AddParagraph("Signed exponent: ")._paragraph.Append(BuildSimpleField(" = 2 ^ -2 ^ 2 ", "stale"));
+                document.AddParagraph("Signed base: ").Edit(p => p.Append(BuildSimpleField(" = -2 ^ 2 ", "stale")));
+                document.AddParagraph("Grouped base: ").Edit(p => p.Append(BuildSimpleField(" = (-2) ^ 2 ", "stale")));
+                document.AddParagraph("Signed exponent: ").Edit(p => p.Append(BuildSimpleField(" = 2 ^ -2 ^ 2 ", "stale")));
                 document.Save();
             }
 
@@ -2244,19 +2256,19 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.FormulaNumericPictures.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Fixed decimal: ")._paragraph.Append(BuildSimpleField(" = 7 / 2 \\# \"0.00\" ", "stale-decimal"));
-                document.AddParagraph("Trailing mergeformat: ")._paragraph.Append(BuildSimpleField(" = 7 / 2 \\# \"0.00\" \\* MERGEFORMAT ", "stale-trailing-mergeformat"));
-                document.AddParagraph("Thousands: ")._paragraph.Append(BuildSimpleField(" = 1234.5 \\# \"#,##0.00\" ", "stale-thousands"));
-                document.AddParagraph("Percent: ")._paragraph.Append(BuildSimpleField(" = 1 / 4 \\# \"0.0%\" ", "stale-percent"));
-                document.AddParagraph("Literal suffix: ")._paragraph.Append(BuildSimpleField(" = 5 \\# \"0.00 USD\" ", "stale-literal"));
-                document.AddParagraph("Color tag: ")._paragraph.Append(BuildSimpleField(" = 5 \\# \"[Red]0.00\" ", "stale-color"));
-                document.AddParagraph("Negative section: ")._paragraph.Append(BuildSimpleField(" = -5 \\# \"0.00;[Red](0.00);0.00\" ", "stale-negative"));
-                document.AddParagraph("Zero section: ")._paragraph.Append(BuildSimpleField(" = 0 \\# \"0.00;[Red](0.00);Zero\" ", "stale-zero"));
-                document.AddParagraph("Conditional high section: ")._paragraph.Append(BuildSimpleField(" = 150 \\# \"[>=100]0.0 high;[<100]0.0 low;0.0\" ", "stale-high"));
-                document.AddParagraph("Conditional low section: ")._paragraph.Append(BuildSimpleField(" = 50 \\# \"[>=100]0.0 high;[<100]0.0 low;0.0\" ", "stale-low"));
-                document.AddParagraph("Escaped literal suffix: ")._paragraph.Append(BuildSimpleField(" = 5 \\# \"0.00\\ USD\" ", "stale-escape"));
-                document.AddParagraph("Fill token: ")._paragraph.Append(BuildSimpleField(" = 5 \\# \"0.00* \" ", "stale-fill"));
-                document.AddParagraph("Unsupported dangling fill: ")._paragraph.Append(BuildSimpleField(" = 5 \\# \"0.00*\" ", "stale-dangling-fill"));
+                document.AddParagraph("Fixed decimal: ").Edit(p => p.Append(BuildSimpleField(" = 7 / 2 \\# \"0.00\" ", "stale-decimal")));
+                document.AddParagraph("Trailing mergeformat: ").Edit(p => p.Append(BuildSimpleField(" = 7 / 2 \\# \"0.00\" \\* MERGEFORMAT ", "stale-trailing-mergeformat")));
+                document.AddParagraph("Thousands: ").Edit(p => p.Append(BuildSimpleField(" = 1234.5 \\# \"#,##0.00\" ", "stale-thousands")));
+                document.AddParagraph("Percent: ").Edit(p => p.Append(BuildSimpleField(" = 1 / 4 \\# \"0.0%\" ", "stale-percent")));
+                document.AddParagraph("Literal suffix: ").Edit(p => p.Append(BuildSimpleField(" = 5 \\# \"0.00 USD\" ", "stale-literal")));
+                document.AddParagraph("Color tag: ").Edit(p => p.Append(BuildSimpleField(" = 5 \\# \"[Red]0.00\" ", "stale-color")));
+                document.AddParagraph("Negative section: ").Edit(p => p.Append(BuildSimpleField(" = -5 \\# \"0.00;[Red](0.00);0.00\" ", "stale-negative")));
+                document.AddParagraph("Zero section: ").Edit(p => p.Append(BuildSimpleField(" = 0 \\# \"0.00;[Red](0.00);Zero\" ", "stale-zero")));
+                document.AddParagraph("Conditional high section: ").Edit(p => p.Append(BuildSimpleField(" = 150 \\# \"[>=100]0.0 high;[<100]0.0 low;0.0\" ", "stale-high")));
+                document.AddParagraph("Conditional low section: ").Edit(p => p.Append(BuildSimpleField(" = 50 \\# \"[>=100]0.0 high;[<100]0.0 low;0.0\" ", "stale-low")));
+                document.AddParagraph("Escaped literal suffix: ").Edit(p => p.Append(BuildSimpleField(" = 5 \\# \"0.00\\ USD\" ", "stale-escape")));
+                document.AddParagraph("Fill token: ").Edit(p => p.Append(BuildSimpleField(" = 5 \\# \"0.00* \" ", "stale-fill")));
+                document.AddParagraph("Unsupported dangling fill: ").Edit(p => p.Append(BuildSimpleField(" = 5 \\# \"0.00*\" ", "stale-dangling-fill")));
                 document.Save();
             }
 
@@ -2301,20 +2313,20 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.ConditionalFormulas.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Greater-than formula: ")._paragraph.Append(BuildSimpleField(" = 2 > 1 ", "stale"));
-                document.AddParagraph("Less-than-or-equal formula: ")._paragraph.Append(BuildSimpleField(" = 2 <= 1 ", "stale"));
-                document.AddParagraph("Not-equal formula: ")._paragraph.Append(BuildSimpleField(" = 3 <> 4 ", "stale"));
-                document.AddParagraph("Greater-than-or-equal formula: ")._paragraph.Append(BuildSimpleField(" = 3 >= 4 ", "stale"));
-                document.AddParagraph("If formula: ")._paragraph.Append(BuildSimpleField(" = IF(2 > 1, 10, 20) ", "stale"));
-                document.AddParagraph("If true skips unsupported false branch: ")._paragraph.Append(BuildSimpleField(" = IF(TRUE, 10, MEDIAN(1, 2, 3)) ", "stale"));
-                document.AddParagraph("If false skips unsupported true branch: ")._paragraph.Append(BuildSimpleField(" = IF(FALSE, MEDIAN(1, 2, 3), 20) ", "stale"));
-                document.AddParagraph("And/not formula: ")._paragraph.Append(BuildSimpleField(" = IF(AND(1 = 1, NOT(FALSE())), 7, 9) ", "stale"));
-                document.AddParagraph("And skips unsupported after false: ")._paragraph.Append(BuildSimpleField(" = AND(FALSE, MEDIAN(1, 2, 3)) ", "stale"));
-                document.AddParagraph("Or formula: ")._paragraph.Append(BuildSimpleField(" = IF(OR(FALSE, 3 < 2), 7, 9) ", "stale"));
-                document.AddParagraph("Or skips unsupported after true: ")._paragraph.Append(BuildSimpleField(" = OR(TRUE, MEDIAN(1, 2, 3)) ", "stale"));
-                document.AddParagraph("Modulo formula: ")._paragraph.Append(BuildSimpleField(" = MOD(17, 5) ", "stale"));
-                document.AddParagraph("Sign formula: ")._paragraph.Append(BuildSimpleField(" = SIGN(-4) ", "stale"));
-                document.AddParagraph("Invalid true formula: ")._paragraph.Append(BuildSimpleField(" = TRUE(1) ", "stale"));
+                document.AddParagraph("Greater-than formula: ").Edit(p => p.Append(BuildSimpleField(" = 2 > 1 ", "stale")));
+                document.AddParagraph("Less-than-or-equal formula: ").Edit(p => p.Append(BuildSimpleField(" = 2 <= 1 ", "stale")));
+                document.AddParagraph("Not-equal formula: ").Edit(p => p.Append(BuildSimpleField(" = 3 <> 4 ", "stale")));
+                document.AddParagraph("Greater-than-or-equal formula: ").Edit(p => p.Append(BuildSimpleField(" = 3 >= 4 ", "stale")));
+                document.AddParagraph("If formula: ").Edit(p => p.Append(BuildSimpleField(" = IF(2 > 1, 10, 20) ", "stale")));
+                document.AddParagraph("If true skips unsupported false branch: ").Edit(p => p.Append(BuildSimpleField(" = IF(TRUE, 10, MEDIAN(1, 2, 3)) ", "stale")));
+                document.AddParagraph("If false skips unsupported true branch: ").Edit(p => p.Append(BuildSimpleField(" = IF(FALSE, MEDIAN(1, 2, 3), 20) ", "stale")));
+                document.AddParagraph("And/not formula: ").Edit(p => p.Append(BuildSimpleField(" = IF(AND(1 = 1, NOT(FALSE())), 7, 9) ", "stale")));
+                document.AddParagraph("And skips unsupported after false: ").Edit(p => p.Append(BuildSimpleField(" = AND(FALSE, MEDIAN(1, 2, 3)) ", "stale")));
+                document.AddParagraph("Or formula: ").Edit(p => p.Append(BuildSimpleField(" = IF(OR(FALSE, 3 < 2), 7, 9) ", "stale")));
+                document.AddParagraph("Or skips unsupported after true: ").Edit(p => p.Append(BuildSimpleField(" = OR(TRUE, MEDIAN(1, 2, 3)) ", "stale")));
+                document.AddParagraph("Modulo formula: ").Edit(p => p.Append(BuildSimpleField(" = MOD(17, 5) ", "stale")));
+                document.AddParagraph("Sign formula: ").Edit(p => p.Append(BuildSimpleField(" = SIGN(-4) ", "stale")));
+                document.AddParagraph("Invalid true formula: ").Edit(p => p.Append(BuildSimpleField(" = TRUE(1) ", "stale")));
                 document.Save();
             }
 
@@ -2354,15 +2366,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.FormulaSemicolonSeparators.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Semicolon sum: ")._paragraph.Append(BuildSimpleField(" = SUM(1; 2; 3 + 4) ", "stale-sum"));
-                document.AddParagraph("Semicolon if: ")._paragraph.Append(BuildSimpleField(" = IF(AND(1 = 1; NOT(FALSE())); 10; 20) ", "stale-if"));
-                document.AddParagraph("Semicolon modulo: ")._paragraph.Append(BuildSimpleField(" = MOD(17; 5) ", "stale-mod"));
+                document.AddParagraph("Semicolon sum: ").Edit(p => p.Append(BuildSimpleField(" = SUM(1; 2; 3 + 4) ", "stale-sum")));
+                document.AddParagraph("Semicolon if: ").Edit(p => p.Append(BuildSimpleField(" = IF(AND(1 = 1; NOT(FALSE())); 10; 20) ", "stale-if")));
+                document.AddParagraph("Semicolon modulo: ").Edit(p => p.Append(BuildSimpleField(" = MOD(17; 5) ", "stale-mod")));
 
                 WordTable table = document.AddTable(2, 3);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "10";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "20";
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "30";
-                table.Rows[1].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(A1; B1; R2C1) ", "stale-table"));
+                table.Rows[1].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(A1; B1; R2C1) ", "stale-table")));
                 document.Save();
             }
 
@@ -2394,10 +2406,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.FormulaPercentLiterals.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Percent literal: ")._paragraph.Append(BuildSimpleField(" = 25% ", "stale-percent"));
-                document.AddParagraph("Percent multiplication: ")._paragraph.Append(BuildSimpleField(" = 100 * 25% ", "stale-multiply"));
-                document.AddParagraph("Percent conditional: ")._paragraph.Append(BuildSimpleField(" = IF(50% = 0.5, 1, 0) ", "stale-if"));
-                document.AddParagraph("Percent picture: ")._paragraph.Append(BuildSimpleField(" = 25% \\# \"0%\" ", "stale-picture"));
+                document.AddParagraph("Percent literal: ").Edit(p => p.Append(BuildSimpleField(" = 25% ", "stale-percent")));
+                document.AddParagraph("Percent multiplication: ").Edit(p => p.Append(BuildSimpleField(" = 100 * 25% ", "stale-multiply")));
+                document.AddParagraph("Percent conditional: ").Edit(p => p.Append(BuildSimpleField(" = IF(50% = 0.5, 1, 0) ", "stale-if")));
+                document.AddParagraph("Percent picture: ").Edit(p => p.Append(BuildSimpleField(" = 25% \\# \"0%\" ", "stale-picture")));
                 document.Save();
             }
 
@@ -2434,8 +2446,8 @@ namespace OfficeIMO.Tests {
                 var extension = new OpenXmlUnknownElement("w", "extLst",
                     "http://schemas.openxmlformats.org/wordprocessingml/2006/main");
                 extension.Append(new Text("999"));
-                source._paragraph.Append(extension);
-                table.Rows[1].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale"));
+                source.Edit(p => p.Append(extension));
+                table.Rows[1].Cells[0].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale")));
                 bytes = document.ToBytes();
             }
 
@@ -2456,12 +2468,12 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.AddTable(3, 3);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "25%";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "50 %";
-                table.Rows[0].Cells[2].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(LEFT) \\# \"0%\" ", "stale-left"));
-                table.Rows[1].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(A1:B1) \\# \"0%\" ", "stale-range"));
+                table.Rows[0].Cells[2].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(LEFT) \\# \"0%\" ", "stale-left")));
+                table.Rows[1].Cells[0].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(A1:B1) \\# \"0%\" ", "stale-range")));
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "12.5%";
-                table.Rows[1].Cells[2].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = PRODUCT(A1:B1) \\# \"0.0%\" ", "stale-product"));
+                table.Rows[1].Cells[2].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = PRODUCT(A1:B1) \\# \"0.0%\" ", "stale-product")));
                 table.Rows[2].Cells[0].Paragraphs[0].Text = "20%";
-                table.Rows[2].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) \\# \"0.0%\" ", "stale-above"));
+                table.Rows[2].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) \\# \"0.0%\" ", "stale-above")));
                 document.Save();
             }
 
@@ -2496,12 +2508,12 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.AddTable(3, 3);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "25%";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "50 %";
-                AddComplexField(table.Rows[0].Cells[2].Paragraphs[0]._paragraph, "stale-left", " = SUM(", "LEFT", ") \\# \"0%\" ");
-                AddComplexField(table.Rows[1].Cells[0].Paragraphs[0]._paragraph, "stale-range", " = SUM(", "A1:B1", ") \\# \"0%\" ");
+                table.Rows[0].Cells[2].Paragraphs[0].Edit(p => AddComplexField(p, "stale-left", " = SUM(", "LEFT", ") \\# \"0%\" "));
+                table.Rows[1].Cells[0].Paragraphs[0].Edit(p => AddComplexField(p, "stale-range", " = SUM(", "A1:B1", ") \\# \"0%\" "));
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "12.5%";
-                AddComplexField(table.Rows[1].Cells[2].Paragraphs[0]._paragraph, "stale-product", " = PRODUCT(", "A1:B1", ") \\# \"0.0%\" ");
+                table.Rows[1].Cells[2].Paragraphs[0].Edit(p => AddComplexField(p, "stale-product", " = PRODUCT(", "A1:B1", ") \\# \"0.0%\" "));
                 table.Rows[2].Cells[0].Paragraphs[0].Text = "20%";
-                AddComplexField(table.Rows[2].Cells[1].Paragraphs[0]._paragraph, "stale-above", " = SUM(", "ABOVE", ") \\# \"0.0%\" ");
+                table.Rows[2].Cells[1].Paragraphs[0].Edit(p => AddComplexField(p, "stale-above", " = SUM(", "ABOVE", ") \\# \"0.0%\" "));
                 document.Save();
             }
 
@@ -2538,24 +2550,24 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "10";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "2";
                 table.Rows[0].Cells[2].Paragraphs[0].Text = "4";
-                table.Rows[0].Cells[3].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(BELOW) ", "stale"));
+                table.Rows[0].Cells[3].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(BELOW) ", "stale")));
                 table.Rows[0].Cells[4].Paragraphs[0].Text = "7";
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "20";
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "4";
                 table.Rows[1].Cells[2].Paragraphs[0].Text = "6";
                 table.Rows[1].Cells[3].Paragraphs[0].Text = "1";
                 table.Rows[1].Cells[4].Paragraphs[0].Text = "9";
-                table.Rows[2].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale"));
-                table.Rows[2].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = AVERAGE(ABOVE) ", "stale"));
-                table.Rows[2].Cells[2].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = MIN(ABOVE) ", "stale"));
+                table.Rows[2].Cells[0].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale")));
+                table.Rows[2].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = AVERAGE(ABOVE) ", "stale")));
+                table.Rows[2].Cells[2].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = MIN(ABOVE) ", "stale")));
                 table.Rows[2].Cells[3].Paragraphs[0].Text = "2";
-                table.Rows[2].Cells[4].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = COUNT(ABOVE) ", "stale"));
+                table.Rows[2].Cells[4].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = COUNT(ABOVE) ", "stale")));
                 table.Rows[3].Cells[0].Paragraphs[0].Text = "3";
                 table.Rows[3].Cells[1].Paragraphs[0].Text = "5";
-                table.Rows[3].Cells[2].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(LEFT) ", "stale"));
+                table.Rows[3].Cells[2].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(LEFT) ", "stale")));
                 table.Rows[3].Cells[3].Paragraphs[0].Text = "3";
-                table.Rows[3].Cells[4].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = COUNT(LEFT) ", "stale"));
-                document.AddParagraph("Outside table: ")._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-outside"));
+                table.Rows[3].Cells[4].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = COUNT(LEFT) ", "stale")));
+                document.AddParagraph("Outside table: ").Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-outside")));
                 document.Save();
             }
 
@@ -2596,19 +2608,20 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(2, 3);
                 WordTableCell spannedCell = table.Rows[0].Cells[0];
-                WordTableCell omittedCell = table.Rows[0].Cells[1];
                 WordTableCell thirdColumnCell = table.Rows[0].Cells[2];
 
                 spannedCell.Paragraphs[0].Text = "10";
-                TableCellProperties properties = spannedCell.SdkCell().GetFirstChild<TableCellProperties>()
-                    ?? spannedCell.SdkCell().PrependChild(new TableCellProperties());
-                properties.GridSpan = new GridSpan { Val = 2 };
+                spannedCell.Edit(cell => {
+                    TableCellProperties properties = cell.GetFirstChild<TableCellProperties>()
+                        ?? cell.PrependChild(new TableCellProperties());
+                    properties.GridSpan = new GridSpan { Val = 2 };
+                });
                 thirdColumnCell.Paragraphs[0].Text = "5";
-                omittedCell.SdkCell().Remove();
+                table.Rows[0].Edit(row => row.Elements<TableCell>().ElementAt(1).Remove()); // The cell the span covers.
 
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "1";
-                table.Rows[1].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-second-column"));
-                table.Rows[1].Cells[2].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-third-column"));
+                table.Rows[1].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-second-column")));
+                table.Rows[1].Cells[2].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-third-column")));
                 document.Save();
             }
 
@@ -2642,11 +2655,11 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(4, 2);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "10";
-                table.Rows[0].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(BELOW) ", "stale-below"));
+                table.Rows[0].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(BELOW) ", "stale-below")));
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "999";
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "4";
                 table.Rows[2].Cells[1].Paragraphs[0].Text = "777";
-                table.Rows[3].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-above"));
+                table.Rows[3].Cells[0].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-above")));
                 table.Rows[3].Cells[1].Paragraphs[0].Text = "6";
 
                 SetVerticalMerge(table.Rows[0].Cells[0], MergedCellValues.Restart);
@@ -2689,9 +2702,9 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "10";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "20";
                 table.Rows[0].Cells[2].Paragraphs[0].Text = "30";
-                table.Rows[1].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-middle"));
-                table.Rows[1].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-last"));
-                table.Rows[1].Cells[2].SdkCell().Remove();
+                table.Rows[1].Cells[0].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-middle")));
+                table.Rows[1].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale-last")));
+                table.Rows[1].Edit(row => row.Elements<TableCell>().ElementAt(2).Remove());
                 SetGridBefore(table.Rows[1], 1);
                 document.Save();
             }
@@ -2730,11 +2743,11 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[2].Paragraphs[0].Text = "30";
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "40";
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "50";
-                table.Rows[1].Cells[2].SdkCell().Remove();
+                table.Rows[1].Edit(row => row.Elements<TableCell>().ElementAt(2).Remove());
                 SetGridBefore(table.Rows[1], 1);
-                table.Rows[2].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = A1 + B1 ", "stale-single"));
-                table.Rows[2].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(B1:C2) ", "stale-range"));
-                table.Rows[2].Cells[2].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = C2 * 2 ", "stale-shifted"));
+                table.Rows[2].Cells[0].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = A1 + B1 ", "stale-single")));
+                table.Rows[2].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(B1:C2) ", "stale-range")));
+                table.Rows[2].Cells[2].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = C2 * 2 ", "stale-shifted")));
                 document.Save();
             }
 
@@ -2773,9 +2786,9 @@ namespace OfficeIMO.Tests {
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "40";
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "50";
                 table.Rows[1].Cells[2].Paragraphs[0].Text = "60";
-                table.Rows[2].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = R1C1 + R2C2 ", "stale-rncn-single"));
-                table.Rows[2].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(R1C1:R2C2) ", "stale-rncn-range"));
-                table.Rows[2].Cells[2].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = R2C3 * 2 ", "stale-rncn-third"));
+                table.Rows[2].Cells[0].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = R1C1 + R2C2 ", "stale-rncn-single")));
+                table.Rows[2].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(R1C1:R2C2) ", "stale-rncn-range")));
+                table.Rows[2].Cells[2].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = R2C3 * 2 ", "stale-rncn-third")));
                 document.Save();
             }
 
@@ -2873,9 +2886,11 @@ namespace OfficeIMO.Tests {
         }
 
         private static void SetVerticalMerge(WordTableCell cell, MergedCellValues? value) {
-            TableCellProperties properties = cell.SdkCell().GetFirstChild<TableCellProperties>()
-                ?? cell.SdkCell().PrependChild(new TableCellProperties());
-            properties.VerticalMerge = new VerticalMerge { Val = value };
+            cell.Edit(c => {
+                TableCellProperties properties = c.GetFirstChild<TableCellProperties>()
+                    ?? c.PrependChild(new TableCellProperties());
+                properties.VerticalMerge = new VerticalMerge { Val = value };
+            });
         }
 
         private static void SetGridBefore(WordTableRow row, int value) {
@@ -2982,8 +2997,10 @@ namespace OfficeIMO.Tests {
 
         private static WordParagraph AddStyledParagraph(WordDocument document, string text, string styleId) {
             WordParagraph paragraph = document.AddParagraph(text);
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = styleId };
+            paragraph.Edit(p => {
+                p.ParagraphProperties ??= new ParagraphProperties();
+                p.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = styleId };
+            });
             return paragraph;
         }
 

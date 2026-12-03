@@ -15,10 +15,12 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         WordTableCell cell = table.Rows[0].Cells[0];
-        W.TableCellProperties properties = cell.SdkCell().GetFirstChild<W.TableCellProperties>()!;
-        properties.AddChild(WithValue(new W.NoWrap(), value), true);
-        properties.AddChild(WithValue(new W.TableCellFitText(), value), true);
-        properties.AddChild(WithValue(new W.HideMark(), value), true);
+        cell.Edit(c => {
+            W.TableCellProperties properties = c.GetFirstChild<W.TableCellProperties>()!;
+            properties.AddChild(WithValue(new W.NoWrap(), value), true);
+            properties.AddChild(WithValue(new W.TableCellFitText(), value), true);
+            properties.AddChild(WithValue(new W.HideMark(), value), true);
+        });
         Assert.Equal(!enabled, cell.WrapText);
         Assert.Equal(enabled, cell.FitText);
         Assert.Equal(enabled, cell.HideMark);
@@ -42,7 +44,7 @@ public partial class Word {
         WordTableRow row = table.Rows[0];
         WordTableCell cell = row.Cells[0];
         if (setting == "wrap") {
-            cell.SdkCell().GetFirstChild<W.TableCellProperties>()!.AddChild(WithValue(new W.NoWrap(), "off"), true);
+            cell.Edit(c => c.GetFirstChild<W.TableCellProperties>()!.AddChild(WithValue(new W.NoWrap(), "off"), true));
             cell.WrapText = false;
         } else {
             var rowProperties = row.AddTableRowProperties();

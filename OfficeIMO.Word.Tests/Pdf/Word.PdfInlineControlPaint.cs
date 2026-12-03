@@ -23,9 +23,9 @@ public sealed partial class WordPdfInlineContentControlTests {
         using WordDocument reference = CreateDocument(false, out WordParagraph referenceParagraph);
         foreach (WordParagraph target in new[] { paragraph, referenceParagraph }) {
             target.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
-            target._paragraph.ParagraphProperties!.TextAlignment = new W.TextAlignment {
+            target.Edit(paragraphXml => paragraphXml.ParagraphProperties!.TextAlignment = new W.TextAlignment {
                 Val = new VerticalTextAlignmentValues(alignment)
-            };
+            });
             AddText(target, "LEAD ", 10);
         }
 
@@ -40,7 +40,7 @@ public sealed partial class WordPdfInlineContentControlTests {
             Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial"
         }, new W.FontSize { Val = "20" });
         cache.GetFirstChild<W.Text>()!.Text = "H";
-        referenceParagraph._paragraph.Append(cache.CloneNode(true));
+        referenceParagraph.Edit(paragraphXml => paragraphXml.Append(cache.CloneNode(true)));
         AddText(paragraph, " TAIL", 10);
         AddText(referenceParagraph, " TAIL", 10);
 
@@ -72,8 +72,8 @@ public sealed partial class WordPdfInlineContentControlTests {
         using WordDocument source = CreateDocument(inTable, out WordParagraph paragraph);
         using WordDocument reference = CreateDocument(inTable, out WordParagraph referenceParagraph);
         foreach (WordParagraph target in new[] { paragraph, referenceParagraph }) {
-            target._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphMarkRunProperties(
-                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" }));
+            target.Edit(paragraphXml => paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphMarkRunProperties(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" })));
             AddText(target, "LEAD", 10);
         }
         WordDatePicker date = paragraph.AddDatePicker(new DateTime(2026, 5, 29), tag: "HighlightedDate");
@@ -81,7 +81,7 @@ public sealed partial class WordPdfInlineContentControlTests {
             new W.FontSize { Val = "20" }, new W.Highlight { Val = W.HighlightColorValues.Yellow }),
             new W.Text(" " + cached) { Space = SpaceProcessingModeValues.Preserve });
         ((W.SdtRun)date.Node.SdkElement!).SdtContentRun = new W.SdtContentRun(cache);
-        referenceParagraph._paragraph.Append(cache.CloneNode(true));
+        referenceParagraph.Edit(paragraphXml => paragraphXml.Append(cache.CloneNode(true)));
         AddText(paragraph, " TAIL", 10);
         AddText(referenceParagraph, " TAIL", 10);
 
@@ -125,8 +125,8 @@ public sealed partial class WordPdfInlineContentControlTests {
             }));
         }
         foreach (WordParagraph target in new[] { paragraph, referenceParagraph }) {
-            target._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphMarkRunProperties(
-                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" }));
+            target.Edit(paragraphXml => paragraphXml.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphMarkRunProperties(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" })));
             AddText(target, "LEAD ", 10);
         }
         W.SdtRun control = (W.SdtRun)paragraph.AddComboBox(new[] { cached, "Other option" },
@@ -137,7 +137,7 @@ public sealed partial class WordPdfInlineContentControlTests {
             new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" }),
             new W.Text(" HIGHLIGHT") { Space = SpaceProcessingModeValues.Preserve });
         control.SdtContentRun = new W.SdtContentRun(plain, highlighted);
-        referenceParagraph._paragraph.Append(plain.CloneNode(true), highlighted.CloneNode(true));
+        referenceParagraph.Edit(paragraphXml => paragraphXml.Append(plain.CloneNode(true), highlighted.CloneNode(true)));
         AddText(paragraph, " TAIL", 10);
         AddText(referenceParagraph, " TAIL", 10);
 

@@ -12,18 +12,20 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Themed");
         paragraph.ShadingFillColor = OfficeColor.Parse("112233");
-        Shading themed = paragraph._paragraph.ParagraphProperties!.Shading!;
-        themed.ThemeFill = ThemeColorValues.Accent2;
-        if (tint) themed.ThemeFillTint = "40";
-        else themed.ThemeFillShade = "80";
+        paragraph.Edit(markup => {
+            Shading themed = markup.ParagraphProperties!.Shading!;
+            themed.ThemeFill = ThemeColorValues.Accent2;
+            if (tint) themed.ThemeFillTint = "40";
+            else themed.ThemeFillShade = "80";
+        });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         WordParagraph actual = loaded.Paragraphs.Single();
-        Assert.NotNull(actual._paragraph.ParagraphProperties!.Shading!.ThemeFill);
+        Assert.NotNull(actual.Xml().ParagraphProperties!.Shading!.ThemeFill);
 
         if (fill == "auto") actual.ShadingFillValue = fill;
         else actual.ShadingFillColor = OfficeColor.Parse(fill);
 
-        Shading shading = actual._paragraph.ParagraphProperties.Shading;
+        Shading shading = actual.Xml().ParagraphProperties!.Shading!;
         Assert.Null(shading.ThemeFill);
         Assert.Null(shading.ThemeFillTint);
         Assert.Null(shading.ThemeFillShade);
@@ -49,7 +51,7 @@ public partial class Word {
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = format })));
         WordParagraph clear = Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "ClearsRed");
-        Assert.Equal("auto", clear._paragraph.ParagraphProperties!.Shading!.Fill!.Value);
+        Assert.Equal("auto", clear.Xml().ParagraphProperties!.Shading!.Fill!.Value);
         Assert.Null(clear.ShadingFillColor);
         Assert.Empty(loaded.ValidateDocument());
     }

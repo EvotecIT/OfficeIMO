@@ -33,9 +33,9 @@ namespace OfficeIMO.Tests {
         public void CompareStructureSplitsUnmatchedFieldsAcrossParts() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_header_field_deleted.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.PageSetup.Header._header!.Append(new Paragraph(
+                document.PageSetup.Header.Edit(document, h => h.Append(new Paragraph(
                     new Run(new Text("Header field: ") { Space = SpaceProcessingModeValues.Preserve }),
-                    CreateComparisonSimpleField(" AUTHOR ", "Alice")));
+                    CreateComparisonSimpleField(" AUTHOR ", "Alice"))));
                 document.Save();
             }
 
@@ -63,9 +63,9 @@ namespace OfficeIMO.Tests {
         public void CompareStructureSplitsMatchingFieldsAcrossDistinctHeaderParts() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_default_header_field.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.PageSetup.Header._header!.Append(new Paragraph(
+                document.PageSetup.Header.Edit(document, h => h.Append(new Paragraph(
                     new Run(new Text("Header field: ") { Space = SpaceProcessingModeValues.Preserve }),
-                    CreateComparisonSimpleField(" AUTHOR ", "Alice")));
+                    CreateComparisonSimpleField(" AUTHOR ", "Alice"))));
                 document.Save();
             }
 
@@ -73,9 +73,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 _ = document.PageSetup.Header;
                 document.PageSetup.DifferentFirstPage = true;
-                document.PageSetup.FirstPageHeader._header!.Append(new Paragraph(
+                document.PageSetup.FirstPageHeader.Edit(document, h => h.Append(new Paragraph(
                     new Run(new Text("Header field: ") { Space = SpaceProcessingModeValues.Preserve }),
-                    CreateComparisonSimpleField(" AUTHOR ", "Alice")));
+                    CreateComparisonSimpleField(" AUTHOR ", "Alice"))));
                 document.Save();
             }
 
@@ -244,19 +244,21 @@ namespace OfficeIMO.Tests {
                         CreateComparisonSimpleField(contentControlFieldInstruction, contentControlFieldResult))))));
 
             WordTable table = document.AddTable(1, 2);
-            table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
-            table.Rows[0].Cells[0].SdkCell().Append(new SdtBlock(
-                new SdtProperties(
-                    new SdtAlias { Val = tableControlAlias },
-                    new Tag { Val = tableControlTag }),
-                new SdtContentBlock(
-                    new Paragraph(
-                        new Run(new Text("Ready"))))));
-            table.Rows[0].Cells[1].Paragraphs[0]._paragraph.Append(CreateComparisonSimpleField(tableFieldInstruction, tableFieldResult));
+            table.Rows[0].Cells[0].Edit(c => {
+                c.RemoveAllChildren<Paragraph>();
+                c.Append(new SdtBlock(
+                    new SdtProperties(
+                        new SdtAlias { Val = tableControlAlias },
+                        new Tag { Val = tableControlTag }),
+                    new SdtContentBlock(
+                        new Paragraph(
+                            new Run(new Text("Ready"))))));
+            });
+            table.Rows[0].Cells[1].Paragraphs[0].Edit(p => p.Append(CreateComparisonSimpleField(tableFieldInstruction, tableFieldResult)));
 
-            document.PageSetup.Header._header!.Append(new Paragraph(
+            document.PageSetup.Header.Edit(document, h => h.Append(new Paragraph(
                 new Run(new Text("Header: ") { Space = SpaceProcessingModeValues.Preserve }),
-                CreateComparisonSimpleField(headerFieldInstruction, headerFieldResult)));
+                CreateComparisonSimpleField(headerFieldInstruction, headerFieldResult))));
             document.Save();
         }
 

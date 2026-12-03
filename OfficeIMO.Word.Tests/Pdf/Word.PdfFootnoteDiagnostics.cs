@@ -23,9 +23,11 @@ public partial class Word {
         paragraph.AddFootNote("FOOTNOTEALPHA");
         paragraph.AddFootNote("FOOTNOTEBETA");
         if (context == "control") {
-            paragraph._paragraph.InsertBeforeSelf(new W.SdtBlock(
-                new W.SdtContentBlock(paragraph._paragraph.CloneNode(true))));
-            paragraph._paragraph.Remove();
+            WordPartXml.EditBody(source, body => {
+                W.Paragraph target = body.Elements<W.Paragraph>().Single(item => item.InnerText == "BODY");
+                target.InsertBeforeSelf(new W.SdtBlock(new W.SdtContentBlock(target.CloneNode(true))));
+                target.Remove();
+            });
         }
         source.AddParagraph("LASTBODY");
 
@@ -59,7 +61,7 @@ public partial class Word {
         WordParagraph paragraph = source.AddParagraph("BODY");
         if (storedOrdinaryNote) {
             paragraph.AddFootNote("STOREDONLYNOTE");
-            Assert.Single(paragraph._paragraph.Descendants<W.FootnoteReference>()).Parent!.Remove();
+            paragraph.Edit(p => Assert.Single(p.Descendants<W.FootnoteReference>()).Parent!.Remove());
         }
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

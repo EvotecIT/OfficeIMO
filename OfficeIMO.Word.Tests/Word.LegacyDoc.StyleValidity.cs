@@ -53,24 +53,25 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph run = document.AddParagraph("Direct highlight remains supported");
         run.Highlight = WordHighlightColor.Yellow;
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style style;
+        string styleId = customStyle ? "HighlightedStyle" : "Normal";
         if (customStyle) {
-            style = new Style(new StyleName { Val = "Highlighted style" }, new BasedOn { Val = "Normal" },
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleName { Val = "Highlighted style" }, new BasedOn { Val = "Normal" },
                 new StyleRunProperties(new Bold())) {
                 Type = StyleValues.Paragraph, StyleId = "HighlightedStyle", CustomStyle = true
-            };
-            styles.Append(style);
-            run._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "HighlightedStyle" });
+            }));
+            run.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "HighlightedStyle" }));
         } else {
-            style = Assert.Single(styles.Elements<Style>(), candidate => candidate.StyleId == "Normal");
+            Assert.Single(WordPartXml.Styles(document).Elements<Style>(), candidate => candidate.StyleId == "Normal");
         }
 
         using (WordDocument valid = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })))) {
             Assert.Equal(WordHighlightColor.Yellow, Assert.Single(valid.Paragraphs).Highlight);
         }
-        style.StyleRunProperties ??= new StyleRunProperties();
-        style.StyleRunProperties.Append(new Highlight { Val = explicitNone ? HighlightColorValues.None : HighlightColorValues.Yellow });
+        WordPartXml.EditStyles(document, styles => {
+            Style style = Assert.Single(styles.Elements<Style>(), candidate => candidate.StyleId == styleId);
+            style.StyleRunProperties ??= new StyleRunProperties();
+            style.StyleRunProperties.Append(new Highlight { Val = explicitNone ? HighlightColorValues.None : HighlightColorValues.Yellow });
+        });
         byte[] original = { 17, 34, 51, 68 };
         using var destination = new MemoryStream();
         destination.Write(original, 0, original.Length);

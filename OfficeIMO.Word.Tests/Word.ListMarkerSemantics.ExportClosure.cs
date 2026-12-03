@@ -38,16 +38,15 @@ public sealed partial class WordListMarkerSemanticsTests {
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         }
         list.Numbering.Levels[1].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "DirectLevelWins" });
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleParagraphProperties(new NumberingProperties(
             new NumberingId { Val = list.NumberId }))) {
             Type = StyleValues.Paragraph,
             StyleId = "DirectLevelWins"
-        });
+        }));
         WordParagraph item = document.AddParagraph("Direct level three");
-        item._paragraph.ParagraphProperties = new ParagraphProperties(
+        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(
             new ParagraphStyleId { Val = "DirectLevelWins" },
-            new NumberingProperties(new NumberingLevelReference { Val = 3 }));
+            new NumberingProperties(new NumberingLevelReference { Val = 3 })));
 
         Assert.Equal(3, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
     }

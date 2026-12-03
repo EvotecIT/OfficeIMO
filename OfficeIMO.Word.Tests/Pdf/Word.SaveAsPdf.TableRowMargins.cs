@@ -116,7 +116,7 @@ public partial class Word {
                         new W.TableCellMargin(new W.BottomMargin { Width = "180", Type = W.TableWidthUnitValues.Dxa }))) {
                         Type = W.TableStyleOverrideValues.FirstColumn
                     }) { Type = W.StyleValues.Table, StyleId = "ContinuationPadding" }));
-            table._table.TableProperties!.TableStyle = new W.TableStyle { Val = "ContinuationPadding" };
+            table.Edit(t => t.TableProperties!.TableStyle = new W.TableStyle { Val = "ContinuationPadding" });
             table.ConditionalFormattingFirstColumn = true;
             if (clear) table.Rows[1].Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Zero;
         } else {

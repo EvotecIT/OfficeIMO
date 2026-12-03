@@ -20,10 +20,14 @@ public partial class Word {
         WordParagraph second = list.AddItem("SECONDITEM");
         WordParagraph third = list.AddItem("THIRDITEM");
         foreach (WordParagraph item in new[] { first, second, third }) {
-            item._paragraph.Remove();
-            note.Append(item._paragraph);
+            W.Paragraph moved = (W.Paragraph)item.Xml().CloneNode(true);
+            if (ReferenceEquals(item, first)) moved.InsertAfter(NoteBodyMarker(endnote), moved.ParagraphProperties!);
+            note.Append(moved);
         }
-        first._paragraph.InsertAfter(NoteBodyMarker(endnote), first._paragraph.ParagraphProperties!);
+        WordPartXml.EditBody(source, body => {
+            foreach (W.Paragraph item in body.Elements<W.Paragraph>()
+                .Where(paragraph => paragraph.InnerText is "FIRSTITEM" or "SECONDITEM" or "THIRDITEM").ToList()) item.Remove();
+        });
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string NotesXml() => (endnote ? (OpenXmlElement)WordPartXml.Endnotes(document)! : WordPartXml.Footnotes(document)!).OuterXml;

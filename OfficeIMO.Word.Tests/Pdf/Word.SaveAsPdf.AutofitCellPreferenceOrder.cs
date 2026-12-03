@@ -94,9 +94,11 @@ public partial class Word {
         merged.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum()) * 635)));
         merged.Paragraphs[0].Text = "MERGED";
         if (automaticLast) {
-            W.TableRow[] rows = table._table.Elements<W.TableRow>().ToArray();
-            rows[2].Remove();
-            table._table.InsertBefore(rows[2], rows[1]);
+            table.Edit(t => {
+                W.TableRow[] rows = t.Elements<W.TableRow>().ToArray();
+                rows[2].Remove();
+                t.InsertBefore(rows[2], rows[1]);
+            });
         }
         string source = WordPartXml.Document(document).OuterXml;
 
@@ -144,8 +146,10 @@ public partial class Word {
 
     private static void ReverseAutofitPreferenceRows(WordTable table, bool reverse) {
         if (!reverse) return;
-        W.TableRow[] rows = table._table.Elements<W.TableRow>().ToArray();
-        rows[1].Remove();
-        table._table.InsertBefore(rows[1], rows[0]);
+        table.Edit(t => {
+            W.TableRow[] rows = t.Elements<W.TableRow>().ToArray();
+            rows[1].Remove();
+            t.InsertBefore(rows[1], rows[0]);
+        });
     }
 }

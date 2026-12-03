@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
@@ -18,7 +19,7 @@ public partial class Word {
         WordParagraph paragraph = document.AddParagraph(leadingText ? "BeforeDrawable" : string.Empty);
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
-        W.Run sourceRun = paragraph._run!;
+        _ = document._wordprocessingDocument; // The chart and shape fixtures below use SDK elements.
         W.Run drawableRun;
         if (kind == "chart") {
             WordChart chart = document.AddChart("MixedRunChart",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(160));
@@ -30,12 +31,13 @@ public partial class Word {
             drawableRun = shape.SdkShapeRun();
         }
         W.Paragraph drawableParagraph = drawableRun.Ancestors<W.Paragraph>().Single();
-        foreach (var child in drawableRun.ChildElements.Where(child => child is not W.RunProperties).ToArray()) {
-            child.Remove();
-            sourceRun.Append(child);
-        }
+        OpenXmlElement[] moved = drawableRun.ChildElements.Where(child => child is not W.RunProperties).ToArray();
+        foreach (var child in moved) child.Remove();
         drawableParagraph.Remove();
-        sourceRun.Append(new W.Text("AfterDrawable"));
+        paragraph.EditRun(sourceRun => {
+            sourceRun.Append(moved);
+            sourceRun.Append(new W.Text("AfterDrawable"));
+        });
         document.Save();
         string sourceXml = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });

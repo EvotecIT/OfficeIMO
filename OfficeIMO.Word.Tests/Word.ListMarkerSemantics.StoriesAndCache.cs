@@ -72,7 +72,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" });
         WordParagraph item = document.AddParagraph("Linked item");
-        item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RemovableLevel" });
+        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RemovableLevel" }));
 
         Assert.True(item.IsListItem);
         Assert.Equal("1.", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
@@ -90,7 +90,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" });
         WordParagraph item = document.AddParagraph("Linked item");
-        item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510ReplaceDefinition" });
+        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510ReplaceDefinition" }));
 
         Assert.True(item.IsListItem);
         list.ConvertToBulleted();

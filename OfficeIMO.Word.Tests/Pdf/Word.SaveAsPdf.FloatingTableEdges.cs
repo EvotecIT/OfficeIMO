@@ -110,17 +110,19 @@ public partial class Word {
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(108D));
         table.Rows[0].Cells[0].Paragraphs[0].Text = "FLOATCELL";
-        TableProperties properties = table._table.TableProperties!;
-        properties.TablePositionProperties = position;
-        properties.TableStyle?.Remove();
-        properties.TableBorders?.Remove();
-        if (borderSize > 0) {
-            properties.TableBorders = new TableBorders(
-                new TopBorder { Val = BorderValues.Single, Size = (uint)borderSize, Space = 0, Color = "auto" },
-                new LeftBorder { Val = BorderValues.Single, Size = (uint)borderSize, Space = 0, Color = "auto" },
-                new BottomBorder { Val = BorderValues.Single, Size = (uint)borderSize, Space = 0, Color = "auto" },
-                new RightBorder { Val = BorderValues.Single, Size = (uint)borderSize, Space = 0, Color = "auto" });
-        }
+        table.Edit(t => {
+            TableProperties properties = t.TableProperties!;
+            properties.TablePositionProperties = position;
+            properties.TableStyle?.Remove();
+            properties.TableBorders?.Remove();
+            if (borderSize > 0) {
+                properties.TableBorders = new TableBorders(
+                    new TopBorder { Val = BorderValues.Single, Size = (uint)borderSize, Space = 0, Color = "auto" },
+                    new LeftBorder { Val = BorderValues.Single, Size = (uint)borderSize, Space = 0, Color = "auto" },
+                    new BottomBorder { Val = BorderValues.Single, Size = (uint)borderSize, Space = 0, Color = "auto" },
+                    new RightBorder { Val = BorderValues.Single, Size = (uint)borderSize, Space = 0, Color = "auto" });
+            }
+        });
     }
 
     private static string FloatingEdgeWords(int count) =>

@@ -14,7 +14,7 @@ public partial class Word {
     public void LegacyDoc_SaveSupportedFieldWritesParsedFieldType(string instruction, int type) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Field prefix Ω 😀 ");
-        paragraph._paragraph.Append(new SimpleField(new Run(new Text("ResultMarker"))) { Instruction = instruction });
+        paragraph.Edit(p => p.Append(new SimpleField(new Run(new Text("ResultMarker"))) { Instruction = instruction }));
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error);
         byte[] word = compound!.Streams["WordDocument"];
@@ -29,10 +29,10 @@ public partial class Word {
     [Fact]
     public void LegacyDoc_SaveFieldInsideHyperlinkWritesNestedFieldEndFlags() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph("Nested prefix ");
         paragraph.AddHyperLink("NestedLinkMarker", new Uri("https://example.test/nested-field"), addStyle: true);
-        paragraph.Hyperlink!._hyperlink.Append(new SimpleField(new Run(new Text("1"))) { Instruction = "PAGE" });
+        Assert.NotNull(paragraph.Hyperlink);
+        paragraph.Edit(p => p.Elements<Hyperlink>().Single().Append(new SimpleField(new Run(new Text("1"))) { Instruction = "PAGE" }));
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error);
         byte[] word = compound!.Streams["WordDocument"];

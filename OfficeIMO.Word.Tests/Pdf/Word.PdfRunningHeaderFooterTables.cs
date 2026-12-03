@@ -78,8 +78,8 @@ public partial class Word {
         for (int index = 0; index < stories.Length; index++) {
             WordParagraph paragraph = CreateRunningStoryTable(stories[index], labels[index], heights[index],
                 WordTextDirection.TopToBottomRightToLeft).Rows[0].Cells[0].Paragraphs[0];
-            paragraph._paragraph.Append(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " },
-                new W.Run(new W.Text("/")), new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " NUMPAGES " });
+            paragraph.Edit(p => p.Append(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " },
+                new W.Run(new W.Text("/")), new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " NUMPAGES " }));
         }
         document.AddParagraph("BODY"); document.AddParagraph().AddBreak(WordBreakType.Page);
         document.AddParagraph("BODY"); document.AddParagraph().AddBreak(WordBreakType.Page); document.AddParagraph("BODY");
@@ -103,11 +103,11 @@ public partial class Word {
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         CreateRunningStoryTable(story, "TABLE", 24, WordTextDirection.LeftToRightTopToBottom);
         WordParagraph paragraph = story.AddParagraph("VISIBLE {page} ");
-        if (complex) paragraph._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+        if (complex) paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
             new W.Run(new W.FieldCode(" PAGE \\* roman ")), new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
-        else paragraph._paragraph.Append(new W.SimpleField { Instruction = " PAGE \\* roman " });
-        paragraph._paragraph.Append(new W.Run(new W.Text("/")), new W.SimpleField { Instruction = " NUMPAGES \\* Arabic " });
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
+        else paragraph.Edit(p => p.Append(new W.SimpleField { Instruction = " PAGE \\* roman " }));
+        paragraph.Edit(p => p.Append(new W.Run(new W.Text("/")), new W.SimpleField { Instruction = " NUMPAGES \\* Arabic " }));
         Assert.Empty(document.ValidateDocument());
         using var pdf = OpenJoinedParagraphPdf(document);
         Assert.Contains("VISIBLE {page} i/1", pdf.GetPage(1).Text);
@@ -121,7 +121,7 @@ public partial class Word {
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         CreateRunningStoryTable(story, "TABLE", 24, WordTextDirection.LeftToRightTopToBottom);
         WordParagraph first = story.AddParagraph("JOIN");
-        first._paragraph.Append(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " });
+        first.Edit(p => p.Append(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " }));
         HideJoinMark(first, true);
         story.AddParagraph("END");
         document.AddParagraph("BODY"); document.AddParagraph().AddBreak(WordBreakType.Page); document.AddParagraph("BODY");
@@ -156,7 +156,7 @@ public partial class Word {
             new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })
         }) {
             if (hidden) run.RunProperties = new W.RunProperties(new W.Vanish());
-            paragraph._paragraph.Append(run);
+            paragraph.Edit(p => p.Append(run));
         }
         document.AddParagraph("BODY"); document.AddParagraph().AddBreak(WordBreakType.Page); document.AddParagraph("BODY");
         Assert.Empty(document.ValidateDocument());
@@ -179,8 +179,8 @@ public partial class Word {
         source.Sections[0].AddPageNumbering(5, WordNumberFormat.Decimal);
         WordHeaderFooter story = footer ? source.PageSetup.Footer : source.PageSetup.Header;
         WordParagraph paragraph = CreateRunningStoryTable(story, "PAGE", 24, WordTextDirection.LeftToRightTopToBottom).Rows[0].Cells[0].Paragraphs[0];
-        paragraph._paragraph.Append(new W.Run(new W.PageNumber()), new W.Run(new W.Text("/")),
-            new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " NUMPAGES " });
+        paragraph.Edit(p => p.Append(new W.Run(new W.PageNumber()), new W.Run(new W.Text("/")),
+            new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " NUMPAGES " }));
         source.AddParagraph("BODY"); source.AddParagraph().AddBreak(WordBreakType.Page); source.AddParagraph("BODY");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         Assert.Empty(document.ValidateDocument());
@@ -207,8 +207,8 @@ public partial class Word {
                 ? CreateRunningStoryTable(story, label, 24, WordTextDirection.LeftToRightTopToBottom).Rows[0].Cells[0].Paragraphs[0]
                 : story.AddParagraph(label);
             foreach (string field in new[] { "PAGE", "SECTIONPAGES", "NUMPAGES" }) {
-                paragraph._paragraph.Append(new W.Run(new W.Text("/")),
-                    new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " " + field + " " });
+                paragraph.Edit(p => p.Append(new W.Run(new W.Text("/")),
+                    new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " " + field + " " }));
             }
         }
         if (!continuingSections) document.Sections[0].AddPageNumbering(5, WordNumberFormat.Decimal);

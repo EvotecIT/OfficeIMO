@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var section = document.Sections[0];
-                var pageNumberType = section.PageNumberType;
+                var pageNumberType = WordPartXml.SectionProperties(section).GetFirstChild<PageNumberType>();
                 Assert.NotNull(pageNumberType);
                 var format = pageNumberType.Format;
                 Assert.NotNull(format);
@@ -150,9 +150,9 @@ namespace OfficeIMO.Tests {
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal(2, document.Sections.Count);
-                Assert.NotNull(document.Sections[1].PageNumberType);
+                Assert.NotNull(WordPartXml.SectionProperties(document.Sections[1]).GetFirstChild<PageNumberType>());
                 var section1 = document.Sections[1];
-                var pageNumberType1 = section1.PageNumberType;
+                var pageNumberType1 = WordPartXml.SectionProperties(section1).GetFirstChild<PageNumberType>();
                 Assert.NotNull(pageNumberType1);
                 var start = pageNumberType1.Start;
                 Assert.NotNull(start);
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var sectionA = document.Sections[0];
-                var pageNumberTypeA = sectionA.PageNumberType;
+                var pageNumberTypeA = WordPartXml.SectionProperties(sectionA).GetFirstChild<PageNumberType>();
                 Assert.NotNull(pageNumberTypeA);
                 var formatA = pageNumberTypeA.Format;
                 Assert.NotNull(formatA);

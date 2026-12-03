@@ -277,7 +277,7 @@ public partial class Word {
         Assert.True(loaded.Sections[0].PageSetup.DifferentOddAndEvenPages);
         Assert.Equal(400U, checked((uint)(loaded.Sections[0].PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips())));
         Assert.Equal(EndnotePositionValues.DocumentEnd,
-            loaded.Sections[0].EndnoteProperties.EndnotePosition!.Val!.Value);
+            WordPartXml.SectionProperties(loaded.Sections[0]).GetFirstChild<EndnoteProperties>()!.EndnotePosition!.Val!.Value);
         Assert.Equal("Margin settings", Assert.Single(loaded.Paragraphs).Text);
     }
 

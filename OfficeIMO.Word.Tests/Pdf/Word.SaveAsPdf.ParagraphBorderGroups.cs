@@ -29,8 +29,12 @@ public partial class Word {
         }
         WordParagraph ordinary = document.AddParagraph("Ordinary");
         if (!specialFirst) {
-            ordinary._paragraph.Remove();
-            special._paragraph.InsertBeforeSelf(ordinary._paragraph);
+            WordPartXml.EditBody(document, body => {
+                W.Paragraph ordinaryXml = body.Elements<W.Paragraph>().Single(paragraph => paragraph.InnerText == "Ordinary");
+                ordinaryXml.Remove();
+                body.Elements<W.Paragraph>().First(paragraph => paragraph.InnerText.StartsWith("Special", StringComparison.Ordinal))
+                    .InsertBeforeSelf(ordinaryXml);
+            });
         }
         foreach (WordParagraph paragraph in new[] { ordinary, special }) {
             ConfigureAsymmetricBorderParagraph(paragraph);
@@ -94,9 +98,9 @@ public partial class Word {
             WordParagraph paragraph = document.AddParagraph(text);
             ConfigureAsymmetricBorderParagraph(paragraph);
             ConfigureMatchingParagraphBorders(paragraph, "box");
-            paragraph._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder = new W.BetweenBorder {
+            paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder = new W.BetweenBorder {
                 Val = W.BorderValues.Single, Color = "000000", Space = space, Size = size
-            };
+            });
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Helvetica"
@@ -123,10 +127,10 @@ public partial class Word {
             foreach (WordParagraph paragraph in paragraphs) {
                 ConfigureAsymmetricBorderParagraph(paragraph);
                 ConfigureMatchingParagraphBorders(paragraph, "box");
-                paragraph._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder =
-                    new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = precedingSpace, Color = "000000" };
+                paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder =
+                    new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = precedingSpace, Color = "000000" });
             }
-            paragraphs[1]._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Space = middleSpace;
+            paragraphs[1].Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Space = middleSpace);
             using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
             using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
                 IncludePageNumbers = false, FontFamily = "Helvetica"
@@ -156,16 +160,18 @@ public partial class Word {
         foreach (WordParagraph paragraph in paragraphs) {
             ConfigureAsymmetricBorderParagraph(paragraph);
             ConfigureMatchingParagraphBorders(paragraph, "box");
-            paragraph._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder =
-                new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = 3, Color = "000000" };
+            paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder =
+                new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = 3, Color = "000000" });
         }
-        W.ParagraphBorders middle = paragraphs[1]._paragraph.ParagraphProperties!.ParagraphBorders!;
-        if (variant == "size") middle.BetweenBorder!.Size = 16;
-        if (variant == "color") middle.BetweenBorder!.Color = "FF0000";
-        if (variant == "absent") middle.BetweenBorder!.Remove();
+        paragraphs[1].Edit(paragraphXml => {
+            W.ParagraphBorders middle = paragraphXml.ParagraphProperties!.ParagraphBorders!;
+            if (variant == "size") middle.BetweenBorder!.Size = 16;
+            if (variant == "color") middle.BetweenBorder!.Color = "FF0000";
+            if (variant == "absent") middle.BetweenBorder!.Remove();
+        });
         if (variant == "middle-only") {
-            paragraphs[0]._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Remove();
-            paragraphs[2]._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Remove();
+            paragraphs[0].Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Remove());
+            paragraphs[2].Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Remove());
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Helvetica"
@@ -197,8 +203,8 @@ public partial class Word {
             WordParagraph paragraph = document.AddParagraph(string.Join("\n", Enumerable.Range(1, 13).Select(i => $"{prefix}{i:D2}")));
             ConfigureAsymmetricBorderParagraph(paragraph);
             ConfigureMatchingParagraphBorders(paragraph, shape);
-            paragraph._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder =
-                new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = 3, Color = "000000" };
+            paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder =
+                new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = 3, Color = "000000" });
         }
         ConfigureAsymmetricBorderParagraph(document.AddParagraph("After"));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
@@ -230,10 +236,12 @@ public partial class Word {
         foreach (WordParagraph paragraph in paragraphs) {
             ConfigureAsymmetricBorderParagraph(paragraph);
             ConfigureMatchingParagraphBorders(paragraph, "box");
-            foreach (W.BorderType border in paragraph._paragraph.ParagraphProperties!.ParagraphBorders!.ChildElements.OfType<W.BorderType>())
-                border.Color = "000000";
-            if (variant == "between-space") paragraph._paragraph.ParagraphProperties.ParagraphBorders.BetweenBorder =
-                new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = 3, Color = "000000" };
+            paragraph.Edit(paragraphXml => {
+                foreach (W.BorderType border in paragraphXml.ParagraphProperties!.ParagraphBorders!.ChildElements.OfType<W.BorderType>())
+                    border.Color = "000000";
+                if (variant == "between-space") paragraphXml.ParagraphProperties.ParagraphBorders.BetweenBorder =
+                    new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = 3, Color = "000000" };
+            });
         }
         WordParagraph middle = paragraphs[1];
         switch (variant) {
@@ -242,13 +250,15 @@ public partial class Word {
             case "font": middle.FontFamily = "Times New Roman"; break;
             case "left": middle.IndentationBefore = global::OfficeIMO.OfficeLength.Points(18D); break;
             case "right": middle.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D); break;
-            case "between-space": middle._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Space = 0; break;
+            case "between-space": middle.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Space = 0); break;
             case "frame":
             case "auto-color":
-                foreach (W.BorderType border in middle._paragraph.ParagraphProperties!.ParagraphBorders!.ChildElements.OfType<W.BorderType>()) {
-                    if (variant == "frame") border.Frame = true;
-                    else border.Color = "auto";
-                }
+                middle.Edit(paragraphXml => {
+                    foreach (W.BorderType border in paragraphXml.ParagraphProperties!.ParagraphBorders!.ChildElements.OfType<W.BorderType>()) {
+                        if (variant == "frame") border.Frame = true;
+                        else border.Color = "auto";
+                    }
+                });
                 break;
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {

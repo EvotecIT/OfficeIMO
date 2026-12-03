@@ -27,7 +27,7 @@ public sealed class WordImageCloneResourcesTests {
         destination.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
         var target = destination.Sections[0].PageSetup.Header.AddParagraph();
         image.Clone(target);
-        var copied = target._paragraph.Descendants().Single(item => item.LocalName == "imgLayer");
+        var copied = target.Xml().Descendants().Single(item => item.LocalName == "imgLayer");
         string id = copied.GetAttribute("embed", RelationshipsNamespace).Value;
         AssertImagePart(HeaderPart(destination), id);
         using var package = new System.IO.MemoryStream(destination.ToBytes());
@@ -41,10 +41,10 @@ public sealed class WordImageCloneResourcesTests {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Image");
         string partId = AddGifPart(document);
-        paragraph._run!.Append(new W.Picture(new V.Shape(new V.ImageData {
+        paragraph.EditRun(run => run.Append(new W.Picture(new V.Shape(new V.ImageData {
             RelationshipId = partId }) {
             Id = "alt-source", Style = "width:15pt;height:15pt"
-        }));
+        })));
         var image = paragraph.Image!;
         image.AltText = "Chart summary";
         Assert.Equal("Chart summary", image.AltText);
@@ -63,14 +63,14 @@ public sealed class WordImageCloneResourcesTests {
         string texturePartId = AddGifPart(source);
         var fill = new V.Fill();
         fill.SetAttribute(new OpenXmlAttribute("r", "id", RelationshipsNamespace, texturePartId));
-        paragraph._run!.Append(new W.Picture(new V.Shape(fill,
+        paragraph.EditRun(run => run.Append(new W.Picture(new V.Shape(fill,
             new V.ImageData { RelationshipId = imagePartId }) {
-                Id = "textured", Style = "width:15pt;height:15pt" }));
+                Id = "textured", Style = "width:15pt;height:15pt" })));
         var header = destination.Sections[0].PageSetup.Header;
         header.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
         var target = header.AddParagraph();
         paragraph.Image!.Clone(target);
-        var shape = Assert.Single(target._paragraph.Descendants<V.Shape>());
+        var shape = Assert.Single(target.Xml().Descendants<V.Shape>());
         var imageId = shape.Descendants<V.ImageData>().Single().RelationshipId!.Value;
         var fillId = shape.Descendants<V.Fill>().Single().GetAttribute("id", RelationshipsNamespace).Value;
         Assert.NotEqual(imageId, fillId);
@@ -96,8 +96,8 @@ public sealed class WordImageCloneResourcesTests {
         destination.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
         var target = destination.Sections[0].PageSetup.Header.AddParagraph();
         image.Clone(target);
-        var copiedClick = Assert.Single(target._paragraph.Descendants<A.HyperlinkOnClick>());
-        var copiedHover = Assert.Single(target._paragraph.Descendants<A.HyperlinkOnHover>());
+        var copiedClick = Assert.Single(target.Xml().Descendants<A.HyperlinkOnClick>());
+        var copiedHover = Assert.Single(target.Xml().Descendants<A.HyperlinkOnHover>());
         Assert.Equal("https://example.test/click", HyperlinkTarget(HeaderPart(destination), copiedClick.Id!.Value!));
         Assert.Equal("https://example.test/hover", HyperlinkTarget(HeaderPart(destination), copiedHover.Id!.Value!));
         using var package = new System.IO.MemoryStream(destination.ToBytes());
@@ -133,16 +133,16 @@ public sealed class WordImageCloneResourcesTests {
         using var destination = WordDocument.Create();
         var paragraph = source.AddParagraph("Image");
         string partId = AddGifPart(source);
-        paragraph._run!.Append(new W.Picture(
+        paragraph.EditRun(run => run.Append(new W.Picture(
             new V.Shapetype { Id = "shared-type", CoordinateSize = "21600,21600", EdgePath = "m0,0l21600,21600e" },
             new V.Shape(new V.ImageData { RelationshipId = partId }) {
-                Id = "source", Type = "#shared-type", Style = "width:15pt;height:15pt" }));
+                Id = "source", Type = "#shared-type", Style = "width:15pt;height:15pt" })));
         var header = destination.Sections[0].PageSetup.Header;
-        header.AddParagraph("Existing")._run!.Append(new W.Picture(new V.Shapetype { Id = "shared-type", EdgePath = "different" }));
+        header.AddParagraph("Existing").EditRun(run => run.Append(new W.Picture(new V.Shapetype { Id = "shared-type", EdgePath = "different" })));
         var target = header.AddParagraph();
         paragraph.Image!.Clone(target);
-        var shape = Assert.Single(target._paragraph.Descendants<V.Shape>());
-        var definition = Assert.Single(target._paragraph.Descendants<V.Shapetype>());
+        var shape = Assert.Single(target.Xml().Descendants<V.Shape>());
+        var definition = Assert.Single(target.Xml().Descendants<V.Shapetype>());
         Assert.Equal("#" + definition.Id!.Value, shape.Type!.Value);
         Assert.NotEqual("shared-type", definition.Id!.Value);
         Assert.Equal("m0,0l21600,21600e", definition.EdgePath!.Value);
@@ -171,7 +171,7 @@ public sealed class WordImageCloneResourcesTests {
         header.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
         var target = header.AddParagraph();
         image.Clone(target);
-        var copied = target._paragraph.Descendants().Single(item => item.LocalName == "svgBlip");
+        var copied = target.Xml().Descendants().Single(item => item.LocalName == "svgBlip");
         var id = copied.GetAttribute("embed", relationships).Value;
         WordPartView copiedPart = AssertImagePart(HeaderPart(destination), id);
         Assert.Equal(svgBytes, copiedPart.ReadBytes());

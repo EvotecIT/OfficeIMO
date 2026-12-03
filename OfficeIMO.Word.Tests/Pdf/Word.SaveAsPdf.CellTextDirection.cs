@@ -21,7 +21,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 1, 1, 0);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
-        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" });
         table.GridColumnWidth = new List<int> { 0 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
         WordTableCell cell = table.Rows[0].Cells[0];
@@ -29,8 +29,8 @@ public partial class Word {
         cell.TextDirection = direction;
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        paragraph._paragraph.ParagraphProperties!.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
-            new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) });
+        paragraph.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
+            new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }));
         string xml = WordPartXml.Document(document).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
@@ -135,8 +135,8 @@ public partial class Word {
         table.Rows[0].Cells[0].TextDirection = WordTextDirection.TopToBottomRightToLeft;
         paragraph.Text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(runSize);
-        paragraph._paragraph.ParagraphProperties!.ParagraphMarkRunProperties =
-            new W.ParagraphMarkRunProperties(new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) });
+        paragraph.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties =
+            new W.ParagraphMarkRunProperties(new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }));
         WordParagraph after = document.AddParagraph("After");
         after.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         after.LineSpacingBefore = after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;

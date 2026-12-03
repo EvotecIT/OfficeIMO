@@ -16,8 +16,9 @@ namespace OfficeIMO.Tests {
                 // Verify there's a drawing anchor in the first paragraph
                 var p = document.Paragraphs.First();
                 Assert.True(p.IsSmartArt == false); // sanity check
-                Assert.NotNull(p._run);
-                var hasAnchor = p._run!.ChildElements.OfType<DocumentFormat.OpenXml.Wordprocessing.Drawing>()
+                var run = p.RunXml();
+                Assert.NotNull(run);
+                var hasAnchor = run!.ChildElements.OfType<DocumentFormat.OpenXml.Wordprocessing.Drawing>()
                     .Any(d => d.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>().Any());
                 Assert.True(hasAnchor);
             }
@@ -53,7 +54,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = WordDocument.Load(filePath)) {
-                var anchors = document.Paragraphs.SelectMany(q => q._run?.ChildElements
+                var anchors = document.Paragraphs.SelectMany(q => q.RunXml()?.ChildElements
                     .OfType<DocumentFormat.OpenXml.Wordprocessing.Drawing>() ?? Enumerable.Empty<DocumentFormat.OpenXml.Wordprocessing.Drawing>())
                     .SelectMany(d => d.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>())
                     .Count();

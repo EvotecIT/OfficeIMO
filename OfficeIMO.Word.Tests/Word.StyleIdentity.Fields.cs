@@ -77,9 +77,9 @@ public partial class Word {
         input.Position = 0;
         using WordDocument document = WordDocument.Load(input);
         Assert.Single(document.Paragraphs).AddBookmark("CaseNumberTarget");
-        document.AddParagraph("Reference: ")._paragraph.Append(new SimpleField(new Run(new Text("stale"))) {
+        document.AddParagraph("Reference: ").Edit(markup => markup.Append(new SimpleField(new Run(new Text("stale"))) {
             Instruction = " REF CaseNumberTarget \\n "
-        });
+        }));
 
         WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
 

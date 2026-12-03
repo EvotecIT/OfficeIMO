@@ -78,8 +78,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "UpdateFieldsPageCounterScope.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Page 1").AddPageNumber(includeTotalPages: true);
-                document.AddParagraph("Date: ")._paragraph.Append(BuildSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "stale-date"));
-                document.AddParagraph("Quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"fresh\" ", "stale-quote"));
+                document.AddParagraph("Date: ").Edit(paragraph => paragraph.Append(BuildSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "stale-date")));
+                document.AddParagraph("Quote: ").Edit(paragraph => paragraph.Append(BuildSimpleField(" QUOTE \"fresh\" ", "stale-quote")));
                 document.AddPageBreak();
                 document.AddParagraph("Page 2").AddPageNumber();
 

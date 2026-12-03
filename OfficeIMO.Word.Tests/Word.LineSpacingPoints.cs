@@ -41,14 +41,13 @@ public partial class Word {
     public void MixedSpacing_OmittedRuleIsAMultipleAndReadDoesNotAuthorARule() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Automatic");
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.SpacingBetweenLines = new SpacingBetweenLines { Line = "240" };
+        paragraph.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).SpacingBetweenLines = new SpacingBetweenLines { Line = "240" });
         Assert.Equal(WordLineSpacing.Multiple(1), paragraph.LineSpacing);
         Assert.Null(paragraph.LineSpacing!.Value.Height);
-        Assert.Null(paragraph._paragraph.ParagraphProperties.SpacingBetweenLines.LineRule);
+        Assert.Null(paragraph.Xml().ParagraphProperties!.SpacingBetweenLines!.LineRule);
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(WordLineSpacing.Multiple(1), reopened.Paragraphs[0].LineSpacing);
-        Assert.Null(reopened.Paragraphs[0]._paragraph.ParagraphProperties!.SpacingBetweenLines!.LineRule);
+        Assert.Null(reopened.Paragraphs[0].Xml().ParagraphProperties!.SpacingBetweenLines!.LineRule);
     }
 
     [Theory]
@@ -60,18 +59,18 @@ public partial class Word {
     public void MixedSpacing_UnsupportedNativeDeclarationsRemainUntouched(string? value, string rule) {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Native preservation");
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        var spacing = new SpacingBetweenLines { Line = value, Before = "200", After = "240" };
-        spacing.SetAttribute(new OpenXmlAttribute("w", "lineRule", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", rule));
-        paragraph._paragraph.ParagraphProperties.SpacingBetweenLines = spacing;
-        string original = spacing.OuterXml;
+        var authored = new SpacingBetweenLines { Line = value, Before = "200", After = "240" };
+        authored.SetAttribute(new OpenXmlAttribute("w", "lineRule", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", rule));
+        paragraph.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).SpacingBetweenLines = authored);
+        string original = paragraph.Xml().ParagraphProperties!.SpacingBetweenLines!.OuterXml;
         Assert.Null(paragraph.LineSpacing);
-        Assert.Equal(original, spacing.OuterXml);
+        Assert.Equal(original, paragraph.Xml().ParagraphProperties!.SpacingBetweenLines!.OuterXml);
         byte[] bytes = document.ToBytes();
         using var reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Null(reopened.Paragraphs[0].LineSpacing);
-        Assert.Equal(original, reopened.Paragraphs[0]._paragraph.ParagraphProperties!.SpacingBetweenLines!.OuterXml);
+        Assert.Equal(original, reopened.Paragraphs[0].Xml().ParagraphProperties!.SpacingBetweenLines!.OuterXml);
         paragraph.LineSpacing = null;
+        SpacingBetweenLines spacing = paragraph.Xml().ParagraphProperties!.SpacingBetweenLines!;
         Assert.Null(spacing.Line);
         Assert.Null(spacing.LineRule);
         Assert.Equal("200", spacing.Before!.Value);
@@ -82,11 +81,10 @@ public partial class Word {
     public void MixedSpacing_RoundsAtTheNativeWriteBoundaryAndClearsAtomically() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Rounding");
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.SpacingBetweenLines = new SpacingBetweenLines {
+        paragraph.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).SpacingBetweenLines = new SpacingBetweenLines {
             Before = "200", After = "240", BeforeLines = 100, AfterLines = 200,
             BeforeAutoSpacing = true, AfterAutoSpacing = false
-        };
+        });
         paragraph.LineSpacing = WordLineSpacing.Multiple(1.0020833333333334);
         Assert.Equal(241, paragraph.NativeLineSpacingValue);
         paragraph.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(953));
@@ -97,7 +95,7 @@ public partial class Word {
         Assert.Null(paragraph.NativeLineSpacingValue);
         Assert.Null(paragraph.NativeLineSpacingRule);
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        var spacing = reopened.Paragraphs[0]._paragraph.ParagraphProperties!.SpacingBetweenLines!;
+        var spacing = reopened.Paragraphs[0].Xml().ParagraphProperties!.SpacingBetweenLines!;
         Assert.Null(spacing.Line);
         Assert.Null(spacing.LineRule);
         Assert.Equal("200", spacing.Before!.Value);
@@ -116,13 +114,13 @@ public partial class Word {
         using var document = WordDocument.Create();
         var absent = document.AddParagraph("Absent");
         absent.LineSpacing = null;
-        Assert.Null(absent._paragraph.ParagraphProperties?.SpacingBetweenLines);
+        Assert.Null(absent.Xml().ParagraphProperties?.SpacingBetweenLines);
         var zero = document.AddParagraph("Explicit zero");
         zero.LineSpacing = default(WordLineSpacing);
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Null(reopened.Paragraphs[0].LineSpacing);
         Assert.Equal(WordLineSpacing.Multiple(0), reopened.Paragraphs[1].LineSpacing);
-        var spacing = reopened.Paragraphs[1]._paragraph.ParagraphProperties!.SpacingBetweenLines!;
+        var spacing = reopened.Paragraphs[1].Xml().ParagraphProperties!.SpacingBetweenLines!;
         Assert.Equal("0", spacing.Line!.Value);
         Assert.Equal("auto", spacing.LineRule!.InnerText);
     }

@@ -133,11 +133,11 @@ public sealed class WordBorderTabPhysicalLengthTests {
         WordParagraph paragraph = document.AddParagraph("No borders");
         WordTableCell cell = document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0];
         // Start without tcPr so rejected values must not create any formatting container.
-        cell.SdkCell().TableCellProperties?.Remove();
-        string beforeRead = cell.SdkCell().OuterXml;
+        cell.Edit(c => c.TableCellProperties?.Remove());
+        string beforeRead = cell.Xml().OuterXml;
         WordTableCellBorder cellBorders = cell.Borders;
         Assert.All(CellLengths(cellBorders), value => Assert.Null(value));
-        Assert.Equal(beforeRead, cell.SdkCell().OuterXml);
+        Assert.Equal(beforeRead, cell.Xml().OuterXml);
         WordBorders page = section.Borders;
         WordParagraphBorders borders = paragraph.Borders;
         Action<OfficeLength?>[] setters = {
@@ -163,14 +163,14 @@ public sealed class WordBorderTabPhysicalLengthTests {
         // Exercise both absent containers and existing authored values.
         for (int pass = 0; pass < 2; pass++) {
             string sectionBefore = WordPartXml.SectionProperties(section).OuterXml;
-            string paragraphBefore = paragraph._paragraph.OuterXml;
-            string cellBefore = cell.SdkCell().OuterXml;
+            string paragraphBefore = paragraph.Xml().OuterXml;
+            string cellBefore = cell.Xml().OuterXml;
             foreach (Action<OfficeLength?> set in setters) {
                 Assert.Throws<ArgumentOutOfRangeException>(() => set(OfficeLength.Emus(-1)));
                 Assert.Throws<OverflowException>(() => set(OfficeLength.Emus(long.MaxValue)));
-                Assert.Equal(cellBefore, cell.SdkCell().OuterXml);
+                Assert.Equal(cellBefore, cell.Xml().OuterXml);
                 Assert.Equal(sectionBefore, WordPartXml.SectionProperties(section).OuterXml);
-                Assert.Equal(paragraphBefore, paragraph._paragraph.OuterXml);
+                Assert.Equal(paragraphBefore, paragraph.Xml().OuterXml);
             }
             foreach (WordParagraphBorderType side in new[] { WordParagraphBorderType.Left,
                 WordParagraphBorderType.Right, WordParagraphBorderType.Top, WordParagraphBorderType.Bottom }) {
@@ -178,7 +178,7 @@ public sealed class WordBorderTabPhysicalLengthTests {
                     WordBorderStyle.Double, OfficeColor.Blue, OfficeLength.Emus(-1), true));
                 Assert.Throws<OverflowException>(() => borders.SetBorder(side,
                     WordBorderStyle.Double, OfficeColor.Blue, OfficeLength.Emus(long.MaxValue), true));
-                Assert.Equal(paragraphBefore, paragraph._paragraph.OuterXml);
+                Assert.Equal(paragraphBefore, paragraph.Xml().OuterXml);
             }
             foreach (Action<OfficeLength?> set in setters) set(OfficeLength.Points(1));
             cellBorders.LeftStyle = WordBorderStyle.Double;
@@ -190,22 +190,22 @@ public sealed class WordBorderTabPhysicalLengthTests {
     public void SignedTabsRoundAndPersistClearStopsWithoutMutatingOnInvalidInput() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Signed tabs");
-        string before = paragraph._paragraph.OuterXml;
+        string before = paragraph.Xml().OuterXml;
         Assert.Equal(OfficeLength.Zero, new WordTabStop(paragraph).Position);
         Assert.Throws<OverflowException>(() => paragraph.AddTabStop(OfficeLength.Emus(long.MaxValue)));
         Assert.Throws<OverflowException>(() => paragraph.AddTabStop(OfficeLength.Emus(long.MinValue)));
-        Assert.Equal(before, paragraph._paragraph.OuterXml);
+        Assert.Equal(before, paragraph.Xml().OuterXml);
         WordTabStop negative = paragraph.AddTabStop(OfficeLength.Points(-3.03), WordTabAlignment.Right, WordTabLeader.Dot);
         negative.Position = OfficeLength.Points(-3.08);
         paragraph.AddTabStop(OfficeLength.Points(3.03), WordTabAlignment.Decimal);
         paragraph.AddTabStop(OfficeLength.Zero, WordTabAlignment.Clear);
         paragraph.AddTabStop(OfficeLength.Emus((long)int.MinValue * 635));
         paragraph.AddTabStop(OfficeLength.Emus((long)int.MaxValue * 635));
-        before = paragraph._paragraph.OuterXml;
+        before = paragraph.Xml().OuterXml;
         Assert.Throws<OverflowException>(() => negative.Position = OfficeLength.Emus(long.MaxValue));
         Assert.Throws<OverflowException>(() => negative.Position = OfficeLength.Emus(long.MinValue));
         Assert.Throws<OverflowException>(() => paragraph.AddTabStop(OfficeLength.Emus(long.MaxValue)));
-        Assert.Equal(before, paragraph._paragraph.OuterXml);
+        Assert.Equal(before, paragraph.Xml().OuterXml);
         using var bytes = new MemoryStream(document.ToBytes());
         using (WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false)) {
             TabStop[] tabs = saved.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single()

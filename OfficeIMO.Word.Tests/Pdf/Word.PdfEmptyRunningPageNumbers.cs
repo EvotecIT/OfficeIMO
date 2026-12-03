@@ -75,9 +75,11 @@ public partial class Word {
         else if (kind == "explicit" || kind == "hidden") {
             WordParagraph empty = stories[variant].AddParagraph();
             if (kind == "hidden") {
-                empty._paragraph.ParagraphProperties = new W.ParagraphProperties(
-                    new W.ParagraphMarkRunProperties(new W.Vanish()));
-                empty._paragraph.Append(new W.Run(new W.RunProperties(new W.Vanish()), new W.Text("HIDDEN")));
+                empty.Edit(paragraphXml => {
+                    paragraphXml.ParagraphProperties = new W.ParagraphProperties(
+                        new W.ParagraphMarkRunProperties(new W.Vanish()));
+                    paragraphXml.Append(new W.Run(new W.RunProperties(new W.Vanish()), new W.Text("HIDDEN")));
+                });
             }
         }
         int targetLines = absent ? 60 : 40;

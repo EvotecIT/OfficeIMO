@@ -106,13 +106,13 @@ public sealed class WordPdfLigatureTests {
         WordParagraph paragraph;
         if (story == "cell") {
             var table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = null;
+            table.Edit(t => t.TableProperties!.TableStyle = null);
             if (conditional != null) {
-                document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.TableStyleProperties(
+                WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.TableStyleProperties(
                     new W.RunPropertiesBaseStyle(Ligatures(conditional))) { Type = W.TableStyleOverrideValues.FirstRow }) {
                     Type = W.StyleValues.Table, StyleId = "ConditionalLigatures"
-                });
-                table._table.TableProperties.TableStyle = new W.TableStyle { Val = "ConditionalLigatures" };
+                }));
+                table.Edit(t => t.TableProperties!.TableStyle = new W.TableStyle { Val = "ConditionalLigatures" });
                 table.ConditionalFormattingFirstRow = true;
             }
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
@@ -127,15 +127,15 @@ public sealed class WordPdfLigatureTests {
         }
         paragraph.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        if (direct != null) paragraph._paragraph.Descendants<W.Run>().Last(run => run.InnerText == "fi").RunProperties!.Append(Ligatures(direct));
+        if (direct != null) paragraph.Edit(p => p.Descendants<W.Run>().Last(run => run.InnerText == "fi").RunProperties!.Append(Ligatures(direct)));
         if (malformedRoute != null) {
             var element = new OpenXmlUnknownElement("w14", "ligatures", "http://schemas.microsoft.com/office/word/2010/wordml");
             if (otherNamespace) element.SetAttribute(new OpenXmlAttribute("x", "val", "urn:other", "none"));
-            if (malformedRoute == "run") paragraph._paragraph.Descendants<W.Run>().Last().RunProperties!.Append(element);
+            if (malformedRoute == "run") paragraph.Edit(p => p.Descendants<W.Run>().Last().RunProperties!.Append(element));
             else if (malformedRoute == "style") {
                 WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Missing ligature value" },
                     new W.StyleRunProperties(element)) { Type = W.StyleValues.Paragraph, StyleId = "MissingLigatureValue" }));
-                (paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties()).ParagraphStyleId = new W.ParagraphStyleId { Val = "MissingLigatureValue" };
+                paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties()).ParagraphStyleId = new W.ParagraphStyleId { Val = "MissingLigatureValue" });
             } else {
                 foreach (var existing in defaults.ChildElements.Where(x => x.LocalName == "ligatures").ToArray()) existing.Remove();
                 defaults.Append(element);

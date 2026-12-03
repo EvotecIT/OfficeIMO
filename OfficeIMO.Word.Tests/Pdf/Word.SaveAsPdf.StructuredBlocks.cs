@@ -179,8 +179,8 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph paragraph = document.AddParagraph("Structured block footnote");
             paragraph.AddFootNote("Structured block footnote text");
-            Paragraph paragraphNode = (Paragraph)paragraph._paragraph.CloneNode(true);
-            paragraph._paragraph.Remove();
+            Paragraph paragraphNode = (Paragraph)paragraph.Xml().CloneNode(true);
+            WordPartXml.EditBody(document, body => body.Elements<Paragraph>().Single(candidate => candidate.InnerText.StartsWith("Structured block footnote", StringComparison.Ordinal)).Remove());
 
             WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Structured footnote block" }),
@@ -1305,7 +1305,7 @@ public partial class Word {
             WordParagraph paragraph = document.AddParagraph("Before malformed inline chart");
             string chartRelationshipId = relationshipPointsToImagePart ? AddPngImagePart(document) : relationshipId;
 
-            paragraph._paragraph!.Append(CreateMalformedInlineChartRun(chartRelationshipId));
+            paragraph.Edit(paragraphXml => paragraphXml.Append(CreateMalformedInlineChartRun(chartRelationshipId)));
             document.AddParagraph("After malformed inline chart");
 
             document.Save();
@@ -2105,8 +2105,8 @@ public partial class Word {
             document.Settings.FontFamily = "Calibri";
             WordParagraph paragraph = document.AddParagraph(expectedText);
             paragraph.SetFontFamily(fontFamily);
-            Paragraph paragraphNode = (Paragraph)paragraph._paragraph.CloneNode(true);
-            paragraph._paragraph.Remove();
+            Paragraph paragraphNode = (Paragraph)paragraph.Xml().CloneNode(true);
+            WordPartXml.EditBody(document, body => body.Elements<Paragraph>().Single(candidate => candidate.InnerText == expectedText).Remove());
 
             WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                 new SdtProperties(new SdtAlias { Val = "Structured font block" }),

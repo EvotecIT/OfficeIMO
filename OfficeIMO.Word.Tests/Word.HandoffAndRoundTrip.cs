@@ -18,8 +18,10 @@ public partial class Word {
         };
         fixtureTable.Width = WordTableWidth.Length(OfficeLength.Points(120));
         WordTextBox box = fixture.AddTextBox("Box");
-        fixtureTable._table.Remove();
-        box.SdkTextBoxContent().Append(fixtureTable._table);
+        _ = fixture._wordprocessingDocument; // The text box content is reached through its SDK element.
+        TextBoxContent content = box.SdkTextBoxContent();
+        content.Append(fixtureTable.Xml().CloneNode(true));
+        WordPartXml.EditBody(fixture, body => body.Elements<Table>().Single().Remove());
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordTable table = TextBoxTable(document);

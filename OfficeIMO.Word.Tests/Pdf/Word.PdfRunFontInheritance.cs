@@ -53,7 +53,7 @@ public sealed class WordPdfRunFontInheritanceTests {
             else style.StyleRunProperties = new StyleRunProperties(fonts);
             WordPartXml.EditStyles(document, styles => styles.Append(style));
             if (layer is "table" or "conditional") {
-                table!._table.TableProperties!.TableStyle = new TableStyle { Val = style.StyleId };
+                table!.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = style.StyleId });
                 table.ConditionalFormattingFirstRow = true;
             } else if (layer == "character") inherited.SetCharacterStyleId(style.StyleId!);
             else paragraph.SetStyleId(style.StyleId!);

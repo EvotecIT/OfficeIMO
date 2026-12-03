@@ -16,7 +16,7 @@ public sealed class WordPdfTableParagraphLineBoxTests {
         WordPartXml.EditStyles(document, styles => styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
             new FontSize { Val = (defaultSize * 2D).ToString(System.Globalization.CultureInfo.InvariantCulture) }))));
         WordTable table = document.AddTable(2, 1);
-        table._table.TableProperties!.TableStyle = null;
+        table.Edit(t => t.TableProperties!.TableStyle = null);
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2000) * 635)));
         table.GridColumnWidth = new List<int> { 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();

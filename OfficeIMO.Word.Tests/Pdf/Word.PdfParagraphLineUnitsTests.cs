@@ -18,8 +18,10 @@ public partial class Word {
         bool grid, WordLineSpacingRule rule, int line, bool after, double expected) {
         using WordDocument source = CreateLineUnitsDocument(grid, rule, line);
         foreach (WordParagraph paragraph in source.Paragraphs) {
-            SpacingBetweenLines spacing = paragraph._paragraph.ParagraphProperties!.SpacingBetweenLines!;
-            if (after) spacing.AfterLines = 100; else spacing.BeforeLines = 100;
+            paragraph.Edit(p => {
+                SpacingBetweenLines spacing = p.ParagraphProperties!.SpacingBetweenLines!;
+                if (after) spacing.AfterLines = 100; else spacing.BeforeLines = 100;
+            });
         }
         double[] baselines = ExportGridDocumentBaselines(source);
         Assert.Equal(expected, baselines[0] - baselines[1], 3);
@@ -43,7 +45,7 @@ public partial class Word {
             }
         });
         if (route == "snap-disabled") foreach (WordParagraph paragraph in source.Paragraphs)
-            paragraph._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = false });
+            paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = false }));
         double[] baselines = ExportGridDocumentBaselines(source);
         Assert.Equal(expected, baselines[0] - baselines[1], 3);
         Assert.Equal(expected, baselines[1] - baselines[2], 3);
@@ -53,14 +55,11 @@ public partial class Word {
     public void SaveAsPdf_TableParagraphLineUnitsUseTheGridPitchWithoutEnablingTableLineHeightAdjustment() {
         using WordDocument source = CreateLineUnitsDocument(true, WordLineSpacingRule.Auto, 240);
         WordParagraph[] paragraphs = source.Paragraphs.ToArray();
-        WordTable table = source.AddTable(1, 1);
-        TableCell cell = table.Rows[0].Cells[0].SdkCell();
-        cell.RemoveAllChildren<Paragraph>();
+        source.AddTable(1, 1);
         foreach (WordParagraph paragraph in paragraphs) {
-            paragraph._paragraph.ParagraphProperties!.SpacingBetweenLines!.BeforeLines = 100;
-            paragraph._paragraph.Remove();
-            cell.Append(paragraph._paragraph);
+            paragraph.Edit(p => p.ParagraphProperties!.SpacingBetweenLines!.BeforeLines = 100);
         }
+        MoveLineUnitsParagraphsIntoTable(source);
         double[] baselines = ExportGridDocumentBaselines(source);
         Assert.Equal(34.5D, baselines[0] - baselines[1], 3);
         Assert.Equal(34.5D, baselines[1] - baselines[2], 3);
@@ -84,11 +83,11 @@ public partial class Word {
         }
         WordParagraph[] paragraphs = spaced.Paragraphs.ToArray();
         for (int index = 0; index < paragraphs.Length; index++) {
-            if (grid) paragraphs[index]._paragraph.ParagraphProperties!.SpacingBetweenLines!.BeforeLines = 100;
+            if (grid) paragraphs[index].Edit(p => p.ParagraphProperties!.SpacingBetweenLines!.BeforeLines = 100);
             else paragraphs[index].LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(30D);
             if (route == "explicit-break" && index > 0) {
-                paragraphs[index]._paragraph.ParagraphProperties!.Append(new PageBreakBefore());
-                plain.Paragraphs[index]._paragraph.ParagraphProperties!.Append(new PageBreakBefore());
+                paragraphs[index].Edit(p => p.ParagraphProperties!.Append(new PageBreakBefore()));
+                plain.Paragraphs[index].Edit(p => p.ParagraphProperties!.Append(new PageBreakBefore()));
             }
         }
         double[] original = ExportGridDocumentBaselines(plain);
@@ -105,7 +104,7 @@ public partial class Word {
     public void SaveAsPdf_ListItemsRetainIndividualGridSnappingWhenTheirMinimumAdvancesMatch() {
         using WordDocument snapped = CreateLineUnitsDocument(true, WordLineSpacingRule.AtLeast, 600, "list");
         using WordDocument mixed = CreateLineUnitsDocument(true, WordLineSpacingRule.AtLeast, 600, "list");
-        mixed.Paragraphs[1]._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = false });
+        mixed.Paragraphs[1].Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = false }));
         double[] original = ExportGridDocumentBaselines(snapped);
         double[] result = ExportGridDocumentBaselines(mixed);
         Assert.Equal(original[0], result[0], 3);
@@ -124,10 +123,12 @@ public partial class Word {
         bool grid, int before, int after, bool contextual, double expected) {
         using WordDocument source = CreateLineUnitsDocument(grid, WordLineSpacingRule.Auto, 240, "list");
         foreach (WordParagraph paragraph in source.Paragraphs) {
-            SpacingBetweenLines spacing = paragraph._paragraph.ParagraphProperties!.SpacingBetweenLines!;
-            spacing.BeforeLines = before;
-            spacing.AfterLines = after;
-            paragraph._paragraph.ParagraphProperties.Append(new ContextualSpacing { Val = contextual });
+            paragraph.Edit(p => {
+                SpacingBetweenLines spacing = p.ParagraphProperties!.SpacingBetweenLines!;
+                spacing.BeforeLines = before;
+                spacing.AfterLines = after;
+                p.ParagraphProperties.Append(new ContextualSpacing { Val = contextual });
+            });
         }
         double[] baselines = ExportGridDocumentBaselines(source);
         Assert.Equal(expected, baselines[0] - baselines[1], 3);
@@ -148,18 +149,17 @@ public partial class Word {
         using WordDocument source = CreateLineUnitsDocument(true, WordLineSpacingRule.Auto, 240, route);
         WordParagraph[] paragraphs = source.Paragraphs.ToArray();
         for (int i = 0; i < paragraphs.Length; i++) {
-            ParagraphProperties properties = paragraphs[i]._paragraph.ParagraphProperties!;
-            properties.SpacingBetweenLines!.BeforeLines = 100;
-            properties.SpacingBetweenLines.AfterLines = 50;
-            properties.Append(new ContextualSpacing { Val = flags[i] == '1' });
+            bool contextual = flags[i] == '1';
+            paragraphs[i].Edit(p => {
+                ParagraphProperties properties = p.ParagraphProperties!;
+                properties.SpacingBetweenLines!.BeforeLines = 100;
+                properties.SpacingBetweenLines.AfterLines = 50;
+                properties.Append(new ContextualSpacing { Val = contextual });
+            });
         }
         if (route == "table") {
-            TableCell cell = source.AddTable(1, 1).Rows[0].Cells[0].SdkCell();
-            cell.RemoveAllChildren<Paragraph>();
-            foreach (WordParagraph paragraph in paragraphs) {
-                paragraph._paragraph.Remove();
-                cell.Append(paragraph._paragraph);
-            }
+            source.AddTable(1, 1);
+            MoveLineUnitsParagraphsIntoTable(source);
         }
         double[] baselines = ExportGridDocumentBaselines(source);
         Assert.Equal(firstAdvance, baselines[0] - baselines[1], 3);
@@ -209,11 +209,23 @@ public partial class Word {
                 Style grid = styles.Elements<Style>().Single(style => style.StyleId?.Value == "TableGrid");
                 (grid.StyleParagraphProperties ??= new StyleParagraphProperties()).SpacingBetweenLines = spacing;
             });
-            TableCell cell = table.Rows[0].Cells[0].SdkCell();
-            cell.RemoveAllChildren<Paragraph>();
-            foreach (WordParagraph paragraph in paragraphs) { paragraph._paragraph.Remove(); cell.Append(paragraph._paragraph); }
+            MoveLineUnitsParagraphsIntoTable(document);
         }
         return document;
+    }
+
+    /// <summary>Moves the body paragraphs ahead of the last table into its first cell, replacing the cell's paragraphs.</summary>
+    private static void MoveLineUnitsParagraphsIntoTable(WordDocument document) {
+        WordPartXml.EditBody(document, body => {
+            Table table = body.Elements<Table>().Last();
+            Paragraph[] moved = table.ElementsBefore().OfType<Paragraph>().ToArray();
+            TableCell cell = table.Descendants<TableCell>().First();
+            cell.RemoveAllChildren<Paragraph>();
+            foreach (Paragraph paragraph in moved) {
+                paragraph.Remove();
+                cell.Append(paragraph);
+            }
+        });
     }
 
     private static WordDocument CreateLineUnitsDocument(bool grid, WordLineSpacingRule rule, int line, string route = "body") {

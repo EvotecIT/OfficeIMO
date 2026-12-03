@@ -198,22 +198,25 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("{{#each Items}}");
                 WordParagraph repeated = document.AddParagraph("{{Name}}");
-                repeated._paragraph.ParagraphId = "00000001";
-                repeated._paragraph.TextId = "00000002";
-                var bookmarkStart = new BookmarkStart { Id = "5", Name = "Target" };
-                ParagraphProperties? paragraphProperties = repeated._paragraph.GetFirstChild<ParagraphProperties>();
-                if (paragraphProperties != null) repeated._paragraph.InsertAfter(bookmarkStart, paragraphProperties);
-                else repeated._paragraph.PrependChild(bookmarkStart);
-                repeated._paragraph.Append(new BookmarkEnd { Id = "5" });
                 byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(
                     new OfficeIMO.Drawing.OfficeRasterImage(1, 1, OfficeIMO.OfficeColor.White));
                 using (var image = new MemoryStream(png, writable: false)) {
                     repeated.AddImage(image, "marker.png", OfficeIMO.OfficeLength.Pixels(8), OfficeIMO.OfficeLength.Pixels(8));
                 }
+                // The bookmark wraps the text run only; the image run follows it.
+                repeated.Edit(paragraphXml => {
+                    paragraphXml.ParagraphId = "00000001";
+                    paragraphXml.TextId = "00000002";
+                    var bookmarkStart = new BookmarkStart { Id = "5", Name = "Target" };
+                    ParagraphProperties? paragraphProperties = paragraphXml.GetFirstChild<ParagraphProperties>();
+                    if (paragraphProperties != null) paragraphXml.InsertAfter(bookmarkStart, paragraphProperties);
+                    else paragraphXml.PrependChild(bookmarkStart);
+                    paragraphXml.Elements<Run>().First(run => run.Elements<Text>().Any()).InsertAfterSelf(new BookmarkEnd { Id = "5" });
+                });
                 document.AddParagraph("{{/each Items}}");
                 WordParagraph externalLink = document.AddParagraph("Jump to ");
-                externalLink._paragraph.Append(new Hyperlink(
-                    new Run(new Text("target"))) { Anchor = "Target" });
+                externalLink.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
+                    new Run(new Text("target"))) { Anchor = "Target" }));
 
                 WordTemplate.Apply(document, new Dictionary<string, object?> {
                     ["Items"] = new object[] {
@@ -262,8 +265,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains(content.Paragraphs, paragraph => paragraph.Text == "Inside Ada");
             Assert.DoesNotContain("{{", string.Concat(content.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
             Assert.Equal("customer portal", Assert.Single(link.Paragraphs
-                .SelectMany(paragraph => paragraph._paragraph.Descendants<Hyperlink>())
-                .Distinct()).InnerText);
+                .GroupBy(paragraph => paragraph.ParagraphNode).Select(group => group.First())
+                .SelectMany(paragraph => paragraph.Xml().Descendants<Hyperlink>())).InnerText);
             using (var validationCopy = new MemoryStream(document.ToBytes(), writable: false))
             using (DocumentFormat.OpenXml.Packaging.WordprocessingDocument validationPackage = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(validationCopy, false)) {
                 Assert.Empty(new OpenXmlValidator().Validate(validationPackage));

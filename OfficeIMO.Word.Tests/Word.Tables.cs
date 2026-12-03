@@ -954,7 +954,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(wordTable1.Position.TablePositionXAlignment == WordTableHorizontalAlignment.Left);
                 Assert.Equal(OfficeLength.Emus(30L * 635), wordTable1.Position.TablePositionY);
                 Assert.Equal(OfficeLength.Emus(-635), wordTable1.Position.TablePositionX);
-                TablePositionProperties native = wordTable1._table.TableProperties!.TablePositionProperties!;
+                TablePositionProperties native = wordTable1.Xml().TableProperties!.TablePositionProperties!;
                 Assert.Equal((short)101, native.LeftFromText!.Value);
                 Assert.Equal((short)180, native.RightFromText!.Value);
                 Assert.Equal((short)57, native.TopFromText!.Value);
@@ -986,7 +986,7 @@ namespace OfficeIMO.Tests {
                     foreach (var length in lengths) {
                         long boundary = maximum ? length.Max : length.Min;
                         Assert.Equal(OfficeLength.Emus(boundary * 635), length.Get(table.Position));
-                        Assert.Equal((long?)boundary, length.Native(table._table.TableProperties!.TablePositionProperties!));
+                        Assert.Equal((long?)boundary, length.Native(table.Xml().TableProperties!.TablePositionProperties!));
                     }
                 }
             }
@@ -1004,7 +1004,7 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.Tables[0];
                     foreach (var length in lengths) {
                         Assert.Equal(OfficeLength.Emus(sample.Twips * 635), length.Get(table.Position));
-                        Assert.Equal((long?)sample.Twips, length.Native(table._table.TableProperties!.TablePositionProperties!));
+                        Assert.Equal((long?)sample.Twips, length.Native(table.Xml().TableProperties!.TablePositionProperties!));
                     }
                 }
             }
@@ -1016,16 +1016,16 @@ namespace OfficeIMO.Tests {
                     // The first rejected EMU beyond either quantized native limit.
                     foreach (long invalid in new[] { length.Min * 635 - 318,
                         length.Max * 635 + 318, long.MinValue, long.MaxValue }) {
-                        string before = table._table.OuterXml;
+                        string before = table.Xml().OuterXml;
                         Assert.Throws<OverflowException>(() => length.Set(table.Position, OfficeLength.Emus(invalid)));
-                        Assert.Equal(before, table._table.OuterXml);
+                        Assert.Equal(before, table.Xml().OuterXml);
                     }
                     length.Set(table.Position, null);
                     Assert.Null(length.Get(table.Position));
-                    Assert.Null(length.Native(table._table.TableProperties!.TablePositionProperties!));
+                    Assert.Null(length.Native(table.Xml().TableProperties!.TablePositionProperties!));
                     foreach (var remaining in lengths.Skip(index + 1)) {
                         Assert.Equal(OfficeLength.Emus(635), remaining.Get(table.Position));
-                        Assert.Equal((long?)1, remaining.Native(table._table.TableProperties!.TablePositionProperties!));
+                        Assert.Equal((long?)1, remaining.Native(table.Xml().TableProperties!.TablePositionProperties!));
                     }
                 }
                 Assert.Equal(WordTableHorizontalAnchor.Margin, table.Position.HorizontalAnchor);
@@ -1038,7 +1038,7 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.Tables[0];
                 foreach (var length in lengths) {
                     Assert.Null(length.Get(table.Position));
-                    Assert.Null(length.Native(table._table.TableProperties!.TablePositionProperties!));
+                    Assert.Null(length.Native(table.Xml().TableProperties!.TablePositionProperties!));
                 }
                 Assert.Equal(WordTableHorizontalAnchor.Margin, table.Position.HorizontalAnchor);
                 Assert.Equal(WordTableVerticalAnchor.Text, table.Position.VerticalAnchor);
@@ -1050,19 +1050,19 @@ namespace OfficeIMO.Tests {
                 foreach (bool omitTableProperties in new[] { false, true }) {
                     foreach (var length in lengths) {
                         WordTable absent = document.AddTable(1, 1);
-                        if (omitTableProperties) absent._table.TableProperties!.Remove();
-                        else absent._table.TableProperties!.TablePositionProperties?.Remove();
-                        string before = absent._table.OuterXml;
+                        if (omitTableProperties) absent.Edit(tableXml => tableXml.TableProperties!.Remove());
+                        else absent.Edit(tableXml => tableXml.TableProperties!.TablePositionProperties?.Remove());
+                        string before = absent.Xml().OuterXml;
                         Assert.Null(length.Get(absent.Position));
                         length.Set(absent.Position, null);
-                        Assert.Equal(before, absent._table.OuterXml);
+                        Assert.Equal(before, absent.Xml().OuterXml);
                         foreach (long invalid in new[] { length.Min * 635 - 318, length.Max * 635 + 318 }) {
                             Assert.Throws<OverflowException>(() => length.Set(absent.Position, OfficeLength.Emus(invalid)));
-                            Assert.Equal(before, absent._table.OuterXml);
+                            Assert.Equal(before, absent.Xml().OuterXml);
                         }
                         length.Set(absent.Position, OfficeLength.Zero);
                         Assert.Equal(OfficeLength.Zero, length.Get(absent.Position));
-                        Assert.Equal((long?)0, length.Native(absent._table.TableProperties!.TablePositionProperties!));
+                        Assert.Equal((long?)0, length.Native(absent.Xml().TableProperties!.TablePositionProperties!));
                     }
                 }
             }
@@ -1586,7 +1586,7 @@ namespace OfficeIMO.Tests {
             var cloneRelativeToTable = table.Clone(cloneAfterSelf, after: true);
             Assert.NotNull(cloneRelativeToTable);
 
-            var ids = document._document
+            var ids = WordPartXml.Document(document)
                 .Descendants<SdtId>()
                 .Select(id => id.Val?.Value ?? 0)
                 .Where(id => id > 0)

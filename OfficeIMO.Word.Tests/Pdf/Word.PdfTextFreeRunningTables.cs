@@ -48,7 +48,7 @@ public partial class Word {
         SetInheritedRunningControlStyle(document.AddParagraph("BODY"));
         WordParagraph second = document.AddParagraph("SECOND");
         SetInheritedRunningControlStyle(second);
-        second._paragraph.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true);
+        second.Edit(p => p.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true));
         string before = string.Concat(story.ChildElements.Select(element => element.OuterXml));
         WordPdfExportOptions options = EmptyRunningOptions();
         options.IncludePageNumbers = true;

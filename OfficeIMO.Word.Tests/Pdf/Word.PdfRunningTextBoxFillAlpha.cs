@@ -17,7 +17,7 @@ public partial class Word {
     public void SaveAsPdf_TranslucentRunningTextBoxOutlineRetainsWarnedContent(bool footer) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
         _ = document._wordprocessingDocument;
-        WordHeaderFooter header = document.Sections[1].PageSetup.FirstPageHeader;
+        WordHeader header = document.Sections[1].PageSetup.FirstPageHeader;
         WordTextBox box = header.TextBoxes.Single();
         Wps.ShapeProperties shape = box.SdkTextBoxAnchor().Descendants<Wps.ShapeProperties>().Single();
         shape.RemoveAllChildren<A.Outline>();
@@ -26,12 +26,14 @@ public partial class Word {
             Width = 25400
         }, true);
         if (footer) {
-            WordHeaderFooter target = document.Sections[1].PageSetup.FirstPageFooter;
+            WordFooter target = document.Sections[1].PageSetup.FirstPageFooter;
             foreach (var child in target.ChildElements.ToArray()) child.Remove();
-            foreach (W.Paragraph source in header._header!.Elements<W.Paragraph>().ToArray()) {
-                source.Remove();
-                target._footer!.Append(source);
-            }
+            header.Edit(document, headerXml => target.Edit(document, footerXml => {
+                foreach (W.Paragraph source in headerXml.Elements<W.Paragraph>().ToArray()) {
+                    source.Remove();
+                    footerXml.Append(source);
+                }
+            }));
             box.SdkTextBoxAnchor().VerticalPosition!.PositionOffset!.Text = "9271000";
             box.SdkTextBoxAnchor().BehindDoc = true;
             target.AddParagraph("FOOTER COUNT ").AddField(WordFieldType.SectionPages);
@@ -47,7 +49,7 @@ public partial class Word {
     public void SaveAsPdf_RunningTextBoxFillAlphaReachesHeaderAndFooterCanvasOnce(bool footer) {
         using WordDocument document = CreateCompactRunningTextBoxPaintControl();
         _ = document._wordprocessingDocument;
-        WordHeaderFooter header = document.Sections[1].PageSetup.FirstPageHeader;
+        WordHeader header = document.Sections[1].PageSetup.FirstPageHeader;
         WordTextBox box = header.TextBoxes.Single();
         Wps.ShapeProperties shape = box.SdkTextBoxAnchor().Descendants<Wps.ShapeProperties>().Single();
         shape.RemoveAllChildren<A.NoFill>();
@@ -59,12 +61,14 @@ public partial class Word {
             Width = 25400
         }, true);
         if (footer) {
-            WordHeaderFooter target = document.Sections[1].PageSetup.FirstPageFooter;
+            WordFooter target = document.Sections[1].PageSetup.FirstPageFooter;
             foreach (var child in target.ChildElements.ToArray()) child.Remove();
-            foreach (W.Paragraph source in header._header!.Elements<W.Paragraph>().ToArray()) {
-                source.Remove();
-                target._footer!.Append(source);
-            }
+            header.Edit(document, headerXml => target.Edit(document, footerXml => {
+                foreach (W.Paragraph source in headerXml.Elements<W.Paragraph>().ToArray()) {
+                    source.Remove();
+                    footerXml.Append(source);
+                }
+            }));
             box.SdkTextBoxAnchor().VerticalPosition!.PositionOffset!.Text = "9271000"; // 730pt on the page.
             box.SdkTextBoxAnchor().BehindDoc = true;
             target.AddParagraph("FOOTER COUNT ").AddField(WordFieldType.SectionPages);

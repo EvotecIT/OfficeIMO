@@ -16,10 +16,11 @@ namespace OfficeIMO.Tests {
             source.Properties.Title = "Brief B";
             source.CustomProperties.Add("Classification", new WordCustomProperty("PROTECTED"));
             source.AddParagraph("Brief B heading").Style = WordParagraphStyles.Heading1;
-            Paragraph fields = source.AddParagraph("Fields: ")._paragraph;
-            fields.Append(new SimpleField(new Run(new Text("PROTECTED"))) { Instruction = " DOCPROPERTY Classification " });
-            fields.Append(new SimpleField(new Run(new Text("Brief B"))) { Instruction = " TITLE " });
-            fields.Append(new SimpleField(new Run(new Text("1 January 2020"))) { Instruction = " DATE " });
+            source.AddParagraph("Fields: ").Edit(fields => {
+                fields.Append(new SimpleField(new Run(new Text("PROTECTED"))) { Instruction = " DOCPROPERTY Classification " });
+                fields.Append(new SimpleField(new Run(new Text("Brief B"))) { Instruction = " TITLE " });
+                fields.Append(new SimpleField(new Run(new Text("1 January 2020"))) { Instruction = " DATE " });
+            });
 
             destination.AppendDocument(source);
             WordFieldUpdateReport report = destination.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
@@ -27,7 +28,7 @@ namespace OfficeIMO.Tests {
                 CurrentDateTime = new DateTime(2030, 6, 7)
             });
 
-            Dictionary<string, int> pages = ReadTocEntryPages(destination.TableOfContent!.SdtBlock);
+            Dictionary<string, int> pages = ReadTocEntryPages(destination.TableOfContent!.Xml());
             Assert.Equal(new[] { "Brief A heading", "Brief B heading" }, pages.Keys.ToArray());
             Assert.Equal(WordFieldUpdateStatus.Updated, report.Results.Single(_ => _.FieldType == WordFieldType.TOC).Status);
             var pageReferences = report.Results.Where(_ => _.FieldType == WordFieldType.PageRef).ToList();

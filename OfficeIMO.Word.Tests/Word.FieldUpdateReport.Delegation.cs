@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsAndGetReport_LeavesStandaloneIndexForExplicitDelegation() {
             using WordDocument document = WordDocument.Create();
             document.Settings.UpdateFieldsOnOpen = false;
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(" INDEX ", "stale-index"));
+            document.AddParagraph().Edit(p => p.Append(BuildSimpleField(" INDEX ", "stale-index")));
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
 
@@ -23,12 +23,14 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsAndGetReport_DoesNotActivateExternalFieldsThroughToc() {
             using WordDocument document = WordDocument.Create();
             document.Settings.UpdateFieldsOnOpen = false;
-            document.AddParagraph()._paragraph.Append(
-                BuildSimpleField(" TOC ", "stale-toc"));
-            document.AddParagraph()._paragraph.Append(
-                BuildSimpleField(
-                    " INCLUDEPICTURE \\\\attacker.example\\share\\image.png ",
-                    "external-placeholder"));
+            document.AddParagraph().Edit(p => {
+                p.Append(
+                    BuildSimpleField(" TOC ", "stale-toc"));
+                p.Append(
+                    BuildSimpleField(
+                        " INCLUDEPICTURE \\\\attacker.example\\share\\image.png ",
+                        "external-placeholder"));
+            });
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
 

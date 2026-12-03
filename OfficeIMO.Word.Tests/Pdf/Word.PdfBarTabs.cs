@@ -1,4 +1,5 @@
 using DocumentFormat.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
 using OfficeIMO.Word;
@@ -25,7 +26,7 @@ public sealed class WordPdfBarTabTests {
         WordParagraph paragraph = AddTarget(document, story);
         ConfigureParagraph(paragraph, story == "empty" ? string.Empty : "FIRST\nSECOND");
         SetTabs(paragraph, Tab(W.TabStopValues.Bar));
-        string paragraphXml = paragraph._paragraph.OuterXml;
+        string paragraphXml = paragraph.Xml().OuterXml;
         string bodyXml = WordPartXml.Body(document).OuterXml;
         string stylesXml = WordPartXml.Styles(document).OuterXml;
 
@@ -47,7 +48,7 @@ public sealed class WordPdfBarTabTests {
             Assert.Contains("FIRST", string.Join("", pdf.GetPages().Select(page => page.Text)), StringComparison.Ordinal);
             Assert.Contains("SECOND", string.Join("", pdf.GetPages().Select(page => page.Text)), StringComparison.Ordinal);
         }
-        Assert.Equal(paragraphXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(paragraphXml, paragraph.Xml().OuterXml);
         Assert.Equal(bodyXml, WordPartXml.Body(document).OuterXml);
         Assert.Equal(stylesXml, WordPartXml.Styles(document).OuterXml);
     }
@@ -79,12 +80,12 @@ public sealed class WordPdfBarTabTests {
             WordPartXml.EditStyles(document, styles => styles.Append(style));
             paragraph.SetStyleId("BarTabs");
             if (origin == "style-inherited") {
-                W.NumberingProperties numbering = paragraph._paragraph.ParagraphProperties!.NumberingProperties!;
-                numbering.Remove();
+                W.NumberingProperties numbering = (W.NumberingProperties)paragraph.Xml().ParagraphProperties!.NumberingProperties!.CloneNode(true);
+                paragraph.Edit(p => p.ParagraphProperties!.NumberingProperties!.Remove());
                 styleProperties.AddChild(numbering, true);
             }
         } else SetTabs(paragraph, Tab(origin == "cleared" ? W.TabStopValues.Clear : W.TabStopValues.Bar));
-        string sourceXml = paragraph._paragraph.OuterXml;
+        string sourceXml = paragraph.Xml().OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -96,7 +97,7 @@ public sealed class WordPdfBarTabTests {
             Assert.All(bars, bar => Assert.Equal(108D, bar.Left, 2));
             Assert.Single(result.Warnings, item => item.Code == "native-paragraph-bar-tab-approximated");
         } else Assert.DoesNotContain(result.Warnings, item => item.Code.StartsWith("native-paragraph-bar-tab-", StringComparison.Ordinal));
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
     }
 
     [Fact]
@@ -127,14 +128,14 @@ public sealed class WordPdfBarTabTests {
         SetDefaultBar(document);
         WordParagraph body = document.AddParagraph("BODY");
         SetTabs(body, Tab(W.TabStopValues.Clear));
-        W.Footer footer = document.PageSetup.Footer._footer!;
-        footer.RemoveAllChildren();
+        WordFooter footer = document.PageSetup.Footer;
+        footer.Edit(document, f => f.RemoveAllChildren());
         // Creating the footer also creates an empty default header. Isolate
         // this footer contract by explicitly clearing its inherited header bar.
-        WordHeaderFooter header = document.PageSetup.Header;
-        header._header!.RemoveAllChildren();
+        WordHeader header = document.PageSetup.Header;
+        header.Edit(document, h => h.RemoveAllChildren());
         SetTabs(header.AddParagraph(), Tab(W.TabStopValues.Clear));
-        string sourceXml = footer.OuterXml;
+        string sourceXml = footer.Xml().OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -142,7 +143,7 @@ public sealed class WordPdfBarTabTests {
         Assert.Equal(108D, bar.Left, 2);
         Assert.True(bar.Top < 72D, "The implicit footer line remains inside its physical footer region.");
         Assert.Single(result.Warnings, item => item.Code == "native-paragraph-bar-tab-approximated");
-        Assert.Equal(sourceXml, footer.OuterXml);
+        Assert.Equal(sourceXml, footer.Xml().OuterXml);
     }
 
     [Fact]
@@ -175,7 +176,7 @@ public sealed class WordPdfBarTabTests {
         ConfigureParagraph(paragraph, string.Empty);
         paragraph.AddShape(OfficeIMO.OfficeLength.Points(48D), OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeColor.Parse("#00A060"));
         SetTabs(paragraph, Tab(W.TabStopValues.Bar));
-        string sourceXml = paragraph._paragraph.OuterXml;
+        string sourceXml = paragraph.Xml().OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
 
@@ -187,7 +188,7 @@ public sealed class WordPdfBarTabTests {
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         Assert.Empty(BarBounds(pdf));
         Assert.Contains(pdf.GetPage(1).Paths, path => path.IsFilled);
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -201,7 +202,7 @@ public sealed class WordPdfBarTabTests {
         ConfigureParagraph(paragraph, string.Empty);
         paragraph.AddShape(OfficeIMO.OfficeLength.Points(48D), OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeColor.Parse("#00A060"));
         SetTabs(paragraph, Tab(W.TabStopValues.Bar));
-        string sourceXml = paragraph._paragraph.OuterXml;
+        string sourceXml = paragraph.Xml().OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
 
@@ -211,7 +212,7 @@ public sealed class WordPdfBarTabTests {
         Assert.Equal(OfficeIMO.OfficeConversionLossKind.Approximation, warning.LossKind);
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         Assert.Single(BarBounds(pdf));
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -232,7 +233,7 @@ public sealed class WordPdfBarTabTests {
             anchor.HorizontalMerge = WordCellMerge.Restart;
             continuation.HorizontalMerge = WordCellMerge.Continue;
         }
-        string tableXml = table._table.OuterXml;
+        string tableXml = table.Xml().OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
 
@@ -241,7 +242,7 @@ public sealed class WordPdfBarTabTests {
         Assert.Empty(BarBounds(pdf));
         Assert.Contains("FIRST", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.DoesNotContain("OMITTED", pdf.GetPage(1).Text, StringComparison.Ordinal);
-        Assert.Equal(tableXml, table._table.OuterXml);
+        Assert.Equal(tableXml, table.Xml().OuterXml);
     }
 
     [Fact]
@@ -253,8 +254,8 @@ public sealed class WordPdfBarTabTests {
         var shape = new DocumentFormat.OpenXml.Vml.Shape(new DocumentFormat.OpenXml.Vml.TextBox(new W.TextBoxContent(inner))) {
             Id = "CellBox", Type = "#_x0000_t202", Style = "width:96pt;height:36pt"
         };
-        paragraph._paragraph.Append(new W.Run(new W.Picture(shape)));
-        string sourceXml = paragraph._paragraph.OuterXml;
+        paragraph.Edit(p => p.Append(new W.Run(new W.Picture(shape))));
+        string sourceXml = paragraph.Xml().OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
 
@@ -265,7 +266,7 @@ public sealed class WordPdfBarTabTests {
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         Assert.Empty(BarBounds(pdf));
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -279,7 +280,7 @@ public sealed class WordPdfBarTabTests {
         middle.AddTextBox("INNER", WordImageTextWrapping.Square);
         if (surroundingText) middle.AddText("SECOND");
         SetTabs(middle, Tab(W.TabStopValues.Bar));
-        string sourceXml = outer._paragraph.OuterXml;
+        string sourceXml = outer.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
@@ -300,7 +301,7 @@ public sealed class WordPdfBarTabTests {
             Assert.True(text.IndexOf("FIRST", StringComparison.Ordinal) < text.IndexOf("INNER", StringComparison.Ordinal));
             Assert.True(text.IndexOf("INNER", StringComparison.Ordinal) < text.IndexOf("SECOND", StringComparison.Ordinal));
         }
-        Assert.Equal(sourceXml, outer._paragraph.OuterXml);
+        Assert.Equal(sourceXml, outer.Xml().OuterXml);
     }
 
     [Theory]
@@ -316,7 +317,7 @@ public sealed class WordPdfBarTabTests {
         SetTabs(middle, Tab(W.TabStopValues.Bar));
         story.AddParagraph().AddField(WordFieldType.SectionPages);
         document.AddParagraph("BODY");
-        string sourceXml = outer._paragraph.OuterXml;
+        string sourceXml = outer.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
@@ -332,7 +333,7 @@ public sealed class WordPdfBarTabTests {
         string text = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Contains("PREFIX", text, StringComparison.Ordinal);
         Assert.Contains("INNER", text, StringComparison.Ordinal);
-        Assert.Equal(sourceXml, outer._paragraph.OuterXml);
+        Assert.Equal(sourceXml, outer.Xml().OuterXml);
     }
 
     [Theory]
@@ -346,20 +347,20 @@ public sealed class WordPdfBarTabTests {
         ConfigureParagraph(middle, string.Empty);
         middle.AddTextBox("INNER", WordImageTextWrapping.Square);
         if (kind == "marker") {
+            _ = document._wordprocessingDocument;
             WordList list = document.AddCustomList();
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
             list.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(
                 new W.RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
                 new W.FontSize { Val = "24" });
             WordParagraph seed = list.AddItem("SEED");
-            W.NumberingProperties numbering = seed._paragraph.ParagraphProperties!.NumberingProperties!;
-            numbering.Remove();
-            middle._paragraph.ParagraphProperties!.AddChild(numbering, true);
-            seed._paragraph.Remove();
+            W.NumberingProperties numbering = (W.NumberingProperties)seed.Xml().ParagraphProperties!.NumberingProperties!.CloneNode(true);
+            middle.Edit(p => p.ParagraphProperties!.AddChild(numbering, true));
+            WordPartXml.EditBody(document, body => body.Elements<W.Paragraph>().Single(p => p.InnerText == "SEED").Remove());
         } else if (kind == "reference") middle.AddFootNote("NOTEBODY");
         else middle.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>MATH</m:t></m:r></m:oMath>");
         SetTabs(middle, Tab(W.TabStopValues.Bar));
-        string sourceXml = outer._paragraph.OuterXml;
+        string sourceXml = outer.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
@@ -374,7 +375,7 @@ public sealed class WordPdfBarTabTests {
         string text = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Contains("INNER", text, StringComparison.Ordinal);
         Assert.Contains(kind == "marker" ? "1" : kind == "reference" ? "NOTEBODY" : "MATH", text, StringComparison.Ordinal);
-        Assert.Equal(sourceXml, outer._paragraph.OuterXml);
+        Assert.Equal(sourceXml, outer.Xml().OuterXml);
     }
 
     [Theory]
@@ -382,7 +383,7 @@ public sealed class WordPdfBarTabTests {
     [InlineData(true)]
     public void SaveAsPdf_RunningMixedGroupBarReportMatchesItsActualOwnerLine(bool anchored) {
         using WordDocument document = CreateDocument();
-        WordHeaderFooter story = document.PageSetup.Header;
+        WordHeader story = document.PageSetup.Header;
         WordParagraph outer = story.AddParagraph("PREFIX");
         WordParagraph middle = outer.AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single();
         ConfigureParagraph(middle, string.Empty);
@@ -392,19 +393,21 @@ public sealed class WordPdfBarTabTests {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(16D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") }
         }, OfficeLength.Points(180D), OfficeLength.Points(30D));
         if (anchored) {
-            var anchor = middle._paragraph.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>()
-                .Single(candidate => candidate.Descendants<DocumentFormat.OpenXml.Drawing.GraphicData>()
-                    .Any(data => data.Uri?.Value == "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"));
-            anchor.BehindDoc = true;
-            anchor.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapSquare>();
-            anchor.AddChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapNone(), true);
+            middle.Edit(p => {
+                var anchor = p.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>()
+                    .Single(candidate => candidate.Descendants<DocumentFormat.OpenXml.Drawing.GraphicData>()
+                        .Any(data => data.Uri?.Value == "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"));
+                anchor.BehindDoc = true;
+                anchor.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapSquare>();
+                anchor.AddChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapNone(), true);
+            });
         }
         SetTabs(middle, Tab(W.TabStopValues.Bar));
         // Required field flow admits the group before ordinary running-story
         // drawing exclusions. The group itself is either anchored or flowed.
         story.AddParagraph().AddField(WordFieldType.SectionPages);
         document.AddParagraph("BODY");
-        string sourceXml = story._header!.OuterXml;
+        string sourceXml = story.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
@@ -423,7 +426,7 @@ public sealed class WordPdfBarTabTests {
             warning.LossKind);
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
-        Assert.Equal(sourceXml, story._header.OuterXml);
+        Assert.Equal(sourceXml, story.Xml().OuterXml);
     }
 
     private static WordDocument CreateDocument() {
@@ -457,15 +460,11 @@ public sealed class WordPdfBarTabTests {
                 WordParagraph reference = document.AddParagraph("REFERENCE");
                 if (story == "endnote") reference.AddEndNote("NOTE");
                 else reference.AddFootNote("NOTE");
-                // Reading the reference's SDK paragraph first moves the document onto the SDK, so the notes read below
-                // are the live elements the returned paragraph wraps.
                 long id = story == "endnote"
-                    ? Assert.Single(reference._paragraph.Descendants<W.EndnoteReference>()).Id!.Value
-                    : Assert.Single(reference._paragraph.Descendants<W.FootnoteReference>()).Id!.Value;
-                W.FootnoteEndnoteType note = story == "endnote"
-                    ? Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item => item.Id?.Value == id)
-                    : Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item => item.Id?.Value == id);
-                return new WordParagraph(document, Assert.Single(note.Elements<W.Paragraph>()));
+                    ? Assert.Single(reference.Xml().Descendants<W.EndnoteReference>()).Id!.Value
+                    : Assert.Single(reference.Xml().Descendants<W.FootnoteReference>()).Id!.Value;
+                OfficeXmlNode note = WordNoteResolver.Find(document, story, id);
+                return WordParagraph.Wrap(document, Assert.Single(OfficeIMO.Word.OpenXml.WordXml.WElements(note, "p")));
         }
     }
 
@@ -473,16 +472,15 @@ public sealed class WordPdfBarTabTests {
         paragraph.Text = text;
         paragraph.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        W.ParagraphProperties properties = paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-        properties.SpacingBetweenLines = new W.SpacingBetweenLines {
+        paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties()).SpacingBetweenLines = new W.SpacingBetweenLines {
             Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
-        };
+        });
     }
 
     private static W.TabStop Tab(W.TabStopValues alignment) => new() { Position = 720, Val = alignment };
 
     private static void SetTabs(WordParagraph paragraph, params W.TabStop[] tabs) {
-        (paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties()).Tabs = new W.Tabs(tabs);
+        paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties()).Tabs = new W.Tabs(tabs));
     }
 
     private static void SetDefaultBar(WordDocument document) {

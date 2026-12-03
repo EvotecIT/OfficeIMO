@@ -96,13 +96,13 @@ namespace OfficeIMO.Tests {
                 document.Properties.Creator = "Ada Lovelace";
                 document.SetDocumentVariable("ClientName", "Evotec");
                 document.AddParagraph("Target heading").AddBookmark("TargetBookmark");
-                AddFeatureReportComplexField(document.AddParagraph("Reference: ")._paragraph, " REF ", " \"TargetBookmark\" \\h ", "Target heading", dirty: true, locked: true);
+                document.AddParagraph("Reference: ").Edit(paragraph => AddFeatureReportComplexField(paragraph, " REF ", " \"TargetBookmark\" \\h ", "Target heading", dirty: true, locked: true));
                 document.AddParagraph("Page: ").AddField(WordFieldType.Page);
-                document.AddParagraph("Formula: ")._paragraph.Append(BuildFeatureReportSimpleField(" = COUNT(1, 2, 3) ", "stale", locked: false));
+                document.AddParagraph("Formula: ").Edit(paragraph => paragraph.Append(BuildFeatureReportSimpleField(" = COUNT(1, 2, 3) ", "stale", locked: false)));
                 document.AddParagraph("TOC: ").AddField(WordFieldType.TOC);
                 document.AddParagraph("Date: ").AddField(WordFieldType.Date);
                 document.AddParagraph("Variable: ").AddField(WordFieldType.DocVariable, parameters: new List<string> { "\"ClientName\"" });
-                document.AddParagraph("Unsupported: ")._paragraph.Append(BuildFeatureReportSimpleField(" SILLYFIELD value ", "Unknown", locked: false));
+                document.AddParagraph("Unsupported: ").Edit(paragraph => paragraph.Append(BuildFeatureReportSimpleField(" SILLYFIELD value ", "Unknown", locked: false)));
                 document.Save();
             }
 

@@ -145,7 +145,7 @@ public partial class Word {
             body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(footer ? 364 : 240) * 635)));
             body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             body.KeepLinesTogether = false; body.AvoidWidowAndOrphan = false;
-            body._paragraph.ParagraphProperties!.ParagraphStyleId = new W.ParagraphStyleId { Val = "IndependentBody" };
+            body.Edit(p => p.ParagraphProperties!.ParagraphStyleId = new W.ParagraphStyleId { Val = "IndependentBody" });
             if (footer) for (int index = 1; index < 40; index++) body.AddBreak().AddText("A");
             WordPdfExportOptions options = EmptyRunningOptions();
             options.PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
@@ -184,8 +184,8 @@ public partial class Word {
         body.Hidden = false;
         body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
         body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        body._paragraph.ParagraphProperties!.ParagraphMarkRunProperties =
-            new W.ParagraphMarkRunProperties(new W.Vanish { Val = false });
+        body.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties =
+            new W.ParagraphMarkRunProperties(new W.Vanish { Val = false }));
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         double baseline = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y;

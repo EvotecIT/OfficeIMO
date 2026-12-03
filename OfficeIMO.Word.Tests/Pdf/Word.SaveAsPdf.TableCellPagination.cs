@@ -80,10 +80,10 @@ public partial class Word {
                         });
                     }
                 });
-                table._table.TableProperties!.TableStyle = new TableStyle { Val = tableStyle.StyleId };
+                table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = tableStyle.StyleId });
                 if (sourceLevel is "paragraph" or "direct") {
                     foreach (WordTableRow row in table.Rows) {
-                        row.Cells[0].Paragraphs[0]._paragraph.ParagraphProperties!.ParagraphStyleId = new ParagraphStyleId { Val = "CellPaginationParagraph" };
+                        row.Cells[0].Paragraphs[0].Edit(p => p.ParagraphProperties!.ParagraphStyleId = new ParagraphStyleId { Val = "CellPaginationParagraph" });
                     }
                 }
             }

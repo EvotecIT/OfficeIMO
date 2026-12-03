@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
             result.EnsureNoImportErrors();
             Assert.True(result.HasDocument);
 
-            PageNumberType pageNumberType = result.Document.Sections[0].PageNumberType;
+            PageNumberType pageNumberType = WordPartXml.SectionProperties(result.Document.Sections[0]).GetFirstChild<PageNumberType>()!;
             Assert.Equal(5, pageNumberType.Start?.Value);
             Assert.Equal(GetNumberFormatValue(expectedFormatName), pageNumberType.Format?.Value);
         }
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Section extended page numbering", Assert.Single(reloaded.Paragraphs).Text);
 
-                PageNumberType pageNumberType = reloaded.Sections[0].PageNumberType;
+                PageNumberType pageNumberType = WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<PageNumberType>()!;
                 Assert.Equal(expectedNfc, pageNumberType.Start?.Value);
                 Assert.Equal(format, pageNumberType.Format?.Value);
             } finally {
@@ -175,14 +175,16 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
 
             WordSection section = result.Document.Sections[0];
+            FootnoteProperties footnoteProperties = WordPartXml.SectionProperties(section).GetFirstChild<FootnoteProperties>()!;
+            EndnoteProperties endnoteProperties = WordPartXml.SectionProperties(section).GetFirstChild<EndnoteProperties>()!;
             Assert.Equal("Extended note settings section", Assert.Single(result.Document.Paragraphs).Text);
-            Assert.Equal(FootnotePositionValues.BeneathText, section.FootnoteProperties.FootnotePosition?.Val?.Value);
-            Assert.Equal(RestartNumberValues.EachPage, section.FootnoteProperties.NumberingRestart?.Val?.Value);
-            Assert.Equal(3, (int?)section.FootnoteProperties.NumberingStart?.Val?.Value);
-            Assert.Equal(NumberFormatValues.DecimalZero, section.FootnoteProperties.NumberingFormat?.Val?.Value);
-            Assert.Equal(RestartNumberValues.EachSection, section.EndnoteProperties.NumberingRestart?.Val?.Value);
-            Assert.Equal(9, (int?)section.EndnoteProperties.NumberingStart?.Val?.Value);
-            Assert.Equal(NumberFormatValues.NumberInDash, section.EndnoteProperties.NumberingFormat?.Val?.Value);
+            Assert.Equal(FootnotePositionValues.BeneathText, footnoteProperties.FootnotePosition?.Val?.Value);
+            Assert.Equal(RestartNumberValues.EachPage, footnoteProperties.NumberingRestart?.Val?.Value);
+            Assert.Equal(3, (int?)footnoteProperties.NumberingStart?.Val?.Value);
+            Assert.Equal(NumberFormatValues.DecimalZero, footnoteProperties.NumberingFormat?.Val?.Value);
+            Assert.Equal(RestartNumberValues.EachSection, endnoteProperties.NumberingRestart?.Val?.Value);
+            Assert.Equal(9, (int?)endnoteProperties.NumberingStart?.Val?.Value);
+            Assert.Equal(NumberFormatValues.NumberInDash, endnoteProperties.NumberingFormat?.Val?.Value);
         }
 
         [Fact]
@@ -216,8 +218,8 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Extended note numbering", Assert.Single(reloaded.Paragraphs).Text);
-                Assert.Equal(NumberFormatValues.DecimalZero, reloaded.Sections[0].FootnoteProperties.NumberingFormat?.Val?.Value);
-                Assert.Equal(NumberFormatValues.NumberInDash, reloaded.Sections[0].EndnoteProperties.NumberingFormat?.Val?.Value);
+                Assert.Equal(NumberFormatValues.DecimalZero, WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<FootnoteProperties>()!.NumberingFormat?.Val?.Value);
+                Assert.Equal(NumberFormatValues.NumberInDash, WordPartXml.SectionProperties(reloaded.Sections[0]).GetFirstChild<EndnoteProperties>()!.NumberingFormat?.Val?.Value);
             } finally {
                 DeleteIfExists(docPath);
             }

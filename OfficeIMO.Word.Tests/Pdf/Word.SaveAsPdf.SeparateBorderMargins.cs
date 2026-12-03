@@ -15,7 +15,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].ColumnCount = columns;
         WordTable table = CreateBorderFrameControl(source, 1, 3, spacing);
-        table._table.TableProperties!.TableStyle = null;
+        table.Edit(t => t.TableProperties!.TableStyle = null);
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points((spacing) / 20D);
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
         table.Rows[0].Cells[2].MarginTop = global::OfficeIMO.OfficeLength.Points(6D);

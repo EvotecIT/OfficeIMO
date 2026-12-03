@@ -36,9 +36,12 @@ public sealed class WordPdfJustificationPolicyTests {
                 note.Append(paragraph);
             });
         } else {
-            WordParagraph target = document.AddParagraph();
-            target._paragraph.InsertAfterSelf(paragraph);
-            target._paragraph.Remove();
+            document.AddParagraph();
+            WordPartXml.EditBody(document, body => {
+                W.Paragraph target = body.Elements<W.Paragraph>().Last();
+                target.InsertAfterSelf(paragraph);
+                target.Remove();
+            });
         }
 
         using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
@@ -60,10 +63,13 @@ public sealed class WordPdfJustificationPolicyTests {
         if (suppressShiftReturn)
             WordPartXml.EditSettings(document, settings =>
                 settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.DoNotExpandShiftReturn { Val = true }));
-        WordParagraph target = document.AddParagraph();
+        document.AddParagraph();
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Distribute);
-        target._paragraph.InsertAfterSelf(paragraph);
-        target._paragraph.Remove();
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph target = body.Elements<W.Paragraph>().Last();
+            target.InsertAfterSelf(paragraph);
+            target.Remove();
+        });
 
         using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
         foreach (string text in new[] { "Alphabetagamma", "Shortfinalwords" }) {
@@ -79,18 +85,20 @@ public sealed class WordPdfJustificationPolicyTests {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         table.LayoutMode = WordTableLayoutMode.Fixed;
-        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = "4800" };
+        table.Edit(xml => xml.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = "4800" });
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4800) * 635)));
-        W.Paragraph original = cell.Paragraphs[0]._paragraph;
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Both);
-        original.InsertAfterSelf(paragraph);
-        original.Remove();
         W.Paragraph edge = CreateJustificationPolicyParagraph(W.JustificationValues.Right);
         edge.RemoveAllChildren<W.Run>();
         edge.Append(new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Helvetica", HighAnsi = "Helvetica" },
             new W.FontSize { Val = "24" }), new W.Text("RIGHTEDGE")));
-        paragraph.InsertAfterSelf(edge);
+        cell.Edit(xml => {
+            W.Paragraph original = xml.Elements<W.Paragraph>().First();
+            original.InsertAfterSelf(paragraph);
+            original.Remove();
+            paragraph.InsertAfterSelf(edge);
+        });
 
         using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
         List<Letter> first = JustificationPolicyLine(pdf, "Alphabetagamma");

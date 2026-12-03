@@ -123,12 +123,13 @@ public partial class Word {
         // Header references cannot resolve the main document's FootnotesPart.
         // Construct this malformed input explicitly to test tolerant conversion,
         // without depending on the authoring API accepting an invalid context.
-        W.Paragraph paragraph = header.AddParagraph(prefix)._paragraph;
-        paragraph.Append(new W.Run(new W.RunProperties(new W.RunStyle { Val = "FootnoteReference" }),
-            new W.FootnoteReference { Id = id }));
-        if (suffix != null) paragraph.Append(new W.Run(new W.Text(suffix) {
-            Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve
-        }));
+        header.AddParagraph(prefix).Edit(paragraph => {
+            paragraph.Append(new W.Run(new W.RunProperties(new W.RunStyle { Val = "FootnoteReference" }),
+                new W.FootnoteReference { Id = id }));
+            if (suffix != null) paragraph.Append(new W.Run(new W.Text(suffix) {
+                Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve
+            }));
+        });
         WordPartXml.EditFootnotes(document, footnotes => footnotes.Append(new W.Footnote(
             new W.Paragraph(new W.ParagraphProperties(new W.ParagraphStyleId { Val = "FootnoteText" }),
                 new W.Run(new W.RunProperties(new W.RunStyle { Val = "FootnoteReference" }), new W.FootnoteReferenceMark()),

@@ -15,26 +15,27 @@ public partial class Word {
     public void SaveAsPdf_HidesCrossParagraphInstructionsAndHeaderLinkFieldCode() {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfCrossParagraphAndHeaderFieldVisibility.pdf");
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         _ = document.PageSetup.Header;
         WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
         WordParagraph headerParagraph = header.AddParagraph("Header ");
         WordParagraph linked = headerParagraph.AddHyperLink("Original", new Uri("https://example.com/")).Paragraph;
-        Hyperlink hyperlink = linked._hyperlink!;
-        hyperlink.RemoveAllChildren();
-        hyperlink.Append(
-            new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }, new Text("Hidden header")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-            new Run(new Text("Visible header")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+        linked.Edit(p => {
+            Hyperlink hyperlink = p.Elements<Hyperlink>().Single();
+            hyperlink.RemoveAllChildren();
+            hyperlink.Append(
+                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }, new Text("Hidden header")),
+                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                new Run(new Text("Visible header")),
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+        });
 
         WordParagraph start = document.AddParagraph("Start ");
-        start._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
+        start.Edit(p => p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin })));
         document.AddParagraph("Hidden body instruction");
         WordParagraph result = document.AddParagraph("Result ");
-        result._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+        result.Edit(p => p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("Visible body")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
 
@@ -166,14 +167,12 @@ public partial class Word {
             WordParagraph headerParagraph = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph();
             headerParagraph.AddText("VisibleHeaderStart");
             WordParagraph hiddenHeader = headerParagraph.AddText("HiddenHeaderRun");
-            hiddenHeader._run!.RunProperties ??= new RunProperties();
-            hiddenHeader._run.RunProperties.Vanish = new Vanish();
+            hiddenHeader.EditRun(run => (run.RunProperties ??= new RunProperties()).Vanish = new Vanish());
             headerParagraph.AddText("VisibleHeaderEnd");
 
             WordFooter footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
             WordParagraph hiddenFooter = footer.AddParagraph("HiddenFooterOnly");
-            hiddenFooter._run!.RunProperties ??= new RunProperties();
-            hiddenFooter._run.RunProperties.Vanish = new Vanish();
+            hiddenFooter.EditRun(run => (run.RunProperties ??= new RunProperties()).Vanish = new Vanish());
             footer.AddParagraph("VisibleFooterAfterHidden");
 
             document.AddParagraph("Hidden header footer body");
@@ -199,14 +198,14 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             _ = document.PageSetup.Header;
             WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-            header.AddParagraph()._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
+            header.AddParagraph().Edit(p => p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin })));
             WordParagraph continuation = header.AddParagraph();
-            continuation._paragraph.Append(
+            continuation.Edit(p => p.Append(
                 new Run(new Text("Hidden instruction")),
                 new SimpleField(new Run(new Text("1"))) { Instruction = " PAGE " },
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("Visible header")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
             document.AddParagraph("Body text");
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
@@ -228,13 +227,11 @@ public partial class Word {
             WordParagraph headerParagraph = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph();
             headerParagraph.AddText("headerBeforeCaps ");
             WordParagraph headerCaps = headerParagraph.AddText("capsHeaderRun");
-            headerCaps._run!.RunProperties ??= new RunProperties();
-            headerCaps._run.RunProperties.Caps = new Caps();
+            headerCaps.EditRun(run => (run.RunProperties ??= new RunProperties()).Caps = new Caps());
 
             WordParagraph footerParagraph = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph();
             WordParagraph footerCaps = footerParagraph.AddText("capsFooterRun");
-            footerCaps._run!.RunProperties ??= new RunProperties();
-            footerCaps._run.RunProperties.Caps = new Caps();
+            footerCaps.EditRun(run => (run.RunProperties ??= new RunProperties()).Caps = new Caps());
 
             document.AddParagraph("Caps header footer body");
             document.Save();
@@ -325,7 +322,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-            header._header.Append(CreateNativeHeaderFooterTextPathParagraph("Native WordArt header"));
+            header.Edit(document, h => h.Append(CreateNativeHeaderFooterTextPathParagraph("Native WordArt header")));
 
             document.AddParagraph("Native textpath body");
             document.Save();

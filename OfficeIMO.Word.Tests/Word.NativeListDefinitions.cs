@@ -81,8 +81,8 @@ public partial class Word {
             numbering.InsertBefore(definition, first);
             numbering.Append(new NumberingInstance(new AbstractNumId { Val = 1 }) { NumberID = 2 });
         });
-        source.Paragraphs.First(paragraph => paragraph.Text == "Third")._paragraph.ParagraphProperties!
-            .NumberingProperties!.NumberingId!.Val = 2;
+        source.Paragraphs.First(paragraph => paragraph.Text == "Third").Edit(p => p.ParagraphProperties!
+            .NumberingProperties!.NumberingId!.Val = 2);
         string before = WordPartXml.Numbering(source)!.OuterXml;
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         var markers = WordDocumentTraversal.BuildListMarkers(reopened);
@@ -175,7 +175,7 @@ public partial class Word {
             }
         });
         if (missing == "level") source.Paragraphs.First(paragraph => paragraph.Text == "First")
-            ._paragraph.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val = 1;
+            .Edit(p => p.ParagraphProperties!.NumberingProperties!.NumberingLevelReference!.Val = 1);
         string before = WordPartXml.Numbering(source)!.OuterXml;
         Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Equal(before, WordPartXml.Numbering(source)!.OuterXml);
@@ -265,7 +265,7 @@ public partial class Word {
         using WordDocument source = CreateNativeListDefinitionControl();
         WordPartXml.EditNumbering(source, numbering => numbering.Elements<NumberingInstance>().Single().NumberID = 7);
         foreach (WordParagraph paragraph in source.Paragraphs.Where(paragraph => paragraph.Text == "First" || paragraph.Text == "Second"))
-            paragraph._paragraph.ParagraphProperties!.NumberingProperties!.NumberingId!.Val = 7;
+            paragraph.Edit(p => p.ParagraphProperties!.NumberingProperties!.NumberingId!.Val = 7);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         var markers = WordDocumentTraversal.BuildListMarkers(reopened);
         Assert.Equal("12.", markers[reopened.Paragraphs.First(paragraph => paragraph.Text == "First")].Marker);

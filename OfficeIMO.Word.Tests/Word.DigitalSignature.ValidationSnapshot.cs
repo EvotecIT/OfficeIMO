@@ -27,8 +27,10 @@ namespace OfficeIMO.Tests {
             const string proofNamespace = "urn:officeimo:signature-snapshot-proof";
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordParagraph paragraph = document.AddParagraph("Signed lexical XML");
-                paragraph._paragraph.SetAttribute(new OpenXmlAttribute("proof", "first", proofNamespace, "1"));
-                paragraph._paragraph.SetAttribute(new OpenXmlAttribute("proof", "second", proofNamespace, "2"));
+                paragraph.Edit(markup => {
+                    markup.SetAttribute(new OpenXmlAttribute("proof", "first", proofNamespace, "1"));
+                    markup.SetAttribute(new OpenXmlAttribute("proof", "second", proofNamespace, "2"));
+                });
                 document.Save();
             }
             using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();

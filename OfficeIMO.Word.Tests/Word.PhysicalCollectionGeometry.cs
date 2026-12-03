@@ -12,15 +12,15 @@ public sealed class WordPhysicalCollectionGeometryTests {
         WordTable table = document.AddTable(3, 1, WordTableStyle.TableGrid);
         table.RowHeight = new List<OfficeLength?> { OfficeLength.Points(12.35), null, OfficeLength.Zero };
         Assert.Equal(new OfficeLength?[] { OfficeLength.Points(12.35), null, OfficeLength.Zero }, table.RowHeight);
-        string before = table._table.OuterXml;
+        string before = table.Xml().OuterXml;
         Assert.Throws<ArgumentOutOfRangeException>(() => table.RowHeight =
             new List<OfficeLength?> { OfficeLength.Points(30), OfficeLength.Points(-1) });
-        Assert.Equal(before, table._table.OuterXml);
+        Assert.Equal(before, table.Xml().OuterXml);
         Assert.Throws<OverflowException>(() => table.RowHeight =
             new List<OfficeLength?> { OfficeLength.Points(30), OfficeLength.Emus(long.MaxValue) });
-        Assert.Equal(before, table._table.OuterXml);
+        Assert.Equal(before, table.Xml().OuterXml);
         Assert.Throws<ArgumentException>(() => table.RowHeight = new List<OfficeLength?> { null, null, null, null });
-        Assert.Equal(before, table._table.OuterXml);
+        Assert.Equal(before, table.Xml().OuterXml);
         using var bytes = new MemoryStream(document.ToBytes());
         using var loaded = WordDocument.Load(bytes);
         Assert.Equal(table.RowHeight, Assert.Single(loaded.Tables).RowHeight);

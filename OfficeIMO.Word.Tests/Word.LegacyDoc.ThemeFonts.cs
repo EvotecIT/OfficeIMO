@@ -16,7 +16,7 @@ public partial class Word {
     [InlineData("comment")]
     public void LegacyDoc_ThemeFontsPreserveParagraphStylesAcrossStoriesAndRepeatedSaves(string story) {
         using WordDocument source = WordDocument.Create();
-        MainDocumentPart main = ConfigureNativeThemeFonts(source);
+        ConfigureNativeThemeFonts(source);
         source.AddParagraph("Body control");
         WordParagraph paragraph = story switch {
             "body" => source.AddParagraph("Story heading"),
@@ -27,20 +27,19 @@ public partial class Word {
             _ => AddCharacterScaleComment(source)
         };
         paragraph.SetStyleId("Heading1");
-        Style heading = main.StyleDefinitionsPart!.Styles!.Elements<Style>().Single(style => style.StyleId == "Heading1");
-        heading.StyleRunProperties = new StyleRunProperties(NativeMajorThemeFonts(), new FontSize { Val = "32" });
-        string before = main.StyleDefinitionsPart.Styles.OuterXml;
+        WordPartXml.EditStyles(source, styles => styles.Elements<Style>().Single(style => style.StyleId == "Heading1")
+            .StyleRunProperties = new StyleRunProperties(NativeMajorThemeFonts(), new FontSize { Val = "32" }));
+        string before = WordPartXml.Styles(source).OuterXml;
         byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         for (int save = 0; save < 2; save++) {
             using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
-            Style actual = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                .Elements<Style>().Single(style => style.StyleId == "Heading1");
+            Style actual = WordPartXml.Styles(loaded).Elements<Style>().Single(style => style.StyleId == "Heading1");
             Assert.Equal("Courier New", actual.StyleRunProperties?.RunFonts?.Ascii?.Value);
             Assert.Equal("32", actual.StyleRunProperties?.FontSize?.Val?.Value);
             Assert.Empty(loaded.ValidateDocument());
             if (save == 0) bytes = loaded.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         }
-        Assert.Equal(before, main.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(before, WordPartXml.Styles(source).OuterXml);
         Assert.Empty(source.ValidateDocument());
     }
 
@@ -53,11 +52,11 @@ public partial class Word {
         WordParagraph paragraph = source.AddParagraph("Direct theme font");
         RunFonts fonts = NativeMajorThemeFonts();
         if (minor) { fonts.AsciiTheme = ThemeFontValues.MinorAscii; fonts.HighAnsiTheme = ThemeFontValues.MinorHighAnsi; }
-        paragraph._run!.RunProperties = new RunProperties(fonts);
-        string before = paragraph._paragraph.OuterXml;
+        paragraph.EditRun(runXml => runXml.RunProperties = new RunProperties(fonts));
+        string before = paragraph.Xml().OuterXml;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Assert.Equal(minor ? "Arial" : "Courier New", loaded.Paragraphs[0]._run!.RunProperties?.RunFonts?.Ascii?.Value);
-        Assert.Equal(before, paragraph._paragraph.OuterXml);
+        Assert.Equal(minor ? "Arial" : "Courier New", loaded.Paragraphs[0].RunXml()!.RunProperties?.RunFonts?.Ascii?.Value);
+        Assert.Equal(before, paragraph.Xml().OuterXml);
         Assert.Empty(loaded.ValidateDocument());
     }
 
@@ -66,18 +65,20 @@ public partial class Word {
     [InlineData(true)]
     public void LegacyDoc_ThemeFontsResolveTableStyleAndConditionalRunFormatting(bool conditional) {
         using WordDocument source = WordDocument.Create();
-        MainDocumentPart main = ConfigureNativeThemeFonts(source);
+        ConfigureNativeThemeFonts(source);
         Style style = new() { Type = StyleValues.Table, StyleId = "ThemeTable", CustomStyle = true };
         style.Append(new StyleName { Val = "Theme table" }, new BasedOn { Val = "TableNormal" });
         if (conditional) style.Append(new TableStyleProperties(new RunPropertiesBaseStyle(NativeMajorThemeFonts())) { Type = TableStyleOverrideValues.FirstRow });
         else style.StyleRunProperties = new StyleRunProperties(NativeMajorThemeFonts());
-        main.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(source, styles => styles.Append(style));
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableNormal);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = "ThemeTable" };
-        table._table.TableProperties.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
+        table.Edit(tableXml => {
+            tableXml.TableProperties!.TableStyle = new TableStyle { Val = "ThemeTable" };
+            tableXml.TableProperties.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
+        });
         table.Rows[0].Cells[0].AddParagraph("Theme cell", removeExistingParagraphs: true);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Run run = loaded.Tables[0]._table.Descendants<Run>().Single(item => item.InnerText == "Theme cell");
+        Run run = loaded.Tables[0].Xml().Descendants<Run>().Single(item => item.InnerText == "Theme cell");
         Assert.Equal("Courier New", run.RunProperties?.RunFonts?.Ascii?.Value);
         Assert.Empty(source.ValidateDocument());
         Assert.Empty(loaded.ValidateDocument());
@@ -86,16 +87,17 @@ public partial class Word {
     [Fact]
     public void LegacyDoc_ThemeFontsSurviveDocumentDefaultStyleMaterialization() {
         using WordDocument source = WordDocument.Create();
-        MainDocumentPart main = ConfigureNativeThemeFonts(source);
-        Styles styles = main.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
-        styles.DocDefaults.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines = new SpacingBetweenLines { After = "160" };
-        styles.Append(new Style(new StyleName { Val = "Theme root" }, new StyleRunProperties(NativeMajorThemeFonts())) {
-            Type = StyleValues.Paragraph, StyleId = "ThemeRoot", CustomStyle = true
+        ConfigureNativeThemeFonts(source);
+        WordPartXml.EditStyles(source, styles => {
+            styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
+            styles.DocDefaults.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines = new SpacingBetweenLines { After = "160" };
+            styles.Append(new Style(new StyleName { Val = "Theme root" }, new StyleRunProperties(NativeMajorThemeFonts())) {
+                Type = StyleValues.Paragraph, StyleId = "ThemeRoot", CustomStyle = true
+            });
         });
         source.AddParagraph("Root theme font").SetStyleId("ThemeRoot");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Style actual = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>()
+        Style actual = WordPartXml.Styles(loaded).Elements<Style>()
             .Single(style => style.StyleName?.Val?.Value == "Theme root");
         Assert.Equal("Courier New", actual.StyleRunProperties?.RunFonts?.Ascii?.Value);
         Assert.Equal(150L, actual.StyleRunProperties?.CharacterScale?.Val?.Value);
@@ -109,7 +111,7 @@ public partial class Word {
         WordParagraph paragraph = source.AddParagraph("Different script families");
         RunFonts fonts = NativeMajorThemeFonts();
         fonts.HighAnsiTheme = ThemeFontValues.MinorHighAnsi;
-        paragraph._run!.RunProperties = new RunProperties(fonts);
+        paragraph.EditRun(runXml => runXml.RunProperties = new RunProperties(fonts));
         Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
     }
 
@@ -119,29 +121,30 @@ public partial class Word {
     public void LegacyDoc_ThemeFontsPreserveListLevelAndInstanceOverrideFonts(bool instanceOverride) {
         using WordDocument source = CreateNativeListDefinitionControl();
         ConfigureNativeThemeFonts(source);
-        Numbering numbering = source._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        Level level = numbering.Elements<AbstractNum>().Single().Elements<Level>().First();
-        if (instanceOverride) {
-            level = (Level)level.CloneNode(true);
-            numbering.Elements<NumberingInstance>().Single().Append(new LevelOverride(level) { LevelIndex = 0 });
-        }
-        level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(NativeMajorThemeFonts());
-        string before = numbering.OuterXml;
+        WordPartXml.EditNumbering(source, numbering => {
+            Level level = numbering.Elements<AbstractNum>().Single().Elements<Level>().First();
+            if (instanceOverride) {
+                level = (Level)level.CloneNode(true);
+                numbering.Elements<NumberingInstance>().Single().Append(new LevelOverride(level) { LevelIndex = 0 });
+            }
+            level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(NativeMajorThemeFonts());
+        });
+        string before = WordPartXml.Numbering(source)!.OuterXml;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Numbering actual = loaded._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        Numbering actual = WordPartXml.Numbering(loaded)!;
         Level actualLevel = instanceOverride ? actual.Elements<NumberingInstance>().Single().Elements<LevelOverride>().Single().Level!
             : actual.Elements<AbstractNum>().Single().Elements<Level>().First();
         Assert.Equal("Courier New", actualLevel.NumberingSymbolRunProperties?.RunFonts?.Ascii?.Value);
-        Assert.Equal(before, numbering.OuterXml);
+        Assert.Equal(before, WordPartXml.Numbering(source)!.OuterXml);
         Assert.Empty(loaded.ValidateDocument());
     }
 
-    private static MainDocumentPart ConfigureNativeThemeFonts(WordDocument source) {
-        MainDocumentPart main = source._wordprocessingDocument.MainDocumentPart!;
-        var scheme = main.ThemePart!.Theme!.ThemeElements!.FontScheme!;
-        scheme.MajorFont!.LatinFont!.Typeface = "Courier New";
-        scheme.MinorFont!.LatinFont!.Typeface = "Arial";
-        return main;
+    private static void ConfigureNativeThemeFonts(WordDocument source) {
+        WordPartXml.EditTheme(source, theme => {
+            var scheme = theme.ThemeElements!.FontScheme!;
+            scheme.MajorFont!.LatinFont!.Typeface = "Courier New";
+            scheme.MinorFont!.LatinFont!.Typeface = "Arial";
+        });
     }
 
     private static RunFonts NativeMajorThemeFonts() => new() {

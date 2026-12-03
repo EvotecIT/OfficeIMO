@@ -10,17 +10,21 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Themed");
         paragraph.BackgroundColor = OfficeColor.Parse("FFFFFF");
-        paragraph._runProperties!.Shading!.ThemeFill = ThemeColorValues.Accent1;
-        paragraph._runProperties.Shading.ThemeFillTint = "33";
-        paragraph._runProperties.Shading.ThemeFillShade = "66";
+        paragraph.EditRun(run => {
+            Shading themed = run.RunProperties!.Shading!;
+            themed.ThemeFill = ThemeColorValues.Accent1;
+            themed.ThemeFillTint = "33";
+            themed.ThemeFillShade = "66";
+        });
 
         paragraph.BackgroundColor = OfficeColor.Parse("ABCDEF");
 
         Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.BackgroundColor);
-        Assert.Equal("ABCDEF", paragraph._runProperties.Shading.Fill?.Value);
-        Assert.Null(paragraph._runProperties.Shading.ThemeFill);
-        Assert.Null(paragraph._runProperties.Shading.ThemeFillTint);
-        Assert.Null(paragraph._runProperties.Shading.ThemeFillShade);
+        Shading shading = paragraph.RunXml()!.RunProperties!.Shading!;
+        Assert.Equal("ABCDEF", shading.Fill?.Value);
+        Assert.Null(shading.ThemeFill);
+        Assert.Null(shading.ThemeFillTint);
+        Assert.Null(shading.ThemeFillShade);
     }
 
     [Fact]
@@ -28,7 +32,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Disabled");
         paragraph.BackgroundColor = OfficeColor.Parse("FF0000");
-        paragraph._runProperties!.Shading!.Val = ShadingPatternValues.Nil;
+        paragraph.EditRun(run => run.RunProperties!.Shading!.Val = ShadingPatternValues.Nil);
 
         Assert.Null(paragraph.BackgroundColor);
         Assert.Null(paragraph.BackgroundColor);
@@ -46,7 +50,7 @@ public partial class Word {
         reloadedParagraph.BackgroundColor = OfficeColor.Parse("00FF00");
 
         Assert.Equal(OfficeColor.Parse("00FF00"), reloadedParagraph.BackgroundColor);
-        Assert.Equal(ShadingPatternValues.Clear, reloadedParagraph._runProperties!.Shading!.Val?.Value);
+        Assert.Equal(ShadingPatternValues.Clear, reloadedParagraph.RunXml()!.RunProperties!.Shading!.Val?.Value);
     }
 
     [Fact]

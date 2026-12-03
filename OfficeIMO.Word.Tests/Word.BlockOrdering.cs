@@ -194,7 +194,8 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             document.AddParagraph("First");
             var tail = document.AddParagraph("Removed tail");
-            tail._paragraph.Remove();
+            WordPartXml.EditBody(document, body =>
+                body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == tail.Text).Remove());
             WordPartXml.EditBody(document, body =>
                 body.InsertBefore(new Paragraph(new Run(new Text("Raw replacement"))), body.Elements<SectionProperties>().Single()));
             document.AddParagraph("Second");

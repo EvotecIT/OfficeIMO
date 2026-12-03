@@ -63,13 +63,15 @@ public sealed class WordPdfImportedHeadingColorTests {
         AddImportedHeadingStyle(document, "Heading1");
         WordParagraph paragraph = document.AddParagraph();
         paragraph.SetStyleId("Heading1");
-        paragraph._paragraph.RemoveAllChildren<W.Run>();
-        paragraph._paragraph.Append(
-            new W.Run(DirectRunProperties("CC3300"),
-                new W.Text("EXPLICIT ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-            new W.Run(DirectRunProperties("auto"),
-                new W.Text("AUTO ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-            new W.Run(DirectRunProperties(), new W.Text("DEFAULT")));
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.RemoveAllChildren<W.Run>();
+            paragraphXml.Append(
+                new W.Run(DirectRunProperties("CC3300"),
+                    new W.Text("EXPLICIT ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                new W.Run(DirectRunProperties("auto"),
+                    new W.Text("AUTO ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+                new W.Run(DirectRunProperties(), new W.Text("DEFAULT")));
+        });
         Assert.Empty(document.ValidateDocument());
         string sourceXml = SourceXml(document);
 
@@ -137,8 +139,10 @@ public sealed class WordPdfImportedHeadingColorTests {
 
     private static void SetImportedHeading(WordParagraph paragraph, string id, string text) {
         paragraph.SetStyleId(id);
-        paragraph._paragraph.RemoveAllChildren<W.Run>();
-        paragraph._paragraph.Append(new W.Run(DirectRunProperties(), new W.Text(text)));
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.RemoveAllChildren<W.Run>();
+            paragraphXml.Append(new W.Run(DirectRunProperties(), new W.Text(text)));
+        });
     }
 
     private static W.RunProperties DirectRunProperties(string? color = null) {

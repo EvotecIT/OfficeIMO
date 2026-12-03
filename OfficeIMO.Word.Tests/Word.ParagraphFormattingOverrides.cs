@@ -18,7 +18,7 @@ public partial class Word {
                 WordParagraph paragraph = document.AddParagraph("Formatting " + (state?.ToString() ?? "inherited"));
                 SetParagraphOverrides(paragraph, state);
                 paragraph.OutlineLevel = state == null ? null : state == true ? 2 : 9;
-                Assert.Empty(new OpenXmlValidator().Validate(paragraph._paragraph.ParagraphProperties!));
+                Assert.Empty(new OpenXmlValidator().Validate(paragraph.Xml().ParagraphProperties!));
             }
             document.Save(path);
         }
@@ -46,7 +46,9 @@ public partial class Word {
             WordParagraph paragraph = document.AddParagraph("Styled direct off").SetStyle(definition);
             SetParagraphOverrides(paragraph, false);
             paragraph.OutlineLevel = 9;
-            foreach (OnOffType property in CreateAdditionalParagraphFlags(false)) paragraph._paragraph.ParagraphProperties!.AddChild(property, true);
+            paragraph.Edit(paragraphXml => {
+                foreach (OnOffType property in CreateAdditionalParagraphFlags(false)) paragraphXml.ParagraphProperties!.AddChild(property, true);
+            });
             document.Save(path);
         }
 
@@ -55,7 +57,7 @@ public partial class Word {
         AssertParagraphOverrides(target, false);
         Assert.Equal(9, target.OutlineLevel);
         foreach (OnOffType property in CreateAdditionalParagraphFlags(false)) {
-            OnOffType saved = Assert.Single(target._paragraph.ParagraphProperties!.Elements<OnOffType>(), p => p.GetType() == property.GetType());
+            OnOffType saved = Assert.Single(target.Xml().ParagraphProperties!.Elements<OnOffType>(), p => p.GetType() == property.GetType());
             Assert.False(saved.Val!.Value);
         }
         Style enabled = WordPartXml.Styles(reopened)
@@ -80,7 +82,7 @@ public partial class Word {
         AssertParagraphOverrides(paragraph, null);
         Assert.Null(paragraph.OutlineLevel);
         Assert.Equal(14, paragraph.LineSpacingAfter?.ToPoints());
-        Assert.Empty(new OpenXmlValidator().Validate(paragraph._paragraph.ParagraphProperties!));
+        Assert.Empty(new OpenXmlValidator().Validate(paragraph.Xml().ParagraphProperties!));
     }
 
     [Theory]
@@ -97,7 +99,7 @@ public partial class Word {
             WordPartXml.EditStyles(document, styles => {
                 Style style = styles.Elements<Style>().Single(s => s.StyleId?.Value == styleId);
                 style.StyleParagraphProperties ??= new StyleParagraphProperties();
-                foreach (OnOffType property in controls._paragraph.ParagraphProperties!.Elements<OnOffType>()) {
+                foreach (OnOffType property in controls.Xml().ParagraphProperties!.Elements<OnOffType>()) {
                     style.StyleParagraphProperties.AddChild(property.CloneNode(true), true);
                 }
                 foreach (OnOffType property in CreateAdditionalParagraphFlags(false)) style.StyleParagraphProperties.AddChild(property, true);
@@ -195,15 +197,15 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph paragraph = document.AddParagraph("Outline and paragraph mark");
             paragraph.OutlineLevel = level;
-            paragraph._paragraph.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new Bold());
-            Assert.Empty(new OpenXmlValidator().Validate(paragraph._paragraph.ParagraphProperties));
+            paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new Bold()));
+            Assert.Empty(new OpenXmlValidator().Validate(paragraph.Xml().ParagraphProperties));
             document.Save(path);
         }
         using WordDocument reopened = WordDocument.Load(path);
         WordParagraph saved = Assert.Single(reopened.Paragraphs);
         Assert.Equal(level, saved.OutlineLevel);
-        Assert.NotNull(saved._paragraph.ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<Bold>());
-        Assert.Empty(new OpenXmlValidator().Validate(saved._paragraph.ParagraphProperties));
+        Assert.NotNull(saved.Xml().ParagraphProperties!.ParagraphMarkRunProperties?.GetFirstChild<Bold>());
+        Assert.Empty(new OpenXmlValidator().Validate(saved.Xml().ParagraphProperties));
     }
 
     [Theory]

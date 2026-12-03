@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             WordShapeGroup imported = Assert.IsType<WordShapeGroup>(importedParagraph.ShapeGroup);
             Assert.Equal(2, imported.ChildCount);
             Assert.False(importedParagraph.IsShape);
-            Wpg.WordprocessingGroup xmlGroup = importedParagraph._run!
+            Wpg.WordprocessingGroup xmlGroup = importedParagraph.RunXml()!
                 .Descendants<Wpg.WordprocessingGroup>().Single();
             Wps.WordprocessingShape first = xmlGroup.Descendants<Wps.WordprocessingShape>().First();
             Assert.Equal("336699", first.Descendants<RgbColorModelHex>().First().Val!.Value);

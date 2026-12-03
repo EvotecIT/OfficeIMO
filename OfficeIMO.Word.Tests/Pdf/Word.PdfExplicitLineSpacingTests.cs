@@ -22,9 +22,11 @@ public partial class Word {
             styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new FontSize { Val = "24" });
         });
         var paragraph = table ? source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0] : source.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(new Run(new RunProperties(new FontSize { Val = "16" }), new Text("A")),
-            new Run(new Text("B")));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(new Run(new RunProperties(new FontSize { Val = "16" }), new Text("A")),
+                new Run(new Text("B")));
+        });
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -48,13 +50,17 @@ public partial class Word {
         foreach (var paragraph in new[] { first, blank, last }) {
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(20));
             paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            foreach (Run run in paragraph._paragraph.Descendants<Run>())
-                (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+            paragraph.Edit(p => {
+                foreach (Run run in p.Descendants<Run>())
+                    (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+            });
         }
-        blank._paragraph.RemoveAllChildren<Run>();
-        blank._paragraph.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
-            new RunFonts { Ascii = markFamily, HighAnsi = markFamily }, new FontSize { Val = "64" });
-        if (hidden) blank._paragraph.Append(new Run(new RunProperties(new Vanish(), new FontSize { Val = "144" }), new Text("Invisible")));
+        blank.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
+                new RunFonts { Ascii = markFamily, HighAnsi = markFamily }, new FontSize { Val = "64" });
+        });
+        if (hidden) blank.Edit(p => p.Append(new Run(new RunProperties(new Vanish(), new FontSize { Val = "144" }), new Text("Invisible"))));
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
         options.EmbedStandardFont(PdfStandardFont.Helvetica,
@@ -87,11 +93,15 @@ public partial class Word {
         foreach (var paragraph in new[] { first, blank, last }) {
             paragraph.LineSpacing = exact ? WordLineSpacing.Exact(OfficeLength.Points(20)) : WordLineSpacing.AtLeast(OfficeLength.Points(20));
             paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            foreach (Run run in paragraph._paragraph.Descendants<Run>())
-                (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+            paragraph.Edit(p => {
+                foreach (Run run in p.Descendants<Run>())
+                    (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+            });
         }
-        blank._paragraph.RemoveAllChildren<Run>();
-        blank._paragraph.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new FontSize { Val = "64" });
+        blank.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(new FontSize { Val = "64" });
+        });
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
         options.EmbedStandardFont(PdfStandardFont.Helvetica,
@@ -110,8 +120,10 @@ public partial class Word {
     public void SaveAsPdf_ZeroMinimumLineSpacingUsesNaturalFontHeight(bool nativeDoc) {
         using WordDocument source = WordDocument.Create();
         var paragraph = source.AddParagraph("A\nB");
-        foreach (Run run in paragraph._paragraph.Descendants<Run>())
-            (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+        paragraph.Edit(p => {
+            foreach (Run run in p.Descendants<Run>())
+                (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+        });
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(0));
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         Assert.Equal(0, document.Paragraphs[0].NativeLineSpacingValue);
@@ -204,10 +216,12 @@ public partial class Word {
             paragraph = source.AddParagraph("A\nB\nC");
             if (route == "columns") source.Sections[0].ColumnCount = 2;
         }
-        foreach (Run run in paragraph._paragraph.Descendants<Run>()) {
-            (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
-            run.RunProperties.RunFonts = new RunFonts { Ascii = "Arial", HighAnsi = "Arial" };
-        }
+        paragraph.Edit(p => {
+            foreach (Run run in p.Descendants<Run>()) {
+                (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+                run.RunProperties.RunFonts = new RunFonts { Ascii = "Arial", HighAnsi = "Arial" };
+            }
+        });
         paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(rule == WordLineSpacingRule.Auto ? 240 : (int)(expected * 20)) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(rule == WordLineSpacingRule.Auto ? 240 : (int)(expected * 20)) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((rule == WordLineSpacingRule.Auto ? 240 : (int)(expected * 20)) / 240D) };
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         string original = WordPartXml.Document(source).OuterXml;
@@ -227,11 +241,13 @@ public partial class Word {
     }
 
     private static void SetExplicitSpacingBlankLineRuns(WordParagraph paragraph, string first, string last, WordLineSpacingRule rule) {
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(
-            new Run(new RunProperties(new FontSize { Val = "16" }), new Text(first), new Break()),
-            new Run(new RunProperties(new FontSize { Val = "64" }), new Break()),
-            new Run(new RunProperties(new FontSize { Val = "16" }), new Text(last)));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(
+                new Run(new RunProperties(new FontSize { Val = "16" }), new Text(first), new Break()),
+                new Run(new RunProperties(new FontSize { Val = "64" }), new Break()),
+                new Run(new RunProperties(new FontSize { Val = "16" }), new Text(last)));
+        });
         paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(20)), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((20) / 12D) };
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
     }

@@ -54,10 +54,11 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         WordParagraph host = fixture.AddParagraph();
         host.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        Paragraph paragraph = host._paragraph;
-        Run picture = Assert.Single(paragraph.Elements<Run>(), run => run.Descendants<A.Blip>().Any());
-        picture.Remove();
-        paragraph.Append(new Run(new Text("Before")), new InsertedRun(picture) { Id = "1", Author = "Editor" }, new Run(new Text("After")));
+        host.Edit(paragraph => {
+            Run picture = Assert.Single(paragraph.Elements<Run>(), run => run.Descendants<A.Blip>().Any());
+            picture.Remove();
+            paragraph.Append(new Run(new Text("Before")), new InsertedRun(picture) { Id = "1", Author = "Editor" }, new Run(new Text("After")));
+        });
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         Assert.Single(document.Images).Paragraph.Remove();

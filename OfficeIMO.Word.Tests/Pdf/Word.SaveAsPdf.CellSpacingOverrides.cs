@@ -17,7 +17,7 @@ public partial class Word {
         WordTable table = CreateAutomaticWidthControl(document, 2400, 2400);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Spacing0";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "Spacing1";
-        table._table.TableProperties!.TableCellSpacing = null;
+        table.Edit(t => t.TableProperties!.TableCellSpacing = null);
         WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.BasedOn { Val = "TableGrid" },
             new W.StyleTableProperties(new W.TableCellSpacing { Type = W.TableWidthUnitValues.Dxa, Width = "120" })) {
             StyleId = "SpacedParent", Type = W.StyleValues.Table
@@ -29,10 +29,12 @@ public partial class Word {
             WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.BasedOn { Val = "SpacedParent" }, new W.StyleTableProperties(spacing)) {
                 StyleId = "SpacedChild", Type = W.StyleValues.Table
             }));
-            table._table.TableProperties.TableStyle = new W.TableStyle { Val = "SpacedChild" };
+            table.Edit(t => t.TableProperties.TableStyle = new W.TableStyle { Val = "SpacedChild" });
         } else {
-            table._table.TableProperties.TableStyle = new W.TableStyle { Val = "SpacedParent" };
-            table._table.TableProperties.TableCellSpacing = spacing;
+            table.Edit(t => {
+                t.TableProperties.TableStyle = new W.TableStyle { Val = "SpacedParent" };
+                t.TableProperties.TableCellSpacing = spacing;
+            });
         }
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         string sourceXml = WordPartXml.Document(imported).OuterXml;

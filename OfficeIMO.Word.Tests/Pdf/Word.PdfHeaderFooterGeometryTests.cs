@@ -22,8 +22,8 @@ public partial class Word {
         section.PageSetup.Margins.Left = section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         section.PageSetup.Margins.HeaderDistance = section.PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);
         WordHeaderFooter story = footer ? section.PageSetup.Footer : section.PageSetup.Header;
-        if (footer) section.PageSetup.Footer._footer!.RemoveAllChildren();
-        else section.PageSetup.Header._header!.RemoveAllChildren();
+        if (footer) section.PageSetup.Footer.Edit(document, root => root.RemoveAllChildren());
+        else section.PageSetup.Header.Edit(document, root => root.RemoveAllChildren());
         AddRunningGeometryPicture(story.AddParagraph(), 624, 416);
         var body = document.AddParagraph(string.Join("\n", Enumerable.Repeat("BodyMarker", 25)));
         body.FontFamily = "Arial";
@@ -64,7 +64,7 @@ public partial class Word {
         WordHeader[] headers = { section.PageSetup.FirstPageHeader, section.PageSetup.EvenPageHeader, section.PageSetup.Header };
         double[] heights = { 48D, 96D, 416D };
         for (int index = 0; index < headers.Length; index++) {
-            headers[index]._header!.RemoveAllChildren();
+            headers[index].Edit(document, root => root.RemoveAllChildren());
             AddRunningGeometryPicture(headers[index].AddParagraph(), 96D, heights[index]);
             WordParagraph paragraph = document.AddParagraph("VariantBody");
             paragraph.PageBreakBefore = index > 0;

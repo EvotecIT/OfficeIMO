@@ -32,8 +32,8 @@ public sealed class PdfShortNumberingTabTests {
         paragraph.Text = "BODY\nNEXT";
         paragraph.FontFamily = "Courier New"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (inline) paragraph.CharacterScale = 95;
-        if (table) paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+        if (table) paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
+            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         using var pdf = OpenPdf(document);
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("1.BODYNEXT", string.Concat(letters.Select(letter => letter.Value)));
@@ -129,8 +129,8 @@ public sealed class PdfShortNumberingTabTests {
         first.Text = "FIRST";
         foreach (WordParagraph paragraph in new[] { first, second }) {
             paragraph.FontFamily = "Courier New"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(9);
-            if (cell != null) paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
-                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+            if (cell != null) paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         }
         if (scope == "header") document.AddParagraph("BODY");
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Courier" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -179,10 +179,12 @@ public sealed class PdfShortNumberingTabTests {
             siblingStory = footer ? document.PageSetup.EvenPageFooter : document.PageSetup.EvenPageHeader;
         }
         WordParagraph paragraph = route == "numbered-first-line" ? numbered : siblingStory.AddParagraph("SIBLING");
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.Indentation = route.EndsWith("first-line", StringComparison.Ordinal)
-            ? new Indentation { Left = route == "numbered-first-line" ? "720" : "0", FirstLine = "2000" }
-            : new Indentation { Left = "1440" };
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new ParagraphProperties();
+            p.ParagraphProperties.Indentation = route.EndsWith("first-line", StringComparison.Ordinal)
+                ? new Indentation { Left = route == "numbered-first-line" ? "720" : "0", FirstLine = "2000" }
+                : new Indentation { Left = "1440" };
+        });
         document.AddParagraph("BODY"); document.AddParagraph().AddBreak(WordBreakType.Page); document.AddParagraph("BODY");
         Assert.Empty(document.ValidateDocument());
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {

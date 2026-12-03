@@ -49,7 +49,7 @@ public sealed class WordPdfRunSpacingReviewTests {
         }
         WordParagraph mixed = document.PageSetup.Header.AddParagraph("{page}");
         mixed.Spacing = OfficeLength.Emus((long)(20) * 635);
-        mixed._paragraph.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " PAGE " });
+        mixed.Edit(p => p.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " PAGE " }));
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         string text = pdf.GetPage(1).Text;
         Assert.Contains("{page}", text, StringComparison.Ordinal);
@@ -65,7 +65,7 @@ public sealed class WordPdfRunSpacingReviewTests {
         document.AddParagraph("Main");
         document.PageSetup.Header.AddParagraph("Styled label").Spacing = OfficeLength.Emus((long)(20) * 635);
         WordParagraph count = document.PageSetup.Header.AddParagraph();
-        count._paragraph.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " NUMPAGES " });
+        count.Edit(p => p.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " NUMPAGES " }));
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.DoesNotContain("{documentpages}", pdf.GetPage(1).Text, StringComparison.Ordinal);
         Assert.Equal(1, pdf.GetPage(1).Letters.Count(letter => letter.Value == "1"));
@@ -140,17 +140,19 @@ public sealed class WordPdfRunSpacingReviewTests {
         else if (route == "header-box") paragraph = document.PageSetup.Header.AddParagraph().AddTextBox("Placeholder", WordImageTextWrapping.Square).Paragraphs.Single();
         else if (route == "footer-box") paragraph = document.PageSetup.Footer.AddParagraph().AddTextBox("Placeholder", WordImageTextWrapping.Square).Paragraphs.Single();
         if (!ReferenceEquals(item, paragraph)) {
-            paragraph._paragraph.RemoveAllChildren();
-            foreach (var child in item._paragraph.ChildElements) paragraph._paragraph.Append(child.CloneNode(true));
-            item._paragraph.Remove();
+            Paragraph itemMarkup = item.Xml();
+            paragraph.Edit(p => {
+                p.RemoveAllChildren();
+                foreach (var child in itemMarkup.ChildElements) p.Append(child.CloneNode(true));
+            });
+            WordPartXml.EditBody(document, body => body.Elements<Paragraph>().First(p => p.InnerText == "BODY").Remove());
             document.AddParagraph("Main");
         }
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new Style(new StyleRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new Spacing { Val = spacing },
+        WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleRunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new Spacing { Val = spacing },
             new CharacterScale { Val = scale }, new FontSize { Val = "24" })) {
             StyleId = "MarkerSpacing", Type = StyleValues.Paragraph
-        });
-        paragraph._paragraph.ParagraphProperties!.ParagraphStyleId = new ParagraphStyleId { Val = "MarkerSpacing" };
+        }));
+        paragraph.Edit(p => p.ParagraphProperties!.ParagraphStyleId = new ParagraphStyleId { Val = "MarkerSpacing" });
         if (route == "inline") paragraph.PageBreakBefore = true;
         Assert.Empty(document.ValidateDocument());
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -164,12 +166,14 @@ public sealed class WordPdfRunSpacingReviewTests {
         var result = new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new Caps(),
             new Spacing { Val = styled ? 20 : 0 }, new CharacterScale { Val = styled ? 200 : 100 },
             new FontSize { Val = "24" }), new Text("888"));
-        if (complex) paragraph._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-            new Run(new FieldCode(" " + instruction + " ")), new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-            result, new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-        else paragraph._paragraph.Append(new SimpleField(result) { Instruction = " " + instruction + " " });
-        paragraph._paragraph.Append(new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
-            new FontSize { Val = "24" }), new Text("X")));
+        paragraph.Edit(p => {
+            if (complex) p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                new Run(new FieldCode(" " + instruction + " ")), new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                result, new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            else p.Append(new SimpleField(result) { Instruction = " " + instruction + " " });
+            p.Append(new Run(new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" },
+                new FontSize { Val = "24" }), new Text("X")));
+        });
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(1, letters.Count(letter => letter.Value == "1"));

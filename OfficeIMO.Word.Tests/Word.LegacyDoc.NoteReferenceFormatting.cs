@@ -45,13 +45,18 @@ public partial class Word {
             noteStyle.StyleRunProperties ??= new StyleRunProperties();
             noteStyle.StyleRunProperties.Append(new FontSize { Val = "28" }, new FontSizeComplexScript { Val = "28" });
         });
-        Run reference = paragraph._paragraph.Descendants<Run>().Single(run => endnote
-            ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
         if (directOverride) {
-            reference.RunProperties!.Append(
-                new FontSize { Val = "36" }, new FontSizeComplexScript { Val = "36" },
-                new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman", EastAsia = "Times New Roman", ComplexScript = "Times New Roman" },
-                new Color { Val = "990000" });
+            paragraph.Edit(p => {
+                Run reference = p.Descendants<Run>().Single(run => endnote
+                    ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
+                reference.RunProperties!.Append(
+                    new FontSize { Val = "36" }, new FontSizeComplexScript { Val = "36" },
+                    new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman", EastAsia = "Times New Roman", ComplexScript = "Times New Roman" },
+                    new Color { Val = "990000" });
+            });
+        } else {
+            Assert.Single(paragraph.Xml().Descendants<Run>(), run => endnote
+                ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
         }
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Run imported = WordPartXml.Body(reopened).Descendants<Run>().Single(run => endnote
@@ -70,16 +75,18 @@ public partial class Word {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("RevisedNoteMarker");
         if (endnote) paragraph.AddEndNote("Revised endnote"); else paragraph.AddFootNote("Revised footnote");
-        Run reference = paragraph._paragraph.Descendants<Run>().Single(run => endnote
-            ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
-        reference.RunProperties!.Append(new FontSize { Val = "28" }, new FontSizeComplexScript { Val = "28" });
         var date = new DateTime(2026, 10, 3, 10, 20, 0, DateTimeKind.Utc);
-        OpenXmlCompositeElement revision = inserted
-            ? new InsertedRun { Id = "123", Author = "Reference author", Date = date }
-            : new DeletedRun { Id = "123", Author = "Reference author", Date = date };
-        reference.InsertBeforeSelf(revision);
-        reference.Remove();
-        revision.Append(reference);
+        paragraph.Edit(p => {
+            Run reference = p.Descendants<Run>().Single(run => endnote
+                ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());
+            reference.RunProperties!.Append(new FontSize { Val = "28" }, new FontSizeComplexScript { Val = "28" });
+            OpenXmlCompositeElement revision = inserted
+                ? new InsertedRun { Id = "123", Author = "Reference author", Date = date }
+                : new DeletedRun { Id = "123", Author = "Reference author", Date = date };
+            reference.InsertBeforeSelf(revision);
+            reference.Remove();
+            revision.Append(reference);
+        });
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Run imported = WordPartXml.Body(reopened).Descendants<Run>().Single(run => endnote
             ? run.Elements<EndnoteReference>().Any() : run.Elements<FootnoteReference>().Any());

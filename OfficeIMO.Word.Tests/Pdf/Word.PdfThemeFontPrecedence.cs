@@ -26,18 +26,18 @@ public sealed class WordPdfThemeFontPrecedenceTests {
             else style.StyleRunProperties = new StyleRunProperties(fonts);
             WordPartXml.EditStyles(document, styles => styles.Append(style));
             WordTable table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ThemedTable" };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "ThemedTable" });
             table.ConditionalFormattingFirstRow = true;
             paragraph = table.Rows[0].Cells[0].Paragraphs[0]; paragraph.Text = "Theme font";
         } else {
             paragraph = document.AddParagraph("Theme font");
-            if (layer == "direct") paragraph._run!.RunProperties = new RunProperties(fonts);
+            if (layer == "direct") paragraph.EditRun(run => run.RunProperties = new RunProperties(fonts));
             else if (layer == "defaults") WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = fonts);
             else {
                 WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleName { Val = "Themed style" }, new StyleRunProperties(fonts)) {
                     Type = layer == "character" ? StyleValues.Character : StyleValues.Paragraph, StyleId = "ThemedStyle"
                 }));
-                if (layer == "character") paragraph._run!.RunProperties = new RunProperties(new RunStyle { Val = "ThemedStyle" });
+                if (layer == "character") paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunStyle { Val = "ThemedStyle" }));
                 else paragraph.SetStyleId("ThemedStyle");
             }
         }
@@ -56,13 +56,15 @@ public sealed class WordPdfThemeFontPrecedenceTests {
     [InlineData(false, true, "Helvetica")]
     public void FontSelectionPreservesSlotOrderAndLiteralFallback(bool primaryLiteral, bool missingTheme, string expected) {
         using WordDocument document = WordDocument.Create();
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.ThemePart!.Theme!.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "Times New Roman";
-        if (missingTheme) main.DeletePart(main.ThemePart);
+        WordPartXml.EditTheme(document, theme => theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "Times New Roman");
+        if (missingTheme) {
+            var main = document._wordprocessingDocument.MainDocumentPart!;
+            main.DeletePart(main.ThemePart!);
+        }
         WordParagraph paragraph = document.AddParagraph("Font slot");
-        paragraph._run!.RunProperties = new RunProperties(new RunFonts {
+        paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunFonts {
             Ascii = primaryLiteral ? "Arial" : null, HighAnsi = "Arial", HighAnsiTheme = ThemeFontValues.MajorHighAnsi
-        });
+        }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -89,11 +91,11 @@ public sealed class WordPdfThemeFontPrecedenceTests {
             document.AddParagraph("Body"); _ = document.PageSetup.Header;
             paragraph = (story == "footer" ? (WordHeaderFooter)document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default)).AddParagraph("Fallback");
         }
-        paragraph._run!.RunProperties = new RunProperties(new RunFonts {
+        paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunFonts {
             Ascii = "OfficeIMO Unavailable Font", HighAnsi = "Times New Roman",
             AsciiTheme = themed ? ThemeFontValues.MajorAscii : null,
             HighAnsiTheme = themed ? ThemeFontValues.MinorHighAnsi : null
-        });
+        }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

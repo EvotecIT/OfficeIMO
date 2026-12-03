@@ -30,7 +30,7 @@ public sealed class WordPdfSmallCapsTests {
     public void OriginalSmallCapsCapitalsRetainConfiguredTableFontSize(bool hyperlink) {
         using WordDocument document = CreateDocument();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._table.TableProperties!.TableStyle?.Remove();
+        table.Edit(t => t.GetFirstChild<W.TableProperties>()!.TableStyle?.Remove());
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         if (hyperlink) paragraph.AddHyperLink("AB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         else {
@@ -117,7 +117,7 @@ public sealed class WordPdfSmallCapsTests {
             }));
             if (source == "paragraph") paragraph.SetStyleId("InheritedSmallCaps");
             else foreach (WordParagraph item in new[] { run, reset })
-                (item._run.RunProperties ??= new W.RunProperties()).RunStyle = new W.RunStyle { Val = "InheritedSmallCaps" };
+                item.EditRun(r => (r.RunProperties ??= new W.RunProperties()).RunStyle = new W.RunStyle { Val = "InheritedSmallCaps" });
         } else if (source is "table" or "conditional") {
             var tableStyle = new W.Style { Type = W.StyleValues.Table, StyleId = "SmallCapsTable" };
             if (source == "table") tableStyle.Append(new W.StyleRunProperties(new W.SmallCaps()));
@@ -130,7 +130,7 @@ public sealed class WordPdfSmallCapsTests {
             WordPartXml.EditStyles(document, styles => styles.Append(tableStyle));
             table!.SetStyleId("SmallCapsTable");
         } else run.SetSmallCaps();
-        (reset._run.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false };
+        reset.EditRun(r => (r.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false });
         if (route is "header" or "footer" or "header-textbox") document.AddParagraph();
         string before = WordPartXml.Document(document).OuterXml;
         using var pdf = OpenPdf(document);
@@ -162,7 +162,7 @@ public sealed class WordPdfSmallCapsTests {
         WordParagraph paragraph = table ? document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
         paragraph.SetStyleId("AllCapsParagraph");
         WordParagraph run = paragraph.AddText("Aa");
-        (run._run.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false };
+        run.EditRun(r => (r.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false });
         using var pdf = OpenPdf(document);
         Assert.Equal("AA", pdf.GetPage(1).Text);
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(12D, letter.PointSize, 3));

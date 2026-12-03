@@ -82,8 +82,10 @@ public sealed class PdfWrappedPictureShapeTests {
     public void SaveAsPdf_TightWrapFindsRoomBetweenPolygonVertices() {
         long[] notch = { 0, 0, 21600, 0, 4320, 10800, 21600, 21600, 0, 21600 };
         WordDocument document = AddPicture("tight", polygon: notch, width: 100D, height: 100D);
-        DW.Anchor anchor = document.Paragraphs[0]._paragraph.Descendants<DW.Anchor>().Single();
-        anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = 0U;
+        document.Paragraphs[0].Edit(p => {
+            DW.Anchor anchor = p.Descendants<DW.Anchor>().Single();
+            anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = 0U;
+        });
         // A 63pt column: the notch's tip leaves 43pt beside it, the polygon's full width none.
         document.Paragraphs[0].IndentationAfter = OfficeLength.Points(405D);
         using (document) {

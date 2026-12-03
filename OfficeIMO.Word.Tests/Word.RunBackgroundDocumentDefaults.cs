@@ -55,10 +55,12 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
             run.Highlight = WordHighlightColor.White;
         }
         if (level is "off" or "clear") {
-            run._runProperties!.Highlight!.Val = HighlightColorValues.None;
-            run._runProperties.Shading = level == "off"
-                ? new Shading { Val = ShadingPatternValues.Nil, Fill = "FFFFFF" }
-                : Shade("auto");
+            run.EditRun(r => {
+                r.RunProperties!.Highlight!.Val = HighlightColorValues.None;
+                r.RunProperties.Shading = level == "off"
+                    ? new Shading { Val = ShadingPatternValues.Nil, Fill = "FFFFFF" }
+                    : Shade("auto");
+            });
         }
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -121,23 +123,24 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
     [InlineData(true, true)]
     public void NativeTableHighlightsOverrideDocumentDefaultsAfterReopen(bool conditional, bool reset) {
         using WordDocument document = WordDocument.Create();
-        Styles styles = document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
-            new Highlight { Val = HighlightColorValues.Yellow })));
         var style = new Style { StyleId = "BlueTableHighlight", Type = StyleValues.Table };
         if (conditional) style.Append(new TableStyleProperties(new RunPropertiesBaseStyle(
             new Highlight { Val = HighlightColorValues.Blue })) { Type = TableStyleOverrideValues.FirstRow });
         else style.StyleRunProperties = new StyleRunProperties(new Highlight { Val = HighlightColorValues.Blue });
-        styles.Append(style);
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
+                new Highlight { Val = HighlightColorValues.Yellow })));
+            styles.Append(style);
+        });
         WordTable table = document.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = "BlueTableHighlight" };
+        table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "BlueTableHighlight" });
         table.ConditionalFormattingFirstRow = true;
         WordParagraph run = table.Rows[0].Cells[0].Paragraphs[0];
         run.Text = "Table highlight";
         if (reset) {
-            styles.Append(new Style(new StyleRunProperties(new Highlight { Val = HighlightColorValues.None })) {
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleRunProperties(new Highlight { Val = HighlightColorValues.None })) {
                 StyleId = "NoHighlight", Type = StyleValues.Paragraph
-            });
+            }));
             run.SetStyleId("NoHighlight");
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));

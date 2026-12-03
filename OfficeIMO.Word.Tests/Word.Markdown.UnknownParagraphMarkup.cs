@@ -50,15 +50,13 @@ public sealed class WordMarkdownUnknownParagraphMarkupTests {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
         WordTextBox box = document.AddTextBox("Box text");
 
-        OpenXmlElement? target = wrappedStory switch {
-            "body" => body._paragraph,
-            "heading" => heading._paragraph,
-            "run" => body._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First(),
-            "header" => header._paragraph,
-            "text box" => box.Paragraphs.Last()._paragraph,
-            _ => null
-        };
-        target?.AppendChild(Wrapper());
+        switch (wrappedStory) {
+            case "body": body.Edit(p => p.AppendChild(Wrapper())); break;
+            case "heading": heading.Edit(p => p.AppendChild(Wrapper())); break;
+            case "run": body.Edit(p => p.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First().AppendChild(Wrapper())); break;
+            case "header": header.Edit(p => p.AppendChild(Wrapper())); break;
+            case "text box": box.Paragraphs.Last().Edit(p => p.AppendChild(Wrapper())); break;
+        }
 
         var diagnostics = new List<string>();
         var options = new WordMarkdownExportOptions {

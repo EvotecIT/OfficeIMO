@@ -19,9 +19,11 @@ public partial class Word {
     public void SaveAsPdf_ParagraphBorderGroupAtFrameStartUsesThePreviousSeparator(
         WordFileFormat format, WordCompatibilityMode mode, uint previousSize, uint previousSpace, uint currentSpace) {
         using WordDocument source = CreateParagraphBorderGroupFrameDocument(mode, 13, currentSpace);
-        W.ParagraphBorders borders = source.Paragraphs[1]._paragraph.ParagraphProperties!.ParagraphBorders!;
-        if (previousSize == 0) borders.BetweenBorder!.Remove();
-        else { borders.BetweenBorder!.Size = previousSize; borders.BetweenBorder.Space = previousSpace; }
+        source.Paragraphs[1].Edit(p => {
+            W.ParagraphBorders borders = p.ParagraphProperties!.ParagraphBorders!;
+            if (previousSize == 0) borders.BetweenBorder!.Remove();
+            else { borders.BetweenBorder!.Size = previousSize; borders.BetweenBorder.Space = previousSpace; }
+        });
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Helvetica",
@@ -71,9 +73,10 @@ public partial class Word {
         using WordDocument source = CreateParagraphBorderGroupFrameDocument(WordCompatibilityMode.Word2013, 13, 3);
         source.Paragraphs[1].LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter);
         if (bookmark) {
-            W.Paragraph paragraph = source.Paragraphs.First(p => p.Text.StartsWith("Second", StringComparison.Ordinal))._paragraph;
-            paragraph.InsertAt(new W.BookmarkStart { Id = "1", Name = "SecondParagraph" }, 1);
-            paragraph.Append(new W.BookmarkEnd { Id = "1" });
+            source.Paragraphs.First(p => p.Text.StartsWith("Second", StringComparison.Ordinal)).Edit(paragraph => {
+                paragraph.InsertAt(new W.BookmarkStart { Id = "1", Name = "SecondParagraph" }, 1);
+                paragraph.Append(new W.BookmarkEnd { Id = "1" });
+            });
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
@@ -101,8 +104,8 @@ public partial class Word {
             WordParagraph paragraph = document.AddParagraph(string.Join("\n", Enumerable.Range(1, lines).Select(i => $"{prefix}{i:D2}")));
             ConfigureAsymmetricBorderParagraph(paragraph);
             ConfigureMatchingParagraphBorders(paragraph, "box");
-            paragraph._paragraph.ParagraphProperties!.ParagraphBorders!.BetweenBorder =
-                new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = space, Color = "000000" };
+            paragraph.Edit(p => p.ParagraphProperties!.ParagraphBorders!.BetweenBorder =
+                new W.BetweenBorder { Val = W.BorderValues.Single, Size = 8, Space = space, Color = "000000" });
         }
         ConfigureAsymmetricBorderParagraph(document.AddParagraph("After"));
         return document;

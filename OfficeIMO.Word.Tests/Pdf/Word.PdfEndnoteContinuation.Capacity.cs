@@ -72,10 +72,12 @@ public partial class Word {
         section.PageSetup.Margins.Left = section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(40D);
         WordParagraph reference = source.AddParagraph("CAPACITYBODYREFERENCE");
         tokens = AddEndnoteContinuationBody(reference, "ENCAPACITY", paragraphCount);
-        reference._paragraph.ParagraphProperties = (W.ParagraphProperties)EndnoteContinuationParagraph(string.Empty).ParagraphProperties!.CloneNode(true);
-        SetEndnoteCapacityAdvance(reference._paragraph, 20);
-        foreach (W.Run run in reference._paragraph.Elements<W.Run>())
-            run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" });
+        reference.Edit(p => {
+            p.ParagraphProperties = (W.ParagraphProperties)EndnoteContinuationParagraph(string.Empty).ParagraphProperties!.CloneNode(true);
+            SetEndnoteCapacityAdvance(p, 20);
+            foreach (W.Run run in p.Elements<W.Run>())
+                run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" });
+        });
         ConfigureEndnoteContinuationStories(source);
         WordPartXml.EditEndnotes(source, notes => {
             foreach (W.Endnote note in notes.Elements<W.Endnote>().Where(WordNoteResolver.IsOrdinary))

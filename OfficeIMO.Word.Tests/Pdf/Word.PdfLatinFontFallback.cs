@@ -45,9 +45,9 @@ public sealed class WordPdfLatinFontFallbackTests {
     public void SuppliedNonstandardHighAnsiFontIsRegisteredAfterUnavailableAscii(string story) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = AddStoryText(document, story);
-        paragraph._run!.RunProperties = new RunProperties(new RunFonts {
+        paragraph.EditRun(r => r.RunProperties = new RunProperties(new RunFonts {
             Ascii = "OfficeIMO Unavailable Font", HighAnsi = ManagedTextShapingTestAssets.FamilyName
-        });
+        }));
         var options = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())));
@@ -77,12 +77,12 @@ public sealed class WordPdfLatinFontFallbackTests {
         WordParagraph paragraph;
         if (layer is "table" or "conditional") {
             WordTable table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "FallbackStyle" };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "FallbackStyle" });
             table.ConditionalFormattingFirstRow = true;
             paragraph = table.Rows[0].Cells[0].Paragraphs[0]; paragraph.Text = "Fallback";
         } else {
             paragraph = document.AddParagraph("Fallback");
-            if (layer == "character") paragraph._run!.RunProperties = new RunProperties(new RunStyle { Val = "FallbackStyle" });
+            if (layer == "character") paragraph.EditRun(r => r.RunProperties = new RunProperties(new RunStyle { Val = "FallbackStyle" }));
             else paragraph.SetStyleId("FallbackStyle");
         }
         var options = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
@@ -102,10 +102,10 @@ public sealed class WordPdfLatinFontFallbackTests {
         using WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = "Courier New";
         WordParagraph paragraph = document.AddParagraph("Fallback");
-        paragraph._run!.RunProperties = new RunProperties(new RunFonts {
+        paragraph.EditRun(r => r.RunProperties = new RunProperties(new RunFonts {
             Ascii = unavailable ? "OfficeIMO Unavailable Font" : "Times New Roman",
             HighAnsi = unavailable ? "OfficeIMO Other Unavailable Font" : ManagedTextShapingTestAssets.FamilyName
-        });
+        }));
         var options = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray())));
@@ -125,13 +125,17 @@ public sealed class WordPdfLatinFontFallbackTests {
         foreach (WordParagraph paragraph in new[] { first, blank, last }) {
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(20));
             paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            foreach (Run run in paragraph._paragraph.Descendants<Run>())
-                (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+            paragraph.Edit(p => {
+                foreach (Run run in p.Descendants<Run>())
+                    (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "16" };
+            });
         }
-        blank._paragraph.RemoveAllChildren<Run>();
-        blank._paragraph.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
-            new RunFonts { Ascii = "OfficeIMO Unavailable Font", HighAnsi = ManagedTextShapingTestAssets.FamilyName },
-            new FontSize { Val = "64" });
+        blank.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.ParagraphProperties!.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
+                new RunFonts { Ascii = "OfficeIMO Unavailable Font", HighAnsi = ManagedTextShapingTestAssets.FamilyName },
+                new FontSize { Val = "64" });
+        });
         var options = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(1200, -300, 0, 300, Enumerable.Range(32, 95).ToArray())));
@@ -177,12 +181,12 @@ public sealed class WordPdfLatinFontFallbackTests {
         WordPartXml.EditStyles(document, styles => styles.Append(parent, child));
         if (type == StyleValues.Table) {
             WordTable table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "FallbackChild" };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "FallbackChild" });
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Fallback";
         } else {
             WordParagraph paragraph = document.AddParagraph("Fallback");
-            if (type == StyleValues.Character) paragraph._run!.RunProperties = new RunProperties(new RunStyle { Val = "FallbackChild" });
+            if (type == StyleValues.Character) paragraph.EditRun(r => r.RunProperties = new RunProperties(new RunStyle { Val = "FallbackChild" }));
             else paragraph.SetStyleId("FallbackChild");
         }
         var options = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(

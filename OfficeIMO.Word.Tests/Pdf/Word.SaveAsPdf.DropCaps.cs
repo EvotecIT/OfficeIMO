@@ -88,11 +88,12 @@ public partial class Word {
         double Baseline(int? position) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("BEFORE ");
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.AddChild(new SpacingBetweenLines { Line = "340", LineRule = LineSpacingRuleValues.Exact }, true);
             var run = new Run(new Text("MOVED"));
             if (position.HasValue) run.PrependChild(new RunProperties(new Position { Val = position.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) }));
-            paragraph._paragraph.Append(run);
+            paragraph.Edit(p => {
+                (p.ParagraphProperties ??= new ParagraphProperties()).AddChild(new SpacingBetweenLines { Line = "340", LineRule = LineSpacingRuleValues.Exact }, true);
+                p.Append(run);
+            });
             using PdfPigDocument pdf = RenderDropCapPdf(document);
             var words = pdf.GetPage(1).GetWords().ToList();
             return words.Single(word => word.Text.EndsWith("MOVED", StringComparison.Ordinal)).Letters.Last().StartBaseLine.Y -
@@ -111,7 +112,7 @@ public partial class Word {
             document.AddParagraph("BODY");
             var run = new Run(new Text("MMX"));
             if (raised) run.PrependChild(new RunProperties(new Position { Val = "24" }));
-            document.PageSetup.Footer.AddParagraph()._paragraph.Append(run);
+            document.PageSetup.Footer.AddParagraph().Edit(p => p.Append(run));
             var options = new WordPdfExportOptions {
                 IncludePageNumbers = false,
                 PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { PageSetup = { Footer = { Offset = global::OfficeIMO.OfficeLength.Points(24D) } } }
@@ -128,7 +129,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
-        paragraph._paragraph.Append(new Run(new Text("BEFORE")), new Run(new RunProperties(new Position { Val = "24" }), new Text("MOVED")));
+        paragraph.Edit(p => p.Append(new Run(new Text("BEFORE")), new Run(new RunProperties(new Position { Val = "24" }), new Text("MOVED"))));
         using PdfPigDocument pdf = RenderDropCapPdf(document);
         var letters = pdf.GetPage(1).Letters;
         Assert.Equal(12D, letters.Single(letter => letter.Value == "M").StartBaseLine.Y - letters.Single(letter => letter.Value == "B").StartBaseLine.Y, 0.05);
@@ -145,8 +146,8 @@ public partial class Word {
         document.Sections[0].PageSetup.Margins.Top = document.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(DropCapMargin);
         WordParagraph AddExactLines(string text) {
             WordParagraph added = document.AddParagraph(text);
-            added._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            added._paragraph.ParagraphProperties.AddChild(new SpacingBetweenLines { Before = "0", After = "0", Line = "280", LineRule = LineSpacingRuleValues.Exact }, true);
+            added.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties())
+                .AddChild(new SpacingBetweenLines { Before = "0", After = "0", Line = "280", LineRule = LineSpacingRuleValues.Exact }, true));
             return added;
         }
         AddExactLines("Intro.");
@@ -154,23 +155,25 @@ public partial class Word {
         // The size, exact line height and lowering Word writes for each drop cap height.
         (int size, int line, int position) = lines switch { 2 => (77, 553, -4), 3 => (111, 827, -8), _ => (148, 1102, -10) };
         WordParagraph cap = document.AddParagraph();
-        cap._paragraph.ParagraphProperties = new ParagraphProperties(
-            new KeepNext(),
-            new FrameProperties {
-                DropCap = kind == "margin" ? DropCapLocationValues.Margin : DropCapLocationValues.Drop, Lines = lines,
-                Wrap = TextWrappingValues.Around, VerticalPosition = VerticalAnchorValues.Text,
-                HorizontalPosition = kind == "margin" ? HorizontalAnchorValues.Page : HorizontalAnchorValues.Text,
-                HorizontalSpace = hSpace > 0 ? hSpace.ToString(System.Globalization.CultureInfo.InvariantCulture) : null
-            },
-            new SpacingBetweenLines { After = "0", Line = line.ToString(System.Globalization.CultureInfo.InvariantCulture), LineRule = LineSpacingRuleValues.Exact },
-            new TextAlignment { Val = VerticalTextAlignmentValues.Baseline });
-        cap._paragraph.Append(new Run(new RunProperties(
-                new Position { Val = position.ToString(System.Globalization.CultureInfo.InvariantCulture) },
-                new FontSize { Val = size.ToString(System.Globalization.CultureInfo.InvariantCulture) },
-                new FontSizeComplexScript { Val = size.ToString(System.Globalization.CultureInfo.InvariantCulture) }),
-            new Text("D")));
+        cap.Edit(p => {
+            p.ParagraphProperties = new ParagraphProperties(
+                new KeepNext(),
+                new FrameProperties {
+                    DropCap = kind == "margin" ? DropCapLocationValues.Margin : DropCapLocationValues.Drop, Lines = lines,
+                    Wrap = TextWrappingValues.Around, VerticalPosition = VerticalAnchorValues.Text,
+                    HorizontalPosition = kind == "margin" ? HorizontalAnchorValues.Page : HorizontalAnchorValues.Text,
+                    HorizontalSpace = hSpace > 0 ? hSpace.ToString(System.Globalization.CultureInfo.InvariantCulture) : null
+                },
+                new SpacingBetweenLines { After = "0", Line = line.ToString(System.Globalization.CultureInfo.InvariantCulture), LineRule = LineSpacingRuleValues.Exact },
+                new TextAlignment { Val = VerticalTextAlignmentValues.Baseline });
+            p.Append(new Run(new RunProperties(
+                    new Position { Val = position.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                    new FontSize { Val = size.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                    new FontSizeComplexScript { Val = size.ToString(System.Globalization.CultureInfo.InvariantCulture) }),
+                new Text("D")));
+        });
         WordParagraph body = AddExactLines(string.Join(" ", Enumerable.Range(1, bodyWords).Select(index => "w" + index.ToString("00", System.Globalization.CultureInfo.InvariantCulture))));
-        if (keepBodyLines) body._paragraph.ParagraphProperties!.AddChild(new KeepLines(), true);
+        if (keepBodyLines) body.Edit(p => p.ParagraphProperties!.AddChild(new KeepLines(), true));
         AddExactLines("AFTER paragraph.");
         return document;
     }

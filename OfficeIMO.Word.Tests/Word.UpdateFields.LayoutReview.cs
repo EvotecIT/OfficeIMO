@@ -39,12 +39,14 @@ namespace OfficeIMO.Tests {
         public void Test_PdfExportDrawsStoredTocWithPageReferencesSplitAcrossRuns() {
             using WordDocument document = CreateTwoLevelChapters();
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
-            foreach (FieldCode code in document.TableOfContent!.SdtBlock.Descendants<FieldCode>().Where(code => code.Text.Contains("PAGEREF")).ToList()) {
-                string text = code.Text;
-                int split = text.IndexOf("REF", StringComparison.Ordinal);
-                code.Text = text.Substring(0, split);
-                code.Parent!.InsertAfterSelf(new Run(new FieldCode(text.Substring(split)) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
-            }
+            document.TableOfContent!.Edit(block => {
+                foreach (FieldCode code in block.Descendants<FieldCode>().Where(code => code.Text.Contains("PAGEREF")).ToList()) {
+                    string text = code.Text;
+                    int split = text.IndexOf("REF", StringComparison.Ordinal);
+                    code.Text = text.Substring(0, split);
+                    code.Parent!.InsertAfterSelf(new Run(new FieldCode(text.Substring(split)) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+                }
+            });
 
             // Stored entries keep the TOC 2 indent (11 pt); a table generated from the headings would indent by 22 pt.
             Assert.Equal(11D, LevelTwoIndent(document), 1);
@@ -54,11 +56,11 @@ namespace OfficeIMO.Tests {
         public void Test_PdfExportLeavesARegeneratedTocUnchanged() {
             using WordDocument document = CreateTwoLevelChapters();
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
-            string before = document.TableOfContent!.SdtBlock.OuterXml;
+            string before = document.TableOfContent!.Xml().OuterXml;
 
             Assert.Equal(11D, LevelTwoIndent(document), 1);
             Assert.False(document.Settings.UpdateFieldsOnOpen);
-            Assert.Equal(before, document.TableOfContent!.SdtBlock.OuterXml);
+            Assert.Equal(before, document.TableOfContent!.Xml().OuterXml);
         }
 
         [Fact]
@@ -66,11 +68,13 @@ namespace OfficeIMO.Tests {
             const string family = "OfficeIMO Toc Entry";
             using WordDocument document = CreateTwoLevelChapters();
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
-            foreach (Hyperlink link in document.TableOfContent!.SdtBlock.Descendants<Hyperlink>()) {
-                foreach (Run run in link.Elements<Run>()) {
-                    (run.RunProperties ??= new RunProperties()).RunFonts = new RunFonts { Ascii = family, HighAnsi = family };
+            document.TableOfContent!.Edit(block => {
+                foreach (Hyperlink link in block.Descendants<Hyperlink>()) {
+                    foreach (Run run in link.Elements<Run>()) {
+                        (run.RunProperties ??= new RunProperties()).RunFonts = new RunFonts { Ascii = family, HighAnsi = family };
+                    }
                 }
-            }
+            });
             var pdf = new PdfCreateOptions();
             pdf.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family,
                 ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 600, Enumerable.Range(32, 95).ToArray())));

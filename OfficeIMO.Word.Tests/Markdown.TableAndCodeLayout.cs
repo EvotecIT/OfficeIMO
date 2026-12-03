@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordBorderStyle.Single, cell.Borders.BottomStyle);
             }
 
-            Paragraph after = Assert.IsType<Paragraph>(table._table.NextSibling());
+            Paragraph after = Assert.IsType<Paragraph>(WordPartXml.Body(doc).Elements<Table>().Single().NextSibling());
             Assert.True(int.Parse(after.ParagraphProperties!.SpacingBetweenLines!.Before!.Value!) >= 200);
         }
 

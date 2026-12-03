@@ -27,20 +27,22 @@ public partial class Word {
         WordTable right = AddNativeInputTable(document, "PhysicalRight");
         right.Alignment = WordTableAlignment.Right;
         WordTable logical = AddNativeInputTable(document, "LogicalCell");
-        logical._table.TableProperties!.AddChild(new W.BiDiVisual { Val = rightToLeft ? W.OnOffOnlyValues.On : W.OnOffOnlyValues.Off }, true);
+        logical.Edit(t => t.TableProperties!.AddChild(new W.BiDiVisual { Val = rightToLeft ? W.OnOffOnlyValues.On : W.OnOffOnlyValues.Off }, true));
         W.TableJustification declaration = new();
         declaration.SetAttribute(new OpenXmlAttribute("w", "val", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
         if (inherited) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(
                 new W.StyleName { Val = "Logical alignment" },
                 new W.BasedOn { Val = "TableGrid" },
                 new W.StyleTableProperties(declaration)) {
                     Type = W.StyleValues.Table, StyleId = "LogicalAlignment"
-                });
-            logical._table.TableProperties!.TableStyle = new W.TableStyle { Val = "LogicalAlignment" };
-            logical._table.TableProperties.TableJustification = null;
+                }));
+            logical.Edit(t => {
+                t.TableProperties!.TableStyle = new W.TableStyle { Val = "LogicalAlignment" };
+                t.TableProperties.TableJustification = null;
+            });
         } else {
-            logical._table.TableProperties!.TableJustification = declaration;
+            logical.Edit(t => t.TableProperties!.TableJustification = declaration);
             Assert.Equal((token == "end") != rightToLeft ? WordTableAlignment.Right : WordTableAlignment.Left,
                 logical.Alignment);
         }
@@ -53,10 +55,12 @@ public partial class Word {
         string referenceText = alignRight ? "PhysicalRight" : "PhysicalLeft";
         double referenceX = Assert.Single(page.GetWords(), word => word.Text == referenceText).BoundingBox.Left;
         Assert.Equal(referenceX, logicalX, 2);
-        Assert.Equal(token, (inherited
-            ? loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
-                .Single(style => style.StyleId == "LogicalAlignment").GetFirstChild<W.StyleTableProperties>()!.GetFirstChild<W.TableJustification>()!
-            : loaded.Tables.Last()._table.TableProperties!.TableJustification!).Val!.InnerText);
+        System.Xml.Linq.XNamespace wordNs = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        System.Xml.Linq.XElement justification = inherited
+            ? System.Xml.Linq.XElement.Parse(WordPartXml.Styles(loaded).OuterXml).Elements(wordNs + "style")
+                .Single(style => (string?)style.Attribute(wordNs + "styleId") == "LogicalAlignment").Element(wordNs + "tblPr")!.Element(wordNs + "jc")!
+            : System.Xml.Linq.XElement.Parse(loaded.Tables.Last().Xml().OuterXml).Element(wordNs + "tblPr")!.Element(wordNs + "jc")!;
+        Assert.Equal(token, (string?)justification.Attribute(wordNs + "val"));
     }
 
     [Theory]
@@ -78,9 +82,11 @@ public partial class Word {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "LeftCell";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "ControlledCell";
         table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Bottom;
-        W.TableCell controlled = table.Rows[0].Cells[1].SdkCell();
-        controlled.Parent!.ReplaceChild(new W.SdtCell(new W.SdtProperties(new W.Tag { Val = "inert-cell" }),
-            new W.SdtContentCell((W.TableCell)controlled.CloneNode(true))), controlled);
+        table.Rows[0].Edit(row => {
+            W.TableCell controlled = row.Elements<W.TableCell>().ElementAt(1);
+            row.ReplaceChild(new W.SdtCell(new W.SdtProperties(new W.Tag { Val = "inert-cell" }),
+                new W.SdtContentCell((W.TableCell)controlled.CloneNode(true))), controlled);
+        });
         if (wrappedRow) {
             OfficeXmlNode row = table.Rows[0].RowNode;
             var control = new W.SdtRow(new W.SdtProperties(new W.Tag { Val = "inert-row" }), new W.SdtContentRow());
@@ -101,8 +107,8 @@ public partial class Word {
         var controlledWord = Assert.Single(page.GetWords(), word => word.Text == "ControlledCell");
         Assert.InRange(controlledWord.BoundingBox.Left - leftWord.BoundingBox.Left, 79.9, 80.1);
         Assert.Contains("BodyMarker", page.Text);
-        Assert.Single(loadedTable._table.Descendants<W.SdtCell>());
-        Assert.Equal(wrappedRow ? 1 : 0, loadedTable._table.Elements<W.SdtRow>().Count());
+        Assert.Single(loadedTable.Xml().Descendants<W.SdtCell>());
+        Assert.Equal(wrappedRow ? 1 : 0, loadedTable.Xml().Elements<W.SdtRow>().Count());
     }
 
     [Fact]
@@ -116,8 +122,10 @@ public partial class Word {
         anchor.Paragraphs[0].Text = "MergedAnchor";
         table.Rows[1].Cells[0].VerticalMerge = WordCellMerge.Continue;
         foreach (WordTableRow row in table.Rows) {
-            W.TableCell first = row.Cells[0].SdkCell();
-            first.Parent!.ReplaceChild(new W.SdtCell(new W.SdtContentCell((W.TableCell)first.CloneNode(true))), first);
+            row.Edit(markup => {
+                W.TableCell first = markup.Elements<W.TableCell>().First();
+                markup.ReplaceChild(new W.SdtCell(new W.SdtContentCell((W.TableCell)first.CloneNode(true))), first);
+            });
         }
         WordTable nested = table.Rows[0].Cells[1].AddTable(1, 3, WordTableStyle.TableGrid);
         nested.Rows[0].Cells[0].Paragraphs[0].Text = "NestedMarker";

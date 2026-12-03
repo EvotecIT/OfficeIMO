@@ -104,30 +104,30 @@ public partial class Word {
     public void ApplyingThemeToStylelessDocumentIsIdempotentAndSwitchesOwnedFontsAndBold() {
         using var input = CreateBareThemeSource();
         using WordDocument document = WordDocument.Load(input);
-        MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
-        Assert.Null(main.StyleDefinitionsPart);
+        Assert.Null(WordPartXml.StylesOrNull(document));
         OfficeTheme first = ThemeForWordProof().WithFonts(new OfficeThemeFonts(new OfficeThemeFont("Courier New", Array.Empty<string>()), new OfficeThemeFont("Courier New", Array.Empty<string>())));
         document.ApplyTheme(first);
         Assert.Equal("Courier New", document.Settings.FontFamily);
-        string firstXml = main.Document.OuterXml;
-        string firstStyles = main.StyleDefinitionsPart!.Styles!.OuterXml;
+        string firstXml = WordPartXml.Document(document).OuterXml;
+        string firstStyles = WordPartXml.Styles(document).OuterXml;
         document.ApplyTheme(first);
-        Assert.Equal(firstXml, main.Document.OuterXml);
-        Assert.Equal(firstStyles, main.StyleDefinitionsPart!.Styles!.OuterXml);
+        Assert.Equal(firstXml, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(firstStyles, WordPartXml.Styles(document).OuterXml);
         document.AddParagraph("Added after mono theme");
         OfficeTheme second = ThemeForWordProof().WithTextStyle(first.TextStyle.With(headingBold: false));
         document.ApplyTheme(second);
         Assert.Equal("Arial", document.Settings.FontFamily);
-        Assert.Null(main.Document.DocumentBackground);
-        Assert.Empty(main.StyleDefinitionsPart.Styles!.Elements<Style>());
-        Assert.Equal("Arial", main.ThemePart!.Theme.ThemeElements!.FontScheme!.MinorFont!.LatinFont!.Typeface!.Value);
-        Assert.Equal(ThemeFontValues.MinorAscii, ThemeRun(main.Document, "Plain body").RunProperties!.RunFonts!.AsciiTheme!.Value);
-        RunFonts addedFonts = ThemeRun(main.Document, "Added after mono theme").RunProperties!.RunFonts!;
+        DocumentFormat.OpenXml.Wordprocessing.Document root = WordPartXml.Document(document);
+        Assert.Null(root.DocumentBackground);
+        Assert.Empty(WordPartXml.Styles(document).Elements<Style>());
+        Assert.Equal("Arial", WordPartXml.Theme(document)!.ThemeElements!.FontScheme!.MinorFont!.LatinFont!.Typeface!.Value);
+        Assert.Equal(ThemeFontValues.MinorAscii, ThemeRun(root, "Plain body").RunProperties!.RunFonts!.AsciiTheme!.Value);
+        RunFonts addedFonts = ThemeRun(root, "Added after mono theme").RunProperties!.RunFonts!;
         Assert.Equal(ThemeFontValues.MinorAscii, addedFonts.AsciiTheme!.Value);
         Assert.Null(addedFonts.Ascii);
-        Assert.False(ThemeRun(main.Document, "Outline heading").RunProperties!.Bold!.Val!.Value);
-        Assert.Equal("Courier New", ThemeRun(main.Document, "authored code").RunProperties!.RunFonts!.Ascii!.Value);
-        Assert.True(ThemeRun(main.Document, "authored emphasis").RunProperties!.Bold!.Val?.Value ?? true);
+        Assert.False(ThemeRun(root, "Outline heading").RunProperties!.Bold!.Val!.Value);
+        Assert.Equal("Courier New", ThemeRun(root, "authored code").RunProperties!.RunFonts!.Ascii!.Value);
+        Assert.True(ThemeRun(root, "authored emphasis").RunProperties!.Bold!.Val?.Value ?? true);
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
         Assert.Empty(new OpenXmlValidator().Validate(saved));
@@ -156,10 +156,11 @@ public partial class Word {
         Assert.Equal(original, File.ReadAllBytes(sourcePath));
         using WordDocument themed = WordDocument.Load(destination);
         using WordDocument unthemed = WordDocument.Load(faithful);
-        Assert.Equal(WordprocessingDocumentType.Template, themed._wordprocessingDocument.DocumentType);
-        Assert.Equal(WordprocessingDocumentType.Template, unthemed._wordprocessingDocument.DocumentType);
-        Assert.Equal("223344", ThemeRun(themed._document, "Plain body").RunProperties!.Color!.Val!.Value);
-        Assert.Equal("AC2345", ThemeRun(unthemed._document, "Plain body").RunProperties!.Color!.Val!.Value);
+        const string templateContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml";
+        Assert.Equal(templateContentType, WordPartXml.MainPart(themed).ContentType);
+        Assert.Equal(templateContentType, WordPartXml.MainPart(unthemed).ContentType);
+        Assert.Equal("223344", ThemeRun(WordPartXml.Document(themed), "Plain body").RunProperties!.Color!.Val!.Value);
+        Assert.Equal("AC2345", ThemeRun(WordPartXml.Document(unthemed), "Plain body").RunProperties!.Color!.Val!.Value);
     }
 
     private static OfficeTheme ThemeForWordProof() => OfficeTheme.Modern

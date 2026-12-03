@@ -159,13 +159,13 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordFootNote footnote = source.AddParagraph("Footnote anchor").AddFootNote("Note ");
         WordEndNote endnote = source.AddParagraph("Endnote anchor").AddEndNote("Note ");
-        var paragraphs = new List<W.Paragraph> {
-            source.AddParagraph("Body fields ")._paragraph,
-            source.Sections[0].PageSetup.Header.AddParagraph("Header fields ")._paragraph,
-            source.Sections[0].PageSetup.Footer.AddParagraph("Footer fields ")._paragraph
+        var paragraphs = new List<WordParagraph> {
+            source.AddParagraph("Body fields "),
+            source.Sections[0].PageSetup.Header.AddParagraph("Header fields "),
+            source.Sections[0].PageSetup.Footer.AddParagraph("Footer fields ")
         };
         string[] instructions = profile == "COUNTS" ? new[] { "PAGE", "NUMPAGES", "SECTIONPAGES" } : new[] { profile };
-        foreach (W.Paragraph paragraph in paragraphs) AddFields(paragraph);
+        foreach (WordParagraph paragraph in paragraphs) paragraph.Edit(AddFields);
         WordPartXml.EditFootnotes(source, footnotes => AddFields(footnotes.Elements<W.Footnote>()
             .Single(note => note.Id?.Value == footnote.ReferenceId).Elements<W.Paragraph>().First()));
         WordPartXml.EditEndnotes(source, endnotes => AddFields(endnotes.Elements<W.Endnote>()

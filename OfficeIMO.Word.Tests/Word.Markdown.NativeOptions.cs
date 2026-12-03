@@ -117,34 +117,34 @@ public sealed class MarkdownNativeOptionsTests {
             Assert.Empty(artifact.ValidateDocument());
             WordTable table = artifact.Tables.First();
             WordTableCell header = table.Rows[0].Cells[0];
-            var headerRun = Assert.Single(header.SdkCell().Descendants<W.Run>(), run => run.InnerText.Trim() == "Header");
+            var headerRun = Assert.Single(header.Xml().Descendants<W.Run>(), run => run.InnerText.Trim() == "Header");
             Assert.Equal((sample.Fill, sample.Foreground),
                 (WordRunFormatting.ResolveShadingFillColorHex(WordRunFormatting.ResolveTableCellShading(header), artifact)?.ToUpperInvariant(),
                     headerRun.RunProperties?.Color?.Val?.Value));
             Assert.Equal("https://example.test/table", artifact.HyperLinks.Single().Uri?.ToString());
             Assert.Equal(sample.Theme.TextStyle.LinkColor.Resolve(sample.Theme).ToRgbHex(), artifact.HyperLinks.Single().Runs.Single().Color?.ToRgbHex());
-            Assert.True(Assert.Single(header.SdkCell().Descendants<W.Run>(), run => run.InnerText == "Emphasis").RunProperties!.Bold!.Val?.Value ?? true);
-            var code = Assert.Single(header.SdkCell().Descendants<W.Run>(), run => run.InnerText == "Code");
+            Assert.True(Assert.Single(header.Xml().Descendants<W.Run>(), run => run.InnerText == "Emphasis").RunProperties!.Bold!.Val?.Value ?? true);
+            var code = Assert.Single(header.Xml().Descendants<W.Run>(), run => run.InnerText == "Code");
             Assert.Equal(WordFontResolver.Resolve("monospace") ?? "Consolas", code.RunProperties!.RunFonts!.Ascii!.Value);
             Assert.Null(code.RunProperties!.RunFonts!.AsciiTheme);
             Assert.Equal(sample.Foreground, code.RunProperties?.Color?.Val?.Value);
-            var fallback = Assert.Single(header.SdkCell().Descendants<W.Run>(), run => run.InnerText == "Fallback");
+            var fallback = Assert.Single(header.Xml().Descendants<W.Run>(), run => run.InnerText == "Fallback");
             Assert.Equal(sample.Foreground, fallback.RunProperties!.Color!.Val!.Value);
             Assert.True(fallback.RunProperties.Bold!.Val?.Value ?? true);
-            var reference = Assert.Single(header.SdkCell().Descendants<W.Run>(), run => run.GetFirstChild<W.FootnoteReference>() != null);
+            var reference = Assert.Single(header.Xml().Descendants<W.Run>(), run => run.GetFirstChild<W.FootnoteReference>() != null);
             Assert.Equal(sample.Foreground, reference.RunProperties!.Color!.Val!.Value);
             Assert.True(reference.RunProperties.Bold!.Val?.Value ?? true);
             Assert.Equal("FootnoteReference", reference.RunProperties.RunStyle!.Val!.Value);
             var referenceStyle = WordPartXml.Styles(artifact).Elements<W.Style>()
                 .Single(style => style.StyleId?.Value == "FootnoteReference");
             Assert.Equal(W.VerticalPositionValues.Superscript, referenceStyle.StyleRunProperties!.VerticalTextAlignment!.Val!.Value);
-            var separator = Assert.Single(header.SdkCell().Descendants<W.Run>(), run => run.InnerText == ": ");
+            var separator = Assert.Single(header.Xml().Descendants<W.Run>(), run => run.InnerText == ": ");
             Assert.Equal(sample.Foreground, separator.RunProperties!.Color!.Val!.Value);
-            foreach (W.Paragraph paragraph in table._table.Descendants<W.Paragraph>()) {
+            foreach (W.Paragraph paragraph in table.Xml().Descendants<W.Paragraph>()) {
                 var spacing = paragraph.ParagraphProperties!.SpacingBetweenLines!;
                 Assert.Equal(("0", "0", "240"), (spacing.Before!.Value, spacing.After!.Value, spacing.Line!.Value));
             }
-            Assert.Equal(sample.Body, table.Rows[1].Cells[0].SdkCell().Descendants<W.Run>().First(run => !string.IsNullOrWhiteSpace(run.InnerText)).RunProperties?.Color?.Val?.Value);
+            Assert.Equal(sample.Body, table.Rows[1].Cells[0].Xml().Descendants<W.Run>().First(run => !string.IsNullOrWhiteSpace(run.InnerText)).RunProperties?.Color?.Val?.Value);
             var following = Assert.Single(WordPartXml.Body(artifact).Elements<W.Paragraph>(), paragraph => paragraph.InnerText == "Following body.");
             Assert.All(following.Descendants<W.Run>(), run => Assert.Null(run.RunProperties?.Color));
             var followingNormal = WordPartXml.Styles(artifact).Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
@@ -154,7 +154,7 @@ public sealed class MarkdownNativeOptionsTests {
 
         using WordDocument explicitFont = source.ToWord(new MarkdownWordExportOptions { Theme = mapped, FontFamily = "Verdana" });
         Assert.Equal("Verdana", explicitFont.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).First(run => run.Text.Contains("Heading")).FontFamily);
-        Assert.All(explicitFont.Tables.Single()._table.Descendants<W.Run>()
+        Assert.All(explicitFont.Tables.Single().Xml().Descendants<W.Run>()
             .Where(run => !string.IsNullOrWhiteSpace(run.InnerText)), run => {
                 Assert.Equal("Verdana", run.RunProperties!.RunFonts!.Ascii!.Value);
                 Assert.Null(run.RunProperties.RunFonts.AsciiTheme);
@@ -179,7 +179,7 @@ public sealed class MarkdownNativeOptionsTests {
             .Elements<DocumentFormat.OpenXml.Wordprocessing.Style>().Single(style => style.StyleId?.Value == "Heading1");
         Assert.Equal(OfficeTheme.Default.TextStyle.HeadingColor.Resolve(OfficeTheme.Default).ToRgbHex(), templateHeading.StyleRunProperties!.Color!.Val!.Value);
         Assert.Contains(templated.Paragraphs, paragraph => paragraph.Text == "Keep template");
-        Assert.All(templated.Tables.Single()._table.Descendants<W.Run>(),
+        Assert.All(templated.Tables.Single().Xml().Descendants<W.Run>(),
             run => Assert.Null(run.RunProperties?.Color));
         var templatedNormal = WordPartXml.Styles(templated).Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
             .Single(style => style.StyleId?.Value == "Normal");

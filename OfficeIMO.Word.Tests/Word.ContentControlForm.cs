@@ -411,7 +411,9 @@ namespace OfficeIMO.Tests {
                                         checkBox),
                                     new SdtContentRun(
                                         new Run(new Text("Unchecked") { Space = SpaceProcessingModeValues.Preserve })))))));
-                document._document.Body!.Append(table);
+                WordPartXml.EditBody(document, body => body.Append(table));
+                // Reads return copies, so read the table back from the document after each change.
+                Table TableXml() => WordPartXml.Body(document).Elements<Table>().Single();
 
                 var invalidValues = new Dictionary<string, object?> {
                     ["TableAccepted"] = "Approved"
@@ -420,7 +422,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordContentControlFormIssueKind.InvalidBoolean, issue.Kind);
                 Assert.Equal("TableAccepted", issue.Key);
                 Assert.Equal(0, document.FillContentControlValues(invalidValues));
-                Assert.Equal("Unchecked", Assert.Single(table.Descendants<Text>()).Text);
+                Assert.Equal("Unchecked", Assert.Single(TableXml().Descendants<Text>()).Text);
 
                 WordContentControlFormValidationResult validation = document.ValidateContentControlValues(new Dictionary<string, object?> {
                     ["TableAccepted"] = true
@@ -434,8 +436,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, updated);
                 Dictionary<string, object?> values = document.ExtractContentControlValues();
                 Assert.True(Assert.IsType<bool>(values["TableAccepted"]));
-                Assert.Equal(W14.OnOffValues.One, checkBox.GetFirstChild<W14.Checked>()!.Val!.Value);
-                Assert.Equal("☑", Assert.Single(table.Descendants<Text>()).Text);
+                Assert.Equal(W14.OnOffValues.One, TableXml().Descendants<W14.SdtContentCheckBox>().Single().GetFirstChild<W14.Checked>()!.Val!.Value);
+                Assert.Equal("☑", Assert.Single(TableXml().Descendants<Text>()).Text);
             }
         }
 

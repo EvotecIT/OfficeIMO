@@ -48,7 +48,7 @@ public sealed class WordPdfOmittedFontSizeTests {
                 }) { Type = StyleValues.Table, StyleId = "DerivedSizedTable" });
         });
         WordTable table = document.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = derivedStyle || derivedConditional ? "DerivedSizedTable" : "SizedTable" };
+        table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = derivedStyle || derivedConditional ? "DerivedSizedTable" : "SizedTable" });
         table.ConditionalFormattingFirstRow = true;
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
@@ -107,9 +107,11 @@ public sealed class WordPdfOmittedFontSizeTests {
         WordParagraph cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         cell.Text = "Cell";
         foreach (WordParagraph paragraph in new[] { body, cell }) {
-            paragraph._run!.RunProperties ??= new RunProperties();
-            paragraph._run.RunProperties.Append(new ComplexScript());
-            if (directSize != null) paragraph._run.RunProperties.Append(new FontSizeComplexScript { Val = directSize });
+            paragraph.EditRun(run => {
+                run.RunProperties ??= new RunProperties();
+                run.RunProperties.Append(new ComplexScript());
+                if (directSize != null) run.RunProperties.Append(new FontSizeComplexScript { Val = directSize });
+            });
         }
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
@@ -164,17 +166,16 @@ public sealed class WordPdfOmittedFontSizeTests {
         WordTable table = document.AddTable(1, 1);
         WordParagraph cell = table.Rows[0].Cells[0].Paragraphs[0];
         cell.Text = "Cell";
-        cell._run!.RunProperties ??= new RunProperties();
+        cell.EditRun(run => run.RunProperties ??= new RunProperties());
         if (layer == "paragraph") {
-            cell._paragraph!.ParagraphProperties ??= new ParagraphProperties();
-            cell._paragraph.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = "ComplexChild" };
+            cell.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).ParagraphStyleId = new ParagraphStyleId { Val = "ComplexChild" });
         } else if (layer == "character") {
-            cell._run.RunProperties.RunStyle = new RunStyle { Val = "ComplexChild" };
+            cell.EditRun(run => run.RunProperties!.RunStyle = new RunStyle { Val = "ComplexChild" });
         } else {
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ComplexChild" };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = "ComplexChild" });
             table.ConditionalFormattingFirstRow = true;
         }
-        if (disable) cell._run.RunProperties.Append(new ComplexScript { Val = false });
+        if (disable) cell.EditRun(run => run.RunProperties!.Append(new ComplexScript { Val = false }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -193,7 +194,7 @@ public sealed class WordPdfOmittedFontSizeTests {
             Type = StyleValues.Table, StyleId = "ConditionalFont"
         }));
         WordTable table = document.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = "ConditionalFont" };
+        table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = "ConditionalFont" });
         table.ConditionalFormattingFirstRow = enabled;
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
         using var stream = new System.IO.MemoryStream();

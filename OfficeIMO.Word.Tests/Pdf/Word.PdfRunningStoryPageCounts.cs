@@ -30,7 +30,7 @@ public partial class Word {
         }
         source.AddSection(WordSectionBreakType.Continuous);
         WordParagraph second = source.AddParagraph("S2A"); SetInheritedRunningControlStyle(second);
-        if (boundary == "new-page") second._paragraph.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true);
+        if (boundary == "new-page") second.Edit(xml => xml.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true));
         if (boundary is "both-two" or "empty-first") {
             second.AddBreak(WordBreakType.Page);
             SetInheritedRunningControlStyle(source.AddParagraph("S2B"));

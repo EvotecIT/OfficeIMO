@@ -145,7 +145,7 @@ public partial class Word {
     public void SaveAsPdf_AutomaticNoWrapSpanRetainsConfiguredMinimumUpdates(int minimumCount) {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, 1600, 3200);
-        table._table.TableProperties!.TableStyle?.Remove();
+        table.Edit(t => t.TableProperties!.TableStyle?.Remove());
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Span0";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "Span1";
         WordTableRow row = table.AddRow();
