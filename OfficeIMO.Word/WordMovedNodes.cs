@@ -1,5 +1,7 @@
+using System.Runtime.CompilerServices;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -8,7 +10,9 @@ namespace OfficeIMO.Word {
     /// header. The tree copies the content, so wrappers that still point at the detached elements follow them to the copy.
     /// </summary>
     internal sealed class WordMovedNodes {
-        private readonly Dictionary<OfficeXmlTree, Dictionary<int, Destination>> _trees = new();
+        // Source trees are held weakly: a tree, and the package behind it, stays alive only while a wrapper still
+        // points into it, such as the paragraph of a document of its own that was added here and then dropped.
+        private readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<int, Destination>> _trees = new();
 
         /// <summary>The document and tree a moved element went to, and the element there.</summary>
         internal readonly struct Destination {
@@ -30,19 +34,82 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal static OfficeXmlNode Insert(WordDocument source, WordDocument target, OfficeXmlNode parent, OfficeXmlNode content,
             OfficeXmlNode reference) {
+            Dictionary<string, string>? relationships = CarryRelationships(content, parent);
             OfficeXmlNode inserted = parent.InsertBefore(content, reference);
+            if (relationships != null) RewriteRelationshipIds(inserted, relationships);
             if (content.Tree is { } from && inserted.Tree is { } to && !ReferenceEquals(from, to)) {
                 Dictionary<int, Destination> map = (source._movedNodes ??= new WordMovedNodes()).For(from);
-                if (!ReferenceEquals(source, target)) (target._movedNodes ??= new WordMovedNodes())._trees[from] = map;
+                if (!ReferenceEquals(source, target)) {
+                    ConditionalWeakTable<OfficeXmlTree, Dictionary<int, Destination>> trees = (target._movedNodes ??= new WordMovedNodes())._trees;
+                    trees.Remove(from);
+                    trees.Add(from, map);
+                }
                 Record(map, target, from, content.Node, to, inserted.Node);
+                // Tables whose grid follows their cell widths keep doing so in the copy, nested ones included.
+                WordTable.CopyGridNormalizationState(content, inserted);
+                // The destination caches whether its body holds a field or content control; the copy can add one.
+                if (target._ownedModel is { } model && ReferenceEquals(to, model.Document) &&
+                    WordDocument.ContainsFieldOrContentControl(inserted)) {
+                    model.NoteBodyFieldAdded();
+                }
             }
             return inserted;
         }
 
-        private Dictionary<int, Destination> For(OfficeXmlTree tree) {
-            if (!_trees.TryGetValue(tree, out Dictionary<int, Destination>? map)) _trees.Add(tree, map = new Dictionary<int, Destination>());
-            return map;
+        /// <summary>
+        /// Adds to the part that will hold the copy the relationships <paramref name="content"/> refers to in the part it
+        /// was built in: links and other external targets, images, and, in the same package, any other part. Returns the
+        /// new id of each relationship id, or null when the content stays in its part.
+        /// </summary>
+        private static Dictionary<string, string>? CarryRelationships(OfficeXmlNode content, OfficeXmlNode parent) {
+            if (content.Tree is not { } tree || ReferenceEquals(tree, parent.Tree)) return null;
+            WordPartView? from = WordPackageView.OwnedPartContaining(content);
+            WordPartView? to = WordPackageView.OwnedPartContaining(parent);
+            if (from == null || to == null) return null;
+            OfficeOpcEditablePackage package = to.Package.OwnedPackage;
+            bool samePackage = ReferenceEquals(from.Package.OwnedPackage, package);
+            if (samePackage && string.Equals(from.PartName, to.PartName, StringComparison.OrdinalIgnoreCase)) return null;
+            string relationshipNamespace = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
+            Dictionary<string, string>? carried = null;
+            foreach (OfficeXmlNode element in content.DescendantElements().Prepend(content)) {
+                foreach (OfficeXmlAttribute attribute in element.Attributes()) {
+                    if (attribute.NamespaceUri != relationshipNamespace || attribute.Value.Length == 0) continue;
+                    if (carried?.ContainsKey(attribute.Value) == true) continue;
+                    WordPartRelationship relationship = from.Relationships.FirstOrDefault(candidate => candidate.Id == attribute.Value);
+                    if (relationship.Target == null) continue;
+                    string? id;
+                    if (relationship.Type == WordPackageView.HyperlinkRelationshipType) {
+                        id = to.AddHyperlinkRelationship(relationship.Target, relationship.IsExternal);
+                    } else if (relationship.IsExternal) {
+                        id = to.AddExternalRelationship(relationship.Type, relationship.Target);
+                    } else if (relationship.Type == WordPackageView.ImageRelationshipType &&
+                               from.GetPartById(relationship.Id) is { ContentType: string contentType } image) {
+                        id = to.CopyImagePart(image, contentType);
+                    } else if (samePackage) {
+                        // The part stays where it is; the copy's part refers to it as the original's did.
+                        id = package.AddRelationship(to.PartName, relationship.Type, relationship.Target,
+                            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                    } else {
+                        id = null;
+                    }
+                    if (id != null) (carried ??= new Dictionary<string, string>(StringComparer.Ordinal)).Add(attribute.Value, id);
+                }
+            }
+            return carried;
         }
+
+        private static void RewriteRelationshipIds(OfficeXmlNode copy, Dictionary<string, string> relationships) {
+            string relationshipNamespace = OfficeXmlNamespaces.KnownUri(WordXml.R)!;
+            foreach (OfficeXmlNode element in copy.DescendantElements().Prepend(copy).ToList()) {
+                foreach (OfficeXmlAttribute attribute in element.Attributes().ToList()) {
+                    if (attribute.NamespaceUri == relationshipNamespace && relationships.TryGetValue(attribute.Value, out string? id)) {
+                        element.SetAttribute(WordXml.R, attribute.LocalName, id);
+                    }
+                }
+            }
+        }
+
+        private Dictionary<int, Destination> For(OfficeXmlTree tree) => _trees.GetValue(tree, _ => new Dictionary<int, Destination>());
 
         // The copy has the element and text nodes of the source in the same order.
         private static void Record(Dictionary<int, Destination> map, WordDocument document, OfficeXmlTree source, int sourceRoot,

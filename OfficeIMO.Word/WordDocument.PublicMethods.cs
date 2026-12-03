@@ -373,6 +373,11 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode paragraph = anchor.ParagraphNode;
             if (paragraph.Parent.IsNone) throw new InvalidOperationException("The paragraph has no parent.");
+            // Reading the anchor's element follows it to where it was attached, so its document is the one holding it now.
+            if (!ReferenceEquals(anchor._document, this) ||
+                (paragraph.Tree is { } tree && _ownedModel is { } model && !OwnsWordTree(model, tree))) {
+                throw new InvalidOperationException("The anchor paragraph belongs to a different document.");
+            }
             if (table.TableNode.Parent.Exists) throw new InvalidOperationException("The table already has a parent.");
             // A table built in the body's tree and inserted in a header is copied there, and its wrappers follow the copy.
             WordMovedNodes.Insert(table.Document, this, paragraph.Parent, table.TableNode, paragraph.NextSibling);
