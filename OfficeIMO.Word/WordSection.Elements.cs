@@ -223,17 +223,15 @@ public partial class WordSection {
         if (final) {
             // The final section's properties sit under the body: this section now ends at a boundary paragraph that
             // carries a copy of them, and the copied content becomes the final section.
+            // Both sections keep every setting, the first-page and odd/even ones and their running stories included.
             PlaceFinalSection(body, boundary);
-            OfficeXmlNode terminal = WordTableXml.TerminalExtension(body);
-            OfficeXmlNode end = terminal.Exists ? terminal : boundary;
             var content = new List<OfficeXmlNode>();
-            for (OfficeXmlNode current = first; current.Exists && current != end; current = current.NextSibling) content.Add(current);
+            for (OfficeXmlNode current = first; current.Exists && current != boundary; current = current.NextSibling) content.Add(current);
             OfficeXmlNode paragraph = body.CreateElement(W, "p");
             OfficeXmlNode properties = paragraph.Append(paragraph.CreateElement(W, "pPr"));
-            OfficeXmlNode ending = properties.Append(properties.CreateElement(W, "sectPr"));
-            CopySectionProperties(boundary, ending);
-            body.InsertBefore(paragraph, end);
-            foreach (OfficeXmlNode current in content) CloneBlock(current, end);
+            OfficeXmlNode ending = properties.Append(boundary.Clone(preserveMarkup: true));
+            body.InsertBefore(paragraph, boundary);
+            foreach (OfficeXmlNode current in content) CloneBlock(current, boundary);
             _ownedSectionNode = ending;
             var last = new WordSection(_document, boundary);
             sections.Insert(ordinal + 1, last);
