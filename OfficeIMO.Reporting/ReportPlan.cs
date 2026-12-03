@@ -25,6 +25,11 @@ public sealed class ReportPlan {
     public PreparedReport Prepare(ReportRunOptions options, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(options);
         CultureInfo culture = options.Culture ?? _defaultCulture;
+        var timeZone = options.TimeZone ?? throw new ArgumentNullException(nameof(options.TimeZone));
+        DateTime? printDate = options.PrintDate is { } instant ? TimeZoneInfo.ConvertTime(instant, timeZone).DateTime : null;
+        if (printDate is null && (Outputs & ReportOutputs.Pdf) != 0 && _sections.Any(section => section.PageBands?.RequiresPrintDate == true)) {
+            throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(options.PrintDate), "Supply the print date in the report run options.");
+        }
         if (options.MaxRows <= 0 || options.MaxPages <= 0 || options.MaxDataCells <= 0 || options.MaxWork <= 0) {
             throw new ArgumentOutOfRangeException(nameof(options), "Report limits must be positive.");
         }
@@ -56,6 +61,6 @@ public sealed class ReportPlan {
         }
 
         return new PreparedReport(Outputs, _sections, _datasets, snapshots,
-            CultureInfo.ReadOnly((CultureInfo)culture.Clone()), options.MaxPages, options.MaxWork);
+            CultureInfo.ReadOnly((CultureInfo)culture.Clone()), printDate, options.MaxPages, options.MaxWork);
     }
 }

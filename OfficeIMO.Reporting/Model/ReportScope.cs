@@ -8,25 +8,36 @@ internal sealed class ReportScope {
     private readonly ExecutionState _state;
     private readonly ReportScope? _parent;
     private readonly string? _name;
+    private readonly ReportGroupResult? _recordGroup;
 
-    private ReportScope(ExecutionState state, IReadOnlyList<DataRow> rows, string? name, ReportScope? parent) {
+    private ReportScope(ExecutionState state, IReadOnlyList<DataRow> rows, string? name, ReportScope? parent,
+        ReportGroupResult? recordGroup = null, int? pageNumber = null) {
         _state = state;
         Rows = rows;
         _name = name;
         _parent = parent;
+        _recordGroup = recordGroup ?? parent?._recordGroup;
+        PageNumber = pageNumber ?? parent?.PageNumber ?? 1;
     }
 
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
-        int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null) =>
-        new(new ExecutionState(datasets, culture, maximumWork, evaluated), Array.Empty<DataRow>(), null, null);
+        int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null) =>
+        new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate), Array.Empty<DataRow>(), null, null);
 
     internal CultureInfo Culture => _state.Culture;
+    internal DateTime? PrintDate => _state.PrintDate;
+    internal int PageNumber { get; }
+    internal string? GroupKey => _recordGroup?.Key;
 
     internal IReadOnlyList<DataRow> Rows { get; }
     internal int RemainingWork => _state.RemainingWork;
 
     internal ReportScope Child(string? name, IReadOnlyList<DataRow> rows) =>
         new(_state, rows, name, this);
+
+    internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
+
+    internal ReportScope ForPage(int number) => new(_state, Rows, _name, _parent, _recordGroup, number);
 
     internal void SpendWork(int work) {
         if (work > _state.RemainingWork) {
@@ -56,10 +67,20 @@ internal sealed class ReportScope {
         return rows;
     }
 
+    internal IReadOnlyList<ReportGroupResult> RecordGroups(string dataset) {
+        if (_state.Evaluated is not null && _state.Evaluated.TryGetValue(dataset, out var records)) return records.Groups;
+        throw new ReportException("REPORT_SCOPE_MISSING", dataset, "The grouped dataset was not evaluated.");
+    }
+
     internal object RecordSummary(string dataset, int index) {
         if (_state.Evaluated is not null && _state.Evaluated.TryGetValue(dataset, out var records)
             && records.Summaries.TryGetValue(index, out var result)) return result;
         throw new ReportException("REPORT_SUMMARY_MISSING", dataset, "The requested dataset summary was not evaluated.");
+    }
+
+    internal object GroupSummary(int index) {
+        if (_recordGroup is not null && _recordGroup.Summaries.TryGetValue(index, out var value)) return value;
+        throw new ReportException("REPORT_SUMMARY_MISSING", "Group", "The requested group summary was not evaluated.");
     }
 
     internal IReadOnlyList<DataRow> AggregateRows(string? name) {
@@ -97,16 +118,18 @@ internal sealed class ReportScope {
 
     private sealed class ExecutionState {
         internal ExecutionState(IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maximumWork,
-            IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated) {
+            IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated, DateTime? printDate) {
             Datasets = tables.ToDictionary(pair => pair.Key,
                 pair => (IReadOnlyList<DataRow>)pair.Value.Rows.Cast<DataRow>().ToArray(), StringComparer.Ordinal);
             Culture = culture;
             RemainingWork = maximumWork;
             Evaluated = evaluated;
+            PrintDate = printDate;
         }
 
         internal IReadOnlyDictionary<string, IReadOnlyList<DataRow>> Datasets { get; }
         internal CultureInfo Culture { get; }
+        internal DateTime? PrintDate { get; }
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();

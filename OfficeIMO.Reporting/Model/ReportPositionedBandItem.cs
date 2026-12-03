@@ -19,17 +19,17 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
         if (_detailDataset is null) {
-            yield return MeasureBand(scope, availableWidth, availableBandHeight, cancellationToken);
+            yield return MeasureOnce(scope, availableWidth, availableBandHeight, cancellationToken);
             yield break;
         }
 
         foreach (DataRow row in scope.Dataset(_detailDataset)) {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return MeasureBand(scope.Child(null, new[] { row }), availableWidth, availableBandHeight, cancellationToken);
+            yield return MeasureOnce(scope.Child(null, new[] { row }), availableWidth, availableBandHeight, cancellationToken);
         }
     }
 
-    private ReportBand MeasureBand(ReportScope scope, double width, double availableBandHeight, CancellationToken token) {
+    internal ReportBand MeasureOnce(ReportScope scope, double width, double availableBandHeight, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (Rectangle.Height > availableBandHeight + 0.001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A positioned report band is taller than the available page area.");

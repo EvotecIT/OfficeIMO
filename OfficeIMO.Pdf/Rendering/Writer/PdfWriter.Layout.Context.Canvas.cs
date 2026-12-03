@@ -520,12 +520,12 @@ internal static partial class PdfWriter {
             var blockText = new RichParagraphBlock(item.Runs, style.Align, style.TextColor);
             if (prepared.Lines.Count > 0) {
                 double textContentHeight = prepared.ContentHeight;
-                double verticalOffset = GetCanvasTextBoxVerticalOffset(style.VerticalAlign, textHeight, textContentHeight);
+                double verticalOffset = GetCanvasTextBoxVerticalOffset(style, textHeight, textContentHeight);
                 ReportFullyClippedFrameLine("canvas-text-box-content-clipped", "PdfCanvasTextBox",
                     prepared.Lines, prepared.LineHeights,
                     FirstTextBaselineFromTop(baseFont, size, textTopY - verticalOffset),
                     size, leading, baseFont, textBottomY, textHeight, item.X, topY, item.Width, item.Height);
-                if (textContentHeight > textHeight + 0.01D) {
+                if (textContentHeight + style.TextTopInset > textHeight + 0.01D) {
                     item.DiagnosticHandler?.Invoke(new PdfLayoutDiagnostic(
                         PdfLayoutDiagnosticKind.ClippedContent,
                         "PdfCanvasTextBox",

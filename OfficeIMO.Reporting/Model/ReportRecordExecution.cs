@@ -15,6 +15,8 @@ internal sealed class ReportRecordExecution {
     private readonly ReportRecordSum[] _groupSums;
     private readonly ReportRecordSum[] _reportSums;
 
+    internal bool HasGroups => _group is not null;
+
     internal ReportRecordExecution(Func<DataRow, bool>? include, ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums) {
         _include = include;
         _group = group;

@@ -21,10 +21,10 @@ internal static partial class PdfWriter {
 
         double left = double.PositiveInfinity, top = double.PositiveInfinity;
         double right = double.NegativeInfinity, bottom = double.NegativeInfinity;
-        bool fits = prepared.ContentHeight <= textHeight + .01D;
+        bool fits = prepared.ContentHeight + style.TextTopInset <= textHeight + .01D;
         double inkTop = double.PositiveInfinity, inkBottom = double.NegativeInfinity;
         double lineBaseline = -GetAscenderForOptions(prepared.BaseFont, prepared.FontSize, options)
-            - GetCanvasTextBoxVerticalOffset(style.VerticalAlign, textHeight, prepared.ContentHeight);
+            - GetCanvasTextBoxVerticalOffset(style, textHeight, prepared.ContentHeight);
         for (int index = 0; index < prepared.Lines.Count; index++) {
             List<RichSeg> line = prepared.Lines[index];
             if (line.Any(segment => !string.IsNullOrWhiteSpace(segment.Text) || segment.InlineElement != null ||
@@ -68,12 +68,12 @@ internal static partial class PdfWriter {
 
     private static bool IsFiniteCanvasMeasurement(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
-    private static double GetCanvasTextBoxVerticalOffset(PdfVerticalAlign align, double boxHeight, double contentHeight) {
-        double unusedHeight = Math.Max(0D, boxHeight - contentHeight);
-        return align switch {
-            PdfVerticalAlign.Middle => unusedHeight / 2D,
-            PdfVerticalAlign.Bottom => unusedHeight,
-            _ => 0D
+    private static double GetCanvasTextBoxVerticalOffset(PdfCanvasTextBoxStyle style, double boxHeight, double contentHeight) {
+        double unusedHeight = Math.Max(0D, boxHeight - contentHeight - style.TextTopInset);
+        return style.VerticalAlign switch {
+            PdfVerticalAlign.Middle => style.TextTopInset + unusedHeight / 2D,
+            PdfVerticalAlign.Bottom => style.TextTopInset + unusedHeight,
+            _ => style.TextTopInset
         };
     }
 

@@ -11,6 +11,12 @@ public sealed class ReportRunOptions {
     /// <summary>Gets or sets the culture used for numeric and date display.</summary>
     public CultureInfo? Culture { get; set; }
 
+    /// <summary>Gets or sets the instant used by the report's print date and time fields.</summary>
+    public DateTimeOffset? PrintDate { get; set; }
+
+    /// <summary>Gets or sets the time zone used for print date and time fields. The default is UTC.</summary>
+    public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Utc;
+
     /// <summary>Gets or sets the maximum total supplied rows the engine may snapshot in one run.</summary>
     public int MaxRows { get; set; } = 100_000;
 

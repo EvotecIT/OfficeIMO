@@ -11,17 +11,19 @@ public sealed class PreparedReport {
     private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyDictionary<string, DataTable> _tables;
     private readonly CultureInfo _culture;
+    private readonly DateTime? _printDate;
     private readonly int _maxPages;
     private readonly int _maxWork;
 
     internal PreparedReport(ReportOutputs outputs, IReadOnlyList<ReportSection> sections,
         IReadOnlyList<ReportDataset> datasets,
-        IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maxPages, int maxWork) {
+        IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, DateTime? printDate, int maxPages, int maxWork) {
         _outputs = outputs;
         _sections = sections;
         _datasets = datasets;
         _tables = tables;
         _culture = culture;
+        _printDate = printDate;
         _maxPages = maxPages;
         _maxWork = maxWork;
     }
@@ -42,7 +44,7 @@ public sealed class PreparedReport {
                 pair => evaluated.TryGetValue(pair.Key, out var result) ? result.Table : pair.Value, StringComparer.Ordinal);
             var pages = new List<ReportPage>();
             if ((_outputs & ReportOutputs.Pdf) != 0) {
-                var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated);
+                var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated, _printDate);
                 foreach (var section in _sections) {
                     ReportPaginator.AddSection(section, scope, pages, _maxPages, cancellationToken);
                 }

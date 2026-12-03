@@ -23,6 +23,8 @@ public sealed class PdfCanvasTextBoxStyle {
 
     // Format adapters can retain their native line-box baseline on fixed canvas text.
     internal PdfLineSpacing? LineSpacing { get; set; }
+    // Reserves space before the first baseline while preserving the original text clip.
+    internal double TextTopInset { get; set; }
 
     /// <summary>Background fill color. Set to null for a transparent text box.</summary>
     public global::OfficeIMO.OfficeColor? Background { get; set; } = global::OfficeIMO.OfficeColor.White;
@@ -202,6 +204,7 @@ public sealed class PdfCanvasTextBoxStyle {
             FontSize = FontSize,
             LineHeight = LineHeight,
             LineSpacing = LineSpacing,
+            TextTopInset = TextTopInset,
             Font = Font
         };
     }

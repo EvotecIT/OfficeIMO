@@ -6,9 +6,11 @@ internal static class ReportPaginator {
         double width = section.Width - section.LeftMargin - section.RightMargin;
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var text = new List<PlacedReportText>();
-        var firstHeader = MeasurePageBands(section.PageBands?.FirstPageHeader, scope, width, height, cancellationToken);
-        var header = MeasurePageBands(section.PageBands?.Header, scope, width, height, cancellationToken);
-        var footer = MeasurePageBands(section.PageBands?.Footer, scope, width, height, cancellationToken);
+        bool pageScopeRequired = section.PageBands?.RequiresPageScope == true;
+        var pageScope = pageScopeRequired ? scope.ForPage(pages.Count + 1) : scope;
+        var firstHeader = MeasurePageBands(section.PageBands?.FirstPageHeader, pageScope, width, height, cancellationToken);
+        var header = MeasurePageBands(section.PageBands?.Header, pageScope, width, height, cancellationToken);
+        var footer = MeasurePageBands(section.PageBands?.Footer, pageScope, width, height, cancellationToken);
         double bodyBottom = height - footer.Height;
         double bodyCapacity = bodyBottom - header.Height;
         if (bodyCapacity < 0 || firstHeader.Height > bodyBottom) {
@@ -44,6 +46,11 @@ internal static class ReportPaginator {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
                 }
                 EndPage();
+                if (pageScopeRequired) {
+                    pageScope = scope.ForPage(pages.Count + 1);
+                    header = MeasurePageBands(section.PageBands?.Header, pageScope, width, height, cancellationToken);
+                    footer = MeasurePageBands(section.PageBands?.Footer, pageScope, width, height, cancellationToken);
+                }
                 Append(header, 0, repeat: true);
                 used = header.Height;
             }
