@@ -53,7 +53,7 @@ public static partial class MobiReader {
                 stylesheet.Remove();
                 head.Add(stylesheet);
             }
-            var canvas = _resolution ?? (_fixedLayout ? ReadChapterViewport(sourceHead) : null);
+            var canvas = _fixedLayout ? _resolution ?? ReadChapterViewport(sourceHead) : null;
             if (canvas is { } size) {
                 EpubPublication.SetXhtmlViewport(head, size.Width, size.Height);
             } else if (_fixedLayout) {

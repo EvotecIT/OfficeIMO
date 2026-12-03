@@ -131,7 +131,7 @@ public static partial class MobiReader {
                         var coverBody = new XElement("div", new XElement("img",
                             new XAttribute("alt", book.Title + " cover"), new XAttribute("src", image.Href)));
                         book.AddChapter("cover", "EPUB/cover.xhtml", "Cover", coverBody.ToString(SaveOptions.DisableFormatting));
-                        if (_resolution is { } coverSize) SetChapterViewport(book, coverSize, "cover");
+                        if (_fixedLayout && _resolution is { } coverSize) SetChapterViewport(book, coverSize, "cover");
                         else if (_fixedLayout) UseReflowablePage(book, "cover", "cover");
                     }
                 } else Warn("MOBI_COVER_UNAVAILABLE", "The declared cover was not a supported embedded raster image.");
