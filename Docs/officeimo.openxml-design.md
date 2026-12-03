@@ -1,6 +1,6 @@
 # OfficeIMO Open XML layer design
 
-OfficeIMO's Word, Excel and PowerPoint engines are built on the Open XML SDK. This document describes the layer that replaces the SDK one measured part at a time: what it owns, the contract each part keeps, and the thresholds a part must meet before an engine moves onto it. The SDK stays as the test reference throughout: it checks that output is identical, it validates, and it is the benchmark baseline.
+OfficeIMO's Word engine is built on the Open XML SDK; the Excel and PowerPoint engines have moved onto OfficeIMO's own layer and no longer reference it. This document describes the layer that replaces the SDK one measured part at a time: what it owns, the contract each part keeps, and the thresholds a part must meet before an engine moves onto it. The SDK stays as the test reference throughout: it checks that output is identical, it validates, and it is the benchmark baseline.
 
 ## Thresholds
 
@@ -34,7 +34,7 @@ Fidelity is part of the bar:
 | Package security inspection | `OfficePackageSecurityInspector`, sharing the part-name rules above |
 | Validation | The Open XML SDK, as an opt-in and as the test reference |
 
-Engines call the layer; they don't parse ZIP or XML themselves. Code that behaves differently on errors keeps its own policy until its owner moves: the Excel raw reader falls back to the SDK, and `WordZipPackage` and the provenance ZIP parser accept inputs the strict reader rejects.
+Engines call the layer; they don't parse ZIP or XML themselves. Code that behaves differently on errors keeps its own policy until its owner moves: the Excel raw reader falls back to the workbook model, and `WordZipPackage` and the provenance ZIP parser accept inputs the strict reader rejects.
 
 ## Read layer
 
@@ -113,14 +113,15 @@ Engines move only after that, one feature per change, PowerPoint first. The SDK 
 
 ### Moving an engine
 
-An engine keeps its SDK package until a feature needs it, then opens it over the bytes it loaded. `PowerPointDocument` works this way:
+An engine moves one feature at a time onto the owned layer, and keeps a path that opens the full package over the bytes it loaded until nothing needs it.
 
-- **Load.** A plain, unsigned Transitional presentation is checked with `OfficeOpcPackage`. The check covers the main content type, signature markers, the main part's size limit, and slide-list entries that must resolve. Anything else opens the SDK at load, so it fails or succeeds exactly as before.
-- **First use.** The first member that needs the SDK opens it with the load's settings.
-- **Save.** Saving a presentation whose SDK was never opened writes the loaded package through `OfficeOpcEditablePackage`. Only `docProps/app.xml` and `docProps/core.xml` change, with the values a save through the SDK would give them. On .NET 8 and later the unchanged members are copied as stored; older targets recompress them, as described above.
-- **Fallback.** A save that would change more goes through the SDK. That includes footer definitions, legacy slide visibility, a VBA project and missing document properties.
+`PowerPointDocument` has finished the move. It references neither the SDK nor `System.IO.Packaging`, and a test checks the assembly's references:
 
-This skips opening and parsing the package with the SDK, but the SDK assembly still loads because the engine references its types, so it does not yet meet the "No hidden SDK" bar above. Each feature that moves widens what the engine does without opening the SDK. An opt-in corpus check (`OFFICEIMO_PPTX_CORPUS`) compares each deck's save with one through the SDK.
+- **Load.** A presentation is read with `OfficeOpcPackage`. The check covers the main content type, signature markers, the main part's size limit, and slide-list entries that must resolve.
+- **Edits.** Slides, shapes, text, tables, charts, notes, masters and themes read and write the package's XML trees through `OfficeOpcEditablePackage`.
+- **Save.** An unchanged presentation is written with only `docProps/app.xml` and `docProps/core.xml` updated. On .NET 8 and later the unchanged members are copied as stored; older targets recompress them, as described above.
+
+An opt-in corpus check (`OFFICEIMO_PPTX_CORPUS`) compares text replacement in the package with replacement through the slide model.
 
 `WordDocument` goes further, because its target is no SDK at all outside one bridge:
 
@@ -133,12 +134,12 @@ This skips opening and parsing the package with the SDK, but the SDK assembly st
 - **Unmodelled content.** Elements and parts the owned layer doesn't model are kept as read and written back untouched.
 - **Ratchet.** `WordOpenXmlSdkRatchet` counts the source files outside the bridge whose compiled code uses SDK types, read from the assembly and its PDB. The count may only go down; it reaches zero when the engine is off the SDK.
 
-`ExcelDocument` follows the same pattern, with edits as well as saves:
+`ExcelDocument` has also finished the move: it references neither the SDK nor `System.IO.Packaging`. A workbook still defers opening its full package, with edits as well as saves:
 
-- **Load.** A plain, unsigned Transitional workbook without custom properties is read with `OfficeOpcPackage`: the main content type, the workbook's date system, and sheet entries that must resolve. Anything else opens the SDK at load.
-- **Edits.** Strings, numbers, Booleans and dates written to cells, cell styles (fonts, fills, borders, number formats and alignment) and new worksheets are recorded per sheet without the SDK. A value in a table header row, or in a workbook with cell metadata, opens the SDK.
-- **Calculation.** Formulas calculate over the worksheet XML the workbook loaded, read once per sheet with the recorded changes applied on top. Each result is recorded like an edit: the cell keeps its formula and takes the value, its type and the calculate-on-load flag. Reads of cached results see them at once. A workbook with cell metadata (dynamic arrays and rich values) calculates through the SDK model, as do formulas that read saved pivot tables or produce rich errors. The engine sees both through one cell model, so the formula code is the same either way.
+- **Load.** A plain, unsigned Transitional workbook without custom properties is read with `OfficeOpcPackage`: the main content type, the workbook's date system, and sheet entries that must resolve. Anything else opens the full package at load.
+- **Edits.** Strings, numbers, Booleans and dates written to cells, cell styles (fonts, fills, borders, number formats and alignment) and new worksheets are recorded per sheet without opening the package. A value in a table header row, or in a workbook with cell metadata, opens it.
+- **Calculation.** Formulas calculate over the worksheet XML the workbook loaded, read once per sheet with the recorded changes applied on top. Each result is recorded like an edit: the cell keeps its formula and takes the value, its type and the calculate-on-load flag. Reads of cached results see them at once. A workbook with cell metadata (dynamic arrays and rich values) calculates through the workbook model, as do formulas that read saved pivot tables or produce rich errors. The engine sees both through one cell model, so the formula code is the same either way.
 - **Save.** Each edited worksheet is merged with its changes by streaming its source: rows and cells nothing changed keep their bytes, and edited cells are written as the model writes plain value cells, keeping their formulas. The shared strings and stylesheet gain new entries at their ends, completed as the model completes them, and `docProps/core.xml` gets the modification time. A save with calculated results leaves out the calculation chain, as the model's save does. Every other part is copied as stored. The model's whole-workbook preflight, which repairs damaged references and adds default views to every worksheet, does not run; parts the edits did not touch stay as they were read.
-- **Fallback.** When something needs the SDK, the bridge in `OfficeIMO.Excel/OpenXmlSdk` opens it over the bytes the workbook holds, writes the recorded changes through the model in the order they were made, and the SDK package owns the document from then on. `ExcelDocument.OpenXmlSdkFallbacks` names the reason for each opening. `ExcelDocument.OpenXmlDocument` works the same way, so code that edits the SDK package directly keeps working.
+- **Opening the package.** When something needs the workbook model, the document opens its package over the bytes it holds, writes the recorded changes through the model in the order they were made, and works through the package from then on. `ExcelDocument.DeferredPackageOpenings` names the reason for each opening.
 
-A test counts the files outside the bridge folder that reference the SDK; the count may only fall. An opt-in corpus check (`OFFICEIMO_XLSX_CORPUS`) compares the cells each workbook saves with a save through the SDK.
+A test checks that the assembly references neither the SDK nor `System.IO.Packaging`. An opt-in corpus check (`OFFICEIMO_XLSX_CORPUS`) compares the cells each workbook saves with deferred edits against a save that opened the package first.

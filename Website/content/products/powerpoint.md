@@ -55,9 +55,9 @@ OfficeIMO.PowerPoint creates and edits `.pptx` presentations and supports docume
 ## Quick start
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
-using DocumentFormat.OpenXml.Drawing.Charts;
 
 using var presentation = PowerPointDocument.Create("Overview.pptx");
 presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);

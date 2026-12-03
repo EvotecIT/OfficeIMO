@@ -36,7 +36,7 @@ The `.NET Framework 4.7.2` target is included for some packages only when buildi
 
 ## Native Dependencies
 
-For the core document packages, OfficeIMO mainly relies on managed libraries such as the Open XML SDK and first-party drawing helpers. The main PDF caveat is layout fidelity: `OfficeIMO.Word.Pdf` and `OfficeIMO.Excel.Pdf` are dependency-light, but host fonts and source templates still affect the rendered result.
+For the core document packages, OfficeIMO relies on managed code: the Open XML SDK for Word, and first-party package and drawing layers for Excel, PowerPoint and the other formats. The main PDF caveat is layout fidelity: `OfficeIMO.Word.Pdf` and `OfficeIMO.Excel.Pdf` are dependency-light, but host fonts and source templates still affect the rendered result.
 
 ## NativeAOT
 

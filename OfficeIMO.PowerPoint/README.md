@@ -85,7 +85,7 @@ Saving to another format returns an `OfficeConversionReport` that lists anything
 ## Targets and dependencies
 
 - Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
-- Dependencies: the [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) and `OfficeIMO.Core`. Add `OfficeIMO.Security` only to validate package signatures.
+- Dependencies: `OfficeIMO.Core`. The package reads and writes presentations with its own package layer, without the Open XML SDK. Add `OfficeIMO.Security` only to validate package signatures.
 - License: MIT.
 
 <!-- officeimo-operation-catalog:start -->

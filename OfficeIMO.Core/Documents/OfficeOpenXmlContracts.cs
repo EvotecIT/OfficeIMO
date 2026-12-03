@@ -1,14 +1,19 @@
 namespace OfficeIMO;
 
-/// <summary>Open XML SDK compatibility behavior used when a package is opened.</summary>
+/// <summary>The package-writing behavior a loaded document keeps, named after the Open XML SDK versions that defined it.</summary>
+/// <remarks>
+/// Word passes the level to its package open settings. PowerPoint writes package-rooted relationship targets for parts
+/// it adds or clones, and checks relationship subtypes when it saves an unchanged package, for any level other than
+/// <see cref="Version30"/>. Excel ignores the level.
+/// </remarks>
 public enum OfficeOpenXmlCompatibilityLevel {
-    /// <summary>Use the SDK's current default behavior.</summary>
+    /// <summary>The current default behavior.</summary>
     Default,
 
-    /// <summary>Use behavior compatible with Open XML SDK 2.20.</summary>
+    /// <summary>The behavior of Open XML SDK 2.20.</summary>
     Version220,
 
-    /// <summary>Use behavior compatible with Open XML SDK 3.x.</summary>
+    /// <summary>The behavior of Open XML SDK 3.x, which a document uses unless told otherwise.</summary>
     Version30
 }
 
@@ -48,10 +53,10 @@ public enum OfficeOpenXmlFileFormatVersion {
     Microsoft365
 }
 
-/// <summary>Low-level but SDK-independent controls for opening an Open XML package.</summary>
+/// <summary>Low-level controls for opening an Open XML package.</summary>
 public sealed class OfficeOpenXmlLoadSettings {
         internal OfficeOpenXmlLoadSettings Snapshot() => (OfficeOpenXmlLoadSettings)MemberwiseClone();
-    /// <summary>Gets or sets the Open XML SDK compatibility behavior.</summary>
+    /// <summary>Gets or sets the package-writing behavior the document keeps; see <see cref="OfficeOpenXmlCompatibilityLevel"/> for what each engine does with it.</summary>
     public OfficeOpenXmlCompatibilityLevel CompatibilityLevel { get; set; } = OfficeOpenXmlCompatibilityLevel.Version30;
 
     /// <summary>Gets or sets how markup-compatibility elements are processed.</summary>
