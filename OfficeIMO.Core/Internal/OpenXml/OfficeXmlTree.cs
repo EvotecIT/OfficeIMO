@@ -879,19 +879,23 @@ internal sealed partial class OfficeXmlTree {
         if (rank >= 0) {
             // Unranked children, such as extensions or unknown elements, are skipped: the new element goes before the
             // first ranked sibling that follows it in schema order, or after the last ranked one, so unknown markup
-            // keeps its place among its ranked neighbours as the SDK leaves it.
-            int lastRanked = NoNode;
+            // keeps its place among its ranked neighbours as the SDK leaves it. With no ranked sibling at all, the new
+            // element goes before the unranked ones, which are usually extensions that end the parent.
+            int lastRanked = NoNode, firstUnranked = NoNode;
             for (int sibling = _nodes[parent].FirstChild; sibling != NoNode; sibling = _nodes[sibling].Next) {
                 if (_nodes[sibling].Kind != OfficeXmlTreeNodeKind.Element) continue;
                 int siblingRank = RankOf(order, sibling);
-                if (siblingRank < 0) continue;
+                if (siblingRank < 0) {
+                    if (firstUnranked == NoNode) firstUnranked = sibling;
+                    continue;
+                }
                 if (siblingRank > rank) {
                     reference = sibling;
                     break;
                 }
                 lastRanked = sibling;
             }
-            if (reference == NoNode && lastRanked != NoNode) reference = _nodes[lastRanked].Next;
+            if (reference == NoNode) reference = lastRanked != NoNode ? _nodes[lastRanked].Next : firstUnranked;
         }
         InsertBefore(parent, child, reference);
     }

@@ -542,18 +542,22 @@ namespace OfficeIMO.OpenXml.Internal {
             if (rank >= 0) {
                 // Unranked children, such as extensions or unknown elements, are skipped: the new element goes before
                 // the first ranked sibling that follows it in schema order, or after the last ranked one, so unknown
-                // markup keeps its place among its ranked neighbours as the SDK leaves it.
-                OfficeXmlNode lastRanked = default;
+                // markup keeps its place among its ranked neighbours as the SDK leaves it. With no ranked sibling at all,
+                // the new element goes before the unranked ones, which are usually extensions that end the parent.
+                OfficeXmlNode lastRanked = default, firstUnranked = default;
                 for (OfficeXmlNode sibling = FirstChild; !sibling.IsNone; sibling = sibling.NextSibling) {
                     int siblingRank = order.RankOf(sibling.NamespaceId, sibling.LocalName);
-                    if (siblingRank < 0) continue;
+                    if (siblingRank < 0) {
+                        if (firstUnranked.IsNone) firstUnranked = sibling;
+                        continue;
+                    }
                     if (siblingRank > rank) {
                         reference = sibling;
                         break;
                     }
                     lastRanked = sibling;
                 }
-                if (reference.IsNone && !lastRanked.IsNone) reference = lastRanked.NextSibling;
+                if (reference.IsNone) reference = lastRanked.IsNone ? firstUnranked : lastRanked.NextSibling;
             }
             return InsertBefore(child, reference);
         }

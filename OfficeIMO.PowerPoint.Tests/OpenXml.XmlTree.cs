@@ -112,7 +112,7 @@ public class OpenXmlXmlTreeTests {
     [InlineData("<p><v:x xmlns:v=\"urn:v\"/><keep/><ind/></p>", "<p><v:x xmlns:v=\"urn:v\"/><keep/><spacing/><ind/></p>")]
     [InlineData("<p><keep/><v:x xmlns:v=\"urn:v\"/></p>", "<p><keep/><spacing/><v:x xmlns:v=\"urn:v\"/></p>")]
     [InlineData("<p><v:x xmlns:v=\"urn:v\"/><ind/></p>", "<p><v:x xmlns:v=\"urn:v\"/><spacing/><ind/></p>")]
-    [InlineData("<p><v:x xmlns:v=\"urn:v\"/></p>", "<p><v:x xmlns:v=\"urn:v\"/><spacing/></p>")]
+    [InlineData("<p><v:x xmlns:v=\"urn:v\"/></p>", "<p><spacing/><v:x xmlns:v=\"urn:v\"/></p>")]
     public void OrderedInsertsLeaveUnrankedChildrenAmongTheirRankedNeighbours(string source, string expected) {
         OfficeXmlTree tree = Parse(source);
         tree.GetOrInsertChild(tree.Root, OfficeXmlNamespaces.None, "spacing", SpacingOrder);
