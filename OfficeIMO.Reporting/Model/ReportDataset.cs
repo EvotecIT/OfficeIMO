@@ -2,7 +2,8 @@ using System.Data;
 
 namespace OfficeIMO.Reporting.Model;
 
-internal sealed record ReportDataset(string Name, IReadOnlyDictionary<string, string> Fields) {
+internal sealed record ReportDataset(string Name, IReadOnlyDictionary<string, string> Fields,
+    IReadOnlyDictionary<string, Type>? FieldTypes = null) {
     internal DataTable Snapshot(DataTable source, CancellationToken cancellationToken) {
         var table = new DataTable(Name);
         var columns = new DataColumn[Fields.Count];
@@ -13,6 +14,10 @@ internal sealed record ReportDataset(string Name, IReadOnlyDictionary<string, st
             if (column is null) {
                 throw new ReportException("REPORT_BINDING_COLUMN", Name,
                     $"Dataset '{Name}' requires the supplied column '{field.Value}' for field '{field.Key}'.");
+            }
+            if (FieldTypes is not null && FieldTypes.TryGetValue(field.Key, out Type? expectedType) && column.DataType != expectedType) {
+                throw new ReportException("REPORT_BINDING_TYPE", Name,
+                    $"Dataset '{Name}' requires '{field.Value}' as {expectedType.Name}, but the supplied column is {column.DataType.Name}.");
             }
 
             table.Columns.Add(field.Key, column.DataType);

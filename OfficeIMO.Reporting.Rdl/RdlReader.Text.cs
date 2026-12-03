@@ -48,7 +48,7 @@ internal sealed partial class RdlReader {
             values.Add(ReadValue(Required(run, "Value"), dataset, scopes, allowField, allowAggregate: true));
         }
 
-        return new ReportTextItem(Rectangle(element, cellWidth, cellHeight), values, fontSize ?? 10, alignNumbersRight: true);
+        return new ReportTextItem(Rectangle(element, cellWidth, cellHeight), values, fontSize ?? 10, ReportTextAlignment.NumericRight);
     }
 
     private bool HasTrueValue(XElement element, string property) {

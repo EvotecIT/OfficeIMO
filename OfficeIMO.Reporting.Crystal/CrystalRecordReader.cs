@@ -49,7 +49,13 @@ internal sealed class CrystalRecordReader {
         if (value > int.MaxValue) throw new InvalidDataException("A Crystal record integer exceeds the supported range.");
         return (int)value;
     }
+    internal int ReadSignedInt32() => unchecked((int)ReadUnsigned(4));
     internal int ReadUInt16() => (int)ReadUnsigned(2);
+
+    internal int ReadWideNarrow() {
+        int first = ReadUInt16();
+        return (first & 0x8000) == 0 ? first : ((first & 0x7fff) << 16) | ReadUInt16();
+    }
 
     internal int ReadNarrow() {
         int first = (int)ReadUnsigned(1);

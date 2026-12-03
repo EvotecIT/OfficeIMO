@@ -6,38 +6,52 @@ internal static class ReportPaginator {
         double width = section.Width - section.LeftMargin - section.RightMargin;
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var text = new List<PlacedReportText>();
-        double used = 0;
+        var firstHeader = MeasurePageBands(section.PageBands?.FirstPageHeader, scope, width, height, cancellationToken);
+        var header = MeasurePageBands(section.PageBands?.Header, scope, width, height, cancellationToken);
+        var footer = MeasurePageBands(section.PageBands?.Footer, scope, width, height, cancellationToken);
+        double bodyBottom = height - footer.Height;
+        double bodyCapacity = bodyBottom - header.Height;
+        if (bodyCapacity < 0 || firstHeader.Height > bodyBottom) {
+            throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "The page header and footer exceed the printable page area.");
+        }
+        double used = firstHeader.Height;
         double designBottom = 0;
 
         void EndPage() {
             if (pages.Count >= maxPages) {
                 throw new ReportException("REPORT_PAGE_LIMIT", "Page", $"The report exceeds {maxPages} pages.");
             }
-            pages.Add(new ReportPage(section.Width, section.Height, text.ToArray()));
+            Append(footer, bodyBottom, repeat: true);
+            pages.Add(new ReportPage(section.Width, section.Height, text.ToArray(), section.UseStandardFontMetrics));
             text.Clear();
-            used = 0;
+        }
+
+        void Append(ReportBand band, double top, bool repeat = false) {
+            foreach (var item in band.Text) {
+                if (repeat) scope.SpendWork(item.Value.Length + 1);
+                var position = item.Rectangle;
+                text.Add(item with { Rectangle = position with {
+                    Left = section.LeftMargin + position.Left,
+                    Top = section.TopMargin + top + position.Top,
+                } });
+            }
         }
 
         void Place(ReportBand band) {
             scope.SpendWork(1);
-            if (band.Height > height + 0.001) {
-                throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than one page.");
-            }
-
-            if (used + band.Height > height + 0.001) {
+            if (used + band.Height > bodyBottom + 0.001) {
+                if (band.Height > bodyCapacity + 0.001) {
+                    throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
+                }
                 EndPage();
+                Append(header, 0, repeat: true);
+                used = header.Height;
             }
-
-            foreach (var item in band.Text) {
-                var position = item.Rectangle;
-                text.Add(item with { Rectangle = position with {
-                    Left = section.LeftMargin + position.Left,
-                    Top = section.TopMargin + used + position.Top,
-                } });
-            }
+            Append(band, used);
             used += band.Height;
         }
 
+        Append(firstHeader, 0);
         foreach (var item in section.Items.OrderBy(item => item.Rectangle.Top)) {
             cancellationToken.ThrowIfCancellationRequested();
             double top = item.Rectangle.Top;
@@ -50,7 +64,7 @@ internal static class ReportPaginator {
                 Place(ReportBand.Space(top - designBottom));
             }
 
-            foreach (var band in item.Measure(scope, width, height, cancellationToken)) {
+            foreach (var band in item.Measure(scope, width, Math.Max(bodyCapacity, bodyBottom - firstHeader.Height), cancellationToken)) {
                 Place(band);
             }
 
@@ -62,5 +76,21 @@ internal static class ReportPaginator {
         }
 
         EndPage();
+    }
+
+    private static ReportBand MeasurePageBands(IReadOnlyList<ReportItem>? items, ReportScope scope, double width,
+        double height, CancellationToken cancellationToken) {
+        if (items is null || items.Count == 0) return ReportBand.Space(0);
+        var text = new List<PlacedReportText>();
+        double top = 0;
+        foreach (var item in items) {
+            foreach (var band in item.Measure(scope, width, height - top, cancellationToken)) {
+                foreach (var placed in band.Text) {
+                    text.Add(placed with { Rectangle = placed.Rectangle with { Top = top + placed.Rectangle.Top } });
+                }
+                top += band.Height;
+            }
+        }
+        return new ReportBand(top, text);
     }
 }

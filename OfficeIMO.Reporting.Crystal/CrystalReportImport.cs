@@ -54,17 +54,43 @@ public static class CrystalReportImport {
     internal static DataTable ReadSavedData(Stream source, byte[] formatKey,
         OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
         ReadFromCompound(source, limits, "crystal-saved-data", cancellationToken, (compound, settings) => {
-            using Stream contents = OpenRootStream(compound, "Contents");
-            int inspectedRecords = 0;
-            byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-            using Stream manager = OpenRootStream(compound, "DataSourceManager", indexed: true);
-            byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords, schema: 0x0701,
-                remainingBytes: settings.MaxResourceBytes - definition.Length);
-            var catalog = CrystalSavedIndexCatalog.Read(definition, metadata, settings, cancellationToken);
-            string indexName = "SavedRecordsStream " + catalog.StreamId.ToString(CultureInfo.InvariantCulture) + "l";
-            using Stream rows = OpenRootStream(compound, indexName);
-            return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, definition.Length + metadata.Length, cancellationToken);
+            var input = ReadDefinitionAndCatalog(compound, formatKey, settings, cancellationToken);
+            return ReadIndex(compound, input.Catalog, input.DecodedBytes, formatKey, settings, cancellationToken);
         });
+
+    internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[] formatKey,
+        bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
+        CancellationToken cancellationToken = default) =>
+        ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
+            var input = ReadDefinitionAndCatalog(compound, formatKey, settings, cancellationToken);
+            ReportDefinition definition;
+            try {
+                definition = CrystalLayoutReader.Read(input.Definition, input.Catalog, defaultPrintMarginTwips, settings, cancellationToken);
+            } catch (NotSupportedException exception) {
+                throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", exception.Message, exception);
+            }
+            var saved = useSavedData ? ReadIndex(compound, input.Catalog, input.DecodedBytes, formatKey, settings, cancellationToken) : null;
+            return (definition, saved);
+        });
+
+    private static (byte[] Definition, CrystalSavedIndexCatalog Catalog, int DecodedBytes) ReadDefinitionAndCatalog(
+        OfficeCompoundFileReader.ReadSession compound, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        using Stream contents = OpenRootStream(compound, "Contents");
+        int inspectedRecords = 0;
+        byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
+        using Stream manager = OpenRootStream(compound, "DataSourceManager", indexed: true);
+        byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords, schema: 0x0701,
+            remainingBytes: settings.MaxResourceBytes - definition.Length);
+        var catalog = CrystalSavedIndexCatalog.Read(definition, metadata, settings, cancellationToken);
+        return (definition, catalog, definition.Length + metadata.Length);
+    }
+
+    private static DataTable ReadIndex(OfficeCompoundFileReader.ReadSession compound, CrystalSavedIndexCatalog catalog,
+        int decodedBytes, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        string indexName = "SavedRecordsStream " + catalog.StreamId.ToString(CultureInfo.InvariantCulture) + "l";
+        using Stream rows = OpenRootStream(compound, indexName);
+        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken);
+    }
 
     private static TResult ReadFromCompound<TResult>(Stream source, OfficeLegacyImportLimits? limits, string resource,
         CancellationToken cancellationToken, Func<OfficeCompoundFileReader.ReadSession, OfficeLegacyImportLimits, TResult> read) {

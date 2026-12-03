@@ -146,6 +146,14 @@ internal sealed class CrystalSavedIndexCatalog {
         internal string Name { get; }
         internal int Offset { get; }
         internal CrystalSavedFieldType Type { get; }
+        internal Type ClrType => Type switch {
+            CrystalSavedFieldType.Int32 => typeof(int),
+            CrystalSavedFieldType.Number => typeof(double),
+            CrystalSavedFieldType.Currency => typeof(decimal),
+            CrystalSavedFieldType.String => typeof(string),
+            CrystalSavedFieldType.DateTime => typeof(DateTime),
+            _ => throw new NotSupportedException($"Crystal saved field type {(int)Type} is unsupported.")
+        };
     }
 
     internal sealed class Batch {

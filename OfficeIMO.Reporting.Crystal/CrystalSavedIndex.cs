@@ -19,7 +19,7 @@ internal static class CrystalSavedIndex {
 
         var table = new DataTable("SavedRecords") { Locale = CultureInfo.InvariantCulture, MinimumCapacity = catalog.RecordCount };
         try {
-            foreach (var field in catalog.Fields) table.Columns.Add(field.Name, ColumnType(field.Type));
+            foreach (var field in catalog.Fields) table.Columns.Add(field.Name, field.ClrType);
             int remainingBytes = limits.MaxResourceBytes - bytesAlreadyDecoded;
             int remainingCharacters = limits.MaxTextCharacters - catalog.Fields.Sum(field => field.Name.Length);
             for (int batchOrdinal = 0; batchOrdinal < catalog.Batches.Count; batchOrdinal++) {
@@ -98,15 +98,6 @@ internal static class CrystalSavedIndex {
         }
         return layout;
     }
-
-    private static Type ColumnType(CrystalSavedFieldType valueType) => valueType switch {
-        CrystalSavedFieldType.Int32 => typeof(int),
-        CrystalSavedFieldType.Number => typeof(double),
-        CrystalSavedFieldType.Currency => typeof(decimal),
-        CrystalSavedFieldType.String => typeof(string),
-        CrystalSavedFieldType.DateTime => typeof(DateTime),
-        _ => throw new NotSupportedException($"Crystal saved field type {(int)valueType} is unsupported.")
-    };
 
     private static object ReadValue(byte[] bytes, int offset, (CrystalSavedFieldType Type, int Offset, int Width) slot,
         ref int remainingCharacters, int characterLimit) {

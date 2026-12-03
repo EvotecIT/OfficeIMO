@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Rdl" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Crystal" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Excel" />
   </ItemGroup>

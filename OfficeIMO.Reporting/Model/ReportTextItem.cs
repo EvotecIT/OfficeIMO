@@ -1,15 +1,22 @@
 namespace OfficeIMO.Reporting.Model;
 
+internal enum ReportTextAlignment { Left, Right, NumericRight }
+
 internal sealed class ReportTextItem : ReportItem {
     private readonly IReadOnlyList<ReportExpression> _runs;
     private readonly double _fontSize;
-    private readonly bool _alignNumbersRight;
+    private readonly ReportTextAlignment _alignment;
+    private readonly bool _bold;
+    private readonly string? _numberFormat;
 
-    internal ReportTextItem(ReportRectangle rectangle, IEnumerable<ReportExpression> runs, double fontSize, bool alignNumbersRight = false)
+    internal ReportTextItem(ReportRectangle rectangle, IEnumerable<ReportExpression> runs, double fontSize,
+        ReportTextAlignment alignment = ReportTextAlignment.Left, bool bold = false, string? numberFormat = null)
         : base(rectangle) {
         _runs = runs.ToArray();
         _fontSize = fontSize;
-        _alignNumbersRight = alignNumbersRight;
+        _alignment = alignment;
+        _bold = bold;
+        _numberFormat = numberFormat;
     }
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
@@ -21,14 +28,17 @@ internal sealed class ReportTextItem : ReportItem {
         }
         scope.SpendWork(_runs.Count);
         var pieces = new string[_runs.Count];
-        bool alignRight = false;
+        bool alignRight = _alignment == ReportTextAlignment.Right;
         for (int i = 0; i < _runs.Count; i++) {
             object? item = _runs[i].Evaluate(scope, cancellationToken);
-            string piece = Convert.ToString(item, scope.Culture) ?? string.Empty;
+            string piece = item is IFormattable formatted && _numberFormat is not null
+                ? formatted.ToString(_numberFormat, scope.Culture)
+                : Convert.ToString(item, scope.Culture) ?? string.Empty;
             scope.SpendWork(piece.Length);
             pieces[i] = piece;
-            alignRight = _alignNumbersRight && _runs.Count == 1
-                && item is decimal or double or float or byte or sbyte or short or ushort or int or uint or long or ulong;
+            if (_alignment == ReportTextAlignment.NumericRight && _runs.Count == 1) {
+                alignRight = item is decimal or double or float or byte or sbyte or short or ushort or int or uint or long or ulong;
+            }
         }
         string value = string.Concat(pieces);
         if (Rectangle.Left + Rectangle.Width > availableWidth + 0.001) {
@@ -36,6 +46,6 @@ internal sealed class ReportTextItem : ReportItem {
         }
 
         var rectangle = Rectangle with { Top = 0 };
-        yield return new ReportBand(Rectangle.Height, new[] { new PlacedReportText(rectangle, value, _fontSize, alignRight) });
+        yield return new ReportBand(Rectangle.Height, new[] { new PlacedReportText(rectangle, value, _fontSize, alignRight, _bold) });
     }
 }

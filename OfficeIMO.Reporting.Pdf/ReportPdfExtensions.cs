@@ -11,6 +11,8 @@ public static class ReportPdfExtensions {
         ArgumentNullException.ThrowIfNull(destination);
         report.Require(ReportOutputs.Pdf);
         cancellationToken.ThrowIfCancellationRequested();
+        bool useStandardFontMetrics = report.Pages.Any(page => page.UseStandardFontMetrics);
+        PdfCreateOptions? options = useStandardFontMetrics ? new PdfCreateOptions { EmbedDefaultFonts = false } : null;
 
         using var pdf = PdfDocument.Create(document => {
             foreach (var page in report.Pages) {
@@ -29,13 +31,15 @@ public static class ReportPdfExtensions {
                             var style = new PdfCanvasTextBoxStyle {
                                 Background = null,
                                 BorderColor = null,
+                                TextColor = page.UseStandardFontMetrics ? OfficeColor.FromRgb(0, 0, 0) : null,
                                 PaddingX = OfficeLength.Points(0),
                                 PaddingY = OfficeLength.Points(0),
                                 Align = item.AlignRight ? OfficeAlignment.Right : OfficeAlignment.Left,
                                 Font = PdfStandardFont.Helvetica,
                                 FontSize = OfficeLength.Points(item.FontSize),
                             };
-                            canvas.TextBox(item.Value,
+                            var run = item.Bold ? PdfTextRun.Bolded(item.Value) : PdfTextRun.Normal(item.Value);
+                            canvas.TextBox(new[] { run },
                                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                                 OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height),
                                 style, diagnosticHandler: diagnostic => throw new ReportException(
@@ -43,7 +47,7 @@ public static class ReportPdfExtensions {
                         }
                     }));
             }
-        });
+        }, options);
         pdf.Save(destination, cancellationToken: cancellationToken);
     }
 }
