@@ -1078,7 +1078,7 @@ width: global::OfficeIMO.OfficeLength.Points(260D),
 height: global::OfficeIMO.OfficeLength.Points(180D)));
 
         Assert.Contains(drawing.Shapes, shape =>
-            shape.Shape.Kind == OfficeShapeKind.Polygon &&
+            shape.Shape.Kind == OfficeShapeKind.Path &&
             shape.Shape.FillColor == seriesColor);
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Rectangle &&
@@ -1222,7 +1222,7 @@ width: global::OfficeIMO.OfficeLength.Points(260D),
 height: global::OfficeIMO.OfficeLength.Points(180D)));
 
         Assert.Contains(drawing.Shapes, shape =>
-            shape.Shape.Kind == OfficeShapeKind.Polygon &&
+            shape.Shape.Kind == OfficeShapeKind.Path &&
             shape.Shape.FillColor == seriesColor);
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.Kind == OfficeShapeKind.Rectangle &&

@@ -40,24 +40,73 @@ internal static partial class OfficeGeometry {
                 nameof(sweepRadians),
                 $"Arc sweeps cannot require more than {MaxCubicArcSegments} cubic segments.");
         }
-        int segments = Math.Max(1, (int)requestedSegments);
-        double segmentSweep = sweepRadians / segments;
+        // Pieces break at the axis extremes (multiples of a quarter turn), so each piece stays inside one quadrant.
+        // Its control points then lie inside the bounding box of the true arc, and path bounds match the curve.
+        const double QuarterTurn = Math.PI / 2D;
+        double direction = sweepRadians > 0D ? 1D : -1D;
+        double endRadians = startRadians + sweepRadians;
+        double boundaryIndex = direction > 0D
+            ? Math.Floor((startRadians / QuarterTurn) + GeometryTolerance) + 1D
+            : Math.Ceiling((startRadians / QuarterTurn) - GeometryTolerance) - 1D;
         double segmentStart = startRadians;
-
-        for (int i = 0; i < segments; i++) {
-            double segmentEnd = segmentStart + segmentSweep;
-            OfficePoint startPoint = CreateEllipsePoint(centerX, centerY, radiusX, radiusY, segmentStart);
-            OfficePoint endPoint = CreateEllipsePoint(centerX, centerY, radiusX, radiusY, segmentEnd);
-            double controlScale = 4D / 3D * Math.Tan(segmentSweep / 4D);
-            OfficePoint startTangent = CreateEllipseTangent(radiusX, radiusY, segmentStart);
-            OfficePoint endTangent = CreateEllipseTangent(radiusX, radiusY, segmentEnd);
-            commands.Add(OfficePathCommand.CubicBezierTo(
-                new OfficePoint(startPoint.X + (controlScale * startTangent.X), startPoint.Y + (controlScale * startTangent.Y)),
-                new OfficePoint(endPoint.X - (controlScale * endTangent.X), endPoint.Y - (controlScale * endTangent.Y)),
-                endPoint));
+        for (int i = 0; i <= MaxCubicArcSegments; i++) {
+            double boundary = (boundaryIndex + (direction * i)) * QuarterTurn;
+            bool last = direction > 0D ? boundary >= endRadians - GeometryTolerance : boundary <= endRadians + GeometryTolerance;
+            double segmentEnd = last ? endRadians : boundary;
+            commands.Add(CreateEllipticalArcCubic(centerX, centerY, radiusX, radiusY, segmentStart, segmentEnd));
+            if (last) break;
             segmentStart = segmentEnd;
         }
 
+        return commands;
+    }
+
+    private static OfficePathCommand CreateEllipticalArcCubic(double centerX, double centerY, double radiusX, double radiusY,
+        double segmentStart, double segmentEnd) {
+        OfficePoint startPoint = CreateEllipsePoint(centerX, centerY, radiusX, radiusY, segmentStart);
+        OfficePoint endPoint = CreateEllipsePoint(centerX, centerY, radiusX, radiusY, segmentEnd);
+        double controlScale = 4D / 3D * Math.Tan((segmentEnd - segmentStart) / 4D);
+        OfficePoint startTangent = CreateEllipseTangent(radiusX, radiusY, segmentStart);
+        OfficePoint endTangent = CreateEllipseTangent(radiusX, radiusY, segmentEnd);
+        return OfficePathCommand.CubicBezierTo(
+            new OfficePoint(startPoint.X + (controlScale * startTangent.X), startPoint.Y + (controlScale * startTangent.Y)),
+            new OfficePoint(endPoint.X - (controlScale * endTangent.X), endPoint.Y - (controlScale * endTangent.Y)),
+            endPoint);
+    }
+
+    /// <summary>
+    /// Creates a closed circular sector (pie slice) or, with a positive inner radius, an annular sector (doughnut
+    /// slice), with both arcs drawn as cubic Béziers.
+    /// </summary>
+    /// <param name="centerX">Circle center X coordinate.</param>
+    /// <param name="centerY">Circle center Y coordinate.</param>
+    /// <param name="outerRadius">Outer radius.</param>
+    /// <param name="innerRadius">Inner radius; zero or less draws a pie slice from the center.</param>
+    /// <param name="startRadians">Start angle in radians, y-down.</param>
+    /// <param name="sweepRadians">Sweep angle in radians.</param>
+    public static List<OfficePathCommand> CreateCircularSectorPathCommands(
+        double centerX,
+        double centerY,
+        double outerRadius,
+        double innerRadius,
+        double startRadians,
+        double sweepRadians) {
+        OfficePoint outerStart = CreateEllipsePoint(centerX, centerY, outerRadius, outerRadius, startRadians);
+        var commands = new List<OfficePathCommand>();
+        if (innerRadius > 0D) {
+            double endRadians = startRadians + sweepRadians;
+            commands.Add(OfficePathCommand.MoveTo(outerStart));
+            commands.AddRange(CreateEllipticalArcCubicBezierCommands(outerStart, outerRadius, outerRadius, startRadians, sweepRadians));
+            OfficePoint innerEnd = CreateEllipsePoint(centerX, centerY, innerRadius, innerRadius, endRadians);
+            commands.Add(OfficePathCommand.LineTo(innerEnd));
+            commands.AddRange(CreateEllipticalArcCubicBezierCommands(innerEnd, innerRadius, innerRadius, endRadians, -sweepRadians));
+        } else {
+            commands.Add(OfficePathCommand.MoveTo(centerX, centerY));
+            commands.Add(OfficePathCommand.LineTo(outerStart));
+            commands.AddRange(CreateEllipticalArcCubicBezierCommands(outerStart, outerRadius, outerRadius, startRadians, sweepRadians));
+        }
+
+        commands.Add(OfficePathCommand.Close());
         return commands;
     }
 

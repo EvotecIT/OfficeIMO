@@ -40,8 +40,7 @@ public sealed class DrawingChartRadialLayoutTests {
             showDataLabelPercentages: true);
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
             kind, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
-        OfficeDrawingShape[] slices = drawing.Shapes.Where(shape =>
-            shape.Shape.Kind == OfficeShapeKind.Polygon).ToArray();
+        OfficeDrawingShape[] slices = ChartSliceGeometry.Slices(drawing);
         Assert.Equal(2, slices.Length);
         Assert.All(slices, slice => Assert.True(slice.Shape.Width > 50D &&
             slice.Shape.Height > 50D, "Each equal finite slice should cover half the radial plot."));
@@ -124,9 +123,9 @@ public sealed class DrawingChartRadialLayoutTests {
         OfficeDrawingText[] labels = drawing.Elements.OfType<OfficeDrawingText>()
             .Where(text => text.Text is "A" or "B").ToArray();
         Assert.Equal(2, labels.Length);
-        OfficeDrawingShape[] slices = drawing.Shapes.Where(shape => shape.Shape.Kind == OfficeShapeKind.Polygon).ToArray();
-        double left = slices.SelectMany(slice => slice.Shape.Points.Select(point => slice.X + point.X)).Min();
-        double right = slices.SelectMany(slice => slice.Shape.Points.Select(point => slice.X + point.X)).Max();
+        OfficeDrawingShape[] slices = ChartSliceGeometry.Slices(drawing);
+        double left = slices.SelectMany(slice => ChartSliceGeometry.Vertices(slice.Shape).Select(point => slice.X + point.X)).Min();
+        double right = slices.SelectMany(slice => ChartSliceGeometry.Vertices(slice.Shape).Select(point => slice.X + point.X)).Max();
         Assert.Contains(labels, label => label.X + label.Width < left);
         Assert.Contains(labels, label => label.X > right);
     }
@@ -199,10 +198,10 @@ public sealed class DrawingChartRadialLayoutTests {
             new[] { new OfficeSeries("Values", new[] { 3d, 4d, 5d }) });
         var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
             kind, data, global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(30), null, new OfficeChartLayout(showLegend: false)), false);
-        var polygons = drawing.Shapes.Where(shape => shape.Shape.Kind == OfficeShapeKind.Polygon).ToArray();
+        var polygons = drawing.Shapes.Where(shape => shape.Shape.Kind == OfficeShapeKind.Polygon || ChartSliceGeometry.IsSlice(shape)).ToArray();
         Assert.NotEmpty(polygons);
         foreach (var polygon in polygons)
-            foreach (var point in polygon.Shape.Points) {
+            foreach (var point in ChartSliceGeometry.Vertices(polygon.Shape)) {
                 Assert.InRange(polygon.X + point.X, -0.000001, 90.000001);
                 Assert.InRange(polygon.Y + point.Y, -0.000001, 30.000001);
             }
@@ -218,14 +217,14 @@ public sealed class DrawingChartRadialLayoutTests {
             OfficeChartType.Doughnut, data, global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(400), null,
             new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true),
             new OfficeChartRadialLayout(90, hole)));
-        OfficeDrawingShape ring = Assert.Single(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Polygon);
+        OfficeDrawingShape ring = Assert.Single(drawing.Shapes, ChartSliceGeometry.IsSlice);
         double centerX = ring.X + ring.Shape.Width / 2;
         double centerY = ring.Y + ring.Shape.Height / 2;
         double Radius(OfficePoint point) => Math.Sqrt(Math.Pow(ring.X + point.X - centerX, 2) + Math.Pow(ring.Y + point.Y - centerY, 2));
-        double outer = ring.Shape.Points.Max(Radius);
-        double inner = ring.Shape.Points.Min(Radius);
+        double outer = ChartSliceGeometry.Vertices(ring.Shape).Max(Radius);
+        double inner = ChartSliceGeometry.Vertices(ring.Shape).Min(Radius);
         Assert.Equal(hole / 100d, inner / outer, 8);
-        OfficePoint first = ring.Shape.Points[0];
+        OfficePoint first = ChartSliceGeometry.Vertices(ring.Shape)[0];
         Assert.Equal(centerX + outer, ring.X + first.X, 8);
         Assert.Equal(centerY, ring.Y + first.Y, 8);
         OfficeDrawingText label = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "7");
@@ -243,13 +242,13 @@ public sealed class DrawingChartRadialLayoutTests {
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Rings", null,
             OfficeChartType.Doughnut, data, global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(400), null, new OfficeChartLayout(showLegend: false),
             new OfficeChartRadialLayout(doughnutHolePercent: 50)));
-        var rings = drawing.Shapes.Where(s => s.Shape.Kind == OfficeShapeKind.Polygon).ToArray();
+        var rings = ChartSliceGeometry.Slices(drawing);
         Assert.Equal(2, rings.Length);
         Assert.Equal(OfficeColor.Parse("#FF0000"), rings[0].Shape.FillColor);
         Assert.Equal(OfficeColor.Parse("#0000FF"), rings[1].Shape.FillColor);
         double[] Radii(OfficeDrawingShape ring) {
             double cx = ring.Shape.Width / 2, cy = ring.Shape.Height / 2;
-            return ring.Shape.Points.Select(p => Math.Sqrt(Math.Pow(p.X - cx, 2) + Math.Pow(p.Y - cy, 2))).ToArray();
+            return ChartSliceGeometry.Vertices(ring.Shape).Select(p => Math.Sqrt(Math.Pow(p.X - cx, 2) + Math.Pow(p.Y - cy, 2))).ToArray();
         }
         Assert.Equal(Radii(rings[0]).Max(), Radii(rings[1]).Min(), 8);
         Assert.Equal(0.5, Radii(rings[0]).Min() / Radii(rings[1]).Max(), 8);
@@ -405,8 +404,8 @@ public sealed class DrawingChartRadialLayoutTests {
             layout: layout.WithManualLayouts(plotArea, null, legend)));
 
     private static IEnumerable<OfficePoint> PolygonPoints(OfficeDrawing drawing) => drawing.Shapes
-        .Where(shape => shape.Shape.Kind == OfficeShapeKind.Polygon)
-        .SelectMany(shape => shape.Shape.Points.Select(point => new OfficePoint(shape.X + point.X, shape.Y + point.Y)));
+        .Where(shape => shape.Shape.Kind == OfficeShapeKind.Polygon || ChartSliceGeometry.IsSlice(shape))
+        .SelectMany(shape => ChartSliceGeometry.Vertices(shape.Shape).Select(point => new OfficePoint(shape.X + point.X, shape.Y + point.Y)));
 
     private static IEnumerable<OfficeDrawingText> Labels(OfficeDrawing drawing, IEnumerable<string> texts) {
         OfficeDrawingText[] labels = drawing.Elements.OfType<OfficeDrawingText>().Where(text => texts.Contains(text.Text)).ToArray();

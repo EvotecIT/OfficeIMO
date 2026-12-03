@@ -51,12 +51,8 @@ public static partial class OfficeChartDrawingRenderer {
         if (style?.Hatch is OfficeChartHatchPattern hatch && shape.Width > 0 && shape.Height > 0) {
             OfficeClipPath clip;
             if (shape.Kind == OfficeShapeKind.Ellipse) {
-                double rx = shape.Width / 2, ry = shape.Height / 2, k = 0.5522847498307936;
-                clip = OfficeClipPath.Path(OfficePathCommand.MoveTo(rx * 2, ry),
-                    OfficePathCommand.CubicBezierTo(rx * 2, ry + k * ry, rx + k * rx, ry * 2, rx, ry * 2),
-                    OfficePathCommand.CubicBezierTo(rx - k * rx, ry * 2, 0, ry + k * ry, 0, ry),
-                    OfficePathCommand.CubicBezierTo(0, ry - k * ry, rx - k * rx, 0, rx, 0),
-                    OfficePathCommand.CubicBezierTo(rx + k * rx, 0, rx * 2, ry - k * ry, rx * 2, ry), OfficePathCommand.Close());
+                clip = OfficeClipPath.Path(OfficeShapePresets.CreateEllipsePath(shape.Width / 2D, shape.Height / 2D,
+                    shape.Width / 2D, shape.Height / 2D, clockwise: true));
             } else if (shape.Kind == OfficeShapeKind.Path) clip = OfficeClipPath.Path(shape.PathCommands);
             else if (shape.Kind == OfficeShapeKind.Polygon) {
                 var commands = shape.Points.Select((point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point)).ToList();
@@ -89,6 +85,26 @@ public static partial class OfficeChartDrawingRenderer {
         }
         if (outline.HasValue && outlineWidth > 0) AddPolygonShape(drawing, points, null, outline, outlineWidth,
             strokeLineJoin: pointStyle?.OutlineJoin);
+    }
+
+    /// <summary>Adds a styled closed path, such as a pie slice, given in chart coordinates.</summary>
+    private static void AddStyledPointPath(OfficeDrawing drawing, IReadOnlyList<OfficePathCommand> commands,
+        OfficeColor color, OfficeChartPointStyle? pointStyle, OfficeColor? defaultOutline, double defaultWidth) {
+        double minX = double.PositiveInfinity, minY = double.PositiveInfinity;
+        double maxX = double.NegativeInfinity, maxY = double.NegativeInfinity;
+        foreach (OfficePathCommand command in commands) {
+            if (command.Kind == OfficePathCommandKind.Close) continue;
+            Include(command.Point);
+            if (command.Kind is OfficePathCommandKind.QuadraticBezierTo or OfficePathCommandKind.CubicBezierTo) Include(command.ControlPoint1);
+            if (command.Kind == OfficePathCommandKind.CubicBezierTo) Include(command.ControlPoint2);
+        }
+        if (!(maxX > minX) || !(maxY > minY)) return;
+        AddStyledPointShape(drawing, OfficeShape.Path(commands), minX, minY, color, pointStyle, defaultOutline, defaultWidth);
+
+        void Include(OfficePoint point) {
+            minX = Math.Min(minX, point.X); minY = Math.Min(minY, point.Y);
+            maxX = Math.Max(maxX, point.X); maxY = Math.Max(maxY, point.Y);
+        }
     }
 
     private static void AddPointSwatch(OfficeDrawing drawing, double x, double y, double size,
