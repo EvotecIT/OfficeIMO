@@ -73,11 +73,17 @@ namespace OfficeIMO.Word {
             OfficeXmlNode inserted = body.InsertFragment(fragment, boundary, OfficeXmlNode.FromSdk(_lastAppendedBodyBlock));
             _lastAppendedBodyBlock = inserted.SdkElement as OpenXmlElement;
             model?.MarkChanged();
+            // The owned model caches whether the body holds a field or content control; imported markup can add one.
+            if (model != null && ContainsFieldOrContentControl(inserted)) model.NoteBodyFieldAdded();
             WordParagraph paragraph = inserted.Tree is { } tree ? WordParagraph.CreateOwned(this, tree, inserted.Node) : this.ParagraphView(inserted);
             paragraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
             InvalidateIdentifierState();
             return paragraph;
         }
+
+        private static bool ContainsFieldOrContentControl(OfficeXmlNode paragraph) =>
+            paragraph.DescendantElements().Any(element => element.NamespaceId == W &&
+                element.LocalName is "sdt" or "fldSimple" or "instrText" or "fldChar");
 
         internal OpenXmlElement? GetBodyInsertionBoundary() => GetBodyInsertionBoundary(BodyRoot);
 
