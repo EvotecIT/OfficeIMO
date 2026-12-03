@@ -44,7 +44,7 @@ public sealed class WordMlListMigrationTests {
         TabStop bulletTab = Assert.Single(bullet.PreviousParagraphProperties!.Tabs!.Elements<TabStop>());
         Assert.Equal(TabStopValues.Number, bulletTab.Val!.Value);
         Assert.Equal(360, bulletTab.Position!.Value);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Fact]

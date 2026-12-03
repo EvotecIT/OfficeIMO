@@ -93,7 +93,8 @@ public partial class Word {
         } else {
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             Assert.True(document.AssessLegacyDocWrite().IsSupported);
-            AssertSharedData(document._wordprocessingDocument);
+            using WordprocessingDocument current = WordprocessingDocument.Open(new MemoryStream(document.CurrentPackageBytes()), false);
+            AssertSharedData(current);
         }
         Assert.Equal(bytes, File.ReadAllBytes(input));
     }
