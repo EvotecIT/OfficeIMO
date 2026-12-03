@@ -171,8 +171,22 @@ namespace OfficeIMO.Word {
                 string? token = color.IsNone ? null : color.Attribute(W, "themeColor");
                 return token == null ? null : Token(WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out WordThemeColor parsed), parsed, token);
             }
-            // The colour value caches the theme's colour, which the SDK path reads from the theme.
-            set => SdkThemeColor = value;
+            set {
+                if (OwnedModel == null) {
+                    SdkThemeColor = value;
+                    return;
+                }
+                // w:val is required; it caches the theme colour for applications that ignore the theme. A fresh
+                // element replaces any previous colour, tint and shade.
+                string? token = value?.ToOpenXmlToken();
+                string? cached = token == null ? null : WordRunFormatting.ResolveThemeColorHex(token, null, null, _document) ?? "auto";
+                OfficeXmlNode properties = EditRunProperties();
+                if (token == null) {
+                    RemoveChild(properties, "color");
+                    return;
+                }
+                ReplaceChild(properties, "color", WRPrView.Order, cached!).SetAttribute(W, "themeColor", token);
+            }
         }
 
         /// <summary>

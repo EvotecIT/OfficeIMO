@@ -690,18 +690,41 @@ public sealed class WordWithoutSdkTests {
     }
 
     [Fact]
-    public void MembersTheOwnedLayerLacksOpenTheSdkAndSayWhy() {
-        byte[] source = CreatePackage(BodyXml("<w:p><w:r><w:t>Text</w:t></w:r></w:p>"));
-        using WordDocument document = WordDocument.Load(new MemoryStream(source));
-        Assert.True(document.IsSdkDeferred);
+    public void ThemeColorWritesTheThemeSelectionAndItsCurrentValue() {
+        using var stream = new MemoryStream();
+        using (WordDocument document = WordDocument.Create(stream)) {
+            Assert.True(document.IsSdkDeferred);
+            WordParagraph plain = document.AddParagraph("Plain");
+            plain.Color = OfficeColor.Parse("#FF0000");
+            plain.ThemeColor = WordThemeColor.Accent1;
+            document.AddParagraph("Link: ").AddHyperLink("site", new Uri("https://example.com"));
+            document.Paragraphs.Single(paragraph => paragraph.IsHyperLink).ThemeColor = WordThemeColor.Accent2;
+            WordParagraph cleared = document.AddParagraph("Cleared");
+            cleared.ThemeColor = WordThemeColor.Dark1;
+            cleared.ThemeColor = null;
 
-        WordParagraph paragraph = document.Paragraphs[0];
-        paragraph.ThemeColor = WordThemeColor.Accent1;
+            Assert.Equal(WordThemeColor.Accent1, plain.ThemeColor);
+            Assert.True(document.IsSdkDeferred);
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+            document.Save();
+        }
 
-        Assert.False(document.IsSdkDeferred);
-        string reason = Assert.Single(document.OpenXmlSdkFallbacks);
-        Assert.Contains("ThemeColor", reason, StringComparison.Ordinal);
-        Assert.Equal(WordThemeColor.Accent1, document.Paragraphs[0].ThemeColor);
+        byte[] package = stream.ToArray();
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        XElement scheme = ReadPart(package, "word/theme/theme1.xml").Root!.Element(a + "themeElements")!.Element(a + "clrScheme")!;
+        string ThemeValue(string name) => (string)scheme.Element(a + name)!.Element(a + "srgbClr")!.Attribute("val")!;
+        XElement body = ReadPart(package, "word/document.xml").Root!.Element(Wn + "body")!;
+        XElement[] paragraphs = body.Elements(Wn + "p").ToArray();
+
+        // The colour element is replaced, and its value caches the theme's colour ahead of the selection.
+        XElement plainColor = Assert.Single(paragraphs[0].Descendants(Wn + "color"));
+        Assert.Equal(new[] { Wn + "val", Wn + "themeColor" }, plainColor.Attributes().Select(attribute => attribute.Name));
+        Assert.Equal(ThemeValue("accent1"), (string)plainColor.Attribute(Wn + "val")!);
+        Assert.Equal("accent1", (string)plainColor.Attribute(Wn + "themeColor")!);
+        XElement linkColor = Assert.Single(paragraphs[1].Element(Wn + "hyperlink")!.Descendants(Wn + "color"));
+        Assert.Equal(ThemeValue("accent2"), (string)linkColor.Attribute(Wn + "val")!);
+        Assert.Equal("accent2", (string)linkColor.Attribute(Wn + "themeColor")!);
+        Assert.Empty(paragraphs[2].Descendants(Wn + "color"));
     }
 
     [Fact]
