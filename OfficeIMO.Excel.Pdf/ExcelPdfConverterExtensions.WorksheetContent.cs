@@ -73,7 +73,8 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-image",
-                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because content type '{contentType}' is not supported by the first-party PDF image writer.");
+                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because content type '{contentType}' is not supported by the first-party PDF image writer.",
+                        OfficeConversionLossKind.Omission);
                     continue;
                 }
 
@@ -82,7 +83,8 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-image",
-                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because it has empty image bytes or non-positive dimensions.");
+                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because it has empty image bytes or non-positive dimensions.",
+                        OfficeConversionLossKind.Omission);
                     continue;
                 }
 
@@ -93,7 +95,8 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-image",
-                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because the first-party PDF image writer cannot export the image bytes. {unsupportedReason}");
+                        $"Worksheet image anchored at {ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)} was not exported because the first-party PDF image writer cannot export the image bytes. {unsupportedReason}",
+                        OfficeConversionLossKind.Omission);
                     continue;
                 }
 
@@ -164,7 +167,8 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-chart",
-                        $"Worksheet chart '{chart.Name}' was not exported because its chart data could not be read into a first-party PDF snapshot.");
+                        $"Worksheet chart '{chart.Name}' was not exported because its chart data could not be read into a first-party PDF snapshot.",
+                        OfficeConversionLossKind.Omission);
                     continue;
                 }
 
@@ -180,7 +184,8 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-chart",
-                        $"Worksheet chart '{GetChartDisplayName(snapshot)}' was not exported because it does not contain renderable chart categories and series.");
+                        $"Worksheet chart '{GetChartDisplayName(snapshot)}' was not exported because it does not contain renderable chart categories and series.",
+                        OfficeConversionLossKind.Omission);
                 } else if (IsSupportedChartSnapshot(snapshot, out string? unsupportedReason, out List<(string Code, string Message)> approximationWarnings)) {
                     charts.Add(new WorksheetChartExportData(snapshot));
                     foreach (var approximationWarning in approximationWarnings) {
@@ -195,7 +200,8 @@ namespace OfficeIMO.Excel.Pdf {
                         options,
                         sheetName,
                         "worksheet-chart",
-                        $"Worksheet chart '{GetChartDisplayName(snapshot)}' was not exported because {unsupportedReason}");
+                        $"Worksheet chart '{GetChartDisplayName(snapshot)}' was not exported because {unsupportedReason}",
+                        OfficeConversionLossKind.Omission);
                 }
             }
 
@@ -213,7 +219,8 @@ namespace OfficeIMO.Excel.Pdf {
                     options,
                     sheetName,
                     "worksheet-smart-art",
-                    $"Worksheet SmartArt diagram '{(string.IsNullOrWhiteSpace(name) ? "SmartArt" : name)}' was not exported because worksheet SmartArt has no first-party PDF renderer.");
+                    $"Worksheet SmartArt diagram '{(string.IsNullOrWhiteSpace(name) ? "SmartArt" : name)}' was not exported because worksheet SmartArt has no first-party PDF renderer.",
+                    OfficeConversionLossKind.Omission);
             }
         }
 

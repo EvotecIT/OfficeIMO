@@ -359,6 +359,7 @@ namespace OfficeIMO.Excel.Pdf {
                 IReadOnlyList<WorksheetChartExportData> worksheetCharts = boundedRead
                     ? Array.Empty<WorksheetChartExportData>()
                     : ReadWorksheetCharts(workbookSheet, options, sheetName);
+                if (!boundedRead) ReportWorksheetContentOmissions(workbookSheet, options, sheetName);
                 foreach (string exportRange in GetExportRanges(sheet, workbookSheet, options)) {
                     string normalizedExportRange = NormalizeA1Range(exportRange);
                     int sourceRows = GetRangeRowCount(normalizedExportRange);

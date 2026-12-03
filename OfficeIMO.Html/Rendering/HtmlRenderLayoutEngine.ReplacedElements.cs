@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using OfficeIMO.Drawing;
+using OfficeIMO.Html.Dom;
 
 namespace OfficeIMO.Html;
 
@@ -187,6 +188,37 @@ internal sealed partial class HtmlRenderLayoutEngine {
             visibleBottom - visibleTop,
             crop);
     }
+
+    /// <summary>
+    /// Reports embedded content a static render cannot show: media playback, plugin and object payloads,
+    /// and frames that load an external document. Fallback children of such elements are still laid out.
+    /// Canvas is left to its fallback content because only script draws it, and scripts do not run.
+    /// </summary>
+    private void ReportUnrenderedEmbeddedContent(IElement element) {
+        if (element.NamespaceUri != HtmlElement.HtmlNamespace) return;
+        string tag = element.LocalName.ToLowerInvariant();
+        string? detail = tag switch {
+            "video" or "audio" => "Media playback is not part of static output; fallback content is laid out instead.",
+            "object" or "embed" => "Embedded object payloads are not rendered; fallback content is laid out instead.",
+            "iframe" when string.IsNullOrWhiteSpace(element.GetAttribute("srcdoc")) && IsExternalFrameSource(element.GetAttribute("src")) =>
+                "Frames that load an external document are not fetched; only srcdoc frames are rendered.",
+            _ => null
+        };
+        if (detail == null) return;
+        string source = HtmlRenderStyleResolver.DescribeSource(element);
+        if (!_reportedEmbeddedContent.Add(source)) return;
+        _diagnostics.Add(
+            ComponentName,
+            global::OfficeIMO.OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped,
+            "Embedded <" + tag + "> content is not drawn.",
+            HtmlDiagnosticSeverity.Warning,
+            source,
+            detail,
+            OfficeConversionLossKind.Omission);
+    }
+
+    private static bool IsExternalFrameSource(string? source) =>
+        !string.IsNullOrWhiteSpace(source) && !string.Equals(source!.Trim(), "about:blank", StringComparison.OrdinalIgnoreCase);
 
     private void ReportReplacedElementFallbacks(HtmlRenderBoxStyle style, IElement element) {
         string source = HtmlRenderStyleResolver.DescribeSource(element);

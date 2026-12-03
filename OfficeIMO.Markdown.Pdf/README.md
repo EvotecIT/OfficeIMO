@@ -199,7 +199,7 @@ report.ThrowIfLoss();
 - Profile presets through `MarkdownPdfExportOptions.UseProfile(...)`, plus shared `TextFallbacks` and `ResourcePolicy` controls. Profiles may disable images for lightweight/text-only output but never grant local, remote, or host-font access.
 - `IncludeImages` controls whether images participate at all. `PdfResourcePolicy` is the only trust gate for local files, data URIs, remote resolvers, and installed host fonts. Local-image containment resolves symlinks and junctions before reading.
 - `PdfTextFallbackFeatures.MultilingualFonts`, included in `Default`, selects multilingual fallback families. The balanced default permits installed-font discovery without granting local-file or remote-resource access; use `PdfResourcePolicy.CreatePortableDeterministic()` when host fonts must not be inspected.
-- Per-operation diagnostics through `OfficeConversionReport`.
+- Per-operation diagnostics through `OfficeConversionReport`. Inline HTML embedded content such as `<img>`, `<iframe>`, `<video>` or form controls is not drawn and reports `html-embedded-content-skipped` as an omission. Images in table cells, list items and definitions are written as their alternative text and report `InlineImageAsText`.
 
 ## Visual themes
 

@@ -480,8 +480,8 @@ namespace OfficeIMO.Excel {
                     AddUnsupportedWorksheetHyperlinks(workbookPart, sheetElements, worksheetMarkup, sheetName, ref pdfUnsupportedHyperlinkCount, pdfUnsupportedHyperlinkDetails);
                     AddUnsupportedDrawingHyperlinks(worksheetPart, sheetName, ref pdfUnsupportedHyperlinkCount, pdfUnsupportedHyperlinkDetails);
                 }
-                int sheetOleObjects = CountDescendantsByLocalName(worksheetMarkup, "oleObject");
-                int sheetFormControls = CountDescendantsByLocalName(worksheetMarkup, "control") + CountDescendantsByLocalName(worksheetMarkup, "formControl");
+                int sheetOleObjects = ExcelSheet.CountOleObjects(worksheetMarkup);
+                int sheetFormControls = ExcelSheet.CountFormControls(worksheetMarkup);
                 oleObjectCount += sheetOleObjects;
                 formControlCount += sheetFormControls;
                 var worksheetHyperlinks = worksheetPart.Hyperlinks().ToList();
@@ -841,11 +841,6 @@ namespace OfficeIMO.Excel {
 
         private static string DescribePart(ExcelPartRef part) {
             return $"{part.Uri} ({part.ContentType})";
-        }
-
-        private static int CountDescendantsByLocalName(OfficeXmlNode root, string localName) {
-            if (root.IsNone) return 0;
-            return ExcelWorksheetMarkupScan.SelfAndDescendants(root).Skip(1).Count(element => string.Equals(element.LocalName, localName, StringComparison.OrdinalIgnoreCase));
         }
 
         /// <summary>

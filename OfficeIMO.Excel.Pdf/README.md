@@ -144,6 +144,7 @@ Manual row and column breaks also divide merged cells. Each fragment retains the
 ## Current limits
 
 - Workbook content is read through `OfficeIMO.Excel`; layout and PDF writing use `OfficeIMO.Pdf`.
+- Some worksheet content is not drawn. Each sheet that has it reports one omission with a count: comments and notes (`comments-omitted`, counted per commented cell), sparklines (`sparklines-omitted`), native in-cell pictures (`worksheet-image`), embedded OLE objects (`embedded-objects-omitted`) and form or ActiveX controls (`form-controls-omitted`). Pictures, charts, SmartArt and drawings that cannot be exported are reported as omissions too.
 - Worksheet-canvas conditional icons use shared vector artwork and reserve space before cell text. The flow-table profile retains generic indicators; exact native icon pixels and print insets are not guaranteed.
 - Shapes paint above worksheet pictures and charts. Mixed DrawingML object stacking and rich-text runs within a shape are not fully reproduced.
 - Worksheet column widths and fit scaling use layout estimates. Exact Excel printer geometry and derived fit percentages are not guaranteed; fit-to-width documents can have different scale and page counts. Use producer comparisons for workflows that depend on identical pagination.

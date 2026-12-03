@@ -19,6 +19,16 @@ public static partial class MarkdownPdfConverterExtensions {
             AddWarning(_options, "InlineImageAsText", source,
                 "An image inside a line of text is written as its alternative text because it could not be loaded or images are turned off.");
 
+        /// <summary>Reports an image in a table cell, list item or definition, which is written as its alternative text.</summary>
+        internal void ReportTextRunImageAsText(string source) =>
+            AddWarning(_options, "InlineImageAsText", source,
+                "An image in a table cell, list item or definition is written as its alternative text.");
+
+        /// <summary>Reports inline HTML embedded content (pictures, frames, media, controls) that the PDF leaves out.</summary>
+        internal void ReportEmbeddedHtmlSkipped(string tagName) =>
+            AddWarning(_options, OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped, tagName,
+                "Inline HTML <" + tagName + "> content is not drawn in the PDF.", OfficeConversionLossKind.Omission);
+
         internal AnchorContext(MarkdownDocument document, IReadOnlyList<IMarkdownBlock> blocks, MarkdownPdfExportOptions options) {
             _options = options;
             foreach (IMarkdownBlock block in blocks) {

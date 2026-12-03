@@ -200,6 +200,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string SourceConversionDiagnosticContractMismatch = "source-conversion-diagnostic-contract-mismatch";
     /// <summary>Stable code: <c>source-package-changed-during-signing</c>.</summary>
     public const string SourcePackageChangedDuringSigning = "source-package-changed-during-signing";
+    /// <summary>Stable code: <c>sparklines-omitted</c>.</summary>
+    public const string SparklinesOmitted = "sparklines-omitted";
     /// <summary>Stable code: <c>speaker-notes-omitted</c>.</summary>
     public const string SpeakerNotesOmitted = "speaker-notes-omitted";
     /// <summary>Stable code: <c>speaker-notes-overflow</c>.</summary>

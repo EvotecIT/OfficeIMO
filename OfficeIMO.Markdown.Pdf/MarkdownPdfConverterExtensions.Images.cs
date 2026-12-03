@@ -491,8 +491,9 @@ public static partial class MarkdownPdfConverterExtensions {
     }
 
 
-    private static void AddWarning(MarkdownPdfExportOptions options, string code, string source, string message) {
-        var warning = new MarkdownPdfExportWarning(code, source, message);
+    private static void AddWarning(MarkdownPdfExportOptions options, string code, string source, string message,
+        OfficeConversionLossKind lossKind = OfficeConversionLossKind.Approximation) {
+        var warning = new MarkdownPdfExportWarning(code, source, message, lossKind);
         options.Warnings.Add(warning);
         options.Report.Add(warning.ToConversionWarning());
     }
