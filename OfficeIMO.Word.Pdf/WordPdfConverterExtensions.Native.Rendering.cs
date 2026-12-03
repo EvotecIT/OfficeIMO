@@ -186,8 +186,14 @@ namespace OfficeIMO.Word.Pdf {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
             }
             if (ShouldSuppressNativeContextualSpacingBefore(paragraph)) style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
-            WordShape? currentShape = runs.Where(run => run.RunNode() == paragraph.RunNode())
-                .Select(run => run.Shape).FirstOrDefault(shape => shape != null);
+            bool runningStory = nativeDefaults.RunningContentContext != null;
+            // Inline charts and shapes in a paragraph with text flow with that text in source order.
+            Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options,
+                supported: !hasEquationContent && !runningStory && runs.Any(run => IsNativeVisibleTextRun(run, paragraph)));
+            if (currentChartRun?.Chart is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
+            // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
+            List<WordShape> blockShapes = runs.SelectMany(run => run.EnumerateShapes())
+                .Where(shape => !inlineObjects.ContainsKey(GetNativeInlineShapeKey(shape))).ToList();
             bool objectOnly = !hasRenderableRuns && string.IsNullOrEmpty(renderContent) &&
                 marker == null && paragraphFootnoteNumbers.Count == 0 && checkboxControls.Count == 0 &&
                 formFieldControls.Count == 0 && repeatingSectionControls.Count == 0;
@@ -197,7 +203,7 @@ namespace OfficeIMO.Word.Pdf {
             bool currentChartFollowsText = currentChartRun != null && IsNativeRunAfterVisibleText(runs, currentChartRun, paragraph);
             OfficeDrawing? directChartDrawing = PrepareNativeChart(currentChartRun?.Chart, options, "body paragraph chart");
             List<OfficeDrawing> runChartDrawings = PrepareNativeRunCharts(runs, options, currentChartRun, paragraph,
-                out List<OfficeDrawing> followingChartDrawings);
+                inlineObjects, out List<OfficeDrawing> followingChartDrawings);
             if (directChartDrawing != null && currentChartFollowsText) {
                 followingChartDrawings.Insert(0, directChartDrawing);
                 directChartDrawing = null;
@@ -218,16 +224,20 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             int groupedImageCount = 0;
-            bool runningStory = nativeDefaults.RunningContentContext != null;
             bool renderedFlowObject = RenderNativeParagraphShapeGroups(pdf, paragraph, runs, objectAlign, options, style, ref groupedImageCount, objectSpacing,
                 runningStory);
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
-            if (currentShape != null) {
-                renderedFlowObject |= RenderNativeShape(pdf, currentShape, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
+            foreach (WordShape blockShape in blockShapes) {
+                bool renderedShape = RenderNativeShape(pdf, blockShape, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);
+                renderedFlowObject |= renderedShape;
+                if (!renderedShape && blockShape.Hidden != true && options != null)
+                    AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
+                        "A Word shape whose geometry the OfficeIMO PDF engine cannot build was left out.");
             }
 
-            IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineImages =
-                CreateNativeFlowInlineImages(paragraph, runs, !hasEquationContent, options);
+            Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineImages =
+                new(CreateNativeFlowInlineImages(paragraph, runs, !hasEquationContent, options));
+            foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in inlineObjects) inlineImages[inlineObject.Key] = inlineObject.Value;
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
                 nativeDefaults.RunningContentSection, runningStory);
             needsAnchorLine = style.AnchoredCanvas != null && inlineImages.Count == 0 &&
@@ -531,6 +541,11 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 foreach (WordImage image in EnumerateNativeParagraphImages(paragraph, options?.CancellationToken ?? default))
                     AddImage(image);
+                // Inline charts and shapes in a cell flow with its text, as pictures do.
+                if (supportsInlineImages)
+                    foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in CreateNativeInlineObjects(paragraph,
+                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, supported: true))
+                        inlineImages[inlineObject.Key] = inlineObject.Value;
 
                 if (paragraphElement.IsNone) {
                     continue;
@@ -767,6 +782,10 @@ namespace OfficeIMO.Word.Pdf {
                         builder.AddRuns(controlRuns);
                         continue;
                     }
+                    if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
+                        builder.AddRuns(inlineObjects);
+                        if (string.IsNullOrEmpty(run.Text)) continue;
+                    }
                     if (run.IsImage && run.Image != null) {
                         if (inlineImages != null) {
                             foreach (WordImage image in run.EnumerateImages())
@@ -875,7 +894,8 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static List<OfficeDrawing> PrepareNativeRunCharts(IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options,
-            WordParagraph? currentChartRun, WordParagraph paragraph, out List<OfficeDrawing> followingText) {
+            WordParagraph? currentChartRun, WordParagraph paragraph, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects,
+            out List<OfficeDrawing> followingText) {
             var drawings = new List<OfficeDrawing>();
             followingText = new List<OfficeDrawing>();
             bool afterText = false;
@@ -887,6 +907,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
+                if (run.Chart is { } chart && inlineObjects.ContainsKey(chart.DrawingNode())) continue;
                 OfficeDrawing? drawing = PrepareNativeChart(run.Chart, options, "body paragraph chart run");
                 if (drawing != null) {
                     (afterText ? followingText : drawings).Add(drawing);
@@ -1382,8 +1403,12 @@ namespace OfficeIMO.Word.Pdf {
                     ? PdfCore.PdfTextBaseline.Subscript
                     : PdfCore.PdfTextBaseline.Normal;
 
+        // A run inside a hyperlink keeps its own formatting, including the markup view's revision formatting;
+        // the hyperlink's first run only stands in when the view has no run of its own.
         private static OfficeXmlNode GetNativeRunProperties(WordParagraph paragraph) =>
-            paragraph.IsHyperLink ? paragraph.Hyperlink?.RunPropertiesNode() ?? default : paragraph.RunPropertiesNode();
+            paragraph.IsHyperLink && paragraph.RunPropertiesNode().IsNone
+                ? paragraph.Hyperlink?.RunPropertiesNode() ?? default
+                : paragraph.RunPropertiesNode();
 
         private static global::OfficeIMO.OfficeColor? ResolveNativeParagraphDefaultColor(WordParagraph paragraph) {
             string? paragraphMarkColor = paragraph.Node().WChild("pPr").WChild("rPr").WChild("color").WVal();

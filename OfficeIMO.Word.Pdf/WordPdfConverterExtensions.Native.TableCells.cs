@@ -545,8 +545,8 @@ namespace OfficeIMO.Word.Pdf {
                 content = AppendNativeHeaderFooterFormControlText(string.Concat(runs.Select(run => run.Text)), paragraph) ?? string.Empty;
             bool hasRenderableRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph));
             bool hasInlineImages = inlineImages != null && runs.Any(run =>
-                !IsNativeHiddenTextRun(run, paragraph) && run.EnumerateImages().Any(image =>
-                    inlineImages.ContainsKey(image.OccurrenceNode())));
+                !IsNativeHiddenTextRun(run, paragraph) && (run.EnumerateImages().Any(image =>
+                    inlineImages.ContainsKey(image.OccurrenceNode())) || TryGetNativeInlineObject(inlineImages, run, out _)));
             bool shouldRenderDirectContent = ShouldRenderNativeDirectText(paragraph, runs, content);
             IReadOnlyList<WordTabStop> tabStops = GetNativeParagraphEffectiveTabStops(paragraph)
                 .Where(tabStop => IsNativeRenderableTextTabStop(tabStop.Alignment)).ToArray();
@@ -563,6 +563,10 @@ namespace OfficeIMO.Word.Pdf {
                         tabStops, ref tabIndex, out IReadOnlyList<PdfCore.PdfTextRun> controlRuns)) {
                         result.AddRange(controlRuns);
                         continue;
+                    }
+                    if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
+                        result.AddRange(inlineObjects);
+                        if (string.IsNullOrEmpty(run.Text)) continue;
                     }
                     if (run.IsImage && run.Image != null) {
                         if (inlineImages != null) {

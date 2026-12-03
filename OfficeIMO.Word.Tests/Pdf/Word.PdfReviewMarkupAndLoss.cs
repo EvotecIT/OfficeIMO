@@ -13,7 +13,11 @@ public partial class Word {
     private const string ReviewMarkupWordNamespaces =
         "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" " +
         "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" " +
-        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
+        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" " +
+        "xmlns:v=\"urn:schemas-microsoft-com:vml\" xmlns:o=\"urn:schemas-microsoft-com:office:office\" " +
+        "xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
+        "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" " +
+        "xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"";
 
     private const string ReviewMarkupRevision = "w:author=\"Reviewer\" w:date=\"2026-12-03T21:09:00Z\"";
 
@@ -88,6 +92,77 @@ public partial class Word {
     }
 
     [Theory]
+    [InlineData(WordPdfTrackedChangeView.Markup, true, true)]
+    [InlineData(WordPdfTrackedChangeView.Final, false, true)]
+    [InlineData(WordPdfTrackedChangeView.Markup, true, false)]
+    [InlineData(WordPdfTrackedChangeView.Final, false, false)]
+    public void SaveAsPdf_DeletedContentControlTextFollowsTheView(WordPdfTrackedChangeView view, bool shown, bool controlInsideDeletion) {
+        string deletedRun = "<w:r><w:delText>ControlDeleted</w:delText></w:r>";
+        string deletion(string content) => "<w:del w:id=\"1\" " + ReviewMarkupRevision + ">" + content + "</w:del>";
+        string control(string content) => "<w:sdt><w:sdtPr><w:alias w:val=\"Field\"/></w:sdtPr><w:sdtContent>" + content + "</w:sdtContent></w:sdt>";
+        string body = "<w:p><w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>" +
+            (controlInsideDeletion ? deletion(control(deletedRun)) : control(deletion(deletedRun))) +
+            "<w:r><w:t xml:space=\"preserve\"> After</w:t></w:r></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, view);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        if (shown) Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "ControlDeleted")), string.Join("|", words.Select(word => word.Text)));
+        else Assert.DoesNotContain(words, word => word.Text.Contains("ControlDeleted"));
+        Assert.Contains(words, word => word.Text == "After");
+    }
+
+    [Theory]
+    [InlineData(WordPdfTrackedChangeView.Final, false)]
+    [InlineData(WordPdfTrackedChangeView.Markup, true)]
+    public void SaveAsPdf_DeletedMathInsideAnEquationFollowsTheView(WordPdfTrackedChangeView view, bool shown) {
+        string body =
+            "<w:p><w:r><w:t xml:space=\"preserve\">Formula </w:t></w:r><m:oMath><m:r><m:t>KeptMath</m:t></m:r>" +
+            "<w:del w:id=\"1\" " + ReviewMarkupRevision + "><m:r><m:t>GoneMath</m:t></m:r></w:del></m:oMath></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        Assert.DoesNotContain("GoneMath", Assert.Single(document.Equations).Text);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, view);
+        string text = pdf.GetPage(1).Text;
+        Assert.Contains("KeptMath", text);
+        Assert.Equal(shown, text.Contains("GoneMath"));
+    }
+
+    [Fact]
+    public void SaveAsPdf_FinalViewReportsParagraphMarkRowAndFormattingRevisions() {
+        // No inserted or deleted runs: only a deleted paragraph mark, an inserted row and a formatting change.
+        string body =
+            "<w:p><w:pPr><w:rPr><w:del w:id=\"1\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr><w:r><w:t>Joined</w:t></w:r></w:p>" +
+            "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid>" +
+            "<w:tr><w:trPr><w:ins w:id=\"2\" " + ReviewMarkupRevision + "/></w:trPr><w:tc><w:p><w:r><w:t>Row</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
+            "<w:p><w:r><w:rPr><w:b/><w:rPrChange w:id=\"3\" " + ReviewMarkupRevision + "><w:rPr/></w:rPrChange></w:rPr><w:t>Bolded</w:t></w:r></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using (document.ToPdf(new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Final }, out OfficeConversionReport final))
+            Assert.Contains(final.Diagnostics, diagnostic => diagnostic.Code == "tracked-revisions-projected");
+        using (document.ToPdf(new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Markup }, out OfficeConversionReport markup)) {
+            Assert.Contains(markup.Diagnostics, diagnostic => diagnostic.Code == "tracked-formatting-changes-not-shown");
+            Assert.True(markup.HasLoss);
+        }
+    }
+
+    [Fact]
+    public void SaveAsPdf_MarkupShowsRevisionsInsideHyperlinks() {
+        string body =
+            "<w:p><w:hyperlink w:anchor=\"target\"><w:r><w:t xml:space=\"preserve\">LinkKept </w:t></w:r>" +
+            "<w:ins w:id=\"1\" " + ReviewMarkupRevision + "><w:r><w:t xml:space=\"preserve\">LinkInserted </w:t></w:r></w:ins>" +
+            "<w:del w:id=\"2\" " + ReviewMarkupRevision + "><w:r><w:delText>LinkDeleted</w:delText></w:r></w:del></w:hyperlink></w:p>" +
+            "<w:p><w:bookmarkStart w:id=\"0\" w:name=\"target\"/><w:r><w:t>Target</w:t></w:r><w:bookmarkEnd w:id=\"0\"/></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.False(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "LinkKept")));
+        Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "LinkInserted")));
+        Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "LinkDeleted")));
+    }
+
+    [Theory]
     [InlineData(WordPdfTrackedChangeView.Final)]
     [InlineData(WordPdfTrackedChangeView.Markup)]
     public void SaveAsPdf_ReportsCommentsThatThePdfLeavesOut(WordPdfTrackedChangeView view) {
@@ -130,7 +205,8 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_InlineChartAfterTextIsDrawnBelowThatText() {
-        using WordDocument document = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false);
+        // A chart as wide as the text column cannot share the line, so it wraps below the text.
+        using WordDocument document = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false, chartWidthPixels: 600);
         Assert.Contains(document.Paragraphs, item => item.Chart != null &&
             document.Paragraphs.Any(other => other.Node() == item.Node() && other.Text == "TextBeforeChart"));
 
@@ -141,6 +217,18 @@ public partial class Word {
         double after = Assert.Single(words, word => word.Text == "ParagraphAfterChart").BoundingBox.Bottom;
         Assert.True(text > title, "The paragraph text comes before the chart that follows it.");
         Assert.True(title > after);
+    }
+
+    [Fact]
+    public void SaveAsPdf_NarrowInlineChartAfterTextSharesItsLine() {
+        using WordDocument document = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false, chartWidthPixels: 360);
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        var text = Assert.Single(words, word => word.Text == "TextBeforeChart").BoundingBox;
+        var title = Assert.Single(words, word => word.Text == "ChartAfterText").BoundingBox;
+        // The chart follows the text on its line, and the text sits on the line's baseline at the chart's foot.
+        Assert.True(title.Left > text.Right, "The chart is drawn after the text on the same line.");
+        Assert.True(title.Bottom > text.Top, "The chart rises above the text that shares its line.");
     }
 
     [Fact]
@@ -195,12 +283,12 @@ public partial class Word {
     /// A paragraph with text and then an inline pie chart, written the way Word saves a chart
     /// inserted at the end of a paragraph, after <paramref name="fillerParagraphs"/> lines of text.
     /// </summary>
-    private static WordDocument CreateTextThenChartDocument(int fillerParagraphs, bool keepWithNext) {
+    private static WordDocument CreateTextThenChartDocument(int fillerParagraphs, bool keepWithNext, int chartWidthPixels = 600) {
         var package = new MemoryStream();
         using (WordDocument source = WordDocument.Create()) {
             for (int index = 0; index < fillerParagraphs; index++) source.AddParagraph("Filler line " + index);
             source.AddParagraph("TextBeforeChart");
-            WordChart chart = source.AddChart("ChartAfterText", false, OfficeLength.Pixels(360), OfficeLength.Pixels(180));
+            WordChart chart = source.AddChart("ChartAfterText", false, OfficeLength.Pixels(chartWidthPixels), OfficeLength.Pixels(180));
             chart.AddPie("Passed", 4);
             chart.AddPie("Failed", 2);
             source.AddParagraph("ParagraphAfterChart");

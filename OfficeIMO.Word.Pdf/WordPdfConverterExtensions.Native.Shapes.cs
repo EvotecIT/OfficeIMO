@@ -32,6 +32,10 @@ namespace OfficeIMO.Word.Pdf {
             if (shape == null || shape.Hidden == true) {
                 return null;
             }
+            // WordArt draws its text path, not a filled frame; without text-path rendering it is left out and reported.
+            if (shape.VmlShapeNode.Child(V, "textpath").Exists) {
+                return null;
+            }
 
             OfficeShape? nativeShape;
             OfficeXmlNode line = shape.VmlLineNode();
@@ -93,6 +97,15 @@ namespace OfficeIMO.Word.Pdf {
 
             long? cx = extents.Int64Attr("cx");
             long? cy = extents.Int64Attr("cy");
+            if (!cx.HasValue || !cy.HasValue || cx.Value <= 0 || cy.Value <= 0) {
+                // Without a shape transform the drawing frame's extent gives the shape its size.
+                OfficeXmlNode drawing = shape.DrawingNode();
+                OfficeXmlNode frame = drawing.IsNone ? default : drawing.Child(Wp, "inline");
+                if (frame.IsNone && !drawing.IsNone) frame = drawing.Child(Wp, "anchor");
+                OfficeXmlNode frameExtent = frame.IsNone ? default : frame.Child(Wp, "extent");
+                cx = frameExtent.Int64Attr("cx");
+                cy = frameExtent.Int64Attr("cy");
+            }
             if (!cx.HasValue || !cy.HasValue || cx.Value <= 0 || cy.Value <= 0) {
                 return null;
             }

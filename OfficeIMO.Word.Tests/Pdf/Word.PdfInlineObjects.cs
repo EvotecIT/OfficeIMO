@@ -1,0 +1,94 @@
+using System.IO.Compression;
+using OfficeIMO;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+public partial class Word {
+    private static string InlineObjectsVmlRect(string color, int widthPoints) =>
+        "<w:r><w:pict><v:rect style=\"width:" + widthPoints + "pt;height:30pt\" fillcolor=\"" + color + "\" stroked=\"f\"/></w:pict></w:r>";
+
+    private static string InlineObjectsWpsRect(string color, bool withTransform) =>
+        "<w:r><w:drawing><wp:inline><wp:extent cx=\"1270000\" cy=\"381000\"/><wp:docPr id=\"7\" name=\"Shape 7\"/>" +
+        "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp>" +
+        "<wps:spPr>" + (withTransform ? "<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1270000\" cy=\"381000\"/></a:xfrm>" : string.Empty) +
+        "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"" + color + "\"/></a:solidFill><a:ln><a:noFill/></a:ln></wps:spPr>" +
+        "<wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>";
+
+    private static List<UglyToad.PdfPig.Core.PdfRectangle> InlineObjectsFills(PdfPigDocument pdf, Func<(double R, double G, double B), bool> color) =>
+        pdf.GetPage(1).Paths.Where(path => path.IsFilled && path.FillColor?.ToRGBValues() is var (r, g, b) && color((r, g, b)))
+            .Select(path => path.GetBoundingRectangle()).Where(bounds => bounds.HasValue).Select(bounds => bounds!.Value).ToList();
+
+    [Fact]
+    public void SaveAsPdf_ShapeAfterTextIsDrawnAfterThatText() {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t xml:space=\"preserve\">TextBeforeShape </w:t></w:r>" + InlineObjectsVmlRect("#FF0000", 100) + "</w:p>" +
+            "<w:p><w:r><w:t>ParagraphAfterShape</w:t></w:r></w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var text = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "TextBeforeShape").BoundingBox;
+        var shape = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.R > 0.9 && rgb.G < 0.1 && rgb.B < 0.1));
+        Assert.Equal(100D, shape.Width, 1);
+        Assert.True(shape.Left >= text.Right, "The shape follows the text on its line.");
+        Assert.InRange(text.Bottom, shape.Bottom - 1D, shape.Top);
+    }
+
+    [Fact]
+    public void SaveAsPdf_EveryShapeInAParagraphIsDrawnInSourceOrder() {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t xml:space=\"preserve\">Lead </w:t></w:r>" + InlineObjectsVmlRect("#FF0000", 40) +
+            "<w:r><w:t xml:space=\"preserve\"> middle </w:t></w:r>" + InlineObjectsWpsRect("0000FF", withTransform: true) + "</w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var red = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.R > 0.9 && rgb.G < 0.1 && rgb.B < 0.1));
+        var blue = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.B > 0.9 && rgb.R < 0.1 && rgb.G < 0.1));
+        var middle = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "middle").BoundingBox;
+        Assert.True(red.Right <= middle.Left && middle.Right <= blue.Left, "Text and shapes keep their source order.");
+    }
+
+    [Fact]
+    public void SaveAsPdf_DrawingShapeWithoutTransformTakesItsFrameSize() {
+        using WordDocument document = LoadReviewMarkupDocument("<w:p>" + InlineObjectsWpsRect("0000FF", withTransform: false) + "</w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var blue = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.B > 0.9 && rgb.R < 0.1 && rgb.G < 0.1));
+        Assert.Equal(100D, blue.Width, 1);
+        Assert.Equal(30D, blue.Height, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ChartInATableCellIsDrawnAfterTheCellText() {
+        var package = new MemoryStream();
+        using (WordDocument source = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false, chartWidthPixels: 300))
+            source.Save(package);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string xml = ReadReviewMarkupEntry(archive, "word/document.xml");
+            int text = xml.IndexOf("TextBeforeChart", StringComparison.Ordinal);
+            int start = Math.Max(xml.LastIndexOf("<w:p>", text, StringComparison.Ordinal), xml.LastIndexOf("<w:p ", text, StringComparison.Ordinal));
+            int end = xml.IndexOf("</w:p>", text, StringComparison.Ordinal) + "</w:p>".Length;
+            xml = xml.Insert(end, "</w:tc></w:tr></w:tbl>").Insert(start,
+                "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"9000\"/></w:tblGrid><w:tr><w:tc>");
+            ReplaceReviewMarkupEntry(archive, "word/document.xml", xml);
+        }
+        package.Position = 0;
+        using WordDocument document = WordDocument.Load(package);
+        Assert.NotNull(Assert.Single(document.Tables).Rows[0].Cells[0].Paragraphs.FirstOrDefault(paragraph => paragraph.Chart != null));
+
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        var cellText = Assert.Single(words, word => word.Text == "TextBeforeChart").BoundingBox;
+        var title = Assert.Single(words, word => word.Text == "ChartAfterText").BoundingBox;
+        Assert.True(title.Left > cellText.Right, "The chart follows the cell text on its line.");
+    }
+
+    [Fact]
+    public void SaveAsPdf_WordArtIsReportedInsteadOfDrawnAsAFilledBox() {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:pict><v:shape type=\"#_x0000_t136\" style=\"width:200pt;height:40pt\" fillcolor=\"#FF0000\" stroked=\"f\">" +
+            "<v:textpath on=\"t\" string=\"WordArtText\"/></v:shape></w:pict></w:r></w:p>");
+        using (document.ToPdf(null, out OfficeConversionReport report))
+            Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "native-mixed-drawable-unsupported" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        Assert.Empty(InlineObjectsFills(pdf, rgb => rgb.R > 0.9 && rgb.G < 0.1 && rgb.B < 0.1));
+    }
+}

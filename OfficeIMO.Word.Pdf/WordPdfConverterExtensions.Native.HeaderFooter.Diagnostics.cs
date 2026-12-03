@@ -705,7 +705,11 @@ namespace OfficeIMO.Word.Pdf {
                 return null;
             }
 
-            string text = string.Concat(content.Descendants(WordXml.W, "t").Select(WordXml.VisibleText));
+            string text = CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup
+                // The markup view shows deleted text as well, struck through.
+                ? string.Concat(content.Descendants(WordXml.W, "r").SelectMany(run => run.Elements())
+                    .Select(item => item.IsW("t") ? item.VisibleText() : item.IsW("delText") ? item.InnerText : string.Empty))
+                : string.Concat(content.Descendants(WordXml.W, "t").Select(WordXml.VisibleText));
             return string.IsNullOrWhiteSpace(text) ? null : text;
         }
 
@@ -728,7 +732,9 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            return sdtRun.WChild("sdtContent").HasDescendant(WordXml.W, "t");
+            OfficeXmlNode content = sdtRun.WChild("sdtContent");
+            return content.HasDescendant(WordXml.W, "t") ||
+                CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup && content.HasDescendant(WordXml.W, "delText");
         }
 
         private static bool IsNativeSimpleBlockTextContentControl(OfficeXmlNode sdtBlock) {

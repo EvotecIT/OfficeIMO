@@ -175,6 +175,9 @@ internal static class WordOwnedParagraphs {
 
     private static readonly AsyncLocal<bool> DeletedRevisionParagraphsScope = new();
 
+    /// <summary>Whether the current scope shows deleted revisions, as a markup view does.</summary>
+    internal static bool IncludesDeletedRevisions => DeletedRevisionParagraphsScope.Value;
+
     /// <summary>
     /// While the returned scope is open, a paragraph that holds only tracked deletions projects one
     /// paragraph handle instead of none, so a converter showing revision markup can draw it.

@@ -1,0 +1,66 @@
+using OfficeIMO.Drawing;
+using static OfficeIMO.Word.OpenXml.WordXml;
+using PdfCore = OfficeIMO.Pdf;
+
+namespace OfficeIMO.Word.Pdf {
+    public static partial class WordPdfConverterExtensions {
+        /// <summary>
+        /// Projects the inline charts and shapes of a paragraph that also holds text as inline runs, keyed by their
+        /// drawing or VML node, so they flow with the text in source order the way Word lays them out.
+        /// </summary>
+        private static Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeInlineObjects(WordParagraph paragraph,
+            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, bool supported) {
+            var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
+            if (!supported) return objects;
+            foreach (WordParagraph run in runs) {
+                if (IsNativeHiddenTextRun(run, paragraph)) continue;
+                foreach (WordChart chart in run.EnumerateCharts()) {
+                    OfficeXmlNode drawingNode = chart.DrawingNode();
+                    if (drawingNode.Child(Wp, "inline").IsNone || objects.ContainsKey(drawingNode)) continue;
+                    if (PrepareNativeChart(chart, options, "body paragraph chart") is { Width: > 0D, Height: > 0D } drawing)
+                        objects[drawingNode] = CreateNativeInlineDrawingRun(drawing);
+                }
+                foreach (WordShape shape in run.EnumerateShapes()) {
+                    OfficeXmlNode key = GetNativeInlineShapeKey(shape);
+                    if (key.IsNone || objects.ContainsKey(key) || shape.Hidden == true) continue;
+                    if (GetNativeShapeDimensions(shape) is not { Width: > 0D, Height: > 0D } size) continue;
+                    if (CreateNativeShape(shape) is not { } nativeShape) continue;
+                    var drawing = new OfficeDrawing(size.Width, size.Height);
+                    drawing.AddShape(nativeShape, 0D, 0D);
+                    objects[key] = CreateNativeInlineDrawingRun(drawing);
+                }
+            }
+            return objects;
+        }
+
+        private static PdfCore.PdfTextRun CreateNativeInlineDrawingRun(OfficeDrawing drawing) =>
+            PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing,
+                global::OfficeIMO.OfficeLength.Points(drawing.Width), global::OfficeIMO.OfficeLength.Points(drawing.Height),
+                null, default));
+
+        /// <summary>
+        /// The node that identifies a shape placed in line with text: the <c>w:drawing</c> of an inline DrawingML
+        /// shape, or a VML shape without absolute positioning. Floating shapes return <see cref="OfficeXmlNode.None"/>.
+        /// </summary>
+        private static OfficeXmlNode GetNativeInlineShapeKey(WordShape shape) {
+            OfficeXmlNode drawing = shape.DrawingNode();
+            if (!drawing.IsNone) return drawing.Child(Wp, "inline").IsNone ? default : drawing;
+            OfficeXmlNode vml = shape.VmlShapeNode;
+            if (vml.IsNone) return default;
+            string style = vml.Attr("style") ?? string.Empty;
+            return style.IndexOf("position:absolute", StringComparison.OrdinalIgnoreCase) >= 0 ? default : vml;
+        }
+
+        private static bool TryGetNativeInlineObject(IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineObjects,
+            WordParagraph run, out List<PdfCore.PdfTextRun> objects) {
+            objects = new List<PdfCore.PdfTextRun>();
+            if (inlineObjects == null || inlineObjects.Count == 0) return false;
+            foreach (WordChart chart in run.EnumerateCharts())
+                if (inlineObjects.TryGetValue(chart.DrawingNode(), out PdfCore.PdfTextRun? inline)) objects.Add(inline);
+            foreach (WordShape shape in run.EnumerateShapes())
+                if (GetNativeInlineShapeKey(shape) is { IsNone: false } key && inlineObjects.TryGetValue(key, out PdfCore.PdfTextRun? inline))
+                    objects.Add(inline);
+            return objects.Count > 0;
+        }
+    }
+}

@@ -95,22 +95,59 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void ReportNativeTrackedChanges(WordDocument document, WordPdfExportOptions options) {
-            if (options.TrackedChanges != WordPdfTrackedChangeView.Final) return;
             if (document.DocumentNode().IsNone) return;
             int insertions = 0;
             int deletions = 0;
+            int formatting = 0;
             foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
                 foreach (OfficeXmlNode element in root.DescendantElements()) {
-                    if (element.IsTrackedChangeContainer() && element.LocalName is "ins" or "moveTo") insertions++;
-                    else if (element.IsTrackedChangeContainer() && element.LocalName is "del" or "moveFrom") deletions++;
+                    switch (ClassifyNativeRevision(element)) {
+                        case NativeRevisionKind.Insertion: insertions++; break;
+                        case NativeRevisionKind.Deletion: deletions++; break;
+                        case NativeRevisionKind.Formatting: formatting++; break;
+                    }
                 }
             }
-            if (insertions == 0 && deletions == 0) return;
 
-            string counts = insertions.ToString(CultureInfo.InvariantCulture) + " insertion(s) and " +
-                deletions.ToString(CultureInfo.InvariantCulture) + " deletion(s)";
-            string message = "Tracked changes (" + counts + ") are shown as the final document: insertions are current text and deleted text is omitted. Set TrackedChanges to Markup to show the revisions.";
-            AddNativeExportWarning(options, "tracked-revisions-projected", "tracked changes", message);
+            if (options.TrackedChanges == WordPdfTrackedChangeView.Final) {
+                if (insertions == 0 && deletions == 0 && formatting == 0) return;
+                string counts = insertions.ToString(CultureInfo.InvariantCulture) + " insertion(s), " +
+                    deletions.ToString(CultureInfo.InvariantCulture) + " deletion(s) and " +
+                    formatting.ToString(CultureInfo.InvariantCulture) + " formatting change(s)";
+                string message = "Tracked changes (" + counts + ") are shown as the final document: insertions are current text, deleted text is omitted and formatting changes are applied. Set TrackedChanges to Markup to show the revisions.";
+                AddNativeExportWarning(options, "tracked-revisions-projected", "tracked changes", message);
+            } else if (formatting > 0) {
+                // Word lists formatting changes in balloons; the markup view draws the new formatting without them.
+                AddNativeExportWarning(options, "tracked-formatting-changes-not-shown", "tracked changes",
+                    formatting.ToString(CultureInfo.InvariantCulture) + " tracked formatting change(s) are drawn with the new formatting; the previous formatting is not shown.");
+            }
+        }
+
+        private enum NativeRevisionKind { None, Insertion, Deletion, Formatting }
+
+        /// <summary>
+        /// Classifies a WordprocessingML revision element: inserted or deleted content, paragraph marks, table rows
+        /// and cells, and property changes.
+        /// </summary>
+        private static NativeRevisionKind ClassifyNativeRevision(OfficeXmlNode element) {
+            if (element.NamespaceId != WordXml.W) return NativeRevisionKind.None;
+            if (element.IsTrackedChangeContainer())
+                return element.LocalName is "ins" or "moveTo" ? NativeRevisionKind.Insertion : NativeRevisionKind.Deletion;
+            OfficeXmlNode parent = element.Parent;
+            switch (element.LocalName) {
+                case "ins" or "del" when parent.IsW("trPr") || parent.IsW("rPr") && parent.Parent.IsW("pPr"):
+                    // A row, or a paragraph mark.
+                    return element.LocalName == "ins" ? NativeRevisionKind.Insertion : NativeRevisionKind.Deletion;
+                case "cellIns":
+                    return NativeRevisionKind.Insertion;
+                case "cellDel":
+                    return NativeRevisionKind.Deletion;
+                case "cellMerge" or "rPrChange" or "pPrChange" or "tblPrChange" or "tblPrExChange" or "trPrChange" or
+                    "tcPrChange" or "sectPrChange" or "tblGridChange" or "numberingChange":
+                    return NativeRevisionKind.Formatting;
+                default:
+                    return NativeRevisionKind.None;
+            }
         }
 
         private static IEnumerable<OfficeXmlNode> EnumerateNativeRevisionRoots(WordDocument document) {

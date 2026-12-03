@@ -106,6 +106,27 @@ public sealed class PdfInlineImage : PdfInlineElement {
             svgDrawing: prepared.SvgDrawing);
         Fit = imageStyle.Fit;
     }
+
+    /// <summary>Creates an inline vector drawing, such as a chart or a shape, that flows between text runs like a picture.</summary>
+    /// <remarks>The drawing is copied and scaled to fill the inline frame. It is written as vector content, as an SVG picture is.</remarks>
+    public PdfInlineImage(OfficeDrawing drawing, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height,
+        string? altText, global::OfficeIMO.OfficeLength baselineOffset)
+        : base(width, height, baselineOffset, altText) {
+        Guard.NotNull(drawing, nameof(drawing));
+        if (!(drawing.Width > 0D) || !(drawing.Height > 0D)) {
+            throw new ArgumentException("An inline drawing needs a positive width and height.", nameof(drawing));
+        }
+
+        double frameWidth = width.ToPoints(), frameHeight = height.ToPoints();
+        PdfImageStyle style = new() { Fit = OfficeImageFit.Stretch, AltText = altText };
+        PdfDocument.ValidateImageStyleForBox(style, frameWidth, frameHeight, nameof(width));
+        OfficeDrawing snapshot = drawing.Clone();
+        OfficeImageInfo info = new(OfficeImageFormat.Svg,
+            Math.Max(1, (int)Math.Ceiling(snapshot.Width)), Math.Max(1, (int)Math.Ceiling(snapshot.Height)));
+        Block = new ImageBlock(OfficeDrawingSvgExporter.ToSvgBytes(snapshot), frameWidth, frameHeight, info, style,
+            useDataSnapshot: true, svgDrawing: snapshot);
+        Fit = style.Fit;
+    }
 }
 
 /// <summary>
