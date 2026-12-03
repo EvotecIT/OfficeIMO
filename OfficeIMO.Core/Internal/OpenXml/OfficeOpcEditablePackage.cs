@@ -638,6 +638,12 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return id;
     }
 
+    /// <summary>Whether the source part, or the package for null, already has a relationship with <paramref name="id"/>.</summary>
+    internal bool HasRelationshipId(string? sourcePartName, string id) {
+        string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName);
+        return Find(relationshipsPart) != null && RelationshipIdsOf(relationshipsPart, GetXml(relationshipsPart)).Used.Contains(id);
+    }
+
     /// <summary>The target part of a relationship by id, resolved against the source part, or null.</summary>
     internal string? GetRelationshipTarget(string? sourcePartName, string id) {
         string name = OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName);
