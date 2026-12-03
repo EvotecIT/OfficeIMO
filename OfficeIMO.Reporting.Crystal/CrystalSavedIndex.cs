@@ -119,7 +119,8 @@ internal static class CrystalSavedIndex {
                 return (long)scaled / 100m;
             case CrystalSavedFieldType.DateTime:
                 int julianDay = ReadInt32(bytes, offset);
-                const int firstManagedDay = 1721426;
+                // The date-only field stores the truncated Julian day at midnight.
+                const int firstManagedDay = 1721425;
                 long days = (long)julianDay - firstManagedDay;
                 if (days < 0 || days > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay
                     || ReadInt32(bytes, offset + 4) != 0) {
