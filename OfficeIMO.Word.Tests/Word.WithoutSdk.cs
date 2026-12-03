@@ -722,11 +722,7 @@ public sealed class WordWithoutSdkTests {
     }
 
     [Fact]
-    public void StrictAndSignedPackagesKeepLoadingThroughTheSdk() {
-        byte[] strict = CreatePackage(BodyXml("<w:p/>").Replace(
-            "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "http://purl.oclc.org/ooxml/wordprocessingml/main"));
-        Assert.Null(TryOpenOwned(strict));
-
+    public void SignatureChainsNamingMissingPartsKeepLoadingThroughTheSdk() {
         byte[] signed = CreatePackage(BodyXml("<w:p/>"), extraPackageRelationship:
             "<Relationship Id=\"rSig\" Type=\"http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin\" Target=\"_xmlsignatures/origin.sigs\"/>");
         Assert.Null(TryOpenOwned(signed));

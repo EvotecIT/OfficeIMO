@@ -15,14 +15,13 @@ public partial class Word {
             AccessMode = DocumentAccessMode.ReadOnly,
             OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 1024 }
         });
-        ExtendedFilePropertiesPart properties = document._wordprocessingDocument.ExtendedFilePropertiesPart!;
-        Assert.False(properties.IsRootElementLoaded);
+        Assert.True(document.IsSdkDeferred);
 
         Exception failure = Assert.ThrowsAny<Exception>(() => document.AssessLegacyDocWrite());
 
         Assert.Contains("MaxCharacters", failure.ToString());
-        Assert.False(properties.IsRootElementLoaded);
-        AssertSharedData(document._wordprocessingDocument);
+        using WordprocessingDocument current = WordprocessingDocument.Open(new MemoryStream(document.CurrentPackageBytes()), false);
+        AssertSharedData(current);
     }
 
     [Fact]

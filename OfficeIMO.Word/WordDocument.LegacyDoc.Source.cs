@@ -11,6 +11,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         internal LegacyDocSourcePackage OpenLegacyDocSource() {
             if (_ownedModel is { } model && PrepareOwnedDocumentForSave(model)) {
+                // The DOC writer reads what a save writes, application properties included.
+                model.EnsureWithinCharacterLimit(atSave: true);
                 return LegacyDocSourcePackage.FromModel(model);
             }
             return LegacyDocSourcePackage.Open(CreateSavedPackageBytes(), PackageMaxCharactersInPart);

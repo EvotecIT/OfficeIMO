@@ -29,7 +29,7 @@ public partial class WordDocument {
     }
 
     /// <summary>The SDK package's limit on characters in one part, or zero for none.</summary>
-    internal long PackageMaxCharactersInPart => _wordprocessingDocument.MaxCharactersInPart;
+    internal long PackageMaxCharactersInPart => _ownedModel is { } model ? model.MaximumCharactersInPart : _wordprocessingDocument.MaxCharactersInPart;
 
     /// <summary>Whether the package has a main document part with a body.</summary>
     internal bool HasMainDocumentBody() => _wordprocessingDocument.MainDocumentPart?.Document?.Body != null;

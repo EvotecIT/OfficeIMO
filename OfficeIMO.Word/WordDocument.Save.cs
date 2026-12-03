@@ -694,10 +694,12 @@ namespace OfficeIMO.Word {
         private void RemovePackageSignatures() {
             if (_ownedModel is { } model) {
                 using OfficeOpcEditablePackage.Edit edit = model.Package.BeginEdit();
-                WordPackageSignatureMarkup.Remove(model.Package);
+                WordPackageSignatureMarkup.Remove(model.Package, firstOriginOnly: true);
                 if (model.HasApplicationSignatureMetadata) ApplicationProperties.HasDigitalSignatureMetadata = false;
                 edit.Commit();
                 model.HasPackageSignatureMarkup = false;
+                // As on the SDK path, the rewritten package stops counting declared signature content types.
+                model.AdvertisesXmlSignatures = false;
                 model.MarkChanged();
                 return;
             }

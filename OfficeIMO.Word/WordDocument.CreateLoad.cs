@@ -664,6 +664,17 @@ namespace OfficeIMO.Word {
             try {
                 OfficePackageSecurityReport? packageReport = OfficePackageLoadSource.InspectInPlace(packageStream,
                     resolved.PackageSecurity, resolved.CaptureSourcePackageSecurity, cancellationToken);
+                // OfficeIMO's own package reads a copy of the stream; the caller's stream is never written or disposed.
+                packageStream.Position = 0;
+                byte[] sourceBytes = OfficeStreamReader.ReadAllBytes(packageStream, cancellationToken);
+                if (TryLoadWithoutSdk(sourceBytes, resolved, filePath: null, originalStream: null) is { } ownedDocument) {
+                    packageStream.Dispose();
+                    if (cancellationToken.IsCancellationRequested) {
+                        ownedDocument.Dispose();
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+                    return WithSourcePackageInspection(ownedDocument, sourceBytes: null, resolved, report: packageReport);
+                }
                 var document = new WordDocument {
                     _ownedPackageStream = packageStream,
                     _openXmlOriginalPackageBytes = OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(packageStream)

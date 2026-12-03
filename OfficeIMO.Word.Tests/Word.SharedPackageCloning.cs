@@ -107,9 +107,7 @@ public partial class Word {
     public void SharedPackageCloning_StrictInputsKeepLazyXmlReadable(bool redline, bool sharedFirst) {
         using var input = new MemoryStream(CreateStrictSharedCloneInput(sharedFirst));
         using WordDocument target = WordDocument.Load(input);
-        WordprocessingDocument live = target._wordprocessingDocument;
-        Assert.True(live.StrictRelationshipFound);
-        Assert.False(live.ExtendedFilePropertiesPart!.IsRootElementLoaded);
+        Assert.True(target.IsSdkDeferred);
         if (redline) {
             using WordDocument source = WordDocument.Create();
             source.AddParagraph("Before text");
@@ -124,8 +122,9 @@ public partial class Word {
             LegacyDocWriteAssessment result = target.AssessLegacyDocWrite();
             Assert.True(result.IsSupported, result.Message);
         }
-        Assert.False(live.ExtendedFilePropertiesPart.IsRootElementLoaded);
-        AssertSharedData(live);
+        using WordprocessingDocument current = WordprocessingDocument.Open(new MemoryStream(target.CurrentPackageBytes()), false);
+        AssertSharedData(current);
+        Assert.NotNull(current.ExtendedFilePropertiesPart);
     }
 
     private static byte[] CreateStrictSharedCloneInput(bool sharedFirst, int propertiesPadding = 0) {

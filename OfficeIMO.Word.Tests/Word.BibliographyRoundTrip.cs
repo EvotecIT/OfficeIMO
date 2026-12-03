@@ -120,7 +120,9 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using WordDocument document = WordDocument.Load(fixture, new WordLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 100_000 }
         });
+        Assert.True(document.IsSdkDeferred);
         Assert.Throws<XmlException>(() => document.BibliographySources);
+        Assert.True(document.IsSdkDeferred);
     }
 
     [Fact]

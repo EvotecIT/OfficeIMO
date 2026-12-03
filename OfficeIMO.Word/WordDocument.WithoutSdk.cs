@@ -126,10 +126,10 @@ namespace OfficeIMO.Word {
         /// for the SDK load to handle exactly as before.
         /// </summary>
         private static WordDocument? TryLoadWithoutSdk(byte[] sourceBytes, WordLoadOptions options, string? filePath, Stream? originalStream) {
-            if (DisableOwnedOpenXmlForTesting.Value || options.FailOnLoss || !IsPlainOpenSettings(options.OpenSettings)) {
+            if (DisableOwnedOpenXmlForTesting.Value) {
                 return null;
             }
-            WordPackageModel? model = WordPackageModel.TryOpen(sourceBytes, options.OpenSettings?.MaxCharactersInPart ?? 0);
+            WordPackageModel? model = WordPackageModel.TryOpen(sourceBytes, options.OpenSettings?.MaxCharactersInPart ?? 0, options.OpenSettings);
             if (model == null) return null;
             bool readOnly = options.AccessMode == DocumentAccessMode.ReadOnly;
             var document = new WordDocument {
@@ -138,6 +138,8 @@ namespace OfficeIMO.Word {
                 _persistenceMode = options.PersistenceMode,
                 _ownedModel = model,
                 _sdkDeferredLoad = new WordSdkDeferredLoad(readOnly, options.OpenSettings),
+                // A package converted with its original source keeps that source readable.
+                _openXmlOriginalPackageBytes = OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(sourceBytes) ? sourceBytes : null,
             };
             try {
                 if (options.OverrideStyles && !readOnly) document.ApplyOwnedLoadStyleOverrides(model);
@@ -205,12 +207,6 @@ namespace OfficeIMO.Word {
             // The SDK path finds a table of contents in a content control or in a TOC field of a body paragraph.
             return !model.BodyHasFieldsOrContentControls;
         }
-
-        private static bool IsPlainOpenSettings(OfficeOpenXmlLoadSettings? settings) =>
-            settings == null
-            || settings.CompatibilityLevel == new OfficeOpenXmlLoadSettings().CompatibilityLevel
-            && settings.MarkupCompatibilityMode == new OfficeOpenXmlLoadSettings().MarkupCompatibilityMode
-            && settings.MarkupCompatibilityTargetVersion == new OfficeOpenXmlLoadSettings().MarkupCompatibilityTargetVersion;
 
         /// <summary>
         /// Opens the SDK package over the document as it stands, through the bridge. Does nothing once it is open.
@@ -296,6 +292,7 @@ namespace OfficeIMO.Word {
             EnsureLegacyDocSaveDoesNotDropImportedContent(options);
 
             if (!PrepareOwnedDocumentForSave(model)) return false;
+            model.EnsureWithinCharacterLimit(atSave: true);
             if (!model.IsChanged) {
                 bytes = changeType || removeMacros ? WordOwnedSave.CopyWithMainContentType(model.SourceBytes, model.MainPartName, outputContentType!, removeMacros) : model.SourceBytes;
                 return true;
