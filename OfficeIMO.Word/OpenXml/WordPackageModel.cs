@@ -343,7 +343,8 @@ internal sealed class WordPackageModel : IDisposable {
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
                 main = FindMainPart(package, maximumCharactersInPart, out hasPackageSignatures, out advertisesSignatures, out hasApplicationSignature);
                 source.Position = 0;
-                editable = OfficeOpcEditablePackage.Open(source, leaveOpen: true, poolTrees: true);
+                // Every XML part read later, such as notes and comments, is held to the same limit.
+                editable = OfficeOpcEditablePackage.Open(source, maximumCharactersInPart, leaveOpen: true, poolTrees: true);
             } catch (Exception exception) when (IsPackageReadFailure(exception)) {
                 throw Malformed("The package can't be opened as a Word document: " + exception.Message);
             }

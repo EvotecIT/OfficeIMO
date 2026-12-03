@@ -27,6 +27,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private bool _poolTrees;
     private long _maximumPartXmlCharacters;
     private Action<string, OfficeXmlTree>? _processXmlPart;
+    private bool _savesProcessedXml;
     private Func<string, bool>? _understandsCompatibilityNamespace;
     // Part identity to its Override element, built on first use.
     private Dictionary<string, int>? _overrides;
@@ -44,7 +45,13 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal OfficeXmlNamespaces.Table Namespaces { get; } = new();
 
     /// <summary>Sets a projection applied when an XML part is first parsed from the package.</summary>
-    internal void SetXmlPartProcessor(Action<string, OfficeXmlTree> processor) => _processXmlPart = processor;
+    /// <param name="processor">The projection, given the part name and its tree.</param>
+    /// <param name="savesProcessedXml">Whether a part the projection changed saves in its projected form. By default
+    /// a part saves its original markup until something else edits it.</param>
+    internal void SetXmlPartProcessor(Action<string, OfficeXmlTree> processor, bool savesProcessedXml = false) {
+        _processXmlPart = processor;
+        _savesProcessedXml = savesProcessedXml;
+    }
 
     /// <summary>
     /// Parses XML parts with markup-compatibility processing from now on: alternate content keeps the first branch whose
@@ -248,8 +255,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             ? OfficeXmlTree.Parse(data, length, Namespaces, processMarkupCompatibility: true, understands)
             : _poolTrees ? OfficeXmlTree.ParsePooled(data, length, Namespaces) : OfficeXmlTree.Parse(data, length, Namespaces);
         try {
+            int parsedVersion = tree.Version;
             _processXmlPart?.Invoke(part.Name, tree);
-            part.ProcessedXmlVersion = tree.Version;
+            part.ProcessedXmlVersion = _savesProcessedXml ? parsedVersion : tree.Version;
             tree.Package = this;
             return tree;
         } catch {

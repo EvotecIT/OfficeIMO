@@ -76,6 +76,7 @@ internal static class WordStrictPackage {
         using var output = new MemoryStream(content.Length);
         var writerOptions = new XmlWriterSettings { Encoding = new UTF8Encoding(false), OmitXmlDeclaration = true };
         string wordprocessing = OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.WordprocessingML)!;
+        string drawing = OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.DrawingML)!;
         bool changed = false;
         using (XmlWriter writer = XmlWriter.Create(output, writerOptions)) {
             while (reader.Read()) {
@@ -88,6 +89,7 @@ internal static class WordStrictPackage {
                         bool strictWord = elementNamespace == wordprocessing && reader.NamespaceURI != wordprocessing;
                         bool document = strictWord && reader.LocalName == "document";
                         bool indentation = strictWord && reader.LocalName == "ind";
+                        bool graphicData = elementNamespace == drawing && reader.LocalName == "graphicData";
                         bool empty = reader.IsEmptyElement;
                         writer.WriteStartElement(reader.Prefix, reader.LocalName, elementNamespace);
                         if (reader.MoveToFirstAttribute()) {
@@ -95,8 +97,10 @@ internal static class WordStrictPackage {
                                 string attributeNamespace = ProjectNamespace(reader.NamespaceURI, ref changed);
                                 string localName = reader.LocalName;
                                 string value = reader.Value;
-                                if (reader.NamespaceURI == NamespaceDeclarationUri || value.StartsWith(StrictNamespacePrefix, StringComparison.Ordinal)) {
-                                    // Namespace declarations and namespace references, such as the kind of graphic data.
+                                if (reader.NamespaceURI == NamespaceDeclarationUri
+                                    || graphicData && reader.NamespaceURI.Length == 0 && localName == "uri") {
+                                    // Namespace declarations and the namespace that names the kind of graphic data. Other
+                                    // attribute values are data, even when they spell a Strict namespace.
                                     value = ProjectNamespace(value, ref changed);
                                 }
                                 if (attributeNamespace == wordprocessing) {

@@ -1,3 +1,4 @@
+using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word.OpenXml;
@@ -188,16 +189,33 @@ internal static class WordMarkupCompatibility {
         ["http://www.w3.org/2003/InkML"] = OfficeOpenXmlFileFormatVersion.Office2007,
     };
 
-    /// <summary>Processes the parts the settings name, before anything reads them.</summary>
+    /// <summary>
+    /// Processes the parts the settings name, before anything reads them. With
+    /// <see cref="OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly"/>, a part read later (styles, notes,
+    /// comments) is processed when it is first read, the way the parts read at load are.
+    /// </summary>
+    /// <exception cref="XmlException">A processed element requires, through <c>mc:MustUnderstand</c>, a namespace the
+    /// target version does not understand.</exception>
     internal static void Apply(OfficeOpcEditablePackage package, string mainPartName, OfficeOpenXmlLoadSettings? settings) {
         if (settings == null || settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.NoProcess) return;
         OfficeOpenXmlFileFormatVersion target = settings.MarkupCompatibilityTargetVersion;
         Func<string?, bool> understands = uri => uri != null && Versions.TryGetValue(uri, out OfficeOpenXmlFileFormatVersion? version)
             && (version == null || version == target);
-        IEnumerable<string> parts = settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts
-            ? AllXmlParts(package)
-            : LoadedParts(package, mainPartName);
-        foreach (string part in parts.Distinct(StringComparer.OrdinalIgnoreCase).ToArray()) Process(package.GetXml(part), understands);
+        IEnumerable<string> parts;
+        if (settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts) {
+            parts = AllXmlParts(package);
+        } else {
+            parts = LoadedParts(package, mainPartName);
+            // Processed parts save in their processed form, like the parts processed at load.
+            package.SetXmlPartProcessor((name, tree) => {
+                if (IsProcessedPart(package, name)) Process(tree, understands);
+            }, savesProcessedXml: true);
+        }
+        foreach (string part in parts.Distinct(StringComparer.OrdinalIgnoreCase).ToArray()) {
+            OfficeXmlTree tree = package.GetXml(part);
+            // A part the processor saw when it was read is already processed.
+            if (settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts) Process(tree, understands);
+        }
     }
 
     // Alternate content becomes the children of its selected branch, and ignorable markup the target does not understand
@@ -210,11 +228,13 @@ internal static class WordMarkupCompatibility {
             var element = new OfficeXmlNode(tree, node);
             Scope? scope = ReadScope(element, inherited);
             if (element.Is(Mc, "AlternateContent")) {
+                CheckMustUnderstand(tree, node, understands);
                 int branch = OfficeMarkupCompatibility.SelectBranch(tree, node, understands);
                 if (branch == OfficeXmlTree.NoNode) {
                     tree.RemoveKeepingAdjacentMarkup(node);
                     continue;
                 }
+                CheckMustUnderstand(tree, branch, understands);
                 scope = ReadScope(new OfficeXmlNode(tree, branch), scope);
                 // Promoting the branch's own children first carries its namespace bindings with them.
                 tree.PromoteChildren(node, child => child == branch);
@@ -223,10 +243,13 @@ internal static class WordMarkupCompatibility {
             }
             string uri = element.NamespaceUri;
             if (!understands(uri) && IsIgnorable(scope, uri) && !Matches(scope, MatchingRule.PreserveElements, uri, element.LocalName)) {
-                if (Matches(scope, MatchingRule.ProcessContent, uri, element.LocalName)) PushPromoted(node, scope);
-                else tree.RemoveKeepingAdjacentMarkup(node);
+                if (Matches(scope, MatchingRule.ProcessContent, uri, element.LocalName)) {
+                    CheckMustUnderstand(tree, node, understands);
+                    PushPromoted(node, scope);
+                } else tree.RemoveKeepingAdjacentMarkup(node);
                 continue;
             }
+            CheckMustUnderstand(tree, node, understands);
             for (int index = tree.AttributeCountOf(node) - 1; index >= 0; index--) {
                 OfficeXmlName name = tree.AttributeNameAt(node, index);
                 if (name.NamespaceId is OfficeXmlNamespaces.None or OfficeXmlNamespaces.Xmlns or Mc) continue;
@@ -247,6 +270,16 @@ internal static class WordMarkupCompatibility {
                 int child = children[index];
                 if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Element) pending.Push((child, scope));
             }
+        }
+    }
+
+    // Only elements that stay are checked: a discarded branch or ignored element requires nothing.
+    private static void CheckMustUnderstand(OfficeXmlTree tree, int element, Func<string?, bool> understands) {
+        if (tree.GetAttribute(element, Mc, "MustUnderstand") is not { } required) return;
+        foreach (string prefix in required.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
+            string? uri = tree.LookupNamespace(element, prefix);
+            if (!understands(uri) && !OfficeMarkupCompatibility.IsEcma376(uri))
+                throw new XmlException($"The document part requires an unsupported namespace for prefix '{prefix}'.");
         }
     }
 
@@ -285,14 +318,18 @@ internal static class WordMarkupCompatibility {
         return false;
     }
 
-    private static IEnumerable<string> AllXmlParts(OfficeOpcEditablePackage package) {
-        foreach (string name in package.PartNames) {
-            string? type = package.GetContentType(name);
-            if (type == null || !type.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(type, OfficeOpcEditablePackage.RelationshipContentType, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(type, CorePropertiesContentType, StringComparison.OrdinalIgnoreCase)) continue;
-            yield return name;
-        }
+    private static IEnumerable<string> AllXmlParts(OfficeOpcEditablePackage package) =>
+        package.PartNames.Where(name => IsProcessedPart(package, name));
+
+    // XML parts other than relationships and the core properties, which the processing leaves as written.
+    private static bool IsProcessedPart(OfficeOpcEditablePackage package, string name) {
+        // Checked by name first: reading the content-type catalog to look these up parses the catalog itself.
+        if (string.Equals(name, OfficeOpcEditablePackage.ContentTypesPartName, StringComparison.OrdinalIgnoreCase) ||
+            OfficeOpcPartNames.GetRelationshipSourceDirectory(name) != null) return false;
+        string? type = package.GetContentType(name);
+        return type != null && type.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(type, OfficeOpcEditablePackage.RelationshipContentType, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(type, CorePropertiesContentType, StringComparison.OrdinalIgnoreCase);
     }
 
     // The parts a document reads while it loads: the main part, its settings, numbering, headers, footers and charts,

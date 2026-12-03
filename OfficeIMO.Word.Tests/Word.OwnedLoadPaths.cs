@@ -8,7 +8,7 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 /// <summary>Loads that used to start on the Open XML SDK and now stay on the owned package.</summary>
-public sealed class WordOwnedLoadPaths {
+public sealed partial class WordOwnedLoadPaths {
     private const string TransitionalWordprocessing = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private const string TransitionalOfficeDocument = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument";
     private const string OriginRelationship = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
