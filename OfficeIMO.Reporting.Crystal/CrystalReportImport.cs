@@ -59,6 +59,31 @@ public static class CrystalReportImport {
             return ReadIndex(compound, input.Catalog, input.DecodedBytes, formatKey, settings, cancellationToken);
         });
 
+    internal static IReadOnlyList<CrystalSubreportInvocation> ReadSubreportLinks(Stream source, byte[] formatKey,
+        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        ReadFromCompound(source, limits, "crystal-subreport-links", cancellationToken, (compound, settings) => {
+            int inspectedRecords = 0;
+            using Stream contents = OpenRootStream(compound, "Contents");
+            byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
+            int remainingBytes = settings.MaxResourceBytes - definition.Length;
+            return CrystalSubreportReader.Read(definition, subdocument => {
+                string path = "Subdocument " + subdocument.ToString(CultureInfo.InvariantCulture) + "/Contents";
+                var matches = compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback
+                    && string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+                if (matches.Length == 0) {
+                    throw new ReportException("CRYSTAL_SUBREPORT_MISSING", path, "The referenced subreport definition is missing.");
+                }
+                if (matches.Length > 1) {
+                    throw new ReportException("CRYSTAL_SUBREPORT_UNSUPPORTED", path, "The referenced subreport definition is ambiguous.");
+                }
+                using Stream child = compound.OpenStream(matches[0].Path);
+                byte[] logical = CrystalDefinitionPayload.Read(child, settings, formatKey, cancellationToken, ref inspectedRecords,
+                    remainingBytes: remainingBytes);
+                remainingBytes -= logical.Length;
+                return logical;
+            }, settings, cancellationToken);
+        });
+
     internal static (ReportDefinition Definition, DataTable? SavedData) LoadReport(Stream source, byte[] formatKey,
         bool useSavedData, int defaultPrintMarginTwips, OfficeLegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default) =>
