@@ -1,6 +1,7 @@
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -106,6 +107,25 @@ public class OpenXmlXmlTreeTests {
 
         Assert.Equal("<a:p xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:pPr/><a:br/><a:r/><a:endParaRPr/></a:p>", Encoding.UTF8.GetString(Write(tree)));
     }
+
+    [Theory]
+    [InlineData("<p><v:x xmlns:v=\"urn:v\"/><keep/><ind/></p>", "<p><v:x xmlns:v=\"urn:v\"/><keep/><spacing/><ind/></p>")]
+    [InlineData("<p><keep/><v:x xmlns:v=\"urn:v\"/></p>", "<p><keep/><spacing/><v:x xmlns:v=\"urn:v\"/></p>")]
+    [InlineData("<p><v:x xmlns:v=\"urn:v\"/><ind/></p>", "<p><v:x xmlns:v=\"urn:v\"/><spacing/><ind/></p>")]
+    [InlineData("<p><v:x xmlns:v=\"urn:v\"/></p>", "<p><v:x xmlns:v=\"urn:v\"/><spacing/></p>")]
+    public void OrderedInsertsLeaveUnrankedChildrenAmongTheirRankedNeighbours(string source, string expected) {
+        OfficeXmlTree tree = Parse(source);
+        tree.GetOrInsertChild(tree.Root, OfficeXmlNamespaces.None, "spacing", SpacingOrder);
+        Assert.Equal(expected, Encoding.UTF8.GetString(Write(tree)));
+
+        OfficeXmlTree nodeTree = Parse(source);
+        var root = new OfficeXmlNode(nodeTree, nodeTree.Root);
+        root.InsertOrdered(root.CreateElement(OfficeXmlNamespaces.None, "spacing"), SpacingOrder);
+        Assert.Equal(expected, Encoding.UTF8.GetString(Write(nodeTree)));
+    }
+
+    private static readonly OfficeXmlChildOrder SpacingOrder = new(
+        new[] { OfficeXmlNamespaces.None, OfficeXmlNamespaces.None, OfficeXmlNamespaces.None }, new[] { "keep", "spacing", "ind" });
 
     [Fact]
     public void WritesAnEditedUtf16PartAsUtf8WithAMatchingDeclaration() {
