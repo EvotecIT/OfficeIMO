@@ -43,6 +43,25 @@ public sealed class ExcelXlsbModelFidelityTests {
     }
 
     [Fact]
+    public void Wrapped_unmerged_format_from_xlsb_saves_without_a_merge_cell_flag() {
+        byte[] xlsb = SaveAsXlsb(CreateXlsx(document => {
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Wrapped");
+            sheet.Cell(1, 1).SetWrapText();
+            sheet.SetComment("B1", "Note", "Alice");
+        }), out _, out _);
+
+        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsb));
+        byte[] xlsx = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx });
+
+        using var archive = new ZipArchive(new MemoryStream(xlsx), ZipArchiveMode.Read);
+        using var reader = new StreamReader(archive.GetEntry("xl/styles.xml")!.Open());
+        string styles = reader.ReadToEnd();
+        Assert.Contains("wrapText=\"1\"", styles);
+        Assert.DoesNotContain("mergeCell=", styles);
+    }
+
+    [Fact]
     public void Built_in_and_custom_cell_styles_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             document.AddSheet("Data").Cell(1, 1).SetValue("Styled");
