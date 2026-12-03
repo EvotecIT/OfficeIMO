@@ -18,13 +18,14 @@ namespace OfficeIMO.Access {
             Column[] columns = MutationColumns(table);
             var live = new HashSet<uint>();
             var updated = new Dictionary<uint, object?[]>();
+            var replacements = new List<(int Page, int Slot, byte[] Bytes, int Growth)>();
             using (var cursor = new AccessNativeRowCursor(table, _cancellation, rowLimit: limit))
                 while (cursor.Read(_cancellation)) {
                     uint pointer = cursor.CurrentPointer;
                     live.Add(pointer);
                     if (editedRows != null && editedRows.TryGetValue(pointer, out object?[]? edit)) {
                         if (removals.Contains(pointer)) throw new InvalidDataException("A native row cannot be updated and removed together.");
-                        ReplaceUserRow(database, table, pointer, columns, edit);
+                        replacements.Add(BuildUserRowReplacement(database, pointer, columns, edit));
                         updated.Add(pointer, edit);
                     }
                     if (renamedRows == null || !renamedRows.TryGetValue(cursor.CurrentPointer, out string? name)) continue;
@@ -43,6 +44,11 @@ namespace OfficeIMO.Access {
                 throw new InvalidDataException("Native renamed application rows are missing or conflict with deletion.");
             if (editedRows != null && updated.Count != editedRows.Count)
                 throw new InvalidDataException("An edited native row is not live in its table.");
+            // Shrinking records first lets an expanding neighbour on the same page use the released space.
+            foreach (var replacement in replacements.OrderBy(row => row.Growth)) {
+                _cancellation.ThrowIfCancellationRequested();
+                ReplaceDataRow(table, replacement.Page, replacement.Slot, replacement.Bytes, allowOverflow: false);
+            }
             if (removals.Any(x => !live.Contains(x))) throw new InvalidDataException("A removed native row is not live in its table.");
             foreach (uint id in removals) {
                 int page = checked((int)(id >> 8)), offset = 14 + (int)(id & 255) * 2;

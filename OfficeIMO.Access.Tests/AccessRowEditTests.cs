@@ -167,6 +167,36 @@ namespace OfficeIMO.Access.Tests {
             Assert.False(File.Exists(files.Destination));
         }
 
+        [Fact]
+        public void EditedCopyAppliesAGrowthThatFitsAfterAShrinkOnTheSamePage() {
+            using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb");
+            string source = Path.Combine(Path.GetDirectoryName(files.Source)!, "full-page.accdb");
+            using (var created = AccessDocument.Create(new AccessCreateOptions { Format = AccessFileFormat.Accdb })) {
+                AccessTable table = created.Tables.Add("Items");
+                table.Columns.AddAutoNumber("Id");
+                table.Columns.Add("Name", AccessDataType.ShortText, 255);
+                table.Indexes.AddPrimaryKey("PrimaryKey", "Id");
+                // Nine rows of uncompressible text leave only a few bytes free on their data page.
+                for (int row = 0; row < 9; row++) table.AppendRow(new AccessRowValues { ["Name"] = new string('\u0142', 219) });
+                created.Save(source);
+            }
+
+            using var document = AccessDocument.Load(source);
+            document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+                AccessRowEdit.Update(2, new AccessRowValues { ["Name"] = new string('\u0142', 189) }),
+                AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = new string('\u0142', 249) })
+            });
+
+            using var edited = AccessDocument.Load(files.Destination);
+            using var reader = edited.Tables["Items"].OpenDataReader();
+            var lengths = new Dictionary<int, int>();
+            while (reader.Read()) lengths.Add(reader.GetInt32(0), reader.GetString(1).Length);
+            Assert.Equal(9, lengths.Count);
+            Assert.Equal(249, lengths[1]);
+            Assert.Equal(189, lengths[2]);
+            Assert.Equal(219, lengths[9]);
+        }
+
         private sealed class EditFixture : IDisposable {
             private readonly string _directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-Access-Edits-" + Guid.NewGuid().ToString("N"));
 
