@@ -154,7 +154,7 @@ namespace OfficeIMO.Word {
             WordParagraph.EnsureParagraphCanBeInserted(_document, cell, paragraph,
                 "append a paragraph to the table cell");
             OfficeXmlNode content = paragraph.ParagraphNode;
-            if (cell.Tree != content.Tree || cell.IsSdk != content.IsSdk) {
+            if (cell.IsSdk != content.IsSdk) {
                 _document.OpenSdkPackage("Adding a detached SDK paragraph to a table cell");
                 cell = CellNode;
                 content = paragraph.ParagraphNode;
@@ -163,7 +163,8 @@ namespace OfficeIMO.Word {
                 throw new InvalidOperationException("The paragraph is already attached.");
             }
             RemoveExisting(cell);
-            cell.InsertBefore(content, WordTableXml.TerminalExtension(cell));
+            // A paragraph detached in another tree, such as the body's for a cell of a header table, is copied into the cell.
+            paragraph.InsertDetached(_document, cell, WordTableXml.TerminalExtension(cell));
             paragraph.Parent = this;
             return paragraph;
 

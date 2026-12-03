@@ -66,6 +66,13 @@ namespace OfficeIMO.Word {
         /// <summary>Resolves a retained element against the live package or the saved story of a disposed document.</summary>
         internal OfficeXmlNode ReadRetainedNode(OfficeXmlNode node) {
             if (node.Tree is not { } source) return node;
+            if (_movedNodes != null) {
+                WordDocument holder = this;
+                OfficeXmlNode moved = WordMovedNodes.Follow(ref holder, node);
+                if (!ReferenceEquals(holder, this)) return holder.ReadRetainedNode(moved);
+                node = moved;
+                source = node.Tree!;
+            }
             if (FindSdkWordNodeMap(source) is { } elements)
                 return node.Node >= 0 && node.Node < elements.Length ? OfficeXmlNode.FromSdk(elements[node.Node]) : default;
             if (IsRetiredRunningStory(source)) return default;

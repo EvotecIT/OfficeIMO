@@ -198,6 +198,8 @@ namespace OfficeIMO.Word {
         /// <param name="newParagraph">Create a new paragraph element.</param>
         /// <param name="newRun">Create a new run inside the paragraph.</param>
         public WordParagraph(WordDocument? document = null, bool newParagraph = true, bool newRun = true) {
+            // A paragraph created without a document is held by a document of its own until it is added to one.
+            if (newParagraph && document == null) document = WordDocument.CreateDetachedParagraphHost();
             this._document = document!;
 
             if (newParagraph && document?._ownedModel is { } model) {

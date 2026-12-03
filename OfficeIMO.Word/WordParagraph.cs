@@ -292,6 +292,7 @@ namespace OfficeIMO.Word {
         /// held by the owned layer. Positions in the owned tree map one to one onto the SDK tree built from it.
         /// </summary>
         private void ResolveOwnedToSdk() {
+            if (_document._movedNodes != null) FollowMovedNodes();
             OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree? tree = _ownedTree;
             if (tree == null) return;
             if (_document.IsDisposed && _document.FindSdkWordNodeMap(tree) == null) {

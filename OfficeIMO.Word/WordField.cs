@@ -213,7 +213,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private readonly WordDocument _document;
+        private WordDocument _document;
         private OfficeXmlNode _paragraph;
         private OfficeXmlNode _simpleField;
         private readonly List<OfficeXmlNode> _runs;
@@ -376,6 +376,7 @@ namespace OfficeIMO.Word {
 
         // Field wrappers may outlive the owned package, just like their containing paragraphs.
         private WordPackageModel? ResolveNodes() {
+            if (_document._movedNodes != null) FollowMovedNodes();
             if (_paragraph.Tree is not { } tree) return null;
             if (_document._ownedModel is { } model && _document.OwnsWordTree(model, tree)) return model;
 
@@ -405,6 +406,17 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode SdkNode(OfficeXmlNode node) => node.Node >= 0 && node.Node < resolved.Length
                 ? OfficeXmlNode.FromSdk(resolved[node.Node]) : default;
+        }
+
+        // A field authored in a paragraph that was later attached in another tree follows the copy of its elements.
+        private void FollowMovedNodes() {
+            while (_paragraph.Tree is { } tree && _document._movedNodes is { } moves &&
+                moves.TryFollow(tree, _paragraph.Node, out WordMovedNodes.Destination destination)) {
+                _paragraph = new OfficeXmlNode(destination.Tree, destination.Node);
+                _simpleField = moves.Map(tree, _simpleField);
+                for (int index = 0; index < _runs.Count; index++) _runs[index] = moves.Map(tree, _runs[index]);
+                _document = destination.Document;
+            }
         }
 
         internal void SetAuthoringParagraph(WordParagraph paragraph) => _authoringParagraph = paragraph;

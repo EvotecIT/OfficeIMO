@@ -15,15 +15,23 @@ namespace OfficeIMO.Word {
             if (_ownedModel is { } model) {
                 if (wordParagraph is null) return WordOwnedParagraphs.AddParagraph(this, model, withRun: false);
 
-                if (ReferenceEquals(wordParagraph._document, this) && ReferenceEquals(wordParagraph._ownedTree, model.Document)) {
+                if (wordParagraph._document?._movedNodes != null) wordParagraph.FollowMovedNodes();
+                if ((ReferenceEquals(wordParagraph._document, this) || wordParagraph._document?.IsDetachedParagraphHost == true) &&
+                    wordParagraph._ownedTree != null) {
                     OfficeXmlNode paragraph = wordParagraph.ParagraphNode;
                     if (paragraph.Exists) {
                         var ownedBody = new OfficeXmlNode(model.Document, model.Body);
                         WordParagraph.EnsureParagraphCanBeInserted(this, ownedBody, wordParagraph,
                             "append a paragraph to the document body");
                         WordOwnedEdits.PrepareBodyEdit(model);
-                        if (paragraph.Parent.Exists) paragraph.RemoveKeepingLeadingMarkup();
-                        ownedBody.InsertBefore(paragraph, GetBodyInsertionBoundary(ownedBody));
+                        if (ReferenceEquals(paragraph.Tree, model.Document)) {
+                            if (paragraph.Parent.Exists) paragraph.RemoveKeepingLeadingMarkup();
+                            ownedBody.InsertBefore(paragraph, GetBodyInsertionBoundary(ownedBody));
+                        } else {
+                            // A paragraph detached in another tree is copied into the body.
+                            if (paragraph.Parent.Exists) throw new InvalidOperationException("The paragraph is already attached.");
+                            wordParagraph.InsertDetached(this, ownedBody, GetBodyInsertionBoundary(ownedBody));
+                        }
                         model.MarkChanged();
                         wordParagraph.Parent = Sections.Count > 0 ? Sections[Sections.Count - 1] : null;
                         return wordParagraph;
@@ -383,6 +391,7 @@ namespace OfficeIMO.Word {
         /// <returns>The inserted <see cref="WordParagraph"/>.</returns>
         public WordParagraph InsertParagraphAt(int index, WordParagraph? paragraph = null) {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
+            if (paragraph?._document?._movedNodes != null) paragraph.FollowMovedNodes();
             if (_ownedModel != null && paragraph?.ParagraphNode.IsSdk == true) OpenSdkPackage(nameof(InsertParagraphAt));
             OfficeXmlNode body = WordInlineCollections.Body(this);
             if (body.IsNone) throw new InvalidOperationException("Document body is missing.");
@@ -397,7 +406,9 @@ namespace OfficeIMO.Word {
             WordParagraph result = paragraph ?? WordParagraph.Wrap(this, inserted);
             WordParagraph.EnsureParagraphCanBeInserted(this, body, result, "insert a paragraph at the requested body index");
             if (_ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
-            body.InsertBefore(inserted, index == paragraphs.Length ? GetBodyInsertionBoundary(body) : paragraphs[index]);
+            OfficeXmlNode reference = index == paragraphs.Length ? GetBodyInsertionBoundary(body) : paragraphs[index];
+            if (paragraph != null) paragraph.InsertDetached(this, body, reference);
+            else body.InsertBefore(inserted, reference);
             _ownedModel?.MarkChanged();
             return result;
         }

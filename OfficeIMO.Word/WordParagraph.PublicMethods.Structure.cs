@@ -89,12 +89,13 @@ namespace OfficeIMO.Word {
 
             OfficeXmlNode source = ParagraphNode;
             OfficeXmlNode inserted = wordParagraph.ParagraphNode;
-            if (source.Tree != inserted.Tree || source.IsSdk != inserted.IsSdk) {
+            if (source.IsSdk != inserted.IsSdk) {
                 WordConverterNodes.ResolveParagraphInsertNodes(this, wordParagraph, out source, out inserted);
             }
             if (source.Parent.IsNone) throw new InvalidOperationException("The paragraph must be attached before adding a sibling.");
             if (inserted.Parent.Exists) throw new InvalidOperationException("The supplied paragraph is already attached.");
-            source.InsertAfterSelf(inserted);
+            // A paragraph detached in another tree, such as the body's for a paragraph added in a header, is copied here.
+            wordParagraph.InsertDetached(_document, source.Parent, source.NextSibling);
             MarkInlineEdit(source);
             wordParagraph.RefreshParent();
             return wordParagraph;
@@ -154,7 +155,9 @@ namespace OfficeIMO.Word {
         internal static void EnsureParagraphCanBeInserted(WordDocument document, OfficeXmlNode anchorElement, WordParagraph candidate, string operationDescription, WordParagraph? anchorParagraph = null) {
             ArgumentNullException.ThrowIfNull(candidate);
 
-            if (candidate._document != null && !ReferenceEquals(candidate._document, document)) {
+            if (candidate._document?._movedNodes != null) candidate.FollowMovedNodes();
+            if (candidate._document != null && !ReferenceEquals(candidate._document, document) &&
+                !candidate._document.IsDetachedParagraphHost) {
                 throw new InvalidOperationException($"Cannot {operationDescription} because the supplied paragraph belongs to a different document. Clone the paragraph or create it within the target document instead.");
             }
 
