@@ -12,7 +12,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PreparedTopologyRetainsResolvedRoutesLabelsAndViewportThroughSave(bool jsonIngress) {
-        var chart = TopologyChart.Create().WithViewport(640, 400);
+        var chart = TopologyChart.Create().Viewport(new TopologyViewport(640, 400));
         chart.LayoutMode = TopologyLayoutMode.Manual;
         chart.Nodes.Add(new TopologyNode { Id = "api", Label = "API", X = 40, Y = 100, Width = 120, Height = 64 });
         chart.Nodes.Add(new TopologyNode { Id = "worker", Label = "Worker", X = 380, Y = 240, Width = 120, Height = 64 });
@@ -79,7 +79,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     public void PreparedFlowAndSequenceRemainEditableAndReportNativeReflowThroughSave(bool sequence) {
         PreparedVisual prepared;
         if (sequence) {
-            var source = SequenceArtifact.Create("sequence").WithSize(640, 400)
+            var source = SequenceArtifact.Create("sequence").Width(640).Height(400)
                 .AddParticipant("api", "API").AddParticipant("worker", "Worker").AddMessage("api", "worker", "Request");
             prepared = source.Prepare(new VisualRenderContext(
                 layout: new VisualLayoutOptions(new VisualSize(640, 400)), frame: new VisualFrame(showLegend: false)));

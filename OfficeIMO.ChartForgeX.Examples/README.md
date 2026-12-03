@@ -4,7 +4,7 @@ This executable places the same prepared service chart, topology and change-appr
 
 The visual viewport is 600 × 360 logical pixels, prepared for a 450 × 270 point placement with `OfficeVisualDocumentStyle.Default`. Axis and legend text is 11.25 points at that size. Word and PDF constrain natural-size visuals to the available content width. Excel fits an authored cell range and PowerPoint fits a layout box, keeping chart proportions and reserving separate heading and caption space. The workbook uses an authored Letter print layout. Dark visuals retain their own filled canvas on white document pages; PowerPoint slide backgrounds use the selected palette.
 
-Run from the repository root with the adapter's ChartForgeX source-project configuration or the ChartForgeX 4.0.2 package it references:
+Run from the repository root with the adapter's ChartForgeX source-project configuration or the ChartForgeX 5.0.0 package it references:
 
 ```powershell
 $outputRoot = if ($env:EVOTEC_SCRATCH_ROOT) { $env:EVOTEC_SCRATCH_ROOT } else { [System.IO.Path]::GetTempPath() }

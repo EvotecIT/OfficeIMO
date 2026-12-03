@@ -1,6 +1,7 @@
 #if NET8_0_OR_GREATER
 using System.Security.Cryptography;
 using System.Text.Json;
+using global::ChartForgeX;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
@@ -131,9 +132,9 @@ public sealed class OfficeDrawingPortableTests {
             FontRegistry.Register(Family, face.Data, face.Descriptor.Weight, face.Descriptor.Slant == OfficeFontSlant.Italic);
         string? evidence = Environment.GetEnvironmentVariable("OFFICEIMO_PORTABLE_DRAWING_EVIDENCE");
         if (evidence != null) Directory.CreateDirectory(evidence);
-        foreach (VisualThemeMode mode in new[] { VisualThemeMode.Light, VisualThemeMode.Dark }) {
+        foreach (ThemeMode mode in new[] { ThemeMode.Light, ThemeMode.Dark }) {
             var chart = Chart.Create()
-                .ConfigureTitleStyle(style => style.FontWeight = "700")
+                .TitleStyle(style => style.FontWeight = 700)
                 .AddLine("Observed", new[] { new ChartPoint(1,42), new ChartPoint(2,58), new ChartPoint(3,73), new ChartPoint(4,91), new ChartPoint(5,67), new ChartPoint(6,82) })
                 .AddLine("Capacity", new[] { new ChartPoint(1,100), new ChartPoint(2,100), new ChartPoint(3,100), new ChartPoint(4,100), new ChartPoint(5,100), new ChartPoint(6,100) });
             var prepared = chart.Prepare(new OfficeVisualDocumentStyle(Family).CreateContext(themeMode: mode,

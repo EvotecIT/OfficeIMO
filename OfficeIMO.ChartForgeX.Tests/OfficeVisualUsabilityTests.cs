@@ -1,3 +1,4 @@
+using global::ChartForgeX;
 using System.Text;
 using global::ChartForgeX.Core;
 using global::ChartForgeX.Primitives;
@@ -46,14 +47,14 @@ public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void DocumentStylePreparesAtPlacementScaleWithSharedThemeAndReadableLabels() {
         var style = new OfficeVisualDocumentStyle("Arial", labelSizePoints: 12D);
-        var context = style.CreateContext(300D, 180D, VisualThemeMode.Dark);
+        var context = style.CreateContext(300D, 180D, ThemeMode.Dark);
         Assert.Equal(400D, context.Layout.Size.Width);
         Assert.Equal(240D, context.Layout.Size.Height);
         Assert.Equal(12D, context.Theme.Typography.AxisSize * .75D);
         Assert.Equal(style.HeadingSizePoints, context.Theme.Typography.TitleSize * .75D);
         Assert.Equal(style.FontFamily, context.Theme.Typography.Family);
-        Assert.Equal(VisualTheme.Graphite().Resolve(VisualThemeMode.Dark).Background,
-            context.Theme.Resolve(VisualThemeMode.Dark).Background);
+        Assert.Equal(VisualTheme.Graphite().Resolve(ThemeMode.Dark).Background,
+            context.Theme.Resolve(ThemeMode.Dark).Background);
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public sealed partial class OfficeVisualIntegrationTests {
         var chart = Chart.Create().AddLine("Requests", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20) });
         var artifact = chart.Prepare(OfficeVisualDocumentStyle.Default.CreateContext(600D, 300D,
             frame: new VisualFrame("Requests", showLegend: false))).ToArtifact("requests");
-        artifact.Accessibility.WithTextAlternative("Requests", "Two measured requests.");
+        artifact.Accessibility.TextAlternative("Requests", "Two measured requests.");
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-VisualFit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try {

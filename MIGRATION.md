@@ -10,6 +10,12 @@
 
 - **PST writer checkpoints.** If `EmailStorePstWriter.Resume` reports that a legacy checkpoint uses Free Map or Free Page Map space, finish the previous job with the OfficeIMO.Email version that created the checkpoint or restart the export from the source with a new checkpoint. Start a fresh export to apply the updated writer to messages already staged by an older version.
 
+## ChartForgeX 5 in Office visual adapters
+
+Update the ChartForgeX packages in an application that uses `OfficeIMO.ChartForgeX` or `OfficeIMO.ChartForgeX.Markdown` to the same 5.x version and rebuild. `OfficeVisualDocumentStyle.CreateContext` now takes `ChartForgeX.ThemeMode`. Replace `VisualThemeMode.Light` and `VisualThemeMode.Dark` with `ThemeMode.Light` and `ThemeMode.Dark`. The default remains `Light`. The [ChartForgeX migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) covers the related model and fluent API changes.
+
+Visio Shape Data for ChartForgeX flow diagrams uses the 5.x tone names in the `CFX.Status` field. Update matching rules for values such as `Warning` to `warning` and `Positive` to `success`.
+
 <!-- officeimo-api-map:begin -->
 ## OfficeIMO and PSWriteOffice 3.6
 

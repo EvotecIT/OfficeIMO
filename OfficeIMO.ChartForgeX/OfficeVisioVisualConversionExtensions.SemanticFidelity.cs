@@ -81,6 +81,10 @@ public static partial class OfficeVisioVisualConversionExtensions {
                 report.Warn(OfficeVisioVisualDiagnosticCode.ArtworkNotProjected, OfficeVisioVisualEntityKind.Node, node.Id, "artwork",
                     $"Node '{node.Id}' portable artwork remains in the CFX envelope because the native graph projection selected an editable Visio stencil.");
             }
+            if (node.Topology.SurfacePaths.Count > 0) {
+                report.Warn(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized, OfficeVisioVisualEntityKind.Node, node.Id, "nodeSurfacePaths",
+                    $"Node '{node.Id}' uses an editable native Visio shape. Its custom surface geometry remains in the CFX envelope.");
+            }
             if (node.Topology.DisplayMode is not TopologyNodeDisplayMode.Card and not TopologyNodeDisplayMode.CompactCard) {
                 report.Warn(OfficeVisioVisualDiagnosticCode.SemanticLoss, OfficeVisioVisualEntityKind.Node, node.Id, "displayMode",
                     $"Node '{node.Id}' display mode '{node.Topology.DisplayMode}' was normalized to an editable native Visio graph shape.");
@@ -91,6 +95,10 @@ public static partial class OfficeVisioVisualConversionExtensions {
             if (!string.IsNullOrWhiteSpace(group.Topology!.IconId) || !string.IsNullOrWhiteSpace(group.Topology.Symbol)) {
                 report.Warn(OfficeVisioVisualDiagnosticCode.ArtworkNotProjected, OfficeVisioVisualEntityKind.Group, group.Id, "headerArtwork",
                     $"Group '{group.Id}' header artwork remains in the CFX envelope because native Visio containers do not project that header mark.");
+            }
+            if (group.Topology.HeaderBand != null) {
+                report.Warn(OfficeVisioVisualDiagnosticCode.PresentationNotProjected, OfficeVisioVisualEntityKind.Group, group.Id, "headerBand",
+                    $"Group '{group.Id}' uses the ordinary editable Visio caption. The authored header band remains in the CFX envelope.");
             }
         }
         foreach (VisualArtifactInterchangeEdge edge in envelope.Edges) {

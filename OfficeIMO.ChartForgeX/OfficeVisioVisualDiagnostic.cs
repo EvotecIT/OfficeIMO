@@ -83,7 +83,9 @@ public enum OfficeVisioVisualDiagnosticCode {
     /// <summary>A sequence deactivation with no corresponding activation was not projected.</summary>
     ActivationNotProjected,
     /// <summary>A sequence branch divider could not be projected, although its guard was retained.</summary>
-    BranchDividerNotProjected
+    BranchDividerNotProjected,
+    /// <summary>An authored node contour could only be approximated in the editable Visio page.</summary>
+    NodeShapeNormalized
 }
 
 /// <summary>Identifies the source entity associated with a projection diagnostic.</summary>

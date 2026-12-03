@@ -94,7 +94,7 @@ public sealed class OfficeVisualDeliveryExampleTests : IDisposable {
         }
         foreach (VisioPage page in document.Pages.Where((_, index) => index % 2 == 1)) {
             Assert.Equal("Decision", page.Shapes.Single(shape => shape.Id == "review").GetShapeDataValue("CFX.FlowStepKind"));
-            Assert.Equal("Positive", page.Shapes.Single(shape => shape.Id == "deploy").GetShapeDataValue("CFX.Status"));
+            Assert.Equal("success", page.Shapes.Single(shape => shape.Id == "deploy").GetShapeDataValue("CFX.Status"));
             Assert.Equal(4, page.Connectors.Count);
             Assert.Contains(page.Connectors, connector => connector.Label == "Rejected");
         }

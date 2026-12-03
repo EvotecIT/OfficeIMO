@@ -1,3 +1,4 @@
+using global::ChartForgeX;
 using ChartForgeX.Core;
 using ChartForgeX.Primitives;
 using ChartForgeX.Rendering;
@@ -13,18 +14,18 @@ namespace OfficeIMO.ChartForgeX.Tests;
 public sealed partial class OfficeVisualIntegrationTests {
     [Fact]
     public void RepeatedArtifactIdentifierRetainsEachThemePayloadAndPlacementThroughSavedDocuments() {
-        OfficeVisualConversionResult Create(VisualThemeMode mode) {
+        OfficeVisualConversionResult Create(ThemeMode mode) {
             var chart = Chart.Create().AddLine("Requests", new[] { new ChartPoint(1, 10), new ChartPoint(2, 20) });
             var artifact = chart.Prepare(new VisualRenderContext(
                 layout: new VisualLayoutOptions(new VisualSize(400, 240)), themeMode: mode,
                 frame: new VisualFrame(title: "Requests", showLegend: false, showSurface: true)))
                 .ToArtifact("requests", VisualArtifactKind.Chart);
-            artifact.Accessibility.WithTextAlternative("Requests", "Two request observations in " + mode + " mode.", "en");
+            artifact.Accessibility.TextAlternative("Requests", "Two request observations in " + mode + " mode.", "en");
             return artifact.ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 300D });
         }
 
-        var light = Create(VisualThemeMode.Light);
-        var dark = Create(VisualThemeMode.Dark);
+        var light = Create(ThemeMode.Light);
+        var dark = Create(ThemeMode.Dark);
         var expected = new[] { light, dark, light };
         Assert.False(light.GetPlacementBytes().SequenceEqual(dark.GetPlacementBytes()));
         string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-reuse-" + Guid.NewGuid().ToString("N"));

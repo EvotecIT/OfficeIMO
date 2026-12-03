@@ -11,7 +11,7 @@ namespace OfficeIMO.ChartForgeX.Tests
         [InlineData(2)]
         public void VisioProjectionReportsWatermarksAcrossTypedEnvelopeAndJsonIngress(int ingress) {
             var artifact = TopologyChart.Create().AddAutoNode("service", "Service")
-                .ToVisualArtifact().WithWatermarks(VisualWatermark.FromText("CONFIDENTIAL"));
+                .ToVisualArtifact().AddWatermarks(VisualWatermark.FromText("CONFIDENTIAL"));
             Func<OfficeVisioVisualOptions, OfficeVisioVisualConversionResult> project = ingress switch {
                 0 => options => artifact.ToOfficeVisio(options),
                 1 => options => artifact.ToInterchangeEnvelope().ToOfficeVisio(options),

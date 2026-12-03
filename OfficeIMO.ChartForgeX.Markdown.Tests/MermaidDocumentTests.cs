@@ -98,7 +98,7 @@ public sealed class MermaidDocumentTests {
         using var pictureBytes = new MemoryStream();
         picture.CopyTo(pictureBytes);
         var pixels = RasterImageDecoder.Decode(pictureBytes.ToArray()).Pixels;
-        var darkSurface = VisualTheme.Graphite().Resolve(VisualThemeMode.Dark).ElevatedSurface;
+        var darkSurface = VisualTheme.Graphite().Resolve(global::ChartForgeX.ThemeMode.Dark).ElevatedSurface;
         int darkSurfacePixels = Enumerable.Range(0, pixels.Length / 4).Count(index =>
             pixels[index * 4] == darkSurface.R && pixels[index * 4 + 1] == darkSurface.G &&
             pixels[index * 4 + 2] == darkSurface.B && pixels[index * 4 + 3] == 255);

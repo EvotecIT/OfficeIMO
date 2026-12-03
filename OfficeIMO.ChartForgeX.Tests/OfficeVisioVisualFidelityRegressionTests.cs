@@ -1,3 +1,4 @@
+using global::ChartForgeX;
 using ChartForgeX.Topology;
 using ChartForgeX.Primitives;
 using ChartForgeX.Themes;
@@ -51,6 +52,35 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     }
 
     [Fact]
+    public void AuthoredLaneHeaderReportsItsVisioPresentationLoss() {
+        var envelope = PlacementEnvelope();
+        envelope.Topology = new VisualArtifactInterchangeTopologyArtifact { LayoutMode = TopologyLayoutMode.Manual };
+        envelope.Groups.Add(new VisualArtifactInterchangeGroup {
+            Id = "lane", Label = "Dispatch", Kind = "TopologyGroup",
+            Role = VisualArtifactInterchangeGroupRole.TopologyGroup,
+            X = 0, Y = 0, Width = 400, Height = 250,
+            Topology = new VisualArtifactInterchangeTopologyGroup {
+                HeaderBand = new TopologyGroupHeaderBand(32, onLeft: true, fill: ChartColor.Black)
+            }
+        });
+        envelope.Nodes[0].GroupId = "lane";
+        var options = new OfficeVisioVisualOptions { PixelsPerInch = 100 };
+        var result = envelope.ToOfficeVisio(options);
+        Assert.True(result.Report.AllProjectedObjectsEditable);
+        var reopened = VisioDocument.Load(new MemoryStream(result.Document.ToBytes()));
+        Assert.Contains(Assert.Single(reopened.Pages).Shapes, shape => shape.Text == "Dispatch");
+
+        var diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Feature == "headerBand");
+        Assert.Equal(OfficeVisioVisualDiagnosticCode.PresentationNotProjected, diagnostic.Code);
+        Assert.Equal(OfficeVisioVisualEntityKind.Group, diagnostic.EntityKind);
+        Assert.Equal("lane", diagnostic.EntityId);
+
+        options.RejectedDiagnostics.Add(diagnostic.Code);
+        var rejected = Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));
+        Assert.Contains(rejected.Report.NativeDiagnostics, item => item.Feature == "headerBand" && item.EntityId == "lane");
+    }
+
+    [Fact]
     public void GeneratedSelfRouteReservesItsHeaderSpace() {
         var envelope = PlacementEnvelope();
         envelope.Title = "Services";
@@ -66,8 +96,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
     [Fact]
     public void ThemeLossesIdentifyTheArtifactInsteadOfANode() {
-        TopologyChart chart = TopologyChart.Create().WithThemeMode(VisualThemeMode.Light).AddNode("service", "Service", 100, 100);
-        chart.ConfigureTheme(theme => theme.Light.Foreground = ChartColor.FromRgba(1, 2, 3, 128));
+        TopologyChart chart = TopologyChart.Create().ThemeMode(ThemeMode.Light).AddNode("service", "Service", 100, 100);
+        chart.Theme(theme => theme.Light.Foreground = ChartColor.FromRgba(1, 2, 3, 128));
         var envelope = chart.ToVisualArtifact().ToInterchangeEnvelope();
         var result = envelope.ToOfficeVisio();
         var losses = result.Report.NativeDiagnostics.Where(item => item.Code == OfficeVisioVisualDiagnosticCode.ColorNotProjected).ToArray();
@@ -80,8 +110,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
     [Fact]
     public void RejectedTypedProjectionIncludesAllRequestedFeatureLosses() {
-        TopologyChart chart = TopologyChart.Create().WithThemeMode(VisualThemeMode.Light).AddAutoNode("service", "Service");
-        var artifact = chart.ToVisualArtifact().WithWatermarks(VisualWatermark.FromText("CONFIDENTIAL"));
+        TopologyChart chart = TopologyChart.Create().ThemeMode(ThemeMode.Light).AddAutoNode("service", "Service");
+        var artifact = chart.ToVisualArtifact().AddWatermarks(VisualWatermark.FromText("CONFIDENTIAL"));
         var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => artifact.ToOfficeVisio(
             new OfficeVisioVisualOptions { RequireLossless = true }));
         Assert.Contains(error.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.WatermarkNotProjected);

@@ -1,14 +1,107 @@
 # OfficeIMO.ChartForgeX.Markdown
 
-Render Mermaid fences as static diagrams in OfficeIMO Markdown workflows. This optional adapter uses [ChartForgeX.Markup.Mermaid](https://github.com/EvotecIT/ChartForgeX) for parsing, layout, SVG and PNG rendering. Word, PDF and PowerPoint engines keep their own document and image-placement behavior.
+Render Mermaid and draw.io fences as static diagrams in OfficeIMO Markdown workflows. The adapters use ChartForgeX for parsing, layout, SVG and PNG rendering. OfficeIMO handles document and image placement.
 
-The adapter uses the ChartForgeX Mermaid package. It renders through the common static artifact contract and does not add Visuals or Stories dependencies to ordinary OfficeIMO converters.
+Reference this package in applications that need static diagrams. Each language has its own opt-in registration.
 
 ## Install
 
 ```sh
 dotnet add package OfficeIMO.ChartForgeX.Markdown
 ```
+
+Add the converters for the destinations used in the examples:
+
+```sh
+dotnet add package OfficeIMO.Word.Markdown
+dotnet add package OfficeIMO.Markdown.Pdf
+dotnet add package OfficeIMO.Markup.PowerPoint
+```
+
+## Draw.io files and fences
+
+Add the draw.io transform to the Markdown reader options. The fence contains the XML from a `.drawio` file. Use the plain or compressed draw.io XML saved by diagrams.net.
+
+~~~csharp
+using OfficeIMO.ChartForgeX.Markdown;
+using OfficeIMO.Markdown;
+using OfficeIMO.Markdown.Pdf;
+using OfficeIMO.Word.Markdown;
+
+var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
+reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(
+    diagnostic: item => Console.WriteLine($"{item.Code} at line {item.Line}. {item.Message}")));
+var document = MarkdownDocument.Parse(markdown, reader);
+
+using var word = document.ToWord(new MarkdownWordExportOptions { FitImagesToContextWidth = true });
+word.Save("review.docx");
+document.SaveAsPdf("review.pdf");
+~~~
+
+Use a fence with language `drawio`. Add `page=review` to select the page ID or `page="Review steps"` to select a unique page name. Selection is required when the XML has multiple pages. An invalid document or page selection leaves the original fence in the document and reports a diagnostic. When ChartForgeX can render a page with approximations, the transform includes the image and reports the affected features. The transform preserves captions and supplies alternative text from the rendered page.
+
+SVG is the default. Pass `DrawioMarkdownImageFormat.Png` when the destination requires a raster image. Call `DrawioMarkdownAdapter.ConfigureHtml(options)` for static HTML through `OfficeIMO.MarkdownRenderer`. The draw.io and Mermaid registrations can share the same options.
+
+Use the same transform for Office Markup presentations. Pass `DrawioRenderOptions` to `CreateTransform`, `Materialize`, or `ConfigureHtml` when a diagram needs caller-supplied named stencil definitions. Register local libraries in the order they should be searched.
+
+~~~csharp
+using ChartForgeX.Drawio;
+using OfficeIMO.ChartForgeX.Markdown;
+using OfficeIMO.Markdown;
+using OfficeIMO.Markup;
+using OfficeIMO.Markup.PowerPoint;
+
+var renderOptions = new DrawioRenderOptions();
+renderOptions.StencilLibraries.Add(DrawioStencilLibrary.Parse(
+    File.ReadAllText("network-stencils.xml"), "mxgraph.network"));
+
+var reader = MarkdownLoadOptions.CreateOfficeIMOProfile();
+reader.DocumentTransforms.Add(DrawioMarkdownAdapter.CreateTransform(
+    diagnostic: item => Console.WriteLine($"{item.Code} at line {item.Line}. {item.Message}"),
+    renderOptions: renderOptions));
+var parsed = OfficeMarkupParser.Parse(markdown, new OfficeMarkupParserOptions {
+    Profile = OfficeMarkupProfile.Presentation,
+    MarkdownOptions = reader
+});
+using var presentation = parsed.Document.ToPowerPoint(new MarkupPowerPointExportOptions {
+    RenderMermaidDiagrams = false
+});
+presentation.Save("review.pptx");
+~~~
+
+A transform or HTML registration takes a snapshot of the render settings and stencil library order. Set `RequireLossless` to keep the authored fence and report an error if the renderer encounters a fidelity loss.
+
+For a standalone diagram, reference `ChartForgeX.Drawio` to load and render the source and `OfficeIMO.ChartForgeX` to place the rendered page in an Office document. `DrawioDocument.Load` reads native draw.io XML (`.drawio` or `.xml`) and SVG or PNG exports saved with **Include a copy of my diagram** enabled.
+
+~~~csharp
+using ChartForgeX.Drawio;
+using OfficeIMO.ChartForgeX;
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+
+using var source = File.OpenRead("review.png");
+var diagram = DrawioDocument.Load(source);
+diagram.Save("review.drawio");
+var page = diagram.Pages.Single(page => page.Id == "review").Render();
+
+using var report = WordDocument.Create("review.docx");
+report.AddParagraph().AddVisualArtifact(page.Artifact);
+report.Save();
+
+using var pdf = PdfDocument.Create(_ => { });
+pdf.AddVisualArtifact(page.Artifact).Save("review.pdf");
+
+var visio = page.Topology.ToInterchangeEnvelope().ToOfficeVisio(new OfficeVisioVisualOptions {
+    PageName = "Review steps",
+    LayoutMode = OfficeVisioVisualLayoutMode.Preserve,
+    UseNativeShapeGroups = true
+});
+visio.Document.Save("review.vsdx");
+~~~
+
+Use `diagram.Save(...)` to keep an editable draw.io XML file alongside the Office outputs, or `diagram.ToXml()` to read the editable XML. The Word and PDF examples place the rendered page.
+
+The Visio example produces editable shapes, native groups and glued connectors for the supported topology subset. Inspect `visio.Report` for Visio-specific approximations and omissions. Call `page.ThrowIfLoss()` to reject warnings from draw.io before placement. See the [Office artifact placement guide](../OfficeIMO.ChartForgeX/README.md) for sizing and vector fallback policies.
 
 ## Word and PDF
 
@@ -77,4 +170,4 @@ The PowerPoint exporter embeds the generated image bytes in process, preserves t
 
 The supported grammar and static approximations belong to [ChartForgeX's Mermaid support matrix](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/mermaid-support-matrix.md). Source diagnostics refer to the Markdown input being parsed; nested OfficeIMO markup fragments have their own source locations. Unsupported source settings are reported by the renderer.
 
-Reference this adapter only in applications that need static Mermaid rendering. Core OfficeIMO converters do not require the Mermaid package.
+Core OfficeIMO converters can be used without the optional diagram adapter.

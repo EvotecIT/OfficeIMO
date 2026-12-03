@@ -33,15 +33,13 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static string GetConnectionCell(VisioShape shape, VisioConnectionPoint? point, string? preservedCell = null) {
-            if (point == null) {
-                return string.IsNullOrWhiteSpace(preservedCell) ? "PinX" : preservedCell!;
+        private static (string Cell, int? PointIndex) ResolveConnectionCell(
+            VisioShape shape, VisioConnectionPoint? point, string? preservedCell = null) {
+            if (point != null && BuildConnectionPointIndices(shape.ConnectionPoints).TryGetValue(point, out int index)) {
+                return ("Connections.X" + XmlConvert.ToString((long)index + 1), index);
             }
 
-            Dictionary<VisioConnectionPoint, int> pointIndices = BuildConnectionPointIndices(shape.ConnectionPoints);
-            return pointIndices.TryGetValue(point, out int index)
-                ? $"Connections.X{index + 1}"
-                : string.IsNullOrWhiteSpace(preservedCell) ? "PinX" : preservedCell!;
+            return (string.IsNullOrWhiteSpace(preservedCell) ? "PinX" : preservedCell!, null);
         }
 
         private static XDocument CreateVisioDocumentXml(

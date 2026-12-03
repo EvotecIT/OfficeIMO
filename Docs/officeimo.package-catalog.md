@@ -168,10 +168,11 @@ _Dependency footprint:_ ChartForgeX and the OfficeIMO Word, Excel, PowerPoint, P
 
 #### [OfficeIMO.ChartForgeX.Markdown](../OfficeIMO.ChartForgeX.Markdown/README.md)
 
-- [x] Optional static Mermaid fence rendering for Markdown-to-Word, PDF, HTML, and PowerPoint pipelines
-- [x] Embedded PNG images for documents and isolated SVG images for HTML, with captions, accessibility text, diagnostics, and source fallback
+- [x] Optional static Mermaid and draw.io fence rendering for Word, PDF, HTML, and Office Markup presentations
+- [x] SVG by default with a PNG option for document transforms, captions, accessibility text, diagnostics, and source fallback
+- [x] Explicit page selection and optional caller-supplied stencil libraries for draw.io fences
 
-_Dependency footprint:_ ChartForgeX.Markup.Mermaid and OfficeIMO.MarkdownRenderer. The document and Markdown cores remain independently usable.
+_Dependency footprint:_ ChartForgeX.Markup.Mermaid, ChartForgeX.Drawio, and OfficeIMO.MarkdownRenderer. The document and Markdown cores remain independently usable.
 
 #### [OfficeIMO.Word](../OfficeIMO.Word/README.md)
 
