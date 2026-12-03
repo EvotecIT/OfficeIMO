@@ -1,4 +1,6 @@
 
+using OfficeIMO.Core.Internal.OpenXml;
+
 namespace OfficeIMO.Word;
 
 /// <summary>Selects the first markup-compatibility branch whose required namespaces OfficeIMO understands.</summary>
@@ -8,26 +10,6 @@ internal static class WordAlternateContentResolver {
     private const string Chart2010NamespaceUri = "http://schemas.microsoft.com/office/drawing/2007/8/2/chart";
     private const string Chart2012NamespaceUri = "http://schemas.microsoft.com/office/drawing/2012/chart";
     private const string Chart2014NamespaceUri = "http://schemas.microsoft.com/office/drawing/2014/chart";
-
-    private static readonly IReadOnlyDictionary<string, string> SupportedPrefixNamespaces =
-        new Dictionary<string, string>(System.StringComparer.Ordinal) {
-            ["wpc"] = "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas",
-            ["wp14"] = "http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing",
-            ["wpg"] = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup",
-            ["wpi"] = "http://schemas.microsoft.com/office/word/2010/wordprocessingInk",
-            ["wps"] = WordprocessingShapeNamespaceUri,
-            ["w14"] = "http://schemas.microsoft.com/office/word/2010/wordml",
-            ["w15"] = "http://schemas.microsoft.com/office/word/2012/wordml",
-            ["w16se"] = "http://schemas.microsoft.com/office/word/2015/wordml/symex",
-            ["w16cid"] = "http://schemas.microsoft.com/office/word/2016/wordml/cid",
-            ["w16"] = "http://schemas.microsoft.com/office/word/2018/wordml",
-            ["w16cex"] = "http://schemas.microsoft.com/office/word/2018/wordml/cex",
-            ["w16sdtdh"] = "http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash",
-            ["c14"] = Chart2010NamespaceUri,
-            ["c15"] = Chart2012NamespaceUri,
-            ["c16"] = Chart2014NamespaceUri,
-            ["asvg"] = SvgNamespaceUri
-        };
 
     private static readonly HashSet<string> SupportedNamespaces = new(System.StringComparer.Ordinal) {
         "http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas",
@@ -49,17 +31,19 @@ internal static class WordAlternateContentResolver {
         SvgNamespaceUri
     };
 
+    private const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
+
     internal static bool IsSupportedExtensionNamespace(string namespaceUri) => SupportedNamespaces.Contains(namespaceUri);
 
-    private const int Mc = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.MarkupCompatibility;
+    /// <summary>Whether OfficeIMO reads a namespace a choice requires: ECMA-376 and the Office extensions above.</summary>
+    internal static bool Understands(string? namespaceUri) =>
+        namespaceUri != null && (OfficeMarkupCompatibility.IsEcma376(namespaceUri) || SupportedNamespaces.Contains(namespaceUri));
 
     /// <summary>Returns the first supported <c>mc:Choice</c>, or the <c>mc:Fallback</c> when no choice can be interpreted.</summary>
-    internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternateContent) {
-        foreach (OfficeXmlNode choice in alternateContent.Children(Mc, "Choice")) {
-            if (AreRequiredNamespacesSupported(choice)) return choice;
-        }
-        return alternateContent.Child(Mc, "Fallback");
-    }
+    internal static OfficeXmlNode SelectBranch(OfficeXmlNode alternateContent) =>
+        alternateContent.Tree is { } tree
+            ? new OfficeXmlNode(tree, OfficeMarkupCompatibility.SelectBranch(tree, alternateContent.Node, Understands))
+            : default;
 
     /// <summary>
     /// Enumerates immediate content in document order, each <c>mc:AlternateContent</c> replaced by the children of the
@@ -116,17 +100,5 @@ internal static class WordAlternateContentResolver {
             if (!nested.IsNone) return nested;
         }
         return default;
-    }
-
-    private static bool AreRequiredNamespacesSupported(OfficeXmlNode choice) {
-        string? requires = choice.Attribute("Requires");
-        if (string.IsNullOrWhiteSpace(requires)) return false;
-        string[] prefixes = requires!.Split(new[] { ' ', '\t', '\r', '\n' }, System.StringSplitOptions.RemoveEmptyEntries);
-        return prefixes.Length > 0 && prefixes.All(prefix => {
-            string? namespaceUri = OfficeIMO.Word.OpenXml.WordXmlNodes.LookupNamespace(choice, prefix);
-            // Older OfficeIMO documents could omit the canonical declaration from header/footer parts.
-            if (namespaceUri == null) SupportedPrefixNamespaces.TryGetValue(prefix, out namespaceUri);
-            return namespaceUri != null && IsSupportedExtensionNamespace(namespaceUri);
-        });
     }
 }

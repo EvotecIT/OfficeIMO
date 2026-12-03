@@ -6,9 +6,6 @@ namespace OfficeIMO.PowerPoint {
         internal static string? Attribute(this OfficeXmlNode element, string namespaceUri, string localName) =>
             element.Tree is { } tree ? tree.GetAttribute(element.Node, tree.Namespaces.GetId(namespaceUri), localName) : null;
 
-        internal static string? LookupNamespace(this OfficeXmlNode element, string prefix) =>
-            element.Tree?.LookupNamespace(element.Node, prefix);
-
         internal static void SetAttribute(this OfficeXmlNode element, string namespaceUri, string localName, string? value) {
             OfficeXmlTree tree = element.Tree ?? throw new InvalidOperationException("There is no element to set the attribute on.");
             element.SetAttribute(tree.Namespaces.GetId(namespaceUri), localName, value);

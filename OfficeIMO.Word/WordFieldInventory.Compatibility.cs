@@ -70,7 +70,7 @@ internal static partial class WordFieldInventory {
             }
 
             // Resolve the directive where it was declared, even if the prefix was rebound below it.
-            if (WordXmlNodes.LookupNamespace(scope, prefix) == namespaceUri) return true;
+            if (scope.LookupNamespace(prefix) == namespaceUri) return true;
         }
         return false;
     }

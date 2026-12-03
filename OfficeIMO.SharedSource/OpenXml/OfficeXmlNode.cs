@@ -37,7 +37,7 @@ namespace OfficeIMO.OpenXml.Internal {
         internal bool IsNone => _tree == null;
         internal bool Exists => !IsNone;
 
-        /// <summary>The tree that holds the element, or null when it is an SDK element.</summary>
+        /// <summary>The tree that holds the element, or null for <see cref="None"/>.</summary>
         internal OfficeXmlTree? Tree => _tree;
 
         /// <summary>The element's node in <see cref="Tree"/>.</summary>
@@ -221,6 +221,9 @@ namespace OfficeIMO.OpenXml.Internal {
         // ---- Attributes -----------------------------------------------------------------------------------------
 
         internal string? Attribute(string localName) => Attribute(OfficeXmlNamespaces.None, localName);
+
+        /// <summary>The namespace a prefix is bound to at the element, or null when it is unbound or there is no element.</summary>
+        internal string? LookupNamespace(string prefix) => _tree?.LookupNamespace(_node, prefix);
 
         internal string? Attribute(int namespaceId, string localName) =>
             _tree != null ? _tree.GetAttribute(_node, namespaceId, localName)
