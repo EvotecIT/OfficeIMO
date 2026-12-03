@@ -78,10 +78,17 @@ public class WordImageOptimizationTests {
 
     [Fact]
     public void SignedAndReadOnlyDocumentsAllowAnalysisButBlockMutation() {
-        using WordDocument word = WordDocument.Create();
-        var image = Insert(word.AddParagraph(), 96, 48);
+        byte[] signed;
+        using (WordDocument source = WordDocument.Create()) {
+            Insert(source.AddParagraph(), 96, 48);
+            WordPackageXml.AddPart(source, null, WordPackageModel.DigitalSignatureOriginRelationshipType,
+                "application/vnd.openxmlformats-package.digital-signature-origin", "/_xmlsignatures/origin.sigs", Array.Empty<byte>());
+            signed = source.ToBytes();
+        }
+        // The owned package records signature markup when it opens, so the signed package is reopened.
+        using WordDocument word = WordDocument.Load(new MemoryStream(signed));
+        var image = Assert.Single(word.Images);
         byte[] before = image.ToBytes();
-        word._wordprocessingDocument.AddNewPart<DigitalSignatureOriginPart>();
         Assert.Equal(1, word.AnalyzeImageOptimization().OptimizedCount);
         Assert.Throws<WordSignatureSavePolicyException>(() => word.OptimizeImages());
         Assert.Equal(before, image.ToBytes());
@@ -138,22 +145,29 @@ public class WordImageOptimizationTests {
         var image = word.AddParagraph("Converted media").AddImage(stream, "source." + format, OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
         string id = image.RelationshipId!;
         _ = word.PageSetup.Header;
-        var headerPart = word._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single();
-        ImagePart originalPart = (ImagePart)word._wordprocessingDocument.MainDocumentPart.GetPartById(id);
-        headerPart.AddPart(originalPart, "rIdShared");
+        WordPartView headerPart = WordPackageXml.Parts(word, WordPackageView.HeaderRelationshipType).Single();
+        WordPartView originalPart = WordPackageXml.Main(word).GetPartById(id)!;
+        Assert.Equal(WordPackageView.ImageRelationshipType, WordPackageXml.Main(word).PartRelationshipType(id));
+        OfficeOpcEditablePackage package = headerPart.Package.OwnedPackage;
+        using (OfficeOpcEditablePackage.Edit edit = package.BeginEdit()) {
+            package.AddRelationship(headerPart.PartName, WordPackageView.ImageRelationshipType, originalPart.PartName, id: "rIdShared");
+            edit.Commit();
+        }
+        word._ownedModel!.MarkChanged();
         // A second story refers to the same image. It retains its own relationship ID after conversion.
         var drawing = (DocumentFormat.OpenXml.Wordprocessing.Drawing)WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(image.ImageDrawingNode).CloneNode(true);
         drawing.Descendants<A.Blip>().Single().Embed = "rIdShared";
-        headerPart.Header.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Paragraph(new DocumentFormat.OpenXml.Wordprocessing.Run(drawing)));
-        string xml = word._wordprocessingDocument.MainDocumentPart.Document.OuterXml;
+        WordPackageXml.Edit(word, headerPart, markup => new DocumentFormat.OpenXml.Wordprocessing.Header(markup), header =>
+            header.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Paragraph(new DocumentFormat.OpenXml.Wordprocessing.Run(drawing))));
+        string xml = WordPartXml.Document(word).OuterXml;
         var report = word.OptimizeImages(new() { KeepOriginalWhenNotSmaller = false });
         Assert.Equal(1, report.OptimizedCount);
         Assert.Equal(2, Assert.Single(report.Images).ReferenceCount);
         Assert.Equal(id, image.RelationshipId);
         Assert.Equal("image/png", image.ContentType);
         Assert.Equal(OfficeImageFormat.Png, OfficeImageReader.Identify(image.ToBytes()).Format);
-        Assert.Equal(xml, word._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
-        Assert.Single(word._wordprocessingDocument.MainDocumentPart.HeaderParts);
+        Assert.Equal(xml, WordPartXml.Document(word).OuterXml);
+        Assert.Single(WordPackageXml.Parts(word, WordPackageView.HeaderRelationshipType));
         using var saved = new MemoryStream(word.ToBytes());
         using WordDocument reopened = WordDocument.Load(saved);
         Assert.Equal("image/png", reopened.Images[0].ContentType);
@@ -332,12 +346,11 @@ public class WordImageOptimizationTests {
         first.CropLeftRatio = ((double?)(25000)) / 100000D;
         first.CropRightRatio = ((double?)(25000)) / 100000D;
         var second = Insert(word.AddParagraph(), 192, 96);
-        MainDocumentPart part = word._wordprocessingDocument.MainDocumentPart!;
         string obsoleteId = second.RelationshipId!;
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(word, second.ImageDrawingNode,
             drawing => drawing.Descendants<A.Blip>().Single().Embed = first.RelationshipId);
-        part.DeletePart(obsoleteId);
-        string before = part.Document.OuterXml;
+        WordPackageXml.DeletePart(word, WordPackageXml.Main(word).GetPartById(obsoleteId)!);
+        string before = WordPartXml.Document(word).OuterXml;
         var report = word.OptimizeImages(new WordImageOptimizationOptions {
             TargetDpi = 96, KeepOriginalWhenNotSmaller = false
         });
@@ -345,7 +358,7 @@ public class WordImageOptimizationTests {
         Assert.Equal(2, item.ReferenceCount);
         Assert.Equal(192, item.Final.Width);
         Assert.Equal(96, item.Final.Height);
-        Assert.Equal(before, part.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(word).OuterXml);
         Assert.Equal(192, OfficeImageReader.Identify(first.ToBytes()).Width);
     }
 

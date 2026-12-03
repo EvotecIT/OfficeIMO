@@ -1459,7 +1459,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.AddParagraph("New comment target").AddComment("OfficeIMO Tests", "OT", "New comment");
 
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsExPart!.CommentsEx!;
+                var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.DoesNotContain(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx => commentEx.ParaId?.Value == "0000000A");
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx => commentEx.ParaId?.Value == "0000000B");
             }
@@ -1485,7 +1485,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.AddParagraph("New comment target").AddComment("OfficeIMO Tests", "OT", "New comment");
 
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsExPart!.CommentsEx!;
+                var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx => commentEx.ParaId?.Value == "80000001");
             }
         }
@@ -1509,7 +1509,7 @@ namespace OfficeIMO.Tests {
                 WordComment parent = Assert.Single(WordComment.GetAllComments(document));
                 parent.AddReply("OfficeIMO Tests", "OT", "Imported reply");
 
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsExPart!.CommentsEx!;
+                var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx =>
                     commentEx.ParaIdParent?.Value == "0000000A");
             }
@@ -1551,7 +1551,7 @@ namespace OfficeIMO.Tests {
                     .ParagraphId!;
                 Assert.False(string.IsNullOrWhiteSpace(parentParaId));
 
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsExPart!.CommentsEx!;
+                var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx =>
                     commentEx.ParaId?.Value == parentParaId);
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx =>
@@ -1671,23 +1671,29 @@ namespace OfficeIMO.Tests {
 
         private static void CreateFootnoteIdRegressionDocument(string path, params (int Id, string Anchor, string Text)[] notes) {
             using WordDocument document = WordDocument.Create(path);
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            document._document.Body!.RemoveAllChildren<Paragraph>();
+            var footnotes = new Footnotes();
+            WordPartXml.EditBody(document, body => {
+                body.RemoveAllChildren<Paragraph>();
+                foreach ((int id, string anchor, string text) in notes) {
+                    body.Append(new Paragraph(
+                        new Run(new Text(anchor) { Space = SpaceProcessingModeValues.Preserve }),
+                        new Run(new FootnoteReference { Id = id })));
+                    footnotes.Append(new Footnote(
+                        new Paragraph(new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }))) {
+                        Id = id
+                    });
+                }
+            });
 
-            FootnotesPart footnotesPart = mainPart.FootnotesPart ?? mainPart.AddNewPart<FootnotesPart>();
-            footnotesPart.Footnotes = new Footnotes();
-
-            foreach ((int id, string anchor, string text) in notes) {
-                document._document.Body.Append(new Paragraph(
-                    new Run(new Text(anchor) { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(new FootnoteReference { Id = id })));
-                footnotesPart.Footnotes.Append(new Footnote(
-                    new Paragraph(new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }))) {
-                    Id = id
+            if (WordPartXml.Footnotes(document) == null) {
+                WordPartXml.AddPart(document, WordPackageView.FootnotesRelationshipType,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml", "/word/footnotes", footnotes.OuterXml);
+            } else {
+                WordPartXml.EditFootnotes(document, part => {
+                    part.RemoveAllChildren();
+                    foreach (Footnote footnote in footnotes.Elements<Footnote>()) part.Append(footnote.CloneNode(true));
                 });
             }
-
-            footnotesPart.Footnotes.Save();
             document.Save();
         }
 

@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -34,14 +35,22 @@ public partial class Word {
 
     [Fact]
     public void Test_RemovingMainHeaderKeepsThePartLinkedFromGlossary() {
+        const string GlossaryContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.glossary+xml";
+        const string HeaderContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml";
         byte[] bytes;
         using (WordDocument source = WordDocument.Create()) {
             source.PageSetup.Header.AddParagraph("Shared header");
-            var main = source._wordprocessingDocument.MainDocumentPart!;
-            HeaderPart header = Assert.Single(main.HeaderParts);
-            var glossary = main.AddNewPart<GlossaryDocumentPart>();
-            glossary.GlossaryDocument = new GlossaryDocument();
-            glossary.AddPart(header);
+            WordPartView header = Assert.Single(WordPackageXml.Parts(source, WordPackageView.HeaderRelationshipType));
+            (WordPartView glossary, _) = WordPackageXml.AddPart(source, WordPackageXml.Main(source).PartName,
+                WordPackageXml.GlossaryRelationshipType, GlossaryContentType, "/word/glossary/document.xml",
+                Encoding.UTF8.GetBytes(new GlossaryDocument().OuterXml));
+            OfficeIMO.Core.Internal.OpenXml.OfficeOpcEditablePackage package = glossary.Package.OwnedPackage;
+            using (OfficeIMO.Core.Internal.OpenXml.OfficeOpcEditablePackage.Edit edit = package.BeginEdit()) {
+                package.AddRelationship(glossary.PartName, WordPackageView.HeaderRelationshipType, header.PartName,
+                    id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                edit.Commit();
+            }
+            source._ownedModel!.MarkChanged();
             bytes = source.ToBytes();
         }
 
@@ -49,10 +58,10 @@ public partial class Word {
         WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        var mainPart = reopened._wordprocessingDocument.MainDocumentPart!;
-        Assert.Empty(mainPart.HeaderParts);
-        HeaderPart shared = Assert.Single(mainPart.GlossaryDocumentPart!.Parts.Select(pair => pair.OpenXmlPart).OfType<HeaderPart>());
-        Assert.Equal("Shared header", shared.Header!.InnerText);
+        Assert.Empty(WordPackageXml.Parts(reopened, WordPackageView.HeaderRelationshipType));
+        WordPartView glossaryPart = Assert.Single(WordPackageXml.Parts(reopened, WordPackageXml.GlossaryRelationshipType));
+        WordPartView shared = Assert.Single(glossaryPart.ChildParts(), part => part.ContentType == HeaderContentType);
+        Assert.Equal("Shared header", WordPackageXml.Root(shared, xml => new Header(xml)).InnerText);
     }
 
     [Fact]

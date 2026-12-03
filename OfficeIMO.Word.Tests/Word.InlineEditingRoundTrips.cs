@@ -84,15 +84,20 @@ public partial class Word {
         using var original = WordDocument.Create();
         WordList list = original.AddList(WordListStyle.Numbered);
         WordParagraph item = list.AddItem("Numbered item");
-        Numbering numbering = original._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        var instance = Assert.Single(numbering.Elements<NumberingInstance>(), n => n.NumberID!.Value == list.NumberId);
-        var definition = Assert.Single(numbering.Elements<AbstractNum>(),
-            n => n.AbstractNumberId!.Value == instance.AbstractNumId!.Val!.Value);
-        var levelOverride = instance.AppendChild(new LevelOverride(new StartOverrideNumberingValue { Val = 3 }) { LevelIndex = 0 });
-        Annotate(definition, "definition");
-        Annotate(instance, "instance");
-        Annotate(levelOverride, "override");
-        Annotate(item._paragraph, "item");
+        WordPartXml.EditNumbering(original, numbering =>
+            Assert.Single(numbering.Elements<NumberingInstance>(), n => n.NumberID!.Value == list.NumberId)
+                .AppendChild(new LevelOverride(new StartOverrideNumberingValue { Val = 3 }) { LevelIndex = 0 }));
+        // The override is annotated in a second edit: an edit writes back the comments of elements the part already has.
+        WordPartXml.EditNumbering(original, numbering => {
+            var instance = Assert.Single(numbering.Elements<NumberingInstance>(), n => n.NumberID!.Value == list.NumberId);
+            var definition = Assert.Single(numbering.Elements<AbstractNum>(),
+                n => n.AbstractNumberId!.Value == instance.AbstractNumId!.Val!.Value);
+            Annotate(definition, "definition");
+            Annotate(instance, "instance");
+            Annotate(instance.GetFirstChild<LevelOverride>()!, "override");
+        });
+        WordPartXml.EditBody(original, body => Annotate(Assert.Single(body.Elements<Paragraph>(), paragraph =>
+            paragraph.InnerText == item.Text), "item"));
         using var edited = WordDocument.Load(new MemoryStream(original.ToBytes()));
 
         int cloneId = Assert.Single(edited.Lists).Clone().NumberId;

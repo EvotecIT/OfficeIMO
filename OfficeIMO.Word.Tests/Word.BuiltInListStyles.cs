@@ -36,7 +36,7 @@ public partial class Word {
             document.AddList(style).AddItem(style + " item");
         }
 
-        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        Numbering numbering = WordPartXml.Numbering(document)!;
         AbstractNum[] definitions = numbering.Elements<AbstractNum>().ToArray();
         Assert.Equal(5, definitions.Length);
 
@@ -49,11 +49,15 @@ public partial class Word {
         Assert.NotEqual(customCodes[0], customCodes[1]);
         Assert.All(customCodes, code => Assert.False(WordListStyles.IsPlaceholderTemplateCode(code)));
 
-        Indentation[] indentations = numbering.Descendants<Indentation>().ToArray();
+        // Indentation is checked on the part's markup: an SDK element parsed from markup reports w:left as w:start.
+        System.Xml.Linq.XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        System.Xml.Linq.XElement[] indentations = WordPackageXml.XDocument(
+            Assert.Single(WordPackageXml.Parts(document, OfficeIMO.Word.OpenXml.WordPackageView.NumberingRelationshipType)))
+            .Descendants(w + "ind").ToArray();
         Assert.NotEmpty(indentations);
         Assert.All(indentations, indentation => {
-            Assert.NotNull(indentation.Left);
-            Assert.Null(indentation.Start);
+            Assert.NotNull(indentation.Attribute(w + "left"));
+            Assert.Null(indentation.Attribute(w + "start"));
         });
     }
 

@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -18,16 +19,18 @@ public partial class Word {
         byte[] source = CreateAuthoredThemeSource(inheritedDefaultHeader);
         using var input = new MemoryStream(source, writable: false);
         using WordDocument document = WordDocument.Load(input);
-        MainDocumentPart before = document._wordprocessingDocument.MainDocumentPart!;
-        string sourceStyles = before.StyleDefinitionsPart!.Styles!.OuterXml;
-        string sourceBackground = before.Document.DocumentBackground!.OuterXml;
-        string[] text = before.Document.Descendants<Text>().Select(item => item.Text).ToArray();
-        string section = before.Document.Body!.GetFirstChild<SectionProperties>()!.OuterXml;
-        string[] geometry = before.Document.Descendants<Table>().Select(ThemeTableGeometry).ToArray();
-        string drawing = before.Document.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().OuterXml;
-        string[] fieldCodes = before.Document.Descendants<SimpleField>().Select(field => field.Instruction!.Value!).ToArray();
-        string[] external = before.HyperlinkRelationships.Select(relationship => relationship.Id + "=" + relationship.Uri).ToArray();
-        byte[][] pictures = before.ImageParts.Select(part => { using Stream stream = part.GetStream(); using var bytes = new MemoryStream(); stream.CopyTo(bytes); return bytes.ToArray(); }).ToArray();
+        WordPartView before = WordPackageXml.Main(document);
+        Document beforeDocument = WordPartXml.Document(document);
+        string sourceStyles = WordPartXml.Styles(document).OuterXml;
+        string sourceBackground = beforeDocument.DocumentBackground!.OuterXml;
+        string[] text = beforeDocument.Descendants<Text>().Select(item => item.Text).ToArray();
+        string section = beforeDocument.Body!.GetFirstChild<SectionProperties>()!.OuterXml;
+        string[] geometry = beforeDocument.Descendants<Table>().Select(ThemeTableGeometry).ToArray();
+        string drawing = beforeDocument.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().OuterXml;
+        string[] fieldCodes = beforeDocument.Descendants<SimpleField>().Select(field => field.Instruction!.Value!).ToArray();
+        string[] external = before.Relationships.Where(relationship => relationship.Type == WordPackageView.HyperlinkRelationshipType)
+            .Select(relationship => relationship.Id + "=" + relationship.TargetUri).ToArray();
+        byte[][] pictures = before.Parts(WordPackageView.ImageRelationshipType).Select(part => part.ReadBytes()).ToArray();
         OfficeTheme theme = dark ? OfficeTheme.Dark : ThemeForWordProof();
         if (apply) Assert.Same(document, document.ApplyTheme(theme));
 

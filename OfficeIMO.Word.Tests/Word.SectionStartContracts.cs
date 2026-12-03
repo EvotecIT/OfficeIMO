@@ -57,7 +57,7 @@ public partial class Word {
         third.AddParagraph("ThirdSection");
         Assert.Equal(breakType, second.BreakType);
         Assert.Equal(WordSectionBreakType.NextPage, third.BreakType);
-        Assert.Empty(new OpenXmlValidator().Validate(document._wordprocessingDocument));
+        Assert.Empty(document.ValidateDocument());
 
         byte[] bytes = document.ToBytes(format);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
