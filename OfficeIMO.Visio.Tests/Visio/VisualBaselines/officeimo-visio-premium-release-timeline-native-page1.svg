@@ -45,7 +45,7 @@
       </text>
     </g>
     <g data-visio-shape-id="gate" data-visio-nameu="Circle">
-      <path d="M 537.568 362.88 L 537.208 360.147 L 536.153 357.6 L 534.475 355.413 L 532.288 353.735 L 529.741 352.68 L 527.008 352.32 L 524.275 352.68 L 521.728 353.735 L 519.541 355.413 L 517.863 357.6 L 516.808 360.147 L 516.448 362.88 L 516.808 365.613 L 517.863 368.16 L 519.541 370.347 L 521.728 372.025 L 524.275 373.08 L 527.008 373.44 L 529.741 373.08 L 532.288 372.025 L 534.475 370.347 L 536.153 368.16 L 537.208 365.613 Z" data-officeimo-preserved-geometry="true" fill="#E89C30" stroke="#AB6614" stroke-width="1.728" />
+      <path d="M 537.568 362.88 C 537.568 357.048 532.84 352.32 527.008 352.32 C 521.176 352.32 516.448 357.048 516.448 362.88 C 516.448 368.712 521.176 373.44 527.008 373.44 C 532.84 373.44 537.568 368.712 537.568 362.88 Z" data-officeimo-preserved-geometry="true" fill="#E89C30" stroke="#AB6614" stroke-width="1.728" />
     </g>
     <g data-visio-shape-id="gate-label" data-visio-nameu="Rectangle">
       <path d="M 457.408 436.8 L 596.608 436.8 L 596.608 390.72 L 457.408 390.72 Z" data-officeimo-preserved-geometry="true" fill="#F5F7FA" stroke="#BEC6D3" stroke-width="1.152" />
@@ -55,7 +55,7 @@
       </text>
     </g>
     <g data-visio-shape-id="risk" data-visio-nameu="Circle">
-      <path d="M 789.231 309.12 L 788.871 306.387 L 787.816 303.84 L 786.138 301.653 L 783.951 299.975 L 781.404 298.92 L 778.671 298.56 L 775.938 298.92 L 773.391 299.975 L 771.204 301.653 L 769.526 303.84 L 768.471 306.387 L 768.111 309.12 L 768.471 311.853 L 769.526 314.4 L 771.204 316.587 L 773.391 318.265 L 775.938 319.32 L 778.671 319.68 L 781.404 319.32 L 783.951 318.265 L 786.138 316.587 L 787.816 314.4 L 788.871 311.853 Z" data-officeimo-preserved-geometry="true" fill="#7E57C2" stroke="#573D8E" stroke-width="1.728" />
+      <path d="M 789.231 309.12 C 789.231 303.288 784.503 298.56 778.671 298.56 C 772.839 298.56 768.111 303.288 768.111 309.12 C 768.111 314.952 772.839 319.68 778.671 319.68 C 784.503 319.68 789.231 314.952 789.231 309.12 Z" data-officeimo-preserved-geometry="true" fill="#7E57C2" stroke="#573D8E" stroke-width="1.728" />
       <g data-officeimo-stencil-artwork="true" data-officeimo-stencil-key="security" opacity="0.42">
         <path d="M778.671 304.71L782.346 306.425L781.366 311.815L778.671 313.775L775.976 311.815L774.996 306.425Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.824" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
       </g>
@@ -68,7 +68,7 @@
       </text>
     </g>
     <g data-visio-shape-id="preview" data-visio-nameu="Circle">
-      <path d="M 992.497 362.88 L 992.137 360.147 L 991.082 357.6 L 989.404 355.413 L 987.217 353.735 L 984.67 352.68 L 981.937 352.32 L 979.204 352.68 L 976.657 353.735 L 974.47 355.413 L 972.792 357.6 L 971.737 360.147 L 971.377 362.88 L 971.737 365.613 L 972.792 368.16 L 974.47 370.347 L 976.657 372.025 L 979.204 373.08 L 981.937 373.44 L 984.67 373.08 L 987.217 372.025 L 989.404 370.347 L 991.082 368.16 L 992.137 365.613 Z" data-officeimo-preserved-geometry="true" fill="#5D9A46" stroke="#3F6F2D" stroke-width="1.728" />
+      <path d="M 992.497 362.88 C 992.497 357.048 987.769 352.32 981.937 352.32 C 976.105 352.32 971.377 357.048 971.377 362.88 C 971.377 368.712 976.105 373.44 981.937 373.44 C 987.769 373.44 992.497 368.712 992.497 362.88 Z" data-officeimo-preserved-geometry="true" fill="#5D9A46" stroke="#3F6F2D" stroke-width="1.728" />
     </g>
     <g data-visio-shape-id="preview-label" data-visio-nameu="Rectangle">
       <path d="M 912.337 436.8 L 1051.537 436.8 L 1051.537 390.72 L 912.337 390.72 Z" data-officeimo-preserved-geometry="true" fill="#F5F7FA" stroke="#BEC6D3" stroke-width="1.152" />

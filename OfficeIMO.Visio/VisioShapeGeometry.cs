@@ -134,6 +134,40 @@ namespace OfficeIMO.Visio {
             return scaledPaths;
         }
 
+        /// <summary>
+        /// Builds a named builtin outline. Terminator and delay outlines carry exact cubic segments for their round
+        /// ends alongside the flattened points, so vector output draws true half-circles.
+        /// </summary>
+        internal static VisioShapeGeometryPath GetBuiltinClosedGeometry(VisioShape shape, string kind) {
+            List<(double X, double Y)> points = GetBuiltinClosedPath(shape, kind);
+            double width = shape.WidthInches, height = shape.HeightInches;
+            bool terminator = kind is "terminator" or "startend";
+            if ((!terminator && kind != "delay") || !(width > 0D) || !(height > 0D)) {
+                return new VisioShapeGeometryPath(points, false, false, true, 0);
+            }
+
+            double radius = Math.Min(width, height) / 2D;
+            double leftCenterX = radius, rightCenterX = width - radius, centerY = height / 2D;
+            var segments = new List<VisioGeometrySegment> { VisioGeometrySegment.Line((terminator ? leftCenterX : 0D, 0D)) };
+            segments.Add(VisioGeometrySegment.Line((rightCenterX, 0D)));
+            AppendHalfCircle(segments, rightCenterX, centerY, radius, -Math.PI / 2D);
+            if (terminator) {
+                segments.Add(VisioGeometrySegment.Line((leftCenterX, height)));
+                AppendHalfCircle(segments, leftCenterX, centerY, radius, Math.PI / 2D);
+            } else {
+                segments.Add(VisioGeometrySegment.Line((0D, height)));
+                segments.Add(VisioGeometrySegment.Line((0D, 0D)));
+            }
+
+            return new VisioShapeGeometryPath(points, false, false, true, 0, segments);
+        }
+
+        private static void AppendHalfCircle(List<VisioGeometrySegment> segments, double centerX, double centerY, double radius, double startAngle) =>
+            AppendArcCubics(segments,
+                angle => (centerX + (radius * Math.Cos(angle)), centerY + (radius * Math.Sin(angle))),
+                angle => (-radius * Math.Sin(angle), radius * Math.Cos(angle)),
+                startAngle, Math.PI, null);
+
         internal static List<(double X, double Y)> GetBuiltinClosedPath(VisioShape shape, string kind) {
             double width = shape.WidthInches;
             double height = shape.HeightInches;

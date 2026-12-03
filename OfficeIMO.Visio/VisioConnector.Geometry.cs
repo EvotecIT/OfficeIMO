@@ -76,16 +76,24 @@ internal sealed class VisioConnectorNativeGeometry {
 
     internal bool TryGetPoints(VisioConnector connector, out List<(double X, double Y)> points) {
         points = new();
+        if (!TryGetRoute(connector, out VisioShape? shape, out VisioShapeGeometryPath? route)) return false;
+        points = route!.Points.Select(p => ToPage(shape!, p.X, p.Y)).ToList();
+        return points.Count >= 2;
+    }
+
+    /// <summary>Finds the single native route outline, with its exact segments, and the shape that places it.</summary>
+    internal bool TryGetRoute(VisioConnector connector, out VisioShape? shape, out VisioShapeGeometryPath? route) {
+        shape = null; route = null;
         if (!AppliesTo(connector)) return false;
-        VisioShape shape = CreateShape(connector);
+        shape = CreateShape(connector);
         if (!VisioShapeGeometry.TryGetPreservedClosedPaths(shape, out var paths, includeHidden: true) || paths.Count != 1) {
             // With multiple structural paths, only a unique visible outline identifies the route.
             if (!VisioShapeGeometry.TryGetPreservedClosedPaths(shape, out paths)) return false;
             paths.RemoveAll(path => path.NoLine);
             if (paths.Count != 1) return false;
         }
-        points = paths[0].Points.Select(p => ToPage(shape, p.X, p.Y)).ToList();
-        return points.Count >= 2;
+        route = paths[0];
+        return true;
     }
 
     internal bool TryHasVisibleLine(VisioConnector connector, out bool visible) {

@@ -204,8 +204,13 @@ public sealed class VisioGeometrySectionContractTests {
             Assert.Equal(flag == "NoFill" && noFill ? "1" : "0", (string?)cell.Attribute("V"));
         }
         XElement[] rows = section.Elements(Native + "Row").ToArray();
-        Assert.Equal("MoveTo", (string?)rows[0].Attribute("T"));
-        Assert.All(rows.Skip(1), row => Assert.Equal("LineTo", (string?)row.Attribute("T")));
+        if ((string?)rows[0].Attribute("T") == "Ellipse") {
+            // Ellipses are one native Ellipse row, drawn as a true curve.
+            Assert.Single(rows);
+        } else {
+            Assert.Equal("MoveTo", (string?)rows[0].Attribute("T"));
+            Assert.All(rows.Skip(1), row => Assert.Equal("LineTo", (string?)row.Attribute("T")));
+        }
         Assert.Equal(Enumerable.Range(1, rows.Length).Select(i => i.ToString(CultureInfo.InvariantCulture)), rows.Select(row => (string?)row.Attribute("IX")));
     }
 

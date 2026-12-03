@@ -54,7 +54,7 @@ internal sealed partial class VisioDrawingProjection {
             string kind = VisioShapeGeometry.ResolveRenderKind(shape);
             paths.Add(kind is "ellipse" or "circle"
                 ? VisioShapeGeometry.CreateBuiltinEllipsePath(shape)
-                : new VisioShapeGeometryPath(VisioShapeGeometry.GetBuiltinClosedPath(shape, kind), false, false, true, 0));
+                : VisioShapeGeometry.GetBuiltinClosedGeometry(shape, kind));
             _report.Add("VISIO_DRAWING_GEOMETRY_FALLBACK", "A named builtin outline or rectangular fallback replaces unavailable native geometry.", OfficeConversionLossKind.Approximation, location);
         }
         if (paths.Any(path => path.HasFlattenedCurves))
