@@ -13,14 +13,14 @@ namespace OfficeIMO.PowerPoint.OpenXml;
 internal sealed class PowerPointPackageModel : IDisposable {
     internal const string PresentationPartName = "/ppt/presentation.xml";
     internal const string PresentationContentType = "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml";
-    internal const string SlideContentType = "application/vnd.openxmlformats-officedocument.presentationml.slide+xml";
-    internal const string SlideLayoutContentType = "application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml";
-    internal const string SlideMasterContentType = "application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml";
-    internal const string ThemeContentType = "application/vnd.openxmlformats-officedocument.theme+xml";
+    internal const string SlideContentType = OfficeOpcContentTypes.Slide;
+    internal const string SlideLayoutContentType = OfficeOpcContentTypes.SlideLayout;
+    internal const string SlideMasterContentType = OfficeOpcContentTypes.SlideMaster;
+    internal const string ThemeContentType = OfficeOpcContentTypes.Theme;
     internal const string PresentationPropertiesContentType = "application/vnd.openxmlformats-officedocument.presentationml.presProps+xml";
     internal const string TableStylesContentType = "application/vnd.openxmlformats-officedocument.presentationml.tableStyles+xml";
-    internal const string CorePropertiesContentType = "application/vnd.openxmlformats-package.core-properties+xml";
-    internal const string ExtendedPropertiesContentType = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
+    internal const string CorePropertiesContentType = OfficeOpcContentTypes.CoreProperties;
+    internal const string ExtendedPropertiesContentType = OfficeOpcContentTypes.ExtendedProperties;
 
     private const string RelationshipTypes = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
     private const string PresentationMLUri = "http://schemas.openxmlformats.org/presentationml/2006/main";
@@ -132,7 +132,7 @@ internal sealed class PowerPointPackageModel : IDisposable {
         uint slideId = NextSlideId();
         string layout = _defaultLayoutPart ??= FindDefaultLayout();
         // Slides share a folder, so every new slide reaches the layout by the same relative target.
-        string layoutTarget = _defaultLayoutTarget ??= RelativeTarget("/ppt/slides/slide1.xml", layout);
+        string layoutTarget = _defaultLayoutTarget ??= OfficeOpcPartNames.GetRelativeTarget("/ppt/slides/slide1.xml", layout);
         int number = _nextSlidePart++;
         string partName = "/ppt/slides/slide" + number.ToString(CultureInfo.InvariantCulture) + ".xml";
         OfficeXmlTree tree = _package.CreateXmlPart(partName, SlideContentType, OfficeXmlNamespaces.PresentationML, "sld", 64);
@@ -153,7 +153,7 @@ internal sealed class PowerPointPackageModel : IDisposable {
         slide.GetOrAddClrMapOvr().GetOrAddMasterClrMapping();
 
         _package.AddRelationship(partName, RelationshipTypes + "slideLayout", layoutTarget);
-        string relationship = _package.AddRelationship(_presentationPart, RelationshipTypes + "slide", RelativeTarget(_presentationPart, partName));
+        string relationship = _package.AddRelationship(_presentationPart, RelationshipTypes + "slide", OfficeOpcPartNames.GetRelativeTarget(_presentationPart, partName));
         PSlideIdListEntryView entry = Presentation.GetOrAddSldIdLst().AddSldId();
         entry.Id = slideId;
         entry.RelationshipId = relationship;
@@ -327,15 +327,6 @@ internal sealed class PowerPointPackageModel : IDisposable {
     internal static void SetSize(APositiveSize2DView size, long cx, long cy) {
         size.Cx = cx;
         size.Cy = cy;
-    }
-
-    // Both parts sit under /ppt, so the target is relative to the source part's folder.
-    private static string RelativeTarget(string sourcePart, string targetPart) {
-        string sourceFolder = sourcePart.Substring(0, sourcePart.LastIndexOf('/') + 1);
-        if (targetPart.StartsWith(sourceFolder, StringComparison.Ordinal)) return targetPart.Substring(sourceFolder.Length);
-        string parent = sourceFolder.Substring(0, sourceFolder.LastIndexOf('/', sourceFolder.Length - 2) + 1);
-        if (targetPart.StartsWith(parent, StringComparison.Ordinal)) return "../" + targetPart.Substring(parent.Length);
-        return targetPart;
     }
 
     private static byte[] LoadResource(string name) {

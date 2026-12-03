@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel {
                 package.CreateBinaryPart(name, "application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml",
                     Encoding.UTF8.GetBytes(xml.ToString()));
                 package.AddRelationship(workbookPartName, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings",
-                    RelativeTarget(workbookPartName, name));
+                    OfficeOpcPartNames.GetRelativeTarget(workbookPartName, name));
                 return true;
             }
 
@@ -272,12 +272,6 @@ namespace OfficeIMO.Excel {
             }
             package.ReplacePart(PartName, result, resultLength);
             return true;
-        }
-
-        private static string RelativeTarget(string sourcePartName, string targetPartName) {
-            int slash = sourcePartName.LastIndexOf('/');
-            string directory = sourcePartName.Substring(0, slash + 1);
-            return targetPartName.StartsWith(directory, StringComparison.Ordinal) ? targetPartName.Substring(directory.Length) : targetPartName;
         }
 
         // The model counts every shared-string cell; this keeps the declared count up to date with the edits.

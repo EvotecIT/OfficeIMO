@@ -25,7 +25,7 @@ internal sealed partial class OfficeOpcEditablePackage {
         }
 
         internal void Capture(Part? part, string name) {
-            string identity = Identity(name);
+            string identity = OfficeOpcPackage.GetPartIdentity(name);
             if (_before.ContainsKey(identity)) return;
 
             Part? original = null;
