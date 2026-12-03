@@ -91,6 +91,30 @@ public sealed class PowerPointProvenancePackageTests {
     }
 
     [Fact]
+    public void SignatureCleanupRecognisesStrictApplicationMetadata() {
+        byte[] data = EditPresentation(CreatePresentation(PresentationDocumentType.Presentation), package => {
+            XElement root = new(StrictProperties + "Properties",
+                new XElement(StrictProperties + "Application", "Retained application value"),
+                new XElement(StrictProperties + "DigSig"));
+            package.CreateBinaryPart(Application, ApplicationType, Encoding.UTF8.GetBytes(root.ToString(SaveOptions.DisableFormatting)));
+            package.AddRelationship(null, "http://purl.oclc.org/ooxml/officeDocument/relationships/extendedProperties", Application);
+            package.CreateBinaryPart(Manifest, "application/c2pa", new byte[] { 1, 2, 3 });
+        });
+
+        Assert.Throws<InvalidOperationException>(() =>
+            PowerPointDocument.RemoveProvenance(data, options: RemovalOptions(OfficeSignatureMutationPolicy.BlockSave)));
+
+        OfficeProvenanceRemovalResult result = PowerPointDocument.RemoveProvenance(data,
+            options: RemovalOptions(OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures));
+
+        Assert.True(result.WereInvalidatedSignaturesRemoved);
+        using var package = OfficeOpcPackage.Open(new MemoryStream(result.ToArray(), writable: false));
+        XElement properties = ReadApplication(package);
+        Assert.Empty(properties.Elements(StrictProperties + "DigSig"));
+        Assert.Equal("Retained application value", (string?)properties.Element(StrictProperties + "Application"));
+    }
+
+    [Fact]
     public void RejectsDanglingPartDuringApplicationSignatureCleanup() {
         byte[] data = EditPresentation(CreateSignedPresentation(nativeOrigin: false, includeDirectSignature: true), package =>
             package.AddRelationship("/ppt/presentation.xml", OfficeOpcPackage.SlideRelationshipType, "/ppt/slides/missing.xml"));
