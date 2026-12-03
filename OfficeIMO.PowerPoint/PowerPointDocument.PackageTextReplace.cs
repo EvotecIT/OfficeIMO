@@ -5,17 +5,17 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    /// Text replacement on a presentation whose SDK package is not open yet edits the slides' XML on the Open XML layer.
-    /// The edits stay in a package the document holds until something reads the package: a save writes them with the
-    /// document properties, and opening the SDK writes them into the bytes it opens.
+    /// Text replacement edits the slides' XML in the package. The edits stay in a package the document holds until
+    /// something reads the package bytes: a save writes them with the document properties, and a package read writes
+    /// them into the bytes it reads.
     /// </summary>
     public sealed partial class PowerPointDocument {
         // Slide edits not yet written into the package bytes, and whether any tree in it has changed.
         private OfficeOpcEditablePackage? _pendingPackage;
         private bool _pendingEdits;
 
-        /// <summary>Replaces text without the SDK, or returns false, having changed nothing, for the model to replace it.</summary>
-        private bool TryReplaceAllWithoutSdk(string text, string replacement, PowerPointTextSearchOptions? options, out int count) {
+        /// <summary>Replaces text in the package, or returns false, having changed nothing, for the model to replace it.</summary>
+        private bool TryReplaceAllInPackage(string text, string replacement, PowerPointTextSearchOptions? options, out int count) {
             count = 0;
             // Notes are rewritten whole by the model.
             if (options?.IncludeNotes == true || GetPackage(edit: true) is not { } package) return false;
