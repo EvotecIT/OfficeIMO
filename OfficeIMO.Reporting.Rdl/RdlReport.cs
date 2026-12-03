@@ -1,11 +1,25 @@
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Reporting.Exchange;
 
 namespace OfficeIMO.Reporting.Rdl;
 
 /// <summary>Reads report definitions with explicit in-memory dataset binding.</summary>
 public static class RdlReport {
     private const int MaxXmlCharacters = 4_000_000;
+
+    internal static string WriteExchange(ReportDefinition definition) {
+        ArgumentNullException.ThrowIfNull(definition);
+        if (!SupportsExchangeProfile(definition.Profile)) {
+            throw ReportExchangeJson.Invalid(definition.Profile, "The producer profile is outside the RDL exchange profile.");
+        }
+        return ReportDefinitionExchange.Write(definition, RdlReader.ExpressionLanguage);
+    }
+
+    internal static ReportDefinition ReadExchange(string document) =>
+        ReportDefinitionExchange.Read(document, SupportsExchangeProfile, RdlReader.ReadExchangeExpression);
+
+    private static bool SupportsExchangeProfile(string profile) => profile is "RDL-2008" or "RDL-2010" or "RDL-2016";
 
     /// <summary>Loads an RDL or RDLC definition from a file without executing queries or expressions.</summary>
     public static ReportDefinition Load(string path) {

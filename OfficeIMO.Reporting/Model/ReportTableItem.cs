@@ -6,6 +6,19 @@ internal sealed record ReportTableRow(double Height, IReadOnlyList<ReportItem> C
 
 internal sealed record ReportRowGroup(string? Name, ReportExpression? Key, IReadOnlyList<ReportRowGroup> Children) {
     internal bool IsGroup => Name is not null;
+
+    internal IEnumerable<IReadOnlyList<string>> LeafScopes(IReadOnlyList<string> containingScopes) {
+        IReadOnlyList<string> current = Name is null ? containingScopes : containingScopes.Concat(new[] { Name }).ToArray();
+        if (Children.Count == 0) {
+            yield return current;
+        } else {
+            foreach (var child in Children) {
+                foreach (var leaf in child.LeafScopes(current)) {
+                    yield return leaf;
+                }
+            }
+        }
+    }
 }
 
 internal sealed class ReportTableItem : ReportItem {
@@ -23,6 +36,12 @@ internal sealed class ReportTableItem : ReportItem {
         _rows = rows;
         _members = members;
     }
+
+    internal string Name => _name;
+    internal string? Dataset => _dataset;
+    internal IReadOnlyList<double> Columns => _columns;
+    internal IReadOnlyList<ReportTableRow> Rows => _rows;
+    internal IReadOnlyList<ReportRowGroup> Members => _members;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {

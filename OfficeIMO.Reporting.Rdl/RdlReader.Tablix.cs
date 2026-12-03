@@ -44,7 +44,7 @@ internal sealed partial class RdlReader {
         Only(rows, "TablixRow");
         XElement[] rowDefinitions = rows.Elements(_ns + "TablixRow").ToArray();
         IReadOnlyList<ReportRowGroup> rowMembers = ReadMembers(Required(element, "TablixRowHierarchy"), dataset);
-        var rowScopes = rowMembers.SelectMany(member => LeafScopes(member, tableScopes)).ToArray();
+        var rowScopes = rowMembers.SelectMany(member => member.LeafScopes(tableScopes)).ToArray();
         if (rowScopes.Length != rowDefinitions.Length || rowDefinitions.Length == 0) {
             throw Error(rows, "RDL_TABLIX_ROWS", "The tablix row hierarchy must match its body rows.");
         }
@@ -53,19 +53,6 @@ internal sealed partial class RdlReader {
             ReadTablixRow(row, widths, dataset, rowScopes[i])).ToArray();
         return new ReportTableItem(Rectangle(element, cellWidth, cellHeight), tablixName,
             nested ? null : dataset, widths, layoutRows, rowMembers);
-    }
-
-    private static IEnumerable<IReadOnlyList<string>> LeafScopes(ReportRowGroup member, IReadOnlyList<string> scopes) {
-        IReadOnlyList<string> current = member.Name is null ? scopes : scopes.Concat(new[] { member.Name }).ToArray();
-        if (member.Children.Count == 0) {
-            yield return current;
-        } else {
-            foreach (var child in member.Children) {
-                foreach (var leaf in LeafScopes(child, current)) {
-                    yield return leaf;
-                }
-            }
-        }
     }
 
     private ReportTableRow ReadTablixRow(XElement row, IReadOnlyList<double> widths, string dataset,

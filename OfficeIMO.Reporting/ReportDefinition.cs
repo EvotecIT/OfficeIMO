@@ -31,6 +31,11 @@ public sealed class ReportDefinition {
     /// <summary>Gets the parameters declared by the recognized report profile.</summary>
     public IReadOnlyList<ReportParameter> Parameters { get; }
 
+    internal IReadOnlyList<ReportDataset> Datasets => _datasets;
+    internal IReadOnlyList<ReportSection> Sections => _sections;
+    internal CultureInfo DefaultCulture => _defaultCulture;
+    internal ReportException? PrintDiagnostic => _printDiagnostic;
+
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
     public ReportPlan Compile(ReportOutputs outputs) {
         const ReportOutputs supported = ReportOutputs.Pdf | ReportOutputs.TabularXlsx;

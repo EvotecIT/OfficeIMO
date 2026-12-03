@@ -17,7 +17,8 @@ internal sealed class ReportTextItem : ReportItem {
     internal ReportTextItem(ReportRectangle rectangle, IEnumerable<ReportExpression> runs, double fontSize,
         ReportTextAlignment alignment = ReportTextAlignment.Left, bool bold = false, string? numberFormat = null,
         ReportTextDecoration decoration = default, bool isFieldHeading = false, ReportTextAppearance appearance = default,
-        Func<object?, ReportTextAppearance, ReportTextAppearance>? applyAppearance = null, bool clipOverflow = false)
+        Func<object?, ReportTextAppearance, ReportTextAppearance>? applyAppearance = null, bool clipOverflow = false,
+        string? name = null)
         : base(rectangle) {
         _runs = runs.ToArray();
         _fontSize = fontSize;
@@ -29,7 +30,15 @@ internal sealed class ReportTextItem : ReportItem {
         _appearance = appearance;
         _applyAppearance = applyAppearance;
         _clipOverflow = clipOverflow;
+        Name = name;
     }
+
+    internal string? Name { get; }
+    internal IReadOnlyList<ReportExpression> Runs => _runs;
+    internal double FontSize => _fontSize;
+    internal ReportTextAlignment Alignment => _alignment;
+    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _decoration != default
+        || _isFieldHeading || _appearance != default || _applyAppearance is not null || _clipOverflow;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {

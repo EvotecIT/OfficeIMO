@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Reporting.Exchange;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Rdl;
@@ -48,7 +49,8 @@ internal sealed partial class RdlReader {
             values.Add(ReadValue(Required(run, "Value"), dataset, scopes, allowField, allowAggregate: true));
         }
 
-        return new ReportTextItem(Rectangle(element, cellWidth, cellHeight), values, fontSize ?? 10, ReportTextAlignment.NumericRight);
+        return new ReportTextItem(Rectangle(element, cellWidth, cellHeight), values, fontSize ?? 10, ReportTextAlignment.NumericRight,
+            name: element.Attribute("Name")?.Value);
     }
 
     private bool HasTrueValue(XElement element, string property) {
@@ -64,40 +66,55 @@ internal sealed partial class RdlReader {
     }
 
     private ReportExpression ReadValue(XElement element, string? dataset, IReadOnlyList<string> scopes,
-        bool allowField, bool allowAggregate) {
-        string source = element.Value;
+        bool allowField, bool allowAggregate) =>
+        ReadExpression(element.Value, new ReportExpressionScope(_datasets, dataset, scopes, allowField, allowAggregate),
+            (code, message) => code == "RDL_UNSUPPORTED" ? Unsupported(element) : Error(element, code, message));
+
+    internal static string ExpressionLanguage(ReportExpression expression) => expression is RdlExpression
+        ? "RDL"
+        : throw ReportExchangeJson.Invalid("Expression", "The definition contains an expression outside the RDL profile.");
+
+    internal static ReportExpression ReadExchangeExpression(string language, string source, ReportExpressionScope scope) {
+        if (language != "RDL") throw ReportExchangeJson.Invalid("Expression", "The expression language is outside the RDL profile.");
+        return ReadExpression(source, scope, ReportExchangeJson.Invalid);
+    }
+
+    private static ReportExpression ReadExpression(string source, ReportExpressionScope context,
+        Func<string, string, ReportException> error) {
         if (!source.StartsWith("=", StringComparison.Ordinal)) {
             return new RdlExpression(source, ExpressionKind.Literal);
         }
 
+        string? dataset = context.Dataset;
         string expression = source.Substring(1).Trim();
         Match field = FieldPattern.Match(expression);
-        if (field.Success && allowField) {
+        if (field.Success && context.AllowField) {
             string name = field.Groups[1].Value;
-            ValidateField(element, dataset, name);
+            ValidateField(context.Datasets, dataset, name, error);
             return new RdlExpression(source, ExpressionKind.Field, name);
         }
 
         Match sum = SumPattern.Match(expression);
-        if (sum.Success && allowAggregate) {
+        if (sum.Success && context.AllowAggregate) {
             string name = sum.Groups[1].Value;
             string? scopeName = sum.Groups[2].Success ? sum.Groups[2].Value : null;
-            if (scopeName is not null && _datasets.ContainsKey(scopeName)) {
+            if (scopeName is not null && context.Datasets.ContainsKey(scopeName)) {
                 dataset = scopeName;
-            } else if (scopeName is not null && !scopes.Contains(scopeName, StringComparer.Ordinal)) {
-                throw Error(element, "RDL_SCOPE_UNKNOWN", $"Aggregate scope '{scopeName}' is not in scope.");
+            } else if (scopeName is not null && !context.ContainingScopes.Contains(scopeName, StringComparer.Ordinal)) {
+                throw error("RDL_SCOPE_UNKNOWN", $"Aggregate scope '{scopeName}' is not in scope.");
             }
-            ValidateField(element, dataset, name);
+            ValidateField(context.Datasets, dataset, name, error);
             return new RdlExpression(source, ExpressionKind.Sum, name, scopeName);
         }
 
-        throw Unsupported(element);
+        throw error("RDL_UNSUPPORTED", "The expression is outside the supported RDL profile.");
     }
 
-    private void ValidateField(XElement element, string? dataset, string field) {
-        if (dataset is null || !_datasets.TryGetValue(dataset, out ReportDataset? definition)
+    private static void ValidateField(IReadOnlyDictionary<string, ReportDataset> datasets, string? dataset, string field,
+        Func<string, string, ReportException> error) {
+        if (dataset is null || !datasets.TryGetValue(dataset, out ReportDataset? definition)
                 || !definition.Fields.ContainsKey(field)) {
-            throw Error(element, "RDL_FIELD_UNKNOWN", $"Field '{field}' is not declared in the expression's dataset.");
+            throw error("RDL_FIELD_UNKNOWN", $"Field '{field}' is not declared in the expression's dataset.");
         }
     }
 

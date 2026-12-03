@@ -1,37 +1,23 @@
 using System.Collections.ObjectModel;
 using OfficeIMO.Json;
 using OfficeIMO.Reporting.Model;
+using static OfficeIMO.Reporting.Exchange.ReportExchangeJson;
 
 namespace OfficeIMO.Reporting.Exchange;
 
 /// <summary>Reads and writes the linked-data portion of the candidate OfficeIMO report exchange.</summary>
 internal static partial class ReportLinkedDataExchange {
-    private const int Version = 0;
-    private const int MaxCharacters = 4_000_000;
-
     internal static string Write(ReportLinkedDataPlan plan) {
         var definitions = plan.Children.Select(child => child.Definition).Distinct().ToArray();
-        var value = Object(("format", Text("OfficeIMO.Reporting")), ("version", Number(Version)),
+        var value = Object(("format", Text(Format)), ("version", Number(SchemaVersion)),
             ("kind", Text("linkedData")), ("parentParameters", Array(plan.ParentParameters, WriteParameter)),
             ("childDefinitions", Array(definitions, WriteDefinition)),
             ("invocations", Array(plan.Children, WriteInvocation)));
-        Validate(value);
-        string document = value.ToString();
-        CheckLength(document);
-        return document;
+        return ReportExchangeJson.Write(value, LinkedDataSchema);
     }
 
     internal static ReportLinkedDataPlan Read(string document) {
-        ArgumentNullException.ThrowIfNull(document);
-        CheckLength(document);
-        JsonData value;
-        try {
-            value = JsonData.ParseWithUniquePropertyNames(document);
-        } catch (FormatException exception) {
-            throw new ReportException("REPORT_EXCHANGE_INVALID", "Report", "The report exchange document is not valid JSON.", exception);
-        }
-        Validate(value);
-
+        var value = ReportExchangeJson.Read(document, LinkedDataSchema);
         var parentParameters = ReadParameters(Property(value, "parentParameters"));
         var parent = parentParameters.ToDictionary(parameter => parameter.Name, StringComparer.Ordinal);
         var definitions = new Dictionary<string, ReportLinkedChildDefinition>(StringComparer.Ordinal);
@@ -142,36 +128,4 @@ internal static partial class ReportLinkedDataExchange {
         "currency" => typeof(decimal), "dateTime" => typeof(System.DateTime),
         _ => throw Invalid("Type", "The report value type is unsupported.")
     };
-
-    private static JsonData Property(JsonData node, string name) =>
-        node.TryGetProperty(name, out var value) ? value : throw Invalid(name, "The report exchange property is missing.");
-
-    private static string String(JsonData node, string name) => Property(node, name).GetString();
-    private static int Integer(JsonData node, string name) => checked((int)Property(node, name).GetDouble());
-    private static double CheckedNumber(JsonData number) {
-        double value = number.GetDouble();
-        return !double.IsInfinity(value) && !double.IsNaN(value) ? value : throw Invalid("Number", "A report value must be finite.");
-    }
-    private static double? OptionalNumber(JsonData node, string name) {
-        var value = Property(node, name);
-        return value.Kind == JsonDataKind.Null ? null : CheckedNumber(value);
-    }
-    private static JsonData Text(string value) => JsonData.CreateString(value);
-    private static JsonData Number(double value) => JsonData.CreateNumber(value);
-    private static JsonData Array<T>(IEnumerable<T> values, Func<T, JsonData> map) => JsonData.CreateArray(values.Select(map));
-    private static JsonData Object(params (string Name, JsonData Value)[] properties) =>
-        JsonData.CreateObject(properties.Select(pair => new KeyValuePair<string, JsonData>(pair.Name, pair.Value)));
-    private static void CheckLength(string document) {
-        if (document.Length > MaxCharacters) throw Invalid("Report", "The report exchange document exceeds its input limit.");
-    }
-
-    private static void Validate(JsonData value) {
-        var validation = LinkedDataSchema.Validate(value);
-        if (!validation.IsValid) {
-            var finding = validation.Findings[0];
-            throw Invalid(finding.InstancePath, finding.Message);
-        }
-    }
-
-    private static ReportException Invalid(string path, string message) => new("REPORT_EXCHANGE_INVALID", path, message);
 }

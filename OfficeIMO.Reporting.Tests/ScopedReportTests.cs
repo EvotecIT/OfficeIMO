@@ -39,6 +39,26 @@ public sealed class ScopedReportTests {
     }
 
     [Fact]
+    public void DefinitionExchangePreservesNestedScopesAndInputColumnMapping() {
+        string fixture = GetFixture().Replace("<DataField>Amount</DataField>", "<DataField>SalesAmount</DataField>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
+        string json = RdlReport.WriteExchange(RdlReport.Load(source));
+        var report = RdlReport.ReadExchange(json);
+        var options = CreateBindings();
+        options.Data["Sales"].Columns["Amount"]!.ColumnName = "SalesAmount";
+
+        var result = report.Compile(ReportOutputs.Pdf).Prepare(options).Run();
+        using var output = new MemoryStream();
+        result.SaveAsPdf(output);
+        output.Position = 0;
+        using var document = PdfDocument.Load(output);
+
+        Assert.Equal(1, result.PageCount);
+        Assert.Equal("Regional sales North 37.5 South 7.5 Grand total 45.0",
+            Regex.Replace(document.ExtractText(), @"\s+", " ").Trim());
+    }
+
+    [Fact]
     public void PreparedXlsxKeepsTypedRowsWhenTheSourceTableChanges() {
         var options = CreateBindings();
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
