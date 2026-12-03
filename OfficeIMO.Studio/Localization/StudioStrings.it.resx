@@ -2443,7 +2443,7 @@
     <value>Correggi gli intervalli di pagine dell'origine selezionata.</value>
   </data>
   <data name="Organizer.ImportPageLimit" xml:space="preserve">
-    <value>Il PDF risultante non può superare 1.000 pagine. Seleziona meno pagine da importare.</value>
+    <value>Il PDF risultante non può superare 100.000 pagine. Seleziona meno pagine da importare.</value>
   </data>
   <data name="Organizer.ImportEarlier" xml:space="preserve">
     <value>Anticipa origine</value>
@@ -6313,6 +6313,12 @@ Difetti recuperati: {7:N0} · Solo rilevati: {8:N0}</value>
   </data>
   <data name="Errors.DiskFull" xml:space="preserve">
     <value>Lo spazio libero su disco è insufficiente. Libera spazio o scegli un'altra unità, poi riprova.</value>
+  </data>
+  <data name="Errors.DocumentTooLarge" xml:space="preserve">
+    <value>Questo documento supera {0:N0} MB, la dimensione massima dei file che OfficeIMO Studio apre.</value>
+  </data>
+  <data name="Errors.TooManyPages" xml:space="preserve">
+    <value>Questo PDF ha più di {0:N0} pagine, il massimo che OfficeIMO Studio apre.</value>
   </data>
   <data name="Commands.Watermark.Title" xml:space="preserve">
     <value>Aggiungi una filigrana</value>

@@ -1,10 +1,14 @@
 using OfficeIMO.Pdf;
+using OfficeIMO.Studio.Infrastructure;
 
 namespace OfficeIMO.Studio.Features.Reader;
 
 internal static class StudioPdfSecurityPolicy {
-    internal const int MaximumPages = 1_000;
-    internal const long MaximumInputBytes = 64L * 1024L * 1024L;
+    // Studio opens documents people choose on their own device. The whole file is held in memory, so the input limit
+    // is the document storage limit; the stream, page-content, parsing-time and rendering budgets below bound the work
+    // each operation does. A 110 MB, 7,000-page PDF opens and renders a page in about 230 MB.
+    internal const long MaximumInputBytes = StudioDocumentStorage.MaximumDocumentBytes;
+    internal const int MaximumPages = 100_000;
     // The largest page image: letter and A4 pages fit at 4x, so 2x-3x displays keep device resolution through normal
     // zoom levels.
     internal const long MaximumRasterPixels = 8_400_000;
@@ -24,7 +28,7 @@ internal static class StudioPdfSecurityPolicy {
         Password = password,
         Limits = new PdfReadLimits {
             MaxInputBytes = MaximumInputBytes,
-            MaxIndirectObjects = 50_000,
+            MaxIndirectObjects = 500_000,
             MaxRawStreamBytes = 16 * 1024 * 1024,
             // A 300 dpi colour A3 scan's page image decodes to 52 MB.
             MaxDecodedStreamBytes = 64 * 1024 * 1024,
@@ -35,4 +39,17 @@ internal static class StudioPdfSecurityPolicy {
             MaxObjectParsingTime = TimeSpan.FromSeconds(10)
         }
     };
+
+    /// <summary>
+    /// Restates a PDF that is larger, or longer, than Studio opens in the interface's terms; the engine's message
+    /// names the API setting, which Studio users can't change. Other read limits keep the engine's exception.
+    /// </summary>
+    internal static Exception DescribeOpenLimit(PdfReadLimitException exception) => exception.Kind switch {
+        PdfReadLimitKind.InputBytes => StudioDocumentLimitException.TooLarge(exception.Limit, exception),
+        PdfReadLimitKind.Pages => StudioDocumentLimitException.TooManyPages(exception.Limit, exception),
+        _ => exception
+    };
+
+    internal static bool IsOpenLimit(PdfReadLimitException exception) =>
+        exception.Kind is PdfReadLimitKind.InputBytes or PdfReadLimitKind.Pages;
 }

@@ -35,6 +35,19 @@ public sealed class StudioFailureScenarioTests {
     }
 
     [Fact]
+    public async Task Opening_a_PDF_larger_than_Studio_opens_names_the_limit_without_reading_the_file() {
+        string path = Path.Combine(Path.GetTempPath(), $"officeimo-oversized-{Guid.NewGuid():N}.pdf");
+        // A sparse file: its length exceeds the limit without taking that much disk space.
+        using (var file = new FileStream(path, FileMode.CreateNew)) file.SetLength(StudioDocumentStorage.MaximumDocumentBytes + 1);
+        try {
+            StudioDocumentLimitException error = await Assert.ThrowsAsync<StudioDocumentLimitException>(() => PdfWorkspace.OpenAsync(path, default));
+
+            Assert.Equal(StudioDocumentLimit.Size, error.Limit);
+            Assert.Equal(StudioLocalization.Current.Format("Errors.DocumentTooLarge", 512L), StudioMessages.Describe(error));
+        } finally { File.Delete(path); }
+    }
+
+    [Fact]
     public async Task A_workflow_output_that_meets_a_full_disk_needs_checking_and_keeps_a_recovery_copy() {
         using var session = TestAppBuilder.StartSession();
         await session.Dispatch(async () => {

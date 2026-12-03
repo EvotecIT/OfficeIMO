@@ -2443,7 +2443,7 @@
     <value>Corrija los intervalos de páginas de origen seleccionados.</value>
   </data>
   <data name="Organizer.ImportPageLimit" xml:space="preserve">
-    <value>El PDF resultante no puede superar las 1000 páginas. Seleccione menos páginas para importar.</value>
+    <value>El PDF resultante no puede superar las 100 000 páginas. Seleccione menos páginas para importar.</value>
   </data>
   <data name="Organizer.ImportEarlier" xml:space="preserve">
     <value>Adelantar origen</value>
@@ -6313,6 +6313,12 @@ Defectos recuperados: {7:N0} · Solo detectados: {8:N0}</value>
   </data>
   <data name="Errors.DiskFull" xml:space="preserve">
     <value>No hay suficiente espacio libre en disco. Libere espacio o elija otra unidad e inténtelo de nuevo.</value>
+  </data>
+  <data name="Errors.DocumentTooLarge" xml:space="preserve">
+    <value>Este documento supera los {0:N0} MB, el tamaño máximo de archivo que abre OfficeIMO Studio.</value>
+  </data>
+  <data name="Errors.TooManyPages" xml:space="preserve">
+    <value>Este PDF tiene más de {0:N0} páginas, el máximo que abre OfficeIMO Studio.</value>
   </data>
   <data name="Commands.Watermark.Title" xml:space="preserve">
     <value>Añadir una marca de agua</value>

@@ -442,10 +442,7 @@ internal sealed class PdfDocumentSource : IDisposable {
     private static void ValidateLength(long length, PdfLoadOptions options) {
         options.Limits.Validate();
         if (length > options.Limits.MaxInputBytes) {
-            throw PdfReadLimitException.Create(
-                PdfReadLimitKind.InputBytes,
-                options.Limits.MaxInputBytes,
-                length);
+            throw PdfReadLimitException.InputTooLarge(options.Limits.MaxInputBytes, length);
         }
     }
 
@@ -459,7 +456,7 @@ internal sealed class PdfDocumentSource : IDisposable {
             }
         }
 
-        return PdfReadLimitException.Create(PdfReadLimitKind.InputBytes, limit, actual);
+        return PdfReadLimitException.InputTooLarge(limit, actual);
     }
 
     private sealed class StructuralMarkerSnapshot {

@@ -35,6 +35,8 @@ internal sealed partial class PdfWorkspace {
                         StudioPdfSecurityPolicy.CreateLoadOptions(password)).Inspect().PageCount, token).ConfigureAwait(true);
                     captured.Add(new(name, snapshot.Bytes, password, count));
                     break;
+                } catch (PdfReadLimitException exception) when (StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
+                    throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
                 } catch (PdfPasswordRequiredException exception) {
                     if (promptPassword is null) throw new PdfImportPasswordException(index, name, invalid: false, exception);
                     invalidPassword = false;
