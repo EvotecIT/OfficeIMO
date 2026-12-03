@@ -9,7 +9,7 @@ public class PdfReadLimitConfigurationTests {
     public async Task ConfiguredInputLimitAdmitsAFileOfThatSizeAndRejectsALargerOne() {
         byte[] pdf = CreatePdf(pages: 3);
         string path = Path.Combine(Path.GetTempPath(), "officeimo-pdf-input-limit-" + Guid.NewGuid().ToString("N") + ".pdf");
-        await File.WriteAllBytesAsync(path, pdf);
+        File.WriteAllBytes(path, pdf);
         try {
             PdfLoadOptions atSize = WithLimits(new PdfReadLimits { MaxInputBytes = pdf.Length });
             Assert.Equal(3, PdfDocument.Load(pdf, atSize).Inspect().PageCount);
