@@ -298,8 +298,8 @@ public sealed class WebArticleEpubTests {
             <table><colgroup><col></colgroup><colgroup span=" +2 columns"></colgroup>
             <thead><tr><th>Station</th><th id="quarter" scope="COLGROUP" colspan="2">First quarter</th></tr></thead>
             <tbody><tr><th id="station" scope="row">North station</th>
-            <td headers="quarter station missing outside">April rainfall</td>
-            <td>May rainfall</td></tr></tbody></table>
+            <td headers="quarter station missing outside may">April rainfall</td>
+            <td id="may">May rainfall</td></tr></tbody></table>
             <table><tbody><tr><th id="outside" scope="invalid">Other table</th></tr></tbody></table>
             </article>
             """;
@@ -351,6 +351,93 @@ public sealed class WebArticleEpubTests {
         Assert.Equal("Station notes", heading.Value);
         Assert.Equal("ltr", (string?)heading.Attribute("dir"));
         Assert.Equal("en", (string?)heading.Attribute("lang"));
+    }
+
+    [Fact]
+    public async Task MatchingTitleHeadingKeepsInlineContent() {
+        const string html = """
+            <article><h1>Area in m<sup>2</sup> at <a href="/stations/north">North Station</a></h1>
+            <p>The land survey reports the area of each plot in square metres.</p></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        XElement heading = Assert.Single(chapter.Descendants(xhtml + "h1"));
+        Assert.Equal("2", heading.Element(xhtml + "sup")?.Value);
+        XElement link = Assert.Single(heading.Elements(xhtml + "a"));
+        Assert.Equal("North Station", link.Value);
+        Assert.Equal(WebArticleEpubFixture.Origin + "/stations/north", (string?)link.Attribute("href"));
+    }
+
+    [Fact]
+    public async Task CapturedTitleRemainsVisibleAfterItsControlIsRemoved() {
+        const string html = """
+            <article><h1><button type="button">Maintenance checklist</button></h1>
+            <p>The crew recorded progress after the morning shift.</p></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        Assert.Equal("Maintenance checklist", Assert.Single(chapter.Descendants(xhtml + "h1")).Value);
+        Assert.Empty(chapter.Descendants(xhtml + "button"));
+    }
+
+    [Fact]
+    public async Task ArticleTaskListsKeepReadOnlyCheckboxStates() {
+        const string html = """
+            <article><h1>Maintenance checklist</h1><p>The crew recorded progress after the morning shift.</p>
+            <ul><li><input type="CHECKBOX" disabled checked onfocus="alert(1)">Check the gates</li>
+            <li><input type="checkbox" disabled>Record the water level</li>
+            <li><input type="checkbox" checked>Confirm tomorrow's shift</li></ul></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        XElement list = Assert.Single(chapter.Descendants(xhtml + "ul"));
+        Assert.Equal(new[] { "[x] Check the gates", "[ ] Record the water level", "Confirm tomorrow's shift" },
+            list.Elements(xhtml + "li").Select(item => item.Value));
+        Assert.Empty(list.Descendants(xhtml + "input"));
+        Assert.Empty(list.Descendants().Attributes("onfocus"));
+    }
+
+    [Fact]
+    public async Task ArticleCheckboxesFollowDisabledFieldsetAndLegendRules() {
+        const string html = """
+            <article><h1>Maintenance checklist</h1><p>The crew recorded progress after the morning shift.</p>
+            <fieldset disabled><legend><input type="checkbox" checked>Confirm tomorrow's shift</legend>
+            <ul><li><input type="checkbox" checked>Check the gates</li>
+            <li><input type="checkbox">Record the water level</li></ul></fieldset></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        XElement list = Assert.Single(chapter.Descendants(xhtml + "ul"));
+        Assert.Equal(new[] { "[x] Check the gates", "[ ] Record the water level" },
+            list.Elements(xhtml + "li").Select(item => item.Value));
+        Assert.Contains("Confirm tomorrow's shift", chapter.Root.Value);
+        Assert.DoesNotContain("[x] Confirm tomorrow's shift", chapter.Root.Value);
+    }
+
+    [Fact]
+    public async Task ArticleTaskListKeepsAccessibleNamesWhenThereIsNoVisibleLabel() {
+        const string html = """
+            <article><h1>Maintenance checklist</h1><p>The crew recorded progress after the morning shift.</p>
+            <span id="task" hidden>Check the gates</span><ul>
+            <li><input type="checkbox" disabled checked aria-labelledby="task"></li>
+            <li><input type="checkbox" disabled aria-label="Log the water level"></li>
+            <li><input type="checkbox" disabled aria-label="Number the stones">Number the stones</li></ul></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        XElement list = Assert.Single(chapter.Descendants(xhtml + "ul"));
+        Assert.Equal(new[] { "[x] Check the gates", "[ ] Log the water level", "[ ] Number the stones" },
+            list.Elements(xhtml + "li").Select(item => item.Value));
     }
 
     [Fact]

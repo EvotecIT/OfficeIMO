@@ -78,9 +78,13 @@ public static partial class WebArticleEpubCapture {
             remainingReferences -= article.Metadata.CanonicalUrl.AbsoluteUri.Length;
             if (remainingReferences < 0) throw new InvalidDataException("Resolved article references exceed the collection character limit.");
             string id = "web-article-" + (articles.Count + 1).ToString(CultureInfo.InvariantCulture);
-            bool keptTitleHeading = PreserveSourceTitleHeading(article);
+            var sourceHeading = article.Content.QuerySelector("h1");
+            bool hasSourceTitleHeading = sourceHeading != null &&
+                string.Equals(sourceHeading.TextContent.Trim(), article.Metadata.Title, StringComparison.Ordinal);
             remainingReferences = await PrepareContentAsync(article, baseUrl, responseUrl, id, remainingReferences,
                 images, token).ConfigureAwait(false);
+            if (hasSourceTitleHeading && string.IsNullOrWhiteSpace(sourceHeading!.TextContent))
+                sourceHeading.AppendChild(dom.CreateTextNode(article.Metadata.Title));
             articles.Add(article.Metadata);
             starts.Add(id, article.Metadata.Title);
             var attribution = new XElement("p", "Source: ",
@@ -92,7 +96,7 @@ public static partial class WebArticleEpubCapture {
             if (article.Metadata.Language is string language) manuscript.Append(" lang=\"").Append(language).Append('"');
             if (article.Direction is string direction) manuscript.Append(" dir=\"").Append(direction).Append('"');
             manuscript.Append('>');
-            if (!keptTitleHeading) manuscript.Append(new XElement("h1", article.Metadata.Title).ToString(SaveOptions.DisableFormatting));
+            if (!hasSourceTitleHeading) manuscript.Append(new XElement("h1", article.Metadata.Title).ToString(SaveOptions.DisableFormatting));
             manuscript.Append(KeepSelectedContainer(article.Content) ? article.Content.OuterHtml : article.Content.InnerHtml)
                 .Append(attribution.ToString(SaveOptions.DisableFormatting)).Append("</article>");
         }

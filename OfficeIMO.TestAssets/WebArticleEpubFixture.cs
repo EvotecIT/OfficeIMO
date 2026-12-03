@@ -21,6 +21,8 @@ internal sealed class WebArticleEpubFixture : HttpMessageHandler {
         <p><a href="#revision">See the repair note</a>.</p>
         <h2 id="revision">Work on the eastern pier</h2><p>The crew reassembled the pier from surviving stones.</p>
         <ol start="5" reversed><li>Number the stones.</li><li value="-2">Mark replacement stones.</li></ol>
+        <fieldset disabled><ul><li><input type="checkbox" checked aria-label="Numbered the stones."></li>
+        <li><input type="checkbox">Logged the replacement stones.</li></ul></fieldset>
         <table><tbody><tr><th id="pier" scope="rowgroup" rowspan=" 0">Eastern pier</th>
         <td headers="pier">Numbered</td></tr>
         <tr><td headers="pier">Marked</td></tr></tbody></table>
@@ -33,7 +35,7 @@ internal sealed class WebArticleEpubFixture : HttpMessageHandler {
 
     internal const string Blog = """
         <!doctype html><html><head><title>Orchard diary</title></head>
-        <body><div class="post"><h1>Pruning the orchard</h1>
+        <body><div class="post"><h1>Pruning the <em>orchard</em></h1>
         <blog-prose><p>We planted the old orchard anew after the winter storms.</p></blog-prose>
         <figure><img loading="lazy" width="1" height="1" src="/placeholder.png" data-src="images/tree.png" alt="Young apple tree">
         <figcaption>One tree from the spring planting.</figcaption></figure>

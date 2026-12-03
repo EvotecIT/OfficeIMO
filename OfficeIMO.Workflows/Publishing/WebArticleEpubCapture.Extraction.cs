@@ -22,7 +22,7 @@ public static partial class WebArticleEpubCapture {
     private static readonly HtmlUrlPolicy ArticleLinkPolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
 
     private sealed record ArticleSelection(IElement Content, WebArticleMetadata Metadata, string? Direction,
-        IReadOnlyDictionary<IElement, string> ImageNames);
+        IReadOnlyDictionary<IElement, string> ImageNames, IReadOnlyDictionary<IElement, string> TaskNames);
     private readonly record struct ArticleText(int Characters, int Linked, int Elements, int Paragraphs);
 
     private static ArticleSelection SelectArticle(IHtmlDocument document, Uri baseUrl, Uri responseUrl,
@@ -48,6 +48,7 @@ public static partial class WebArticleEpubCapture {
 
         // Accessible names may refer to a label outside the article or hidden in the source.
         IReadOnlyDictionary<IElement, string> imageNames = CaptureImageNames(selected, token);
+        IReadOnlyDictionary<IElement, string> taskNames = CaptureTaskNames(selected, token);
         foreach (IElement element in boilerplate) element.Remove();
         IElement scope = selected.Closest("article") ?? selected.Closest("main") ?? selected;
         title = FirstValue(title, structured.Title, ElementValue(scope, "[itemprop~=headline]"),
@@ -63,7 +64,7 @@ public static partial class WebArticleEpubCapture {
         site = FirstValue(site, structured.SiteName, ElementValue(scope, "[itemprop~=publisher] [itemprop~=name]"),
             ElementValue(scope, "[itemprop~=publisher]"));
         return new ArticleSelection(selected, new WebArticleMetadata(title, author, published, language,
-            AttributionUri(canonicalUrl, includeQuery), site), FindDirection(selected), imageNames);
+            AttributionUri(canonicalUrl, includeQuery), site), FindDirection(selected), imageNames, taskNames);
 
         ArticleText Score(IElement element) {
             token.ThrowIfCancellationRequested();
@@ -126,15 +127,44 @@ public static partial class WebArticleEpubCapture {
         return direction is "ltr" or "rtl" or "auto" ? direction : null;
     }
 
-    private static bool PreserveSourceTitleHeading(ArticleSelection article) {
-        IElement? heading = article.Content.QuerySelector("h1");
-        if (heading == null || !string.Equals(heading.TextContent.Trim(), article.Metadata.Title, StringComparison.Ordinal))
-            return false;
-        if (heading.HasAttribute("id") || heading.HasAttribute("lang") || heading.HasAttribute("xml:lang") ||
-            heading.HasAttribute("dir") || heading.QuerySelector("[id],a[name],[lang],[xml\\:lang],[dir]") != null)
-            return true;
-        heading.Remove();
-        return false;
+    private static bool IsStaticTaskCheckbox(IElement element) =>
+        element is IHtmlInputElement &&
+        string.Equals(element.GetAttribute("type"), "checkbox", StringComparison.OrdinalIgnoreCase) &&
+        HtmlFormControlSemantics.IsEffectivelyDisabled(element);
+
+    private static IReadOnlyDictionary<IElement, string> CaptureTaskNames(IElement content, CancellationToken token) {
+        var names = new Dictionary<IElement, string>();
+        var context = new HtmlAccessibilitySemantics.HtmlAccessibleNameContext();
+        foreach (IElement input in content.QuerySelectorAll("input[aria-label],input[aria-labelledby]")) {
+            token.ThrowIfCancellationRequested();
+            if (!IsStaticTaskCheckbox(input)) continue;
+            string name = HtmlAccessibilitySemantics.GetAccessibleName(input, includeTextFallback: false, context);
+            if (name.Length != 0) names.Add(input, name);
+        }
+        return names;
+    }
+
+    private static int AppendTaskNameFallbacks(ArticleSelection article, int remainingReferences, CancellationToken token) {
+        var context = new HtmlAccessibilitySemantics.HtmlAccessibleNameContext();
+        var namedItems = new Dictionary<IElement, bool>();
+        foreach (var task in article.TaskNames) {
+            token.ThrowIfCancellationRequested();
+            IElement input = task.Key;
+            string name = task.Value;
+            if (input.ParentElement is not IElement parent || !article.Content.Contains(input)) continue;
+            if (input.Closest("li") is IElement item) {
+                if (!namedItems.TryGetValue(item, out bool hasVisibleLabel)) {
+                    hasVisibleLabel = context.GetBoundedText(item).Length != 0;
+                    namedItems.Add(item, hasVisibleLabel);
+                }
+                if (hasVisibleLabel) continue;
+            }
+            remainingReferences -= name.Length;
+            if (remainingReferences < 0)
+                throw new InvalidDataException("Expanded task names exceed the collection character limit.");
+            parent.InsertBefore(input.Owner!.CreateTextNode(name), input.NextSibling);
+        }
+        return remainingReferences;
     }
 
     private static async Task<int> PrepareContentAsync(ArticleSelection article, Uri baseUrl, Uri responseUrl, string chapterId,
@@ -150,6 +180,16 @@ public static partial class WebArticleEpubCapture {
             else equation.Replace(equation.Owner!.CreateTextNode(description));
         }
         foreach (IElement element in content.QuerySelectorAll("iframe,object,embed,canvas,svg,video,audio,track,input,textarea,button,select,meta")) {
+            token.ThrowIfCancellationRequested();
+            if (IsStaticTaskCheckbox(element)) {
+                // The EPUB importer renders this read-only control as a text marker.
+                foreach (IAttr attribute in element.Attributes.ToArray()) {
+                    if (attribute.Name is not ("type" or "disabled" or "checked"))
+                        element.RemoveAttribute(attribute.Name);
+                }
+                element.SetAttribute("disabled", "disabled");
+                continue;
+            }
             if (element.LocalName is "iframe" or "object" or "embed" or "canvas" or "svg" or "video" or "audio" &&
                 element.ParentElement != null)
                 images.Skip(baseUrl, "An embedded media element was omitted from the static article.");
@@ -190,6 +230,7 @@ public static partial class WebArticleEpubCapture {
         if (keepContainer) elements = new[] { content }.Concat(elements);
         foreach (IElement element in elements) {
             token.ThrowIfCancellationRequested();
+            if (element is IHtmlInputElement) continue;
             if (!ArticleElements.Contains(element.LocalName)) {
                 element.Replace(element.ChildNodes.ToArray());
                 continue;
@@ -272,7 +313,7 @@ public static partial class WebArticleEpubCapture {
             if (destinationIds.TryGetValue(element, out string? id)) element.SetAttribute("id", id);
             if (element.LocalName == "img") element.SetAttribute("alt", alt ?? string.Empty);
         }
-        return remainingReferences;
+        return AppendTaskNameFallbacks(article, remainingReferences, token);
     }
 
     private static string ResolveTableHeaders(IElement cell, string value,
