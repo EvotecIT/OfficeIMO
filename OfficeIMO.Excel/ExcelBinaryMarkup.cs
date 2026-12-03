@@ -38,16 +38,34 @@ internal static class ExcelBinaryMarkup {
     internal static bool HasUnsupportedFormulaContent(OfficeXmlNode formula) =>
         formula.HasAttributes || HasUnsupportedScalarContent(formula);
 
-    internal static bool HasUnsupportedScalarContent(OfficeXmlNode scalar) =>
-        HasUnsupportedContent(scalar.OuterXmlPreservingMarkup(), textOnly: true);
+    internal static bool HasUnsupportedScalarContent(OfficeXmlNode scalar) {
+        byte[] xml = scalar.OuterXmlPreservingMarkup();
+        // Plain text is the common case. Parse only when the scalar has a child element or markup declarations.
+        if (scalar.FirstChild.IsNone && !HasMarkupDeclarations(xml)) return false;
+        return HasUnsupportedContent(xml, textOnly: true);
+    }
 
     /// <summary>Detects opaque content in formatting markup made only of elements and attributes.</summary>
     internal static bool HasUnsupportedFormattingContent(OfficeXmlNode format, Func<string, bool> allowsChildren) =>
         HasUnsupportedContent(format.OuterXmlPreservingMarkup(), textOnly: false, allowsChildren: allowsChildren);
 
     /// <summary>Detects content between the items in a native formatting collection.</summary>
-    internal static bool HasUnsupportedFormattingCollectionContent(OfficeXmlNode collection) =>
-        HasUnsupportedContent(collection.OuterXmlPreservingMarkup(), textOnly: false, collectionOnly: true);
+    internal static bool HasUnsupportedFormattingCollectionContent(OfficeXmlNode collection) {
+        byte[] xml = collection.OuterXmlPreservingMarkup();
+        // Rich-text runs and fonts rarely carry anything but elements. Parse only when text sits directly in the collection.
+        if (!HasMarkupDeclarations(xml) && !HasDirectText(collection)) return false;
+        return HasUnsupportedContent(xml, textOnly: false, collectionOnly: true);
+    }
+
+    private static bool HasMarkupDeclarations(byte[] xml) =>
+        xml.AsSpan().IndexOf("<!"u8) >= 0 || xml.AsSpan().IndexOf("<?"u8) >= 0;
+
+    private static bool HasDirectText(OfficeXmlNode element) {
+        int text = element.InnerText.Length;
+        if (text == 0) return false;
+        foreach (OfficeXmlNode child in element.Children()) text -= child.InnerText.Length;
+        return text != 0;
+    }
 
     private static bool HasUnsupportedContent(byte[] xml, bool textOnly,
         Func<string, bool>? allowsChildren = null, bool collectionOnly = false) {
