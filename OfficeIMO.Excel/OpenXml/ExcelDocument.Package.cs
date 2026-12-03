@@ -45,7 +45,14 @@ namespace OfficeIMO.Excel {
         private void ForgetKnownWorkbookPart() => _workBookPartValue = default;
 
         /// <summary>The workbook part of the open package, or none when no package is open.</summary>
-        internal ExcelPartRef OpenWorkbookPartOrNone => _packageValue?.MainPart is { } part ? new ExcelPartRef(part) : default;
+        internal ExcelPartRef OpenWorkbookPartOrNone {
+            get {
+                if (_packageValue is not { } package) return default;
+                // A workbook bound by its content type has no office document relationship to find it by.
+                if (_workBookPartValue.Exists && ReferenceEquals(_workBookPartValue.Package, package)) return _workBookPartValue;
+                return package.MainPart is { } part ? new ExcelPartRef(part) : default;
+            }
+        }
 
         private static ExcelPartRef GetWorkbookPartOrThrow(ExcelPackage package) {
             if (package.MainPart is { } main) return new ExcelPartRef(main);
