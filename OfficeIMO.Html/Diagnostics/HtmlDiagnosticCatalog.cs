@@ -58,6 +58,12 @@ public static class HtmlDiagnosticCatalog {
             HtmlDiagnosticSeverity.Info,
             "An HTML comment was omitted from generated document content.",
             "Enable HTML comment import when comments are part of the expected document contract, or keep comments as source-only metadata."),
+        [global::OfficeIMO.OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped] = new HtmlDiagnosticDefinition(
+            global::OfficeIMO.OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped,
+            "ContentSimplification",
+            HtmlDiagnosticSeverity.Warning,
+            "Embedded content such as media, an object payload or an external frame document was not drawn.",
+            "Provide a poster image, picture or srcdoc frame when the static output must show the embedded content."),
         [global::OfficeIMO.OfficeDiagnosticCodes.ImageResourceRejectedByPolicy] = new HtmlDiagnosticDefinition(
             global::OfficeIMO.OfficeDiagnosticCodes.ImageResourceRejectedByPolicy,
             "ResourcePolicy",
