@@ -32,6 +32,12 @@ namespace OfficeIMO.Word {
             if (count == 0U) throw new ArgumentOutOfRangeException(nameof(count));
             ReservationState reservation = OwnedReservations.GetValue(model, Seed);
             lock (reservation.SyncRoot) {
+                // A rescan picks up ids written outside the allocator and keeps the ones handed out to content the
+                // package doesn't hold yet, such as an image in a table that isn't attached.
+                if (!reservation.Seeded) {
+                    reservation.HighestReserved = Math.Max(reservation.HighestReserved, Seed(model).HighestReserved);
+                    reservation.Seeded = true;
+                }
                 if (reservation.HighestReserved > uint.MaxValue - count)
                     throw new InvalidOperationException("The document has exhausted the available DrawingML identifier range.");
                 uint first = reservation.HighestReserved + 1U;
@@ -57,7 +63,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlTree tree = model.Package.GetXml(name);
                 Accumulate(new OfficeXmlNode(tree, tree.Root));
             }
-            return new ReservationState { HighestReserved = largest };
+            return new ReservationState { HighestReserved = largest, Seeded = true };
 
             void Accumulate(OfficeXmlNode root) {
                 foreach (OfficeXmlNode child in WordFieldInventory.EnumerateFieldContent(root, reserveInactiveCompatibilityIds: true)) {
@@ -128,7 +134,10 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Makes the next reservation rescan the owned package for ids added outside the allocator.</summary>
-        internal static void Invalidate(WordPackageModel model) => OwnedReservations.Remove(model);
+        internal static void Invalidate(WordPackageModel model) {
+            if (!OwnedReservations.TryGetValue(model, out ReservationState? state)) return;
+            lock (state.SyncRoot) state.Seeded = false;
+        }
 
         /// <summary>Makes the next reservation rescan the package for ids added outside the allocator.</summary>
         internal static void Invalidate(WordprocessingDocument document) {

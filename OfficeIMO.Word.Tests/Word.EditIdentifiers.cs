@@ -160,6 +160,27 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void DrawingIdsOfDetachedContentAreNotReusedAfterImportedXml() {
+            using var stream = new MemoryStream();
+            using (WordDocument document = WordDocument.Create(stream)) {
+                var detached = new WordParagraph(document);
+                detached.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                // Imported markup makes the next allocation look at the package again.
+                document.AddParagraphFromXml("<w:p xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:r><w:t>Imported</w:t></w:r></w:p>");
+
+                document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+                document.AddParagraph(detached);
+                document.Save();
+            }
+
+            stream.Position = 0;
+            using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
+            uint[] ids = package.MainDocumentPart!.Document.Body!.Descendants<DW.DocProperties>().Select(properties => properties.Id!.Value).ToArray();
+            Assert.Equal(2, ids.Length);
+            Assert.Equal(2, ids.Distinct().Count());
+        }
+
+        [Fact]
         public void BookmarkIdsSetThroughTheApiAreNotReused() {
             using WordDocument document = WordDocument.Create();
             WordBookmark first = document.AddParagraph("First").AddBookmark("First");
