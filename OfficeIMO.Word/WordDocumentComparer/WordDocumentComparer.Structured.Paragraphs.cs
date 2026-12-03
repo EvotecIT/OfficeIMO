@@ -614,7 +614,7 @@ namespace OfficeIMO.Word {
                 return string.Empty;
             }
 
-            return WordPackageView.SdkNumberingDefinitionSignature(
+            return WordPackageView.NumberingDefinitionSignature(
                 GetMainDocumentPart(part)?.FirstPart(WordPackageView.NumberingRelationshipType), numberingId.Value, level);
         }
 

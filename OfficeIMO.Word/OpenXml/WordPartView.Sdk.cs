@@ -200,9 +200,6 @@ internal sealed partial class WordPackageView {
 
     // ---- Elements -------------------------------------------------------------------------------------------
 
-    /// <summary>A date and time as the SDK writes a <c>w:date</c> value.</summary>
-    internal static string FormatDateTime(DateTime value) => new DocumentFormat.OpenXml.DateTimeValue(value).InnerText ?? string.Empty;
-
     /// <summary>The attributes of an SDK element as the SDK reports them: without namespace declarations.</summary>
     internal static void SdkAttributes(object element, List<WordXmlAttribute> attributes) {
         foreach (DocumentFormat.OpenXml.OpenXmlAttribute attribute in ((DocumentFormat.OpenXml.OpenXmlElement)element).GetAttributes()) {
