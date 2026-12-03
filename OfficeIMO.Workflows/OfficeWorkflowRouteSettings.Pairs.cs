@@ -124,6 +124,9 @@ public sealed partial class OfficeWorkflowRouteSettings {
     /// <summary>Metadata, chapter heading level, typography and resource limits for manuscript-to-EPUB routes.</summary>
     public OfficeIMO.Epub.EpubManuscriptOptions? EpubManuscript { get; set; }
 
+    /// <summary>Capture policy and book metadata for a web article URL list.</summary>
+    public WebArticleEpubOptions? WebArticleEpub { get; set; }
+
     /// <summary>Layout, metadata, limits and optional OCR for PDF-to-EPUB conversion.</summary>
     public PdfEpubOptions? PdfEpub { get; set; }
 
@@ -138,6 +141,7 @@ public sealed partial class OfficeWorkflowRouteSettings {
             "markdown-pptx" => new OfficeWorkflowRouteSettings { MarkdownPowerPoint = copy.MarkdownPowerPoint },
             "xlsx-html" => new OfficeWorkflowRouteSettings { ExcelHtml = copy.ExcelHtml },
             "pdf-epub" => new OfficeWorkflowRouteSettings { PdfEpub = copy.PdfEpub },
+            "web-articles-epub" => new OfficeWorkflowRouteSettings { WebArticleEpub = copy.WebArticleEpub },
             "pdf-markdown" => new OfficeWorkflowRouteSettings { PdfMarkdown = copy.PdfMarkdown },
             "html-xlsx" => new OfficeWorkflowRouteSettings { HtmlExcel = copy.HtmlExcel },
             "rtf-pdf" => new OfficeWorkflowRouteSettings { Rtf = copy.Rtf },
@@ -182,6 +186,7 @@ public sealed partial class OfficeWorkflowRouteSettings {
 
     private OfficeWorkflowRouteSettings CopyPairSettingsTo(OfficeWorkflowRouteSettings copy) {
         copy.EpubManuscript = EpubManuscript?.Clone();
+        copy.WebArticleEpub = WebArticleEpub?.Snapshot();
         copy.MarkdownPowerPoint = MarkdownPowerPoint?.Clone();
         copy.MarkdownLoad = MarkdownLoad?.Clone();
         copy.ExcelHtml = ExcelHtml?.Clone();

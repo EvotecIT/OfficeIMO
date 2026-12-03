@@ -22795,6 +22795,20 @@
       "limitation":"TXT detects Unicode BOMs, uses UTF-8 by default and infers paragraphs and chapter headings. RTF and ODT use their native editable projections and report layout and feature loss."
     },
     {
+      "id":"conversion:web-articles-epub",
+      "packageId":"OfficeIMO.Workflows",
+      "formatId":"Web article list",
+      "targetFormatId":"EPUB",
+      "capabilityId":"web-articles-epub",
+      "operation":"Convert",
+      "state":"Partial",
+      "publicApi":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "evidence":"Offline article fixtures cover static extraction, metadata, bounded image collection, chapter order and navigation. The EPUBCheck lane validates a multi-article publication.",
+      "sourceCatalog":"OfficeConversionCapabilityCatalog",
+      "extensions":[".webarticles"],
+      "limitation":"Heuristic extraction from static HTML. Reader Web limits apply to retrieval. PNG, JPEG and GIF images are supported. Skipped resources are reported. Script-rendered content, site styling and interactive media are outside the profile."
+    },
+    {
       "id":"conversion:keynote-pdf",
       "packageId":"OfficeIMO.Workflows.IWork",
       "formatId":"Keynote",

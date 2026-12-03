@@ -1074,6 +1074,27 @@
       "hostExecutable":true
     },
     {
+      "id":"web-articles-epub",
+      "source":"Web article list",
+      "target":"EPUB",
+      "inputKind":"File",
+      "sourceExtensions":[ ".webarticles" ],
+      "targetExtension":".epub",
+      "packageId":"OfficeIMO.Workflows",
+      "api":"OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "description":"Capture an ordered list of HTTP(S) articles as one reflowable EPUB with chapter navigation and source attribution.",
+      "fidelity":"Semantic",
+      "textFormatting":"SemanticEquivalent",
+      "textFormattingContract":"Keeps reflowable article headings, paragraphs, links and other supported semantic markup.",
+      "supportLevel":"Targeted",
+      "supportEvidence":"Offline article fixtures cover static extraction, metadata, bounded image collection, chapter order and navigation. The EPUBCheck lane validates a multi-article publication.",
+      "knownLimitations":"Heuristic extraction from static HTML. Reader Web limits apply to retrieval. PNG, JPEG and GIF images are supported. Skipped resources are reported. Script-rendered content, site styling and interactive media are outside the profile.",
+      "resultContract":"OfficeConversionReport",
+      "browserAvailable":false,
+      "agentDiscoverable":false,
+      "hostExecutable":true
+    },
+    {
       "id":"markdown-epub",
       "source":"Markdown",
       "target":"EPUB",

@@ -1,0 +1,224 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Xml.Linq;
+using OfficeIMO.Epub;
+using OfficeIMO.Reader.Web;
+using OfficeIMO.TestAssets;
+using Xunit;
+
+namespace OfficeIMO.Workflows.Tests;
+
+public sealed class WebArticleEpubTests {
+    [Fact]
+    public async Task CapturesStaticProseMetadataNavigationAndLocalImagesInSourceOrder() {
+        using var handler = new WebArticleEpubFixture();
+        using var client = new HttpClient(handler);
+        WebArticleEpubResult capture = await WebArticleEpubCapture.CaptureAsync(WebArticleEpubFixture.Sources(),
+            new WebArticleEpubOptions { HttpClient = client, Web = new ReaderWebOptions { MaxResponseBytes = 2048 } });
+        using var output = new MemoryStream();
+        await capture.Publication.SaveAsync(output);
+        output.Position = 0;
+        EpubDocument book = EpubDocument.Load(output, new EpubLoadOptions { FallbackToHtmlScan = false });
+        string[] titles = { "Harbour restoration", "Pruning the orchard", "Cartes côtières", "Station log" };
+        Assert.Equal(titles, book.TableOfContents.Select(entry => entry.Label));
+        Assert.Equal(titles, book.Chapters.Select(chapter => chapter.Title));
+        Assert.Equal(book.Chapters.Select(chapter => chapter.Path), book.TableOfContents.Select(entry => entry.Target));
+        Assert.Equal("en-GB", book.Language);
+        Assert.Contains("original quarry", book.Chapters[0].Text);
+        Assert.Contains("surviving stones", book.Chapters[0].Text);
+        Assert.DoesNotContain("Sidebar", book.Chapters[0].Text);
+        Assert.DoesNotContain("comments thread", book.Chapters[0].Text);
+        Assert.DoesNotContain("Weather navigation", book.Chapters[0].Text);
+        Assert.Contains("after the winter storms", book.Chapters[1].Text);
+        Assert.Contains("The east orchard in its first spring", book.Chapters[1].Text);
+        Assert.Contains("printemps", book.Chapters[2].Text);
+        Assert.Contains("spring rainfall", book.Chapters[3].Text);
+        Assert.DoesNotContain("Injected weather reading", book.Chapters[3].Text);
+
+        Assert.Equal(new WebArticleMetadata("Harbour restoration", "Ada Rivera", "2026-03-08", "en-GB",
+            new Uri(WebArticleEpubFixture.Origin + "/news/harbour"), "Harbour Gazette"), capture.Articles[0]);
+        Assert.Equal(new WebArticleMetadata("Cartes côtières", "Camille Roy, Léa Martin", "2026-06-05T13:00:00Z", "fr-CA",
+            new Uri(WebArticleEpubFixture.Origin + "/maps/reference"), "Revue maritime"), capture.Articles[2]);
+        Assert.Equal(new Uri(WebArticleEpubFixture.Origin + "/journal/entry"), capture.Articles[1].CanonicalUrl);
+        Assert.Equal(new WebArticleMetadata("Station log", "Mina Gray", "2026-09-10", "en-NZ",
+            new Uri(WebArticleEpubFixture.Origin + "/station"), "Station Notes"), capture.Articles[3]);
+
+        output.Position = 0;
+        using var zip = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true);
+        XNamespace html = "http://www.w3.org/1999/xhtml";
+        XDocument news = ReadChapter(0);
+        Assert.Contains(news.Descendants(html + "a"), link =>
+            (string?)link.Attribute("href") == WebArticleEpubFixture.Origin + "/news/harbour" && link.Value == "Harbour Gazette");
+        string newsAnchor = AssertInternalLink(news, "See the repair note", "Work on the eastern pier");
+        XDocument blog = ReadChapter(1);
+        Assert.Empty(blog.Descendants(html + "blog-prose"));
+        XElement[] embeddedImages = blog.Descendants(html + "img").ToArray();
+        Assert.Equal(new[] { "Young apple tree", "Apple tree fallback" }, embeddedImages.Select(image => (string?)image.Attribute("alt")));
+        Assert.Equal("#" + (string?)embeddedImages[1].Attribute("id"),
+            (string?)Assert.Single(blog.Descendants(html + "a"), link => link.Value == "See the orchard photo").Attribute("href"));
+        string src = Assert.Single(embeddedImages.Select(image => (string?)image.Attribute("src")).Distinct())!;
+        var imageUri = new Uri(new Uri("epub://book/" + book.Chapters[1].Path), src);
+        Assert.Equal("epub", imageUri.Scheme);
+        using var bitmap = new MemoryStream();
+        using (Stream imageStream = zip.GetEntry(imageUri.AbsolutePath.TrimStart('/'))!.Open()) imageStream.CopyTo(bitmap);
+        Assert.Equal(WebArticleEpubFixture.Tree, bitmap.ToArray());
+        var schema = ReadChapter(2);
+        Assert.Contains(schema.Descendants(html + "article"), element => (string?)element.Attribute("lang") == "fr-CA");
+        Assert.Contains("Camille Roy, Léa Martin", schema.Root!.Value);
+        Assert.Contains("2026-06-05T13:00:00Z", schema.Root.Value);
+        XDocument station = ReadChapter(3);
+        Assert.Empty(station.Descendants(html + "script"));
+        Assert.Empty(station.Descendants().Attributes("onclick"));
+        Assert.NotEqual(newsAnchor, AssertInternalLink(station, "Read the update", "The observer checked the rain gauge"));
+
+        var skipped = capture.Report.Diagnostics.Where(diagnostic => diagnostic.Code == "WEB_EPUB_RESOURCE_SKIPPED").ToArray();
+        Assert.Equal(new[] { "/journal/images/unavailable.webp", "/tagged.png", "/analytics/tracking-pixel.gif",
+                "/spacer.png", "/unavailable.png", "/over-budget.png", "/blocked.png" },
+            skipped.Select(item => new Uri(item.Location!).PathAndQuery));
+        Assert.Equal(OfficeConversionLossKind.None, skipped[0].LossKind);
+        Assert.All(skipped.Skip(1), item => Assert.Equal(OfficeConversionLossKind.Omission, item.LossKind));
+        Assert.Equal(new[] { "/news/harbour", "/blog", "/journal/entry", "/journal/images/tree.png",
+            "/journal/images/unavailable.webp", "/spacer.png", "/unavailable.png", "/over-budget.png", "/blocked.png" }, handler.Requests);
+
+        string AssertInternalLink(XDocument chapter, string label, string targetText) {
+            XElement link = Assert.Single(chapter.Descendants(html + "a"), element => element.Value == label);
+            string href = (string)link.Attribute("href")!;
+            Assert.StartsWith("#", href);
+            XElement target = Assert.Single(chapter.Descendants(), element => (string?)element.Attribute("id") == href.Substring(1));
+            Assert.Contains(targetText, target.Value);
+            return href;
+        }
+
+        XDocument ReadChapter(int index) {
+            using Stream chapter = zip.GetEntry(book.Chapters[index].Path)!.Open();
+            return XDocument.Load(chapter);
+        }
+    }
+
+    [Fact]
+    public async Task RejectsAnArticleResponseAboveTheReaderWebLimit() {
+        using var client = new HttpClient(new WebArticleEpubFixture());
+        IOException error = await Assert.ThrowsAsync<IOException>(() => WebArticleEpubCapture.CaptureAsync(
+            new[] { new WebArticleSource(new Uri(WebArticleEpubFixture.Origin + "/large")) },
+            new WebArticleEpubOptions { HttpClient = client, Web = new ReaderWebOptions { MaxResponseBytes = 2048 } }));
+        Assert.Contains("web input byte limit", error.Message);
+    }
+
+    [Fact]
+    public async Task SkipsCrossOriginImagesWhenTheCallerClientSendsDefaultCredentials() {
+        using var handler = new WebArticleEpubFixture();
+        using var client = new HttpClient(handler);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "fixture-token");
+        const string html = """
+            <base href="https://images.example/assets/">
+            <article><h1>Field notes</h1><p>The field notes describe habitats along the ridge.</p>
+            <img src="ridge.png" alt="The ridge"></article>
+            """;
+        WebArticleEpubResult capture = await WebArticleEpubCapture.CaptureAsync(
+            new[] { new WebArticleSource(new Uri(WebArticleEpubFixture.Origin + "/notes"), html) },
+            new WebArticleEpubOptions { HttpClient = client });
+        Assert.Empty(handler.Requests);
+        Assert.Contains(capture.Report.Diagnostics, item => item.Code == "WEB_EPUB_RESOURCE_SKIPPED" &&
+            item.Location == "https://images.example/assets/ridge.png" && item.Message.Contains("default credentials"));
+    }
+
+    [Fact]
+    public async Task RejectsExcessiveAggregateExpansionOfRelativeReferences() {
+        string html = "<base href='https://articles.example/" + new string('a', 4096) + "/'>" +
+            "<article><p>The county published revised walking routes after surveying the ridge.</p>" +
+            string.Concat(Enumerable.Repeat("<a href='map'>Trail map</a> ", 550)) + "</article>";
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => WebArticleEpubCapture.CaptureAsync(
+            new[] { new WebArticleSource(new Uri(WebArticleEpubFixture.Origin + "/notes"), html) }));
+        Assert.Contains("Resolved article references exceed", error.Message);
+    }
+
+    [Fact]
+    public async Task FailedChunkedImagesCountAgainstTheCollectionDownloadBudget() {
+        using var handler = new OversizedImageHandler();
+        using var client = new HttpClient(handler);
+        string html = "<article><p>Ten landscape photographs illustrate the field survey.</p>" +
+            string.Concat(Enumerable.Range(0, 10).Select(index => $"<img src='/landscape-{index}.png' alt=''>")) + "</article>";
+        var result = await WebArticleEpubCapture.CaptureAsync(
+            new[] { new WebArticleSource(new Uri(WebArticleEpubFixture.Origin + "/survey"), html) },
+            new WebArticleEpubOptions { HttpClient = client });
+        Assert.Equal(7, handler.Requests);
+        Assert.Equal(32L * 1024 * 1024, handler.BytesRead);
+        Assert.Contains(result.Report.Diagnostics, item => item.Location!.EndsWith("/landscape-7.png", StringComparison.Ordinal) &&
+            item.Message.Contains("image budget"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RegisteredUrlListRoutePublishesOrRejectsReportedImageLoss(bool failOnLoss) {
+        using var client = new HttpClient(new WebArticleEpubFixture());
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-web-epub-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            string source = Path.Combine(root, "reading.webarticles");
+            string output = Path.Combine(root, "reading.epub");
+            File.WriteAllText(source, WebArticleEpubFixture.Origin + "/blog\n\n" + WebArticleEpubFixture.Origin + "/news/harbour\n",
+                new UTF8Encoding(true, true));
+            OfficeWorkflow.RegisterConversions();
+            var options = new OfficeConversionOptions {
+                FailOnLoss = failOnLoss,
+                RegisteredSettings = new OfficeWorkflowRouteSettings {
+                    EpubManuscript = new EpubManuscriptOptions { RetentionLimits = new EpubPublicationLoadOptions { MaxEntries = 1 } },
+                    WebArticleEpub = new WebArticleEpubOptions {
+                        HttpClient = client, Title = "Weekend reading", Web = new ReaderWebOptions { MaxResponseBytes = 2048 }
+                    }
+                }
+            };
+            if (failOnLoss) {
+                var error = await Assert.ThrowsAsync<OfficeConversionException>(() => OfficeConverter.ConvertAsync(source, output, options));
+                Assert.Contains(error.Report.Diagnostics, item => item.Code == "WEB_EPUB_RESOURCE_SKIPPED");
+                Assert.False(File.Exists(output));
+            } else {
+                OfficeWorkflowResult report = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
+                    Operation = OfficeWorkflowOperation.Convert, InputPath = source, OutputPath = output,
+                    ConversionRouteId = "web-articles-epub", ConversionOptions = options
+                });
+                Assert.Equal(output, report.OutputPath);
+                Assert.Contains(report.Diagnostics, item => item.Code == "WEB_EPUB_RESOURCE_SKIPPED");
+                EpubDocument book = EpubDocument.Load(output);
+                Assert.Equal("Weekend reading", book.Title);
+                Assert.Equal(new[] { "Pruning the orchard", "Harbour restoration" }, book.Chapters.Select(chapter => chapter.Title));
+            }
+        } finally {
+            Directory.Delete(root, true);
+        }
+    }
+
+    private sealed class OversizedImageHandler : HttpMessageHandler {
+        private readonly byte[] payload = new byte[5 * 1024 * 1024 + 128];
+        internal int Requests { get; private set; }
+        internal long BytesRead { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) {
+            Requests++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) {
+                RequestMessage = request,
+                Content = new StreamContent(new ChunkedImage(this))
+            });
+        }
+
+        private sealed class ChunkedImage(OversizedImageHandler handler) : MemoryStream(handler.payload, writable: false) {
+            public override bool CanSeek => false;
+
+            public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) {
+                cancellationToken.ThrowIfCancellationRequested();
+                int read = Read(buffer, offset, count);
+                handler.BytesRead += read;
+                return Task.FromResult(read);
+            }
+        }
+    }
+}

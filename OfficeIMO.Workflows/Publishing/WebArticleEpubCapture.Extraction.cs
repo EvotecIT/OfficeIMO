@@ -1,0 +1,273 @@
+using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
+using OfficeIMO.Html;
+using System.Globalization;
+
+namespace OfficeIMO.Workflows;
+
+public static partial class WebArticleEpubCapture {
+    private const string Boilerplate =
+        "script,style,template,noscript,nav,aside,form,dialog,body > header,footer:not(article footer),link," +
+        "[hidden],[aria-hidden=true],[role=navigation],[role=complementary],[role=banner],[role=contentinfo]," +
+        "#sidebar,.sidebar,#comments,.comments,.comment-list,#disqus_thread,.related-posts,.share-buttons,.cookie-banner,.advertisement";
+
+    private static readonly HashSet<string> ArticleElements = new(StringComparer.Ordinal) {
+        "a", "abbr", "article", "b", "bdi", "bdo", "blockquote", "br", "caption", "cite", "code", "col", "colgroup",
+        "dd", "del", "dfn", "div", "dl", "dt", "em", "figcaption", "figure", "footer", "h1", "h2", "h3",
+        "h4", "h5", "h6", "header", "hr", "i", "img", "ins", "kbd", "li", "mark", "ol", "p", "pre", "q",
+        "rp", "rt", "ruby", "s", "samp", "section", "small", "span", "strong", "sub", "sup", "table", "tbody",
+        "td", "tfoot", "th", "thead", "time", "tr", "u", "ul", "var", "wbr"
+    };
+
+    private sealed record ArticleSelection(IElement Content, WebArticleMetadata Metadata);
+    private readonly record struct ArticleText(int Characters, int Linked, int Elements, int Paragraphs);
+
+    private static ArticleSelection SelectArticle(IHtmlDocument document, Uri baseUrl, Uri responseUrl,
+        bool includeQuery, CancellationToken token) {
+        StructuredArticle structured = ReadStructuredMetadata(document, token);
+        string? title = Meta(document, "property", "og:title");
+        string? author = Meta(document, "name", "author");
+        string? published = Meta(document, "property", "article:published_time");
+        string? language = document.DocumentElement?.GetAttribute("lang") ??
+            document.DocumentElement?.GetAttribute("xml:lang");
+        string? canonical = document.QuerySelector("link[rel~=canonical]")?.GetAttribute("href");
+        string? site = Meta(document, "property", "og:site_name");
+        string? ogUrl = Meta(document, "property", "og:url");
+        string? ogLocale = Meta(document, "property", "og:locale");
+
+        foreach (IElement element in document.QuerySelectorAll(Boilerplate)) element.Remove();
+        IElement body = document.Body!;
+        IElement selected = body;
+        double best = double.NegativeInfinity;
+        ArticleText text = Score(body);
+        if (text.Characters == 0 || text.Characters == text.Linked)
+            throw new InvalidDataException("The web page contains no readable static article text.");
+
+        IElement scope = selected.Closest("article") ?? selected.Closest("main") ?? selected;
+        title = FirstValue(title, structured.Title, ElementValue(scope, "[itemprop~=headline]"),
+            ElementValue(scope, "h1"), document.Title, responseUrl.IdnHost)!;
+        author = FirstValue(author, structured.Author, ElementValue(scope, "[itemprop~=author],a[rel~=author],.byline"));
+        published = FirstValue(published, structured.Date,
+            ElementValue(scope, "[itemprop~=datePublished],time[datetime]"));
+        language = new[] { FindLanguage(selected), language,
+            structured.Language, ElementValue(scope, "[itemprop~=inLanguage]"), ogLocale?.Replace('_', '-') }
+            .Select(value => value?.Trim()).FirstOrDefault(value => value?.Length <= 100 && Epub.EpubLanguageTag.IsWellFormed(value));
+        Uri canonicalUrl = ResolveWebUri(baseUrl, canonical) ?? ResolveWebUri(baseUrl, structured.Url) ??
+            ResolveWebUri(baseUrl, ogUrl) ?? responseUrl;
+        site = FirstValue(site, structured.SiteName, ElementValue(scope, "[itemprop~=publisher] [itemprop~=name]"),
+            ElementValue(scope, "[itemprop~=publisher]"));
+        return new ArticleSelection(selected, new WebArticleMetadata(title, author, published, language,
+            AttributionUri(canonicalUrl, includeQuery), site));
+
+        ArticleText Score(IElement element) {
+            token.ThrowIfCancellationRequested();
+            int characters = 0, linked = 0, elements = 1, paragraphs = 0;
+            foreach (INode child in element.ChildNodes) {
+                if (child is IElement nested) {
+                    ArticleText part = Score(nested);
+                    characters += part.Characters;
+                    linked += part.Linked;
+                    elements += part.Elements;
+                    paragraphs += part.Paragraphs;
+                } else if (child is IText plain) {
+                    foreach (char character in plain.Data)
+                        if (!char.IsWhiteSpace(character)) characters++;
+                }
+            }
+            if (element.LocalName == "a") linked = characters;
+            if (element.LocalName == "p" && characters - linked >= 20) paragraphs++;
+            double semantic = element.LocalName switch {
+                "article" => 1.65,
+                "main" => 1.25,
+                "section" or "div" => 1.0,
+                "body" => 0.7,
+                _ => 0
+            };
+            if (element.GetAttribute("itemprop")?.Split(' ').Contains("articleBody", StringComparer.Ordinal) == true)
+                semantic = 1.85;
+            if (semantic > 0 && characters > linked && (element == body || characters - linked >= 20)) {
+                double prose = characters - linked;
+                double score = semantic * Math.Sqrt(prose) * (1 + Math.Min(paragraphs, 12) * 0.06)
+                    * (prose / characters) * (0.6 + 0.4 * Math.Min(1, prose / elements / 25));
+                if (score > best) { best = score; selected = element; }
+            }
+            return new ArticleText(characters, linked, elements, paragraphs);
+        }
+    }
+
+    private static string? FindLanguage(IElement element) {
+        for (IElement? parent = element; parent != null; parent = parent.ParentElement) {
+            string? language = FirstValue(parent.GetAttribute("lang"), parent.GetAttribute("xml:lang"));
+            if (Epub.EpubLanguageTag.IsWellFormed(language)) return language;
+        }
+        return null;
+    }
+
+    private static async Task<int> PrepareContentAsync(ArticleSelection article, Uri baseUrl, Uri responseUrl, string chapterId,
+        int remainingReferences, ArticleImages images, CancellationToken token) {
+        IElement content = article.Content;
+        IElement? heading = content.QuerySelector("h1");
+        if (heading != null && !heading.HasAttribute("id") &&
+            string.Equals(heading.TextContent.Trim(), article.Metadata.Title, StringComparison.Ordinal))
+            heading.Remove();
+        foreach (IElement element in content.QuerySelectorAll("iframe,object,embed,canvas,svg,video,audio,track,input,textarea,button,select,meta")) {
+            if (element.LocalName is "iframe" or "object" or "embed" or "canvas" or "svg" or "video" or "audio" &&
+                element.ParentElement != null)
+                images.Skip(baseUrl, "An embedded media element was omitted from the static article.");
+            element.Remove();
+        }
+        var pictures = new Dictionary<IElement, IElement[]>();
+        foreach (IElement picture in content.QuerySelectorAll("picture")) {
+            IElement? image = picture.QuerySelector("img");
+            if (image != null) {
+                pictures.Add(image, picture.Children.Where(element => element.LocalName == "source").Take(16).ToArray());
+                picture.Replace(image);
+            } else {
+                images.Skip(baseUrl, "A picture element had no image fallback.");
+                picture.Remove();
+            }
+        }
+        var anchors = new Dictionary<string, string>(StringComparer.Ordinal);
+        var destinationIds = new Dictionary<IElement, string>();
+        if (content.GetAttribute("id") is string containerId && containerId.Length > 0) anchors.Add(containerId, chapterId);
+        foreach (IElement element in content.QuerySelectorAll("[id],a[name]")) {
+            token.ThrowIfCancellationRequested();
+            if (!ArticleElements.Contains(element.LocalName)) continue;
+            string? original = element.GetAttribute("id") ?? element.GetAttribute("name");
+            if (string.IsNullOrEmpty(original) || original!.Length > MaximumUrlCharacters || anchors.ContainsKey(original)) continue;
+            string id = chapterId + "-anchor-" + anchors.Count.ToString(CultureInfo.InvariantCulture);
+            anchors.Add(original, id);
+            destinationIds.Add(element, id);
+        }
+        foreach (IElement element in content.QuerySelectorAll("*")) {
+            token.ThrowIfCancellationRequested();
+            if (!ArticleElements.Contains(element.LocalName)) {
+                element.Replace(element.ChildNodes.ToArray());
+                continue;
+            }
+            string? uri = null;
+            string? alt = null;
+            if (element.LocalName == "img") {
+                alt = element.GetAttribute("alt");
+                pictures.TryGetValue(element, out IElement[]? choices);
+                uri = await CaptureImageAsync(element, choices, baseUrl, responseUrl, images, token).ConfigureAwait(false);
+                if (uri == null) {
+                    if (destinationIds.TryGetValue(element, out string? imageId)) {
+                        IElement replacement = element.Owner!.CreateElement("span");
+                        replacement.Id = imageId;
+                        replacement.TextContent = alt ?? string.Empty;
+                        element.Replace(replacement);
+                    } else if (string.IsNullOrWhiteSpace(alt)) element.Remove();
+                    else element.Replace(element.Owner!.CreateTextNode(alt!));
+                    continue;
+                }
+            } else if (element.LocalName == "a") {
+                uri = ResolveArticleLink(element.GetAttribute("href"), baseUrl, responseUrl, article.Metadata.CanonicalUrl, anchors);
+            }
+            // Keep the semantic HTML and the limited attributes with reflowable meaning.
+            foreach (IAttr attribute in element.Attributes.ToArray()) {
+                string name = attribute.Name;
+                if (name == "lang" && Epub.EpubLanguageTag.IsWellFormed(attribute.Value)) continue;
+                if (name == "dir" && attribute.Value is "ltr" or "rtl" or "auto") continue;
+                if (element.LocalName is "td" or "th" && name is "rowspan" or "colspan" &&
+                    int.TryParse(attribute.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int span) && span > 0) continue;
+                element.RemoveAttribute(name);
+            }
+            if (uri != null) {
+                remainingReferences -= uri.Length;
+                if (remainingReferences < 0)
+                    throw new InvalidDataException("Resolved article references exceed the collection character limit.");
+                element.SetAttribute(element.LocalName == "img" ? "src" : "href", uri);
+            }
+            if (destinationIds.TryGetValue(element, out string? id)) element.SetAttribute("id", id);
+            if (element.LocalName == "img") element.SetAttribute("alt", alt ?? string.Empty);
+        }
+        return remainingReferences;
+    }
+
+    private static string? ResolveArticleLink(string? href, Uri baseUrl, Uri responseUrl, Uri canonicalUrl,
+        IReadOnlyDictionary<string, string> anchors) {
+        Uri? absolute = ResolveWebUri(baseUrl, href);
+        if (absolute == null) return null;
+        if (absolute.Fragment.Length != 0 && (href!.TrimStart().StartsWith("#", StringComparison.Ordinal) ||
+            Uri.Compare(absolute, responseUrl, UriComponents.HttpRequestUrl, UriFormat.UriEscaped, StringComparison.Ordinal) == 0)) {
+            string fragment = Uri.UnescapeDataString(absolute.Fragment.Substring(1));
+            if (anchors.TryGetValue(fragment, out string? destination)) return "#" + destination;
+            return new UriBuilder(canonicalUrl) { Fragment = absolute.Fragment }.Uri.AbsoluteUri;
+        }
+        return absolute.AbsoluteUri;
+    }
+
+    private static async Task<string?> CaptureImageAsync(IElement image, IElement[]? sources, Uri baseUrl, Uri responseUrl,
+        ArticleImages images, CancellationToken token) {
+        var attempted = new HashSet<Uri>();
+        var skipped = new List<(Uri Url, string Reason)>();
+        bool tiny = LooksTiny(image);
+        foreach (var (candidate, lazy) in ImageCandidates(image, sources)) {
+            token.ThrowIfCancellationRequested();
+            if (ResolveWebUri(baseUrl, candidate) is not Uri uri) continue;
+            uri = new UriBuilder(uri) { Fragment = string.Empty }.Uri;
+            if (!attempted.Add(uri)) continue;
+            string? failure = (!lazy && tiny) || LooksLikeTrackingPixel(uri)
+                ? "A tracking pixel or tiny image was omitted."
+                : await images.CollectAsync(uri, responseUrl, token).ConfigureAwait(false);
+            if (failure == null) {
+                foreach (var (url, reason) in skipped) images.Skip(url, reason, omission: false);
+                return uri.AbsoluteUri;
+            }
+            skipped.Add((uri, failure));
+        }
+        if (attempted.Count == 0) images.Skip(baseUrl, "An image without a usable HTTP(S) source was omitted.");
+        foreach (var (url, reason) in skipped) images.Skip(url, reason);
+        return null;
+    }
+
+    private static IEnumerable<(string? Url, bool Lazy)> ImageCandidates(IElement image, IElement[]? sources) {
+        foreach (string name in new[] { "data-src", "data-original", "data-lazy-src" })
+            if (image.GetAttribute(name) is string url) yield return (url, true);
+        IEnumerable<IElement> responsive = (sources ?? Array.Empty<IElement>()).Concat(new[] { image });
+        foreach (IElement item in responsive) {
+            foreach (string name in new[] { "data-srcset", "srcset" }) {
+                string? set = item.GetAttribute(name);
+                if (string.IsNullOrWhiteSpace(set)) continue;
+                foreach (var candidate in HtmlSrcSetParser.Parse(set!, HtmlConversionLimits.DefaultMaxResponsiveImageCandidates))
+                    yield return (candidate.Url, name == "data-srcset");
+            }
+        }
+        yield return (image.GetAttribute("src"), false);
+    }
+
+    private static bool LooksTiny(IElement image) =>
+        TinyDimension(image.GetAttribute("width")) || TinyDimension(image.GetAttribute("height"));
+
+    private static bool LooksLikeTrackingPixel(Uri? image) {
+        if (image == null) return false;
+        string path = image.AbsolutePath;
+        string leaf = path.Substring(path.LastIndexOf('/') + 1);
+        int extension = leaf.LastIndexOf('.');
+        if (extension >= 0) leaf = leaf.Substring(0, extension);
+        return leaf.ToLowerInvariant() is "pixel" or "tracking-pixel" or "beacon";
+    }
+
+    private static bool TinyDimension(string? value) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int dimension) && dimension <= 2;
+
+    private static string? Meta(IHtmlDocument document, string attribute, string key) =>
+        document.QuerySelector($"meta[{attribute}='{key}']")?.GetAttribute("content");
+
+    private static string? ElementValue(IElement root, string selector) {
+        IElement? element = root.QuerySelector(selector);
+        return element == null ? null : FirstValue(element.GetAttribute("content"),
+            element.GetAttribute("datetime"), element.TextContent);
+    }
+
+    private static string? FirstValue(params string?[] values) {
+        string? value = values.FirstOrDefault(candidate => !string.IsNullOrWhiteSpace(candidate));
+        if (value == null) return null;
+        // Bound source metadata independently of the article body.
+        value = value.Trim();
+        const int limit = 1024;
+        if (value.Length <= limit) return value;
+        return value.Substring(0, char.IsHighSurrogate(value[limit - 1]) ? limit - 1 : limit);
+    }
+}

@@ -7,6 +7,12 @@ internal static class ReaderWebTransport {
     internal const int MaximumInitialBufferCapacity = 64 * 1024;
     internal const int MaximumRedirects = 10;
 
+    // Capture uses the same address-checked client and response reader as document ingestion.
+    internal static Task<ReaderWebDownload> DownloadCaptureAsync(Uri uri, long maximumBytes, ReaderWebOptions options,
+        HttpClient? client, CancellationToken cancellationToken, Action<int>? observeRead = null) =>
+        DownloadAsync(client ?? OfficeNetworkAddressPolicy.GetClient(options.AllowPrivateNetworkAddresses),
+            client == null, uri, null, _ => Math.Min(maximumBytes, options.MaxResponseBytes), options, cancellationToken, observeRead);
+
     /// <summary>Downloads one response; <paramref name="ownedTransport"/> marks the client from the address policy.</summary>
     internal static async Task<ReaderWebDownload> DownloadAsync(
         HttpClient httpClient,
@@ -15,7 +21,8 @@ internal static class ReaderWebTransport {
         string? sourceName,
         Func<string, long> resolveMaxResponseBytes,
         ReaderWebOptions options,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        Action<int>? observeRead = null) {
         ArgumentNullException.ThrowIfNull(resolveMaxResponseBytes);
         ReaderWebUriPolicy.Validate(uri, options, screenHostNames: !ownedTransport);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -51,7 +58,8 @@ internal static class ReaderWebTransport {
                     response.Content,
                     declaredLength,
                     maxResponseBytes,
-                    timeout.Token).ConfigureAwait(false);
+                    timeout.Token,
+                    observeRead).ConfigureAwait(false);
                 try {
                     return new ReaderWebDownload(
                         content,
@@ -154,14 +162,14 @@ internal static class ReaderWebTransport {
         }
     }
 
-    private static bool HasDefaultCredentials(HttpClient httpClient) {
+    internal static bool HasDefaultCredentials(HttpClient httpClient) {
         HttpRequestHeaders headers = httpClient.DefaultRequestHeaders;
         return headers.Authorization != null ||
             headers.Contains("Proxy-Authorization") ||
             headers.Contains("Cookie");
     }
 
-    private static bool IsSameOrigin(Uri left, Uri right) =>
+    internal static bool IsSameOrigin(Uri left, Uri right) =>
         string.Equals(left.Scheme, right.Scheme, StringComparison.OrdinalIgnoreCase) &&
         string.Equals(left.IdnHost, right.IdnHost, StringComparison.OrdinalIgnoreCase) &&
         left.Port == right.Port;
@@ -177,7 +185,8 @@ internal static class ReaderWebTransport {
         HttpContent content,
         long? declaredLength,
         long maxResponseBytes,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken,
+        Action<int>? observeRead) {
         int capacity = GetInitialBufferCapacity(declaredLength);
         MemoryStream output = ReaderInputLimits.CreateSnapshotStream(capacity);
         try {
@@ -190,9 +199,19 @@ internal static class ReaderWebTransport {
             long total = 0;
             while (true) {
                 cancellationToken.ThrowIfCancellationRequested();
-                Task<int> readOperation = input.ReadAsync(buffer, 0, buffer.Length, cancellationToken);
-                int read = await WaitForOperationAsync(readOperation, cancellationToken).ConfigureAwait(false);
+                // Reserve one byte to distinguish an exact-length response from a truncated one.
+                int count = (int)Math.Min(buffer.Length, maxResponseBytes - total + 1);
+                int read;
+                try {
+                    Task<int> readOperation = input.ReadAsync(buffer, 0, count, cancellationToken);
+                    read = await WaitForOperationAsync(readOperation, cancellationToken).ConfigureAwait(false);
+                } catch {
+                    // The transport can have read some of this buffer before it failed or was abandoned.
+                    observeRead?.Invoke(count);
+                    throw;
+                }
                 if (read == 0) break;
+                observeRead?.Invoke(read);
                 if (total > maxResponseBytes - read) {
                     throw new IOException(
                         "HTTP response exceeds the effective web input byte limit (" +

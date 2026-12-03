@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Reader.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Workflows" />
   </ItemGroup>
 
   <ItemGroup>

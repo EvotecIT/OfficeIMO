@@ -8,7 +8,7 @@ namespace OfficeIMO.Workflows;
 
 public static partial class OfficeWorkflow {
     internal static bool IsPublicationEpubRoute(string? routeId) =>
-        routeId is "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "rtf-epub" or "odt-epub" or "pdf-epub";
+        routeId is "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "rtf-epub" or "odt-epub" or "pdf-epub" or "web-articles-epub";
 
     internal static void ValidateAzw3Artifact(Stream output, string name, long maximumOutputBytes, CancellationToken token) =>
         _ = MobiReader.Import(output, name, maximumOutputBytes, token);

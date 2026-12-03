@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Compile Include="../OfficeIMO.TestAssets/PdfEpubFixture.cs" Link="PdfEpubFixture.cs" />
+    <Compile Include="../OfficeIMO.TestAssets/WebArticleEpubFixture.cs" Link="WebArticleEpubFixture.cs" />
     <None Include="../OfficeIMO.TestAssets/ScanQuality/phototest.png" Link="PdfEpub/phototest.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.TestAssets/ScanQuality/phototest.pdf" Link="PdfEpub/phototest.pdf" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="PdfPig" Version="0.1.14" />
