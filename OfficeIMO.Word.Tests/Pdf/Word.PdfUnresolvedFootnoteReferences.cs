@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using W = DocumentFormat.OpenXml.Wordprocessing;
@@ -24,10 +25,12 @@ public partial class Word {
             broken.AddFootNote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
             source.AddParagraph("ENDNOTEPREFIX").AddEndNote("KEPTENDNOTEBODY").Paragraph.AddText("ENDNOTETAIL");
             source.AddParagraph("FOLLOWINGBODY");
-            var main = source._wordprocessingDocument.MainDocumentPart!;
             long id = Assert.Single(broken.Xml().Descendants<W.FootnoteReference>()).Id!.Value;
-            if (missingBody == "missing-part") main.DeletePart(main.FootnotesPart!);
-            else Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), note => note.Id?.Value == id).Remove();
+            if (missingBody == "missing-part") {
+                WordPackageXml.DeletePart(source, WordPackageXml.Parts(source, WordPackageView.FootnotesRelationshipType).Single());
+            } else {
+                WordPartXml.EditFootnotes(source, footnotes => Assert.Single(footnotes.Elements<W.Footnote>(), note => note.Id?.Value == id).Remove());
+            }
             AssertDanglingBodyFootnoteIsInvalid(source);
             source.Save(path);
         }

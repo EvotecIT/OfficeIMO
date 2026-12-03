@@ -1055,9 +1055,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal("Bob", document.StructuredDocumentTags[0].Text);
 
-                CustomXmlPart customXmlPart = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.CustomXmlParts);
-                using Stream stream = customXmlPart.GetStream(FileMode.Open, FileAccess.Read);
-                XDocument xml = XDocument.Load(stream);
+                WordPartView customXmlPart = Assert.Single(WordPackageXml.CustomXmlParts(document));
+                XDocument xml = WordPackageXml.XDocument(customXmlPart);
                 XNamespace ns = XNamespace.Get(schemaUri);
                 Assert.Equal("Alice", xml.Root?.Element(ns + "Client")?.Element(ns + "Name")?.Value);
             }
@@ -1093,9 +1092,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal("Bob", document.StructuredDocumentTags[0].Text);
 
-                CustomXmlPart customXmlPart = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.CustomXmlParts);
-                using Stream stream = customXmlPart.GetStream(FileMode.Open, FileAccess.Read);
-                XDocument xml = XDocument.Load(stream);
+                WordPartView customXmlPart = Assert.Single(WordPackageXml.CustomXmlParts(document));
+                XDocument xml = WordPackageXml.XDocument(customXmlPart);
                 XNamespace ns = XNamespace.Get(schemaUri);
                 Assert.Equal("Bob", xml.Root?.Element(ns + "Client")?.Attribute("name")?.Value);
             }
@@ -1182,9 +1180,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal("Bob", document.StructuredDocumentTags[0].Text);
 
-                CustomXmlPart customXmlPart = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.CustomXmlParts);
-                using Stream stream = customXmlPart.GetStream(FileMode.Open, FileAccess.Read);
-                XDocument xml = XDocument.Load(stream);
+                WordPartView customXmlPart = Assert.Single(WordPackageXml.CustomXmlParts(document));
+                XDocument xml = WordPackageXml.XDocument(customXmlPart);
                 XNamespace ns = XNamespace.Get(schemaUri);
                 Assert.Equal("Bob", xml.Root?.Element(ns + "Client")?.Element(ns + "Name")?.Value);
             }
@@ -1209,39 +1206,32 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AddClientCustomXmlPart(WordDocument document, string storeItemId, string schemaUri, string name) {
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            CustomXmlPart customXmlPart = mainPart.AddCustomXmlPart(CustomXmlPartType.CustomXml);
-
-            using (Stream stream = customXmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
-                var xml = new XDocument(
-                    new XElement(XName.Get("Root", schemaUri),
-                        new XElement(XName.Get("Client", schemaUri),
-                            new XElement(XName.Get("Name", schemaUri), name))));
-                xml.Save(stream);
-            }
-
-            CustomXmlPropertiesPart propertiesPart = customXmlPart.AddNewPart<CustomXmlPropertiesPart>();
-            propertiesPart.DataStoreItem = new DataStoreItem { ItemId = storeItemId };
-            propertiesPart.DataStoreItem.Append(new SchemaReferences(new SchemaReference { Uri = schemaUri }));
-            propertiesPart.DataStoreItem.Save();
+            var xml = new XDocument(
+                new XElement(XName.Get("Root", schemaUri),
+                    new XElement(XName.Get("Client", schemaUri),
+                        new XElement(XName.Get("Name", schemaUri), name))));
+            AddCustomXmlPartWithProperties(document, xml, storeItemId, schemaUri);
         }
 
         private static void AddClientAttributeCustomXmlPart(WordDocument document, string storeItemId, string schemaUri, string name) {
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            CustomXmlPart customXmlPart = mainPart.AddCustomXmlPart(CustomXmlPartType.CustomXml);
+            var xml = new XDocument(
+                new XElement(XName.Get("Root", schemaUri),
+                    new XElement(XName.Get("Client", schemaUri),
+                        new XAttribute("name", name))));
+            AddCustomXmlPartWithProperties(document, xml, storeItemId, schemaUri);
+        }
 
-            using (Stream stream = customXmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
-                var xml = new XDocument(
-                    new XElement(XName.Get("Root", schemaUri),
-                        new XElement(XName.Get("Client", schemaUri),
-                            new XAttribute("name", name))));
-                xml.Save(stream);
-            }
+        private static void AddCustomXmlPartWithProperties(WordDocument document, XDocument xml, string storeItemId, string schemaUri) {
+            using var content = new MemoryStream();
+            xml.Save(content);
+            (WordPartView customXmlPart, _) = WordPackageXml.AddPart(document, WordPackageXml.Main(document).PartName,
+                WordPackageView.CustomXmlRelationshipType, "application/xml", "/customXml/item1.xml", content.ToArray());
 
-            CustomXmlPropertiesPart propertiesPart = customXmlPart.AddNewPart<CustomXmlPropertiesPart>();
-            propertiesPart.DataStoreItem = new DataStoreItem { ItemId = storeItemId };
-            propertiesPart.DataStoreItem.Append(new SchemaReferences(new SchemaReference { Uri = schemaUri }));
-            propertiesPart.DataStoreItem.Save();
+            var dataStoreItem = new DataStoreItem { ItemId = storeItemId };
+            dataStoreItem.Append(new SchemaReferences(new SchemaReference { Uri = schemaUri }));
+            WordPackageXml.AddPart(document, customXmlPart.PartName, WordPackageView.CustomXmlPropertiesRelationshipType,
+                "application/vnd.openxmlformats-officedocument.customXmlProperties+xml", "/customXml/itemProps1.xml",
+                Encoding.UTF8.GetBytes(dataStoreItem.OuterXml));
         }
 
         private static SdtBlock CreateBoundClientContentControl(string storeItemId, string schemaUri, string text) {

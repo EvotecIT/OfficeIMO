@@ -1,5 +1,5 @@
 using DocumentFormat.OpenXml.ExtendedProperties;
-using DocumentFormat.OpenXml.Packaging;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -70,11 +70,8 @@ namespace OfficeIMO.Tests {
         public void FeatureReportPreflight_AllowsContentEditsButBlocksStructureForPreserveOnlyParts() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Preserve-only metadata");
-            CustomXmlPart part = document._wordprocessingDocument.MainDocumentPart!
-                .AddCustomXmlPart(CustomXmlPartType.CustomXml);
-            using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<root><value>1</value></root>"))) {
-                part.FeedData(stream);
-            }
+            WordPackageXml.AddPart(document, WordPackageXml.Main(document).PartName, WordPackageView.CustomXmlRelationshipType,
+                "application/xml", "/customXml/item1.xml", System.Text.Encoding.UTF8.GetBytes("<root><value>1</value></root>"));
 
             WordFeatureReport report = document.InspectFeatures();
 

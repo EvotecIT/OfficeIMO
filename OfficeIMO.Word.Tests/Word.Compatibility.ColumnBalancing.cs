@@ -9,14 +9,13 @@ public partial class Word {
     [Fact]
     public void Compatibility_ColumnBalancingReadsDefaultWithoutCreatingSettings() {
         using WordDocument document = WordDocument.Create();
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.DeletePart(main.DocumentSettingsPart!);
+        WordPackageXml.DeletePart(document, WordPackageXml.Parts(document, OfficeIMO.Word.OpenXml.WordPackageView.SettingsRelationshipType).Single());
         Assert.False(document.CompatibilitySettings.DoNotBalanceTextColumns);
         document.CompatibilitySettings.DoNotBalanceTextColumns = false;
-        Assert.Null(main.DocumentSettingsPart);
+        Assert.Null(WordPartXml.Settings(document));
         document.CompatibilitySettings.DoNotBalanceTextColumns = true;
         Assert.True(document.CompatibilitySettings.DoNotBalanceTextColumns);
-        Assert.NotNull(main.DocumentSettingsPart);
+        Assert.NotNull(WordPartXml.Settings(document));
     }
 
     [Theory]

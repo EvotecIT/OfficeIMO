@@ -202,15 +202,14 @@ public partial class Word {
             default:
                 WordParagraph body = document.AddParagraph("REFERENCE");
                 bool endnote = story == "endnote";
-                if (endnote) body.AddEndNote("NOTE");
-                else body.AddFootNote("NOTE");
-                var main = document._wordprocessingDocument.MainDocumentPart!;
+                List<WordParagraph> noteParagraphs = endnote ? body.AddEndNote("NOTE").Paragraphs! : body.AddFootNote("NOTE").Paragraphs!;
                 W.FootnoteEndnoteType note = endnote
-                    ? Assert.Single(main.EndnotesPart!.Endnotes!.Elements<W.Endnote>(), item => item.Id?.Value ==
+                    ? Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item => item.Id?.Value ==
                         Assert.Single(body.Xml().Descendants<W.EndnoteReference>()).Id!.Value)
-                    : Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), item => item.Id?.Value ==
+                    : Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item => item.Id?.Value ==
                         Assert.Single(body.Xml().Descendants<W.FootnoteReference>()).Id!.Value);
-                return new WordParagraph(document, Assert.Single(note.Elements<W.Paragraph>()));
+                Assert.Single(note.Elements<W.Paragraph>());
+                return WordParagraph.Wrap(document, noteParagraphs[0].ParagraphNode);
         }
     }
 }

@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using V = DocumentFormat.OpenXml.Vml;
 using W = DocumentFormat.OpenXml.Wordprocessing;
@@ -55,14 +56,12 @@ public partial class Word {
         RequireSectionHeader(document, 0, W.HeaderFooterValues.Default).AddParagraph("ACTIVE");
         WordHeader target = RequireSectionHeader(document, 0,
             evenHeader ? W.HeaderFooterValues.Even : W.HeaderFooterValues.First);
-        target._header!.RemoveAllChildren();
 
-        HeaderPart part = document._wordprocessingDocument.MainDocumentPart!.HeaderParts
-            .Single(candidate => ReferenceEquals(candidate.Header, target._header));
-        ImagePart image = part.AddImagePart(ImagePartType.Png);
+        WordPartView part = WordPackageView.PartContaining(document, target.StoryRoot)!;
+        Assert.Contains(WordPackageXml.Parts(document, WordPackageView.HeaderRelationshipType), header => header.PartName == part.PartName);
         byte[] png = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Black), OfficeImageExportFormat.Png);
-        using (var stream = new MemoryStream(png)) image.FeedData(stream);
-        string relationshipId = part.GetIdOfPart(image);
+        string relationshipId = WordPackageXml.AddPart(document, part.PartName, WordPackageView.ImageRelationshipType, "image/png",
+            "/word/media/image.png", png).RelationshipId;
         var picture = new W.Picture(new V.Shape(new V.ImageData { RelationshipId = relationshipId }) {
             Id = "SyntheticStoredPicture", Style = "width:12pt;height:12pt"
         });
@@ -78,7 +77,10 @@ public partial class Word {
             }));
         }
         paragraph.Append(control);
-        target._header.Append(paragraph);
+        target.Edit(document, header => {
+            header.RemoveAllChildren();
+            header.Append(paragraph);
+        });
         document.AddParagraph("BODY");
         // Keep the native parts and references intact while changing which
         // stored variants are eligible for this conversion.

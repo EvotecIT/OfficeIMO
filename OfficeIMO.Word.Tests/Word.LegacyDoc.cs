@@ -1,3 +1,4 @@
+using OfficeIMO.TestSupport.OpenXml;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.LegacyDoc;
@@ -11547,9 +11548,10 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 document.AddParagraph("Chart placeholder");
-                ChartPart chartPart = document._wordprocessingDocument!.MainDocumentPart!.AddNewPart<ChartPart>();
-                chartPart.ChartSpace = new Charts.ChartSpace(new Charts.Chart());
-                chartPart.ChartSpace.Save();
+                WordPackageXml.AddPart(document, WordPackageXml.Main(document).PartName,
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart",
+                    "application/vnd.openxmlformats-officedocument.drawingml.chart+xml", "/word/charts/chart1.xml",
+                    Encoding.UTF8.GetBytes(new Charts.ChartSpace(new Charts.Chart()).OuterXml));
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
 
@@ -11567,12 +11569,9 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 document.AddParagraph("Embedded package placeholder");
-                EmbeddedPackagePart embeddedPackagePart = document._wordprocessingDocument!.MainDocumentPart!.AddNewPart<EmbeddedPackagePart>(
-                    "application/octet-stream",
-                    "rIdLegacyDocEmbeddedPackagePreflight");
-                using (var stream = new MemoryStream(new byte[] { 1, 2, 3, 4 })) {
-                    embeddedPackagePart.FeedData(stream);
-                }
+                WordPackageXml.AddPart(document, WordPackageXml.Main(document).PartName,
+                    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/package",
+                    "application/octet-stream", "/word/embeddings/package.bin", new byte[] { 1, 2, 3, 4 });
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
 

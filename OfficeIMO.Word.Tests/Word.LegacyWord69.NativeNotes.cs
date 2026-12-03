@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
@@ -28,7 +27,7 @@ public partial class Word {
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
         AssertOpenOfficeWord69Notes(reopened, oracle.RootElement, edited: true);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
+        Assert.Empty(reopened.ValidateDocument());
         Assert.Equal(original, File.ReadAllBytes(path));
     }
 

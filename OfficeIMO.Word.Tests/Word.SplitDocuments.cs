@@ -259,8 +259,10 @@ namespace OfficeIMO.Tests {
                 // link's target is in a footnote the second piece keeps.
                 Assert.Equal("InNote", Assert.Single(Body(pieces[1]).Descendants<Hyperlink>()).Anchor!.Value);
                 Assert.Contains("Back to one", Body(pieces[1]).InnerText);
-                // The owned package's element reads don't carry comments or processing instructions, so these read the SDK body.
-                string linkBodyXml = pieces[1]._wordprocessingDocument.MainDocumentPart!.Document!.Body!.OuterXml;
+                // The owned package's element reads don't carry comments or processing instructions, so these read the part's text.
+                string mainXml = WordPackageXml.Text(WordPackageXml.Main(pieces[1]));
+                int bodyStart = mainXml.IndexOf("<w:body", StringComparison.Ordinal);
+                string linkBodyXml = mainXml.Substring(bodyStart, mainXml.IndexOf("</w:body>", bodyStart, StringComparison.Ordinal) - bodyStart);
                 Assert.Contains("<!--keep link comment-->", linkBodyXml, StringComparison.Ordinal);
                 Assert.Contains("<?keep link?>", linkBodyXml, StringComparison.Ordinal);
 

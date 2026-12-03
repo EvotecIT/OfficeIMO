@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -58,8 +59,7 @@ public sealed class WordPdfThemeFontPrecedenceTests {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditTheme(document, theme => theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "Times New Roman");
         if (missingTheme) {
-            var main = document._wordprocessingDocument.MainDocumentPart!;
-            main.DeletePart(main.ThemePart!);
+            WordPackageXml.DeletePart(document, WordPackageXml.Parts(document, WordPackageView.ThemeRelationshipType).Single());
         }
         WordParagraph paragraph = document.AddParagraph("Font slot");
         paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunFonts {

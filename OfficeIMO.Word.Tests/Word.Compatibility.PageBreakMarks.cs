@@ -9,10 +9,9 @@ public partial class Word {
     [Fact]
     public void Compatibility_PageBreakMarkReadDoesNotCreateSettings() {
         using WordDocument document = WordDocument.Create();
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.DeletePart(main.DocumentSettingsPart!);
+        WordPackageXml.DeletePart(document, WordPackageXml.Parts(document, OfficeIMO.Word.OpenXml.WordPackageView.SettingsRelationshipType).Single());
         Assert.False(document.CompatibilitySettings.SplitPageBreakAndParagraphMark);
-        Assert.Null(main.DocumentSettingsPart);
+        Assert.Null(WordPartXml.Settings(document));
     }
 
     [Theory]

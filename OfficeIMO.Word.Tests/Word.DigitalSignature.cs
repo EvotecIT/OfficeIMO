@@ -1,3 +1,5 @@
+using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Word.OpenXml;
 using System.Security.Cryptography;
 using System.Security.Cryptography.Xml;
 using System.Security.Cryptography.X509Certificates;
@@ -88,9 +90,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(tempFile)) {
                 document.ApplicationProperties.HasDigitalSignatureMetadata = true;
                 Assert.True(document.ApplicationProperties.HasDigitalSignatureMetadata);
-                var extendedPart = document._wordprocessingDocument!.ExtendedFilePropertiesPart;
+                WordPartView? extendedPart = WordPackageXml.ExtendedProperties(document);
                 Assert.NotNull(extendedPart);
-                document._wordprocessingDocument!.DeletePart(extendedPart);
+                WordPackageXml.DeletePart(document, extendedPart);
                 Assert.False(document.ApplicationProperties.HasDigitalSignatureMetadata);
             }
         }

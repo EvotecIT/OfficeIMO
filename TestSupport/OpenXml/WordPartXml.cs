@@ -163,6 +163,13 @@ internal static class WordPartXml {
         return root.Exists ? parse(Encoding.UTF8.GetString(root.OuterXml())) : null;
     }
 
+    /// <summary>Any part's root as the SDK types parse it; see <see cref="WordPackageXml"/> for finding parts.</summary>
+    internal static T? ReadPart<T>(WordPartView part, Func<string, T> parse) where T : OpenXmlElement => Read(part, parse);
+
+    /// <summary>Applies <paramref name="edit"/> to any part's root and writes the result back.</summary>
+    internal static void EditPart<T>(WordDocument document, WordPartView part, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement =>
+        Edit(document, part, parse, edit);
+
     private static void Edit<T>(WordDocument document, WordPartView? part, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
         if (part == null) throw new InvalidOperationException("The document has no such part.");
         if (part.SdkPart != null && WordPackageView.SdkRootElement(part.SdkPart) is T sdk) {
@@ -184,7 +191,7 @@ internal static class WordPartXml {
         edit(copy);
 
         OfficeXmlTree tree = root.Tree!;
-        byte[] markup = Encoding.UTF8.GetBytes(KeepIndentationNames(original, copy.OuterXml));
+        byte[] markup = Encoding.UTF8.GetBytes(KeepTableLooks(original, parse(original).OuterXml, KeepIndentationNames(original, copy.OuterXml)));
         OfficeXmlTree parsed = OfficeXmlTree.Parse(markup, markup.Length, tree.Namespaces);
         var edited = new OfficeXmlNode(parsed, parsed.Root);
         DeclareNamespaces(edited, root);
@@ -204,6 +211,24 @@ internal static class WordPartXml {
         if (IndentationTag.Matches(original).Cast<Match>().Any(tag => IndentationSide.IsMatch(tag.Value))) return edited;
         return IndentationTag.Replace(edited, tag => IndentationSide.Replace(tag.Value,
             side => "w:" + (side.Groups[1].Value == "start" ? "left" : "right") + side.Groups[2].Value + "="));
+    }
+
+    private static readonly Regex TableLookTag = new("<w:tblLook\\b[^>]*>", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The SDK copy turns expanded table look attributes (<c>w:firstRow</c> and the rest) into a packed <c>w:val</c>
+    /// that means something else, since expanded attributes default the flags they leave out to on. Puts the original
+    /// table looks the edit left as they were.
+    /// </summary>
+    private static string KeepTableLooks(string original, string unedited, string edited) {
+        List<string> looks = TableLookTag.Matches(original).Cast<Match>().Select(tag => tag.Value).ToList();
+        List<string> parsed = TableLookTag.Matches(unedited).Cast<Match>().Select(tag => tag.Value).ToList();
+        if (looks.Count == 0 || parsed.Count != looks.Count || TableLookTag.Matches(edited).Count != looks.Count) return edited;
+        int index = 0;
+        return TableLookTag.Replace(edited, tag => {
+            int current = index++;
+            return tag.Value == parsed[current] ? looks[current] : tag.Value;
+        });
     }
 
     /// <summary>

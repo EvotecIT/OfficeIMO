@@ -59,7 +59,7 @@ public partial class Word {
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
         AssertWord69NotePackage(reopened, new[] { "Fřtnote", "", "Edited footnote" }, "Edited endnote");
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
+        Assert.Empty(reopened.ValidateDocument());
 
         string defaults = WordPartXml.Styles(document).DocDefaults!.OuterXml;
         foreach (bool endnote in new[] { false, true }) {
@@ -106,7 +106,7 @@ public partial class Word {
         Assert.Equal(new[] { "21 literal note text", "Second paragraph", "" }, endnote.Elements<W.Paragraph>().Select(paragraph => paragraph.InnerText));
         Assert.Single(WordPartXml.Document(reopened).Descendants<W.FootnoteReference>());
         Assert.Single(WordPartXml.Document(reopened).Descendants<W.EndnoteReference>());
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Theory]

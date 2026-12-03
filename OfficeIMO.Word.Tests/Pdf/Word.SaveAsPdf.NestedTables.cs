@@ -1,3 +1,5 @@
+using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Pdf;
@@ -73,12 +75,10 @@ public partial class Word {
         outerCell.Paragraphs[0].Text = "Before wrapped table";
         WordTable nested = outerCell.AddTable(1, 1, WordTableStyle.TableGrid);
         nested.Rows[0].Cells[0].Paragraphs[0].Text = "Wrapped nested evidence";
-        MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-        AlternativeFormatImportPart embeddedPart = mainPart.AddAlternativeFormatImportPart(AlternativeFormatImportPartType.Html);
-        using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("<html><body>unsupported nested fragment</body></html>"))) {
-            embeddedPart.FeedData(stream);
-        }
-        nested.Rows[0].Cells[0].Edit(cellXml => cellXml.Append(new AltChunk { Id = mainPart.GetIdOfPart(embeddedPart) }));
+        (_, string altChunkId) = WordPackageXml.AddPart(document, WordPackageXml.Main(document).PartName,
+            WordPackageView.AlternativeFormatRelationshipType, "text/html", "/word/afchunk.html",
+            Encoding.UTF8.GetBytes("<html><body>unsupported nested fragment</body></html>"));
+        nested.Rows[0].Cells[0].Edit(cellXml => cellXml.Append(new AltChunk { Id = altChunkId }));
 
         outerCell.Edit(cellXml => {
             Table nestedXml = cellXml.Elements<Table>().Single();

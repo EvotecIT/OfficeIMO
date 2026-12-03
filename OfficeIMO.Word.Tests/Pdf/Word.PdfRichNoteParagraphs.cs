@@ -15,22 +15,23 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_RichNotesRetainParagraphBoundariesRunFormattingAndLinks(bool endnote) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        OpenXmlCompositeElement note = AddRichNoteFixture(source, endnote);
-        note.RemoveAllChildren();
-        note.Append(new W.Paragraph(new W.ParagraphProperties(
-                new W.SpacingBetweenLines { Before = "0", After = "120", Line = "280", LineRule = W.LineSpacingRuleValues.Exact },
-                new W.Indentation { Left = "360", FirstLine = "180" }),
-            NoteBodyMarker(endnote), RichNoteRun("BOLDWORD", new W.Bold()),
-            RichNoteRun("ITALICWORD", new W.Italic()), RichNoteRun("COLORWORD", new W.Color { Val = "C03040" }),
-            new W.Hyperlink(RichNoteRun("LINKWORD")) { Anchor = "NoteFormatAnchor" }),
-            new W.Paragraph(new W.ParagraphProperties(new W.SpacingBetweenLines {
-                Before = "0", After = "0", Line = "280", LineRule = W.LineSpacingRuleValues.Exact })),
-            new W.Paragraph(new W.ParagraphProperties(
-                new W.SpacingBetweenLines { Before = "0", After = "0", Line = "280", LineRule = W.LineSpacingRuleValues.Exact },
-                new W.Justification { Val = W.JustificationValues.Right }),
-                RichNoteRun("LASTWORD")));
+        AddRichNoteFixture(source, endnote, note => {
+            note.RemoveAllChildren();
+            note.Append(new W.Paragraph(new W.ParagraphProperties(
+                    new W.SpacingBetweenLines { Before = "0", After = "120", Line = "280", LineRule = W.LineSpacingRuleValues.Exact },
+                    new W.Indentation { Left = "360", FirstLine = "180" }),
+                NoteBodyMarker(endnote), RichNoteRun("BOLDWORD", new W.Bold()),
+                RichNoteRun("ITALICWORD", new W.Italic()), RichNoteRun("COLORWORD", new W.Color { Val = "C03040" }),
+                new W.Hyperlink(RichNoteRun("LINKWORD")) { Anchor = "NoteFormatAnchor" }),
+                new W.Paragraph(new W.ParagraphProperties(new W.SpacingBetweenLines {
+                    Before = "0", After = "0", Line = "280", LineRule = W.LineSpacingRuleValues.Exact })),
+                new W.Paragraph(new W.ParagraphProperties(
+                    new W.SpacingBetweenLines { Before = "0", After = "0", Line = "280", LineRule = W.LineSpacingRuleValues.Exact },
+                    new W.Justification { Val = W.JustificationValues.Right }),
+                    RichNoteRun("LASTWORD")));
+        });
         Assert.Empty(source.ValidateDocument());
-        string original = note.OuterXml;
+        string original = RichNoteXml(source, endnote);
         var result = source.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         for (int serialization = 0; serialization < 2; serialization++) {
             byte[] bytes = result.ToBytes();
@@ -73,7 +74,7 @@ public partial class Word {
                 .Single(item => item.page.Text.Contains("LINKTARGET", StringComparison.Ordinal)).number;
             Assert.Equal(targetPage, destination.PageNumber);
         }
-        Assert.Equal(original, note.OuterXml);
+        Assert.Equal(original, RichNoteXml(source, endnote));
         Assert.Empty(source.ValidateDocument());
     }
 
@@ -82,13 +83,14 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_NoteHiddenParagraphMarkJoinsOnlyItsImmediateSuccessor(bool endnote) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        OpenXmlCompositeElement note = AddRichNoteFixture(source, endnote);
-        note.RemoveAllChildren();
-        note.Append(new W.Paragraph(new W.ParagraphProperties(new W.ParagraphMarkRunProperties(new W.Vanish())),
-                NoteBodyMarker(endnote), RichNoteRun("JOINLEFT")),
-            new W.Paragraph(RichNoteRun("JOINRIGHT")), new W.Paragraph(RichNoteRun("AFTERJOIN")));
+        AddRichNoteFixture(source, endnote, note => {
+            note.RemoveAllChildren();
+            note.Append(new W.Paragraph(new W.ParagraphProperties(new W.ParagraphMarkRunProperties(new W.Vanish())),
+                    NoteBodyMarker(endnote), RichNoteRun("JOINLEFT")),
+                new W.Paragraph(RichNoteRun("JOINRIGHT")), new W.Paragraph(RichNoteRun("AFTERJOIN")));
+        });
         Assert.Empty(source.ValidateDocument());
-        string original = note.OuterXml;
+        string original = RichNoteXml(source, endnote);
         using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var letters = pdf.GetPages().SelectMany(page => page.Letters).ToArray();
         Letter[] left = FindRichNoteToken(letters, "JOINLEFT");
@@ -98,7 +100,7 @@ public partial class Word {
         Assert.True(right[0].StartBaseLine.X > left[left.Length - 1].EndBaseLine.X - .01D);
         Assert.True(after[0].StartBaseLine.Y < right[0].StartBaseLine.Y - 5D,
             "The next visible paragraph boundary must remain after the joined pair.");
-        Assert.Equal(original, note.OuterXml);
+        Assert.Equal(original, RichNoteXml(source, endnote));
     }
 
     [Theory]
@@ -108,9 +110,6 @@ public partial class Word {
     [InlineData("border", true)]
     public void SaveAsPdf_FootnoteParagraphDecorationRetainsPaintAndPagePlacement(string decoration, bool inherited) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        OpenXmlCompositeElement note = AddRichNoteFixture(source, endnote: false);
-        W.Paragraph paragraph = note.Elements<W.Paragraph>().Single();
-        paragraph.RemoveAllChildren();
         OpenXmlElement paint = decoration == "shade"
             ? new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "DDEEFF" }
             : new W.ParagraphBorders(new W.TopBorder { Val = W.BorderValues.Single, Color = "006080", Size = 12U, Space = 4U },
@@ -126,9 +125,13 @@ public partial class Word {
                     Type = W.StyleValues.Paragraph, StyleId = "DecoratedNoteChild" }));
             properties.ParagraphStyleId = new W.ParagraphStyleId { Val = "DecoratedNoteChild" };
         } else properties.Append(paint);
-        paragraph.Append(properties, NoteBodyMarker(endnote: false), RichNoteRun("DECORATEDNOTE"));
+        AddRichNoteFixture(source, endnote: false, note => {
+            W.Paragraph paragraph = note.Elements<W.Paragraph>().Single();
+            paragraph.RemoveAllChildren();
+            paragraph.Append(properties, NoteBodyMarker(endnote: false), RichNoteRun("DECORATEDNOTE"));
+        });
         Assert.Empty(source.ValidateDocument());
-        string original = note.OuterXml;
+        string original = RichNoteXml(source, endnote: false);
         var result = source.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         var page = pdf.GetPages().Single(item => item.Text.Contains("DECORATEDNOTE", StringComparison.Ordinal));
@@ -142,7 +145,7 @@ public partial class Word {
             path.GetBoundingRectangle() is { } bounds && bounds.Height > 8D &&
             bounds.Bottom < content[0].StartBaseLine.Y && bounds.Top > content[0].StartBaseLine.Y);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
-        Assert.Equal(original, note.OuterXml);
+        Assert.Equal(original, RichNoteXml(source, endnote: false));
     }
 
     [Theory]
@@ -195,6 +198,19 @@ public partial class Word {
             ? main.EndnotesPart!.Endnotes!.Elements<W.Endnote>().Single(note => note.Id?.Value > 0)
             : main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Single(note => note.Id?.Value > 0);
     }
+
+    /// <summary>Adds the rich-note fixture and edits its note through the notes part, leaving the document on its own package.</summary>
+    private static void AddRichNoteFixture(WordDocument source, bool endnote, Action<OpenXmlCompositeElement> edit) {
+        WordParagraph body = source.AddParagraph("BODYREFERENCE");
+        if (endnote) body.AddEndNote("INITIALNOTE"); else body.AddFootNote("INITIALNOTE");
+        source.AddParagraph("LINKTARGET").AddBookmark("NoteFormatAnchor");
+        if (endnote) WordPartXml.EditEndnotes(source, notes => edit(notes.Elements<W.Endnote>().Single(note => note.Id?.Value > 0)));
+        else WordPartXml.EditFootnotes(source, notes => edit(notes.Elements<W.Footnote>().Single(note => note.Id?.Value > 0)));
+    }
+
+    private static string RichNoteXml(WordDocument source, bool endnote) => endnote
+        ? WordPartXml.Endnotes(source)!.Elements<W.Endnote>().Single(note => note.Id?.Value > 0).OuterXml
+        : WordPartXml.Footnotes(source)!.Elements<W.Footnote>().Single(note => note.Id?.Value > 0).OuterXml;
 
     private static W.Run NoteBodyMarker(bool endnote) => new(new W.RunProperties(new W.RunStyle {
         Val = endnote ? "EndnoteReference" : "FootnoteReference" }),

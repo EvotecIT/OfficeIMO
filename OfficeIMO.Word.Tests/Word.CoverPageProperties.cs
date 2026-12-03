@@ -1,6 +1,8 @@
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.CustomXmlDataProperties;
+using OfficeIMO.TestSupport.OpenXml;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -17,15 +19,19 @@ namespace OfficeIMO.Tests {
 
                 document.AddCoverPage(WordCoverPageTemplate.Element);
 
-                var part = document._wordprocessingDocument.MainDocumentPart!.CustomXmlParts
-                    .FirstOrDefault(p => string.Equals(
-                        p.CustomXmlPropertiesPart?.DataStoreItem?.ItemId?.Value,
+                var properties = WordPackageXml.CustomXmlParts(document)
+                    .Select(customXml => (Part: customXml, Properties: customXml.Parts(WordPackageView.CustomXmlPropertiesRelationshipType)
+                        .Select(propertiesPart => WordPackageXml.Root(propertiesPart, xml => new DataStoreItem(xml)))
+                        .FirstOrDefault()))
+                    .FirstOrDefault(pair => string.Equals(
+                        pair.Properties?.ItemId?.Value,
                         WordCoverPageProperties.CoverPagePropsStoreItemId,
                         System.StringComparison.OrdinalIgnoreCase));
+                var part = properties.Part;
 
                 Assert.NotNull(part);
 
-                var schemaReferences = part!.CustomXmlPropertiesPart?.DataStoreItem?.GetFirstChild<SchemaReferences>();
+                var schemaReferences = properties.Properties?.GetFirstChild<SchemaReferences>();
                 Assert.NotNull(schemaReferences);
                 Assert.Contains(
                     schemaReferences!.Elements<SchemaReference>(),
@@ -34,8 +40,8 @@ namespace OfficeIMO.Tests {
                         "http://schemas.microsoft.com/office/2006/coverPageProps",
                         System.StringComparison.OrdinalIgnoreCase));
 
-                using (var stream = part.GetStream(FileMode.Open, FileAccess.Read)) {
-                    var xml = XDocument.Load(stream);
+                {
+                    var xml = WordPackageXml.XDocument(part!);
                     var ns = XNamespace.Get("http://schemas.microsoft.com/office/2006/coverPageProps");
 
                     Assert.Equal("2026-01-27", xml.Root?.Element(ns + "PublishDate")?.Value);

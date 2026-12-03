@@ -1,7 +1,7 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -383,16 +383,22 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "MailMergePreflightNotePartFields.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Body").Edit(p => p.Append(new Run(new FootnoteReference { Id = 2 })));
-                MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                FootnotesPart footnotesPart = mainPart.FootnotesPart ?? mainPart.AddNewPart<FootnotesPart>();
-                footnotesPart.Footnotes = new Footnotes(
+                var footnotes = new Footnotes(
                     new Footnote(
                         new Paragraph(
                             new Run(new Text("Customer: ") { Space = SpaceProcessingModeValues.Preserve }),
                             CreatePreflightMergeField("NoteCustomer"))) {
                                 Id = 2
                             });
-                footnotesPart.Footnotes.Save();
+                if (WordPartXml.Footnotes(document) == null) {
+                    WordPartXml.AddPart(document, WordPackageView.FootnotesRelationshipType,
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml", "/word/footnotes", footnotes.OuterXml);
+                } else {
+                    WordPartXml.EditFootnotes(document, existing => {
+                        existing.RemoveAllChildren();
+                        existing.Append(footnotes.ChildElements.Select(child => child.CloneNode(true)));
+                    });
+                }
                 document.Save();
             }
 

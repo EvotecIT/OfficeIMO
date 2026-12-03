@@ -134,8 +134,7 @@ namespace OfficeIMO.Tests {
                 var line3d = document.AddChart();
                 line3d.AddCategories(categories);
                 line3d.AddLine3D("USA", new List<int> { 1, 2, 3, 4 }, Color.Purple);
-                var line3dPart = document._wordprocessingDocument.MainDocumentPart.ChartParts.Last();
-                var line3dXml = line3dPart.ChartSpace.GetFirstChild<Chart>().PlotArea.GetFirstChild<Line3DChart>();
+                var line3dXml = WordChartXml.Read(line3d).GetFirstChild<Chart>()!.PlotArea!.GetFirstChild<Line3DChart>();
                 Assert.NotNull(line3dXml);
                 */
 
@@ -188,9 +187,8 @@ namespace OfficeIMO.Tests {
         //    }
 
         //    using (WordDocument document = WordDocument.Load(filePath)) {
-        //        var part = document._wordprocessingDocument.MainDocumentPart.ChartParts.First();
-        //        var line3d = part.ChartSpace.GetFirstChild<Chart>()
-        //            .PlotArea.GetFirstChild<Line3DChart>();
+        //        var line3d = WordChartXml.Read(document.Charts[0]).GetFirstChild<Chart>()!
+        //            .PlotArea!.GetFirstChild<Line3DChart>()!;
         //        var axisCount = line3d.Elements<AxisId>().Count();
         //        Assert.Equal(2, axisCount);
         //    }
