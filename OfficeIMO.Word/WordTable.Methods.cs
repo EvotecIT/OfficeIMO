@@ -194,7 +194,7 @@ namespace OfficeIMO.Word {
             OfficeXmlNode margins = properties.GetOrAddChild(W, "tcMar", WTcPrView.Order);
             foreach (string name in new[] { "top", "bottom" }) {
                 if (margins.WChild(name).Exists) continue;
-                OfficeXmlNode margin = margins.GetOrAddChild(W, name, WordTableCell.CellMarginOrder);
+                OfficeXmlNode margin = margins.GetOrAddChild(W, name, TableCellMarginsOrder);
                 WriteNativeWidth(margin, "dxa", twips);
             }
         }

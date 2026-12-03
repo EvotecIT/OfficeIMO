@@ -17,10 +17,6 @@ namespace OfficeIMO.Word {
         };
 
         private const int MaximumMergeStyleDepth = 256;
-        private static readonly OfficeXmlChildOrder StyleOrder = new(
-            Enumerable.Repeat(W, 22).ToArray(),
-            new[] { "name", "aliases", "basedOn", "next", "link", "autoRedefine", "hidden", "uiPriority", "semiHidden",
-                "unhideWhenUsed", "qFormat", "locked", "personal", "personalCompose", "personalReply", "rsid", "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr" });
 
         private readonly Dictionary<string, string> _styleMap = new(StringComparer.Ordinal);
         private readonly List<(OfficeXmlNode Source, string Id, string? Name, OfficeXmlNode Replaces)> _styleCopies = new();

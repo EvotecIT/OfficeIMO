@@ -5,11 +5,6 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 internal static partial class WordThemeDefaults {
-    private static readonly OfficeXmlChildOrder StylePropertyOrder = WordXml.ChildOrder(W,
-        "name", "aliases", "basedOn", "next", "link", "autoRedefine", "hidden", "uiPriority", "semiHidden", "unhideWhenUsed",
-        "qFormat", "locked", "personal", "personalCompose", "personalReply", "rsid",
-        "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
-
     internal static OfficeXmlNode AddBodyFonts(OfficeXmlNode run) {
         OfficeXmlNode fonts = AddThemeFonts(run, major: false);
         fonts.SetAttribute(W, "asciiTheme", "minorAscii");
@@ -72,10 +67,10 @@ internal static partial class WordThemeDefaults {
             }
             if (appearance.IsNone) continue;
 
-            OfficeXmlNode run = existing.GetOrAddChild(W, "rPr", StylePropertyOrder);
+            OfficeXmlNode run = existing.GetOrAddChild(W, "rPr", WordXml.StyleOrder);
             foreach (OfficeXmlNode child in appearance.WChild("rPr").Children()) SetVisualChild(run, child, WRPrView.Order);
             OfficeXmlNode spacing = appearance.WChild("pPr").WChild("spacing");
-            if (spacing.Exists) SetVisualChild(existing.GetOrAddChild(W, "pPr", StylePropertyOrder), spacing, WPPrView.Order);
+            if (spacing.Exists) SetVisualChild(existing.GetOrAddChild(W, "pPr", WordXml.StyleOrder), spacing, WPPrView.Order);
         }
     }
 

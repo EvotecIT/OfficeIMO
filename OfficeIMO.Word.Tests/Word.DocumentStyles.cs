@@ -208,7 +208,7 @@ public partial class Word {
         second.BasedOnStyleId = first.StyleId;
         // A loaded document can already contain a cycle the setter would refuse to create.
         OfficeXmlNode firstStyle = first.Node;
-        firstStyle.GetOrAddChild(WordXml.W, "basedOn", WordStyle.StyleOrder).SetAttribute(WordXml.W, "val", second.StyleId);
+        firstStyle.GetOrAddChild(WordXml.W, "basedOn", WordXml.StyleOrder).SetAttribute(WordXml.W, "val", second.StyleId);
         WordStyle third = document.Styles.AddParagraphStyle("CycleC");
 
         third.BasedOnStyleId = first.StyleId;

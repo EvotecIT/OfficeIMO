@@ -10,12 +10,6 @@ namespace OfficeIMO.Word;
 public partial class WordTableStyleDetails {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
 
-    // Word writes w:left before w:start and w:right before w:end when both are present, although the schema lists
-    // w:start first; the table keeps Word's order.
-    private static readonly OfficeXmlChildOrder MarginOrder = new(
-        new[] { W, W, W, W, W, W },
-        new[] { "top", "left", "start", "bottom", "right", "end" });
-
     private readonly WordTable _table;
     private OfficeXmlNode Properties => _table.TableNode.WChild("tblPr");
 
@@ -100,7 +94,7 @@ public partial class WordTableStyleDetails {
         // The margins element is added even when a margin is cleared, as the table always has.
         OfficeXmlNode margins = Properties.GetOrAddChild(W, "tblCellMar", WTblPrView.Order);
         if (native.HasValue) {
-            OfficeXmlNode margin = margins.GetOrAddChild(W, side, MarginOrder);
+            OfficeXmlNode margin = margins.GetOrAddChild(W, side, WordXml.TableCellMarginsOrder);
             margin.SetAttribute(W, "w", native.Value.ToString(CultureInfo.InvariantCulture));
             margin.SetAttribute(W, "type", "dxa");
         } else {

@@ -275,9 +275,6 @@ namespace OfficeIMO.Word {
             });
         }
 
-        internal static readonly OfficeIMO.Core.Internal.OpenXml.OfficeXmlChildOrder CellMarginOrder = new(
-            new[] { W, W, W, W, W, W }, new[] { "top", "left", "start", "bottom", "right", "end" });
-
         private OfficeLength? ReadMargin(string name) {
             string? width = this.PropertiesNode().WChild("tcMar").WChild(name).WAttr("w");
             return short.TryParse(width, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out short twips)
@@ -295,7 +292,7 @@ namespace OfficeIMO.Word {
                 return;
             }
 
-            OfficeXmlNode margin = properties.GetOrAddChild(W, "tcMar", WTcPrView.Order).GetOrAddChild(W, name, CellMarginOrder);
+            OfficeXmlNode margin = properties.GetOrAddChild(W, "tcMar", WTcPrView.Order).GetOrAddChild(W, name, WordXml.TableCellMarginsOrder);
             margin.SetAttribute(W, "w", twips.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
             margin.SetAttribute(W, "type", "dxa");
             WordTableCellPropertiesNormalizer.Normalize(properties);

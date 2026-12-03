@@ -1979,6 +1979,15 @@ internal readonly partial struct WTblPrView {
 
     internal WShdView GetOrAddShd() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "shd", Order));
 
+    internal WTblCellMarView? TblCellMar {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "tblCellMar");
+            return child == OfficeXmlTree.NoNode ? null : new WTblCellMarView(Tree, child);
+        }
+    }
+
+    internal WTblCellMarView GetOrAddTblCellMar() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "tblCellMar", Order));
+
     internal WStringView? TblCaption {
         get {
             int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "tblCaption");
@@ -2029,6 +2038,15 @@ internal readonly partial struct WTcPrView {
 
     internal WOnOffView GetOrAddNoWrap() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "noWrap", Order));
 
+    internal WTcMarView? TcMar {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "tcMar");
+            return child == OfficeXmlTree.NoNode ? null : new WTcMarView(Tree, child);
+        }
+    }
+
+    internal WTcMarView GetOrAddTcMar() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "tcMar", Order));
+
     internal WOnOffView? TcFitText {
         get {
             int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "tcFitText");
@@ -2046,4 +2064,210 @@ internal readonly partial struct WTcPrView {
     }
 
     internal WOnOffView GetOrAddHideMark() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "hideMark", Order));
+}
+
+/// <summary>View over an element of schema type <c>CT_TblCellMar</c>.</summary>
+internal readonly partial struct WTblCellMarView {
+    internal WTblCellMarView(OfficeXmlTree tree, int node) {
+        Tree = tree;
+        Node = node;
+    }
+
+    internal OfficeXmlTree Tree { get; }
+    internal int Node { get; }
+
+    /// <summary>Child element names in sequence order.</summary>
+    internal static readonly OfficeXmlChildOrder Order = new(new int[] { OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML }, new string[] { "top", "start", "left", "bottom", "end", "right" }, new int[] { 0, 1, 2, 3, 4, 5 });
+}
+
+/// <summary>View over an element of schema type <c>CT_TcMar</c>.</summary>
+internal readonly partial struct WTcMarView {
+    internal WTcMarView(OfficeXmlTree tree, int node) {
+        Tree = tree;
+        Node = node;
+    }
+
+    internal OfficeXmlTree Tree { get; }
+    internal int Node { get; }
+
+    /// <summary>Child element names in sequence order.</summary>
+    internal static readonly OfficeXmlChildOrder Order = new(new int[] { OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML }, new string[] { "top", "start", "left", "bottom", "end", "right" }, new int[] { 0, 1, 2, 3, 4, 5 });
+}
+
+/// <summary>View over an element of schema type <c>CT_Style</c>.</summary>
+internal readonly partial struct WStyleView {
+    internal WStyleView(OfficeXmlTree tree, int node) {
+        Tree = tree;
+        Node = node;
+    }
+
+    internal OfficeXmlTree Tree { get; }
+    internal int Node { get; }
+
+    /// <summary>Child element names in sequence order.</summary>
+    internal static readonly OfficeXmlChildOrder Order = new(new int[] { OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML, OfficeXmlNamespaces.WordprocessingML }, new string[] { "name", "aliases", "basedOn", "next", "link", "autoRedefine", "hidden", "uiPriority", "semiHidden", "unhideWhenUsed", "qFormat", "locked", "personal", "personalCompose", "personalReply", "rsid", "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr" }, new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21 });
+
+    internal string? Type {
+        get => Tree.GetAttribute(Node, OfficeXmlNamespaces.WordprocessingML, "type");
+        set => OfficeXmlViewValues.Write(Tree, Node, OfficeXmlNamespaces.WordprocessingML, "type", value);
+    }
+
+    internal string? StyleId {
+        get => Tree.GetAttribute(Node, OfficeXmlNamespaces.WordprocessingML, "styleId");
+        set => OfficeXmlViewValues.Write(Tree, Node, OfficeXmlNamespaces.WordprocessingML, "styleId", value);
+    }
+
+    internal string? Default {
+        get => Tree.GetAttribute(Node, OfficeXmlNamespaces.WordprocessingML, "default");
+        set => OfficeXmlViewValues.Write(Tree, Node, OfficeXmlNamespaces.WordprocessingML, "default", value);
+    }
+
+    internal string? CustomStyle {
+        get => Tree.GetAttribute(Node, OfficeXmlNamespaces.WordprocessingML, "customStyle");
+        set => OfficeXmlViewValues.Write(Tree, Node, OfficeXmlNamespaces.WordprocessingML, "customStyle", value);
+    }
+
+    internal WStringView? Name {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "name");
+            return child == OfficeXmlTree.NoNode ? null : new WStringView(Tree, child);
+        }
+    }
+
+    internal WStringView GetOrAddName() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "name", Order));
+
+    internal WStringView? Aliases {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "aliases");
+            return child == OfficeXmlTree.NoNode ? null : new WStringView(Tree, child);
+        }
+    }
+
+    internal WStringView GetOrAddAliases() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "aliases", Order));
+
+    internal WStringView? BasedOn {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "basedOn");
+            return child == OfficeXmlTree.NoNode ? null : new WStringView(Tree, child);
+        }
+    }
+
+    internal WStringView GetOrAddBasedOn() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "basedOn", Order));
+
+    internal WStringView? Next {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "next");
+            return child == OfficeXmlTree.NoNode ? null : new WStringView(Tree, child);
+        }
+    }
+
+    internal WStringView GetOrAddNext() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "next", Order));
+
+    internal WStringView? Link {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "link");
+            return child == OfficeXmlTree.NoNode ? null : new WStringView(Tree, child);
+        }
+    }
+
+    internal WStringView GetOrAddLink() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "link", Order));
+
+    internal WOnOffView? AutoRedefine {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "autoRedefine");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddAutoRedefine() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "autoRedefine", Order));
+
+    internal WOnOffView? Hidden {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "hidden");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddHidden() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "hidden", Order));
+
+    internal WOnOffView? SemiHidden {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "semiHidden");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddSemiHidden() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "semiHidden", Order));
+
+    internal WOnOffView? UnhideWhenUsed {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "unhideWhenUsed");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddUnhideWhenUsed() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "unhideWhenUsed", Order));
+
+    internal WOnOffView? QFormat {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "qFormat");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddQFormat() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "qFormat", Order));
+
+    internal WOnOffView? Locked {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "locked");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddLocked() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "locked", Order));
+
+    internal WOnOffView? Personal {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "personal");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddPersonal() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "personal", Order));
+
+    internal WOnOffView? PersonalCompose {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "personalCompose");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddPersonalCompose() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "personalCompose", Order));
+
+    internal WOnOffView? PersonalReply {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "personalReply");
+            return child == OfficeXmlTree.NoNode ? null : new WOnOffView(Tree, child);
+        }
+    }
+
+    internal WOnOffView GetOrAddPersonalReply() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "personalReply", Order));
+
+    internal WRPrView? RPr {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "rPr");
+            return child == OfficeXmlTree.NoNode ? null : new WRPrView(Tree, child);
+        }
+    }
+
+    internal WRPrView GetOrAddRPr() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "rPr", Order));
+
+    internal WTcPrView? TcPr {
+        get {
+            int child = Tree.FindChild(Node, OfficeXmlNamespaces.WordprocessingML, "tcPr");
+            return child == OfficeXmlTree.NoNode ? null : new WTcPrView(Tree, child);
+        }
+    }
+
+    internal WTcPrView GetOrAddTcPr() => new(Tree, Tree.GetOrInsertChild(Node, OfficeXmlNamespaces.WordprocessingML, "tcPr", Order));
 }
