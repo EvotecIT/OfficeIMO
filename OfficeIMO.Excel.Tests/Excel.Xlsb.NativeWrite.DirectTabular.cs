@@ -15,10 +15,10 @@ namespace OfficeIMO.Tests {
             if (packageLimit.HasValue) options.MaxInMemoryPackageBytes = packageLimit.Value;
             using ExcelDocument owned = CreateTabularWorkbook();
             using ExcelDocument standard = CreateTabularWorkbook();
-            standard.OpenDeferredSdk("Test the standard native tabular writer");
+            standard.OpenDeferredPackage("Test the standard native tabular writer");
 
             byte[] actual = owned.ToBytes(options);
-            Assert.Empty(owned.OpenXmlSdkFallbacks);
+            Assert.Empty(owned.DeferredPackageOpenings);
             Assert.Equal(standard.ToBytes(options), actual);
 
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(actual));
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= 192; row++) sheet.Cell(row, 1).SetValue(text);
-            if (openSdk) document.OpenDeferredSdk("Test the standard native tabular writer");
+            if (openSdk) document.OpenDeferredPackage("Test the standard native tabular writer");
 
             using var destination = new MemoryStream();
             byte[] marker = existingDestination ? new byte[] { 1, 2, 3 } : Array.Empty<byte>();
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             options.MaxInMemoryPackageBytes = 256 * 1024;
             document.Save(destination, options);
             Assert.Equal(ExcelSavePackageWriter.NativeBinaryDirectPackage, document.LastSaveDiagnostics.Writer);
-            if (!openSdk) Assert.Empty(document.OpenXmlSdkFallbacks);
+            if (!openSdk) Assert.Empty(document.DeferredPackageOpenings);
             Assert.InRange(destination.Length, 1, limit - 1);
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(destination.ToArray()));
             Assert.Equal(text, reloaded["Data"].Cell(192, 1).GetValue<string>());

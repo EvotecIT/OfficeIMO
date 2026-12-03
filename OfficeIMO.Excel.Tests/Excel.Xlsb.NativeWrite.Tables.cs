@@ -253,7 +253,7 @@ public sealed class ExcelXlsbTableTests {
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
             loaded["Data"].Cell(row, 2).SetValue("West");
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-            if (!insideTable) Assert.True(loaded.IsSdkDeferred);
+            if (!insideTable) Assert.True(loaded.IsPackageDeferred);
         }
 
         Assert.Equal(PackageEntries.ReadBytes(source, "xl/tables/table1.bin"), PackageEntries.ReadBytes(edited, "xl/tables/table1.bin"));

@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
 
         private void EditWorkbookMarkup(Func<OfficeXmlNode, bool> edit, bool preserveCalculationChain = false) {
             Locking.ExecuteWrite(EnsureLock(), () => {
-                if (IsSdkDeferred) {
+                if (IsPackageDeferred) {
                     TryEditOwnedPackage((package, workbookPartName) => edit(ReadPartRoot(package, workbookPartName)), preserveCalculationChain: preserveCalculationChain);
                     return;
                 }
@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel {
             bool canRewriteAsTabular = false, bool corePropertiesOnly = false, bool preserveCalculationChain = false) {
             ArgumentNullException.ThrowIfNull(edit);
             ThrowIfDisposed();
-            if (!IsSdkDeferred) return false;
+            if (!IsPackageDeferred) return false;
             return Locking.ExecuteWrite(EnsureLock(), () => WithDeferredOpenGate(() => {
                 ThrowIfDisposed();
                 if (_deferredWorkbook is not { } workbook) return false;

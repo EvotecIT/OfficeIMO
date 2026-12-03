@@ -97,14 +97,14 @@ public sealed class ExcelXlsbCalculationSaveTests {
 
         using var source = new MemoryStream(nativeBytes, writable: false);
         using ExcelDocument document = ExcelDocument.Load(source);
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
         ExcelSheet imported = Assert.Single(document.Sheets);
         Assert.Equal("Data", imported.Name);
 
         using var destination = new MemoryStream();
         document.Save(destination, options);
         Assert.Equal(nativeBytes, destination.ToArray());
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
     }
 
     [Fact]
@@ -121,9 +121,9 @@ public sealed class ExcelXlsbCalculationSaveTests {
         imported.Cell(3, 1).SetValue(true);
         byte[] edited = document.ToBytes(options);
 
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
         Assert.Equal(edited, document.ToBytes(options));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         ExcelSheet result = Assert.Single(reloaded.Sheets);
         Assert.Equal(456, result.Cell(1, 1).GetValue<int>());

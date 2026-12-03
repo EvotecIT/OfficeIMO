@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 3).SetValue("Total");
 
             Assert.Equal(new[] { "Customer", "Total", "Paid" }, sheet.GetTables()[0].Columns.Select(column => column.Name));
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
             // Cell reads after recorded changes go through the model, which receives the renamed table.
             Assert.Equal(new[] { 10d, 20d }, sheet.Table("Orders").RowsAs<Renamed>().Select(row => row.Total));
         }
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
             byte[] source = CreateWorkbook();
             foreach (bool openSdkFirst in new[] { true, false }) {
                 using var document = ExcelDocument.Load(new MemoryStream(source));
-                if (openSdkFirst) document.OpenDeferredSdk("comparison");
+                if (openSdkFirst) document.OpenDeferredPackage("comparison");
                 ArgumentException error = Assert.Throws<ArgumentException>(() => document.Sheets[0].Cell(2, 3).SetValue("customer"));
                 Assert.Contains("duplicated", error.Message);
                 Assert.Equal(new[] { "Customer", "Amount", "Paid" }, document.Sheets[0].GetTables()[0].Columns.Select(column => column.Name));
@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
             source = RewriteWorksheet(source, xml => Regex.Replace(xml, "<c r=\"D2\"[^>]*>.*?</c>", "<c r=\"D2\"><v>42</v></c>"));
             foreach (bool openSdkFirst in new[] { true, false }) {
                 using var document = ExcelDocument.Load(new MemoryStream(source));
-                if (openSdkFirst) document.OpenDeferredSdk("comparison");
+                if (openSdkFirst) document.OpenDeferredPackage("comparison");
                 Assert.ThrowsAny<ArgumentException>(() => document.Sheets[0].Cell(2, 2).SetValue("Client"));
             }
         }
@@ -217,11 +217,11 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
                 // The model, opened without handing the package out, which would make the save repair it.
-                if (openSdkFirst) document.OpenDeferredSdk("comparison");
+                if (openSdkFirst) document.OpenDeferredPackage("comparison");
                 edit(document.Sheets[0]);
                 document.Save(output);
                 // The save may still hand the workbook to the model, so it counts too.
-                owned = !openSdkFirst && document.OpenXmlSdkFallbacks.Count == 0;
+                owned = !openSdkFirst && document.DeferredPackageOpenings.Count == 0;
             }
             return Describe(output.ToArray());
         }

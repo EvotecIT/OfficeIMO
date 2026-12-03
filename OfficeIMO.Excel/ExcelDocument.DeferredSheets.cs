@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
-    /// <summary>Worksheets added to a loaded workbook that has not opened its SDK package.</summary>
+    /// <summary>Worksheets added to a loaded workbook that has not opened its package.</summary>
     public partial class ExcelDocument {
         private const string SpreadsheetMainNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         private const string WorksheetContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml";
@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel {
             + "\"><x:sheetViews><x:sheetView workbookViewId=\"0\" /></x:sheetViews><x:sheetData /></x:worksheet>";
 
         /// <summary>
-        /// Adds a worksheet to the package of a workbook that has not opened its SDK package, as the model adds one: a
+        /// Adds a worksheet to the package of a workbook that has not opened its package, as the model adds one: a
         /// part holding the default sheet view and an empty grid, its relationship, and the workbook's sheet entry.
         /// </summary>
         private ExcelSheet AddDeferredSheet(string name, byte[]? worksheetBytes = null, string? visibility = null,

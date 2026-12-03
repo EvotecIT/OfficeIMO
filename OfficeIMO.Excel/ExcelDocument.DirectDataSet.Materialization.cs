@@ -158,7 +158,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal void MaterializeDeferredDataSetImport(CancellationToken ct) {
-            OpenDeferredSdkBeforeReadingRecordedChanges();
+            OpenDeferredPackageBeforeReadingRecordedChanges();
             if (!RequiresDeferredMaterialization) {
                 ct.ThrowIfCancellationRequested();
                 return;

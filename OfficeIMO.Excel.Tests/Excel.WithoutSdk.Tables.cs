@@ -16,12 +16,12 @@ namespace OfficeIMO.Tests {
             byte[] source = CreateWorkbook();
             List<string> expected;
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
-                document.OpenDeferredSdk("test");
+                document.OpenDeferredPackage("test");
                 expected = Describe(document);
             }
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
                 Assert.Equal(expected, Describe(document));
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
             }
         }
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(new[] { "Ann", "Bob" }, rows.Select(row => row.Customer));
             Assert.Equal(new[] { 10d, 20d }, rows.Select(row => row.Amount));
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
         }
 
         [Fact]
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("B2:D4", filter.Range);
             Assert.Empty(filter.Columns);
             Assert.Equal(new[] { "Ann", "Bob" }, sheet.Table("Orders").RowsAs<Order>().Select(row => row.Customer));
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
         }
 
         [Theory]
@@ -324,7 +324,7 @@ namespace OfficeIMO.Tests {
             });
 
             using var document = ExcelDocument.Load(new MemoryStream(source));
-            document.OpenDeferredSdk("test");
+            document.OpenDeferredPackage("test");
             ExcelSheet sheet = document.Sheets[1];
             sheet.Cell("A8").SetFormula("1+1");
             Assert.Equal("1+1", sheet.Cell("A8").GetValue().Formula);
@@ -337,7 +337,7 @@ namespace OfficeIMO.Tests {
             byte[] source = RewriteTables(CreateWorkbook(), xml => xml.Replace("totalsRowCount=\"1\"", "totalsRowCount=\"" + count + "\""));
             foreach (bool openSdkFirst in new[] { true, false }) {
                 using var document = ExcelDocument.Load(new MemoryStream(source));
-                if (openSdkFirst) document.OpenDeferredSdk("test");
+                if (openSdkFirst) document.OpenDeferredPackage("test");
                 Assert.Throws<FormatException>(() => document.GetTables());
                 Assert.Throws<FormatException>(() => document.Sheets[1].Table("Orders").RowsAs<Order>().ToList());
             }
@@ -357,7 +357,7 @@ namespace OfficeIMO.Tests {
         private static List<string> AssertListingsMatchTheModel(byte[] source) {
             List<string> expected;
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
-                document.OpenDeferredSdk("test");
+                document.OpenDeferredPackage("test");
                 expected = Describe(document);
             }
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {

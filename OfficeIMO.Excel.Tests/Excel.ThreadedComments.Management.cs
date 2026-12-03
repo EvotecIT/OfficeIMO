@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                     Assert.False(reopened.Done);
                     document.Save();
                     Assert.Equal(ExcelSavePackageWriter.OwnedPackage, document.LastSaveDiagnostics.Writer);
-                    Assert.Empty(document.OpenXmlSdkFallbacks);
+                    Assert.Empty(document.DeferredPackageOpenings);
                 }
 
                 using (ExcelDocument document = ExcelDocument.Load(filePath)) {
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
             input.Position = 0;
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Load(input)) {
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
                 ExcelSheet sheet = document["Review"];
                 ExcelThreadedCommentResult result = sheet.AddThreadedComment("A1", "Initial", "Reviewer");
                 Assert.Throws<InvalidOperationException>(() => sheet.AddThreadedComment(new ExcelThreadedCommentOptions {
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
                 }));
                 sheet.UpdateThreadedComment(new ExcelThreadedCommentUpdateOptions { Id = result.Id, Text = "Edited" });
                 document.Save(output);
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
             }
 
             output.Position = 0;

@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             document.Save(output);
 
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
         }
 
         [Fact]
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(13d, Assert.Single(sheet.EnumerateRange("F1:F1")).Value);
             Assert.True(sheet.TryGetCachedFormulaValue(1, 6, out string? sum));
             Assert.Equal("13", sum);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
         }
 
         [Fact]

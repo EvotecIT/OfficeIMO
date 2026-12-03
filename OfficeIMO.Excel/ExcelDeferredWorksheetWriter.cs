@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
     /// Writes a worksheet with recorded changes by streaming its source: rows and cells the changes do not touch are
     /// copied as they were read, changed cells are written as the model's save writes plain value cells, and the
     /// dimension covers every cell, as the model's save computes it. Markup the merge does not understand where it
-    /// would have to change something returns null, and the save goes through the SDK model instead.
+    /// would have to change something returns null, and the save goes through the model instead.
     /// </summary>
     internal static class ExcelDeferredWorksheetWriter {
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);

@@ -13,7 +13,7 @@ public partial class ExcelDocument {
     /// <remarks>
     /// Worksheet cells load on first use, and the report includes findings for each worksheet as it is loaded, so read
     /// <see cref="OfficeConversionReport.Diagnostics"/> after reading the cells. For a complete check up front, call
-    /// <see cref="ValidateDocument"/>, which parses every worksheet into the Open XML SDK model and reports schema errors
+    /// <see cref="ValidateDocument"/>, which parses every worksheet and reports structural errors
     /// such as an empty cell style attribute.
     /// </remarks>
     public static ExcelDocument Load(string path, ExcelLoadOptions? options, out OfficeConversionReport report) {
@@ -26,7 +26,7 @@ public partial class ExcelDocument {
     /// <remarks>
     /// Worksheet cells load on first use, and the report includes findings for each worksheet as it is loaded, so read
     /// <see cref="OfficeConversionReport.Diagnostics"/> after reading the cells. For a complete check up front, call
-    /// <see cref="ValidateDocument"/>, which parses every worksheet into the Open XML SDK model and reports schema errors
+    /// <see cref="ValidateDocument"/>, which parses every worksheet and reports structural errors
     /// such as an empty cell style attribute.
     /// </remarks>
     public static ExcelDocument Load(Stream stream, ExcelLoadOptions? options, out OfficeConversionReport report) {

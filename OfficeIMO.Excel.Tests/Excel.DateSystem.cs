@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
                     document.DateSystem = ExcelDateSystem.NineteenFour;
                     document["Data"].Cell(1, 3).SetValue(laterDate);
                     document.Save();
-                    Assert.True(document.IsSdkDeferred);
+                    Assert.True(document.IsPackageDeferred);
                 }
 
                 using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, false)) {

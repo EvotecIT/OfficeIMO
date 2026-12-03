@@ -291,7 +291,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Rejects a cell type the SDK model rejects, which the tolerant XML projection would read as a number.</summary>
+        /// <summary>Rejects a cell type the model rejects, which the tolerant XML projection would read as a number.</summary>
         private static string? ReadValidatedXmlCellType(XmlReader cellReader) {
             string? cellType = ReadXmlCellTypeAttribute(cellReader);
             return IsKnownXmlCellType(cellType)

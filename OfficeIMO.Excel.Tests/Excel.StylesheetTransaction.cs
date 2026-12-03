@@ -154,7 +154,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         using MemoryStream input = CreateBranchDependentBorder("left");
         using ExcelDocument document = ExcelDocument.Load(input);
         if (!deferred) _ = document.WorkbookPartRoot;
-        Assert.Equal(deferred, document.IsSdkDeferred);
+        Assert.Equal(deferred, document.IsPackageDeferred);
         ExcelCell cell = document.Sheets[0].Cell(1, 1);
         NotSupportedException error;
         if (deferred) {
@@ -544,10 +544,10 @@ public sealed partial class ExcelStylesheetTransactionTests {
             .ReplaceWith(new XElement(Spreadsheet + "borders", new XAttribute("count", 0))));
         using ExcelDocument document = ExcelDocument.Load(input);
         document.Sheets[0].Cell(1, 1).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
 
         using var output = new MemoryStream(document.ToBytes());
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
         using ExcelDocument reopened = ExcelDocument.Load(output);
         Assert.Equal("thin", reopened.Sheets[0].Cell(1, 1).GetStyle().Border?.Left?.Style);
         Borders borders = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Borders!;

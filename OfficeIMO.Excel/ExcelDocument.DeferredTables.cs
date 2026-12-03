@@ -2,8 +2,8 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Table reads of a workbook that has not opened its SDK package. Recorded cell values never change a table (a
-    /// value in a header row opens the SDK), so the tables are read from the package the workbook holds, once per
+    /// Table reads of a workbook that has not opened its package. Recorded cell values never change a table (a
+    /// value in a header row opens the package), so the tables are read from the package the workbook holds, once per
     /// package.
     /// </summary>
     public partial class ExcelDocument {
@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Lists the tables of every worksheet, or of <paramref name="selected"/> only, as the model lists them: worksheets
         /// in the order the workbook part relates them, tables in the order each worksheet relates them. False when the
-        /// workbook reads its tables through the SDK model.
+        /// workbook reads its tables through the model.
         /// </summary>
         internal bool TryGetDeferredTables(ExcelDeferredSheet? selected, out List<ExcelTableInfo> tables) {
             List<ExcelTableInfo>? listed = ExecuteReadWithoutMaterializing(() => ListDeferredTables(selected));
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
             return result;
         }
 
-        /// <summary>The table parts of a worksheet that has not opened its SDK package, or null when it reads them through the model.</summary>
+        /// <summary>The table parts of a worksheet that has not opened its package, or null when it reads them through the model.</summary>
         internal List<ExcelTablePart>? TryGetDeferredTableParts(ExcelDeferredSheet sheet) => ExecuteReadWithoutMaterializing(() =>
             ReadDeferredTables() is { } read && read.Workbook.Sheets.Contains(sheet) && read.ByPart.TryGetValue(sheet.PartName, out List<ExcelTablePart>? tables)
                 ? tables

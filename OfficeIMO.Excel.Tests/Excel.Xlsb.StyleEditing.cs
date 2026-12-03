@@ -91,7 +91,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         byte[] native = source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
         using var reopened = ExcelDocument.Load(new MemoryStream(native));
-        Assert.True(reopened.IsSdkDeferred);
+        Assert.True(reopened.IsPackageDeferred);
         var projected = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         var flags = Assert.Single(projected.Fonts!.Elements<Font>()).ChildElements
             .Where(child => child is Condense or Outline).Select(child => child.LocalName);

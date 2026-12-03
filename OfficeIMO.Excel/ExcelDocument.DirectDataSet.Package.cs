@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private ExcelSheet? TryGetExistingSheet(string sheetName) {
             if (_deferredWorkbook is { } deferred) {
-                // The deferred sheet list names the same worksheets, so a read selects one without opening the SDK.
+                // The deferred sheet list names the same worksheets, so a read selects one without opening the package.
                 foreach (ExcelDeferredSheet entry in deferred.Sheets) {
                     if (string.Equals(entry.Name, sheetName, StringComparison.Ordinal)) return entry.IsWorksheet ? new ExcelSheet(this, entry) : null;
                 }

@@ -62,7 +62,7 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
 
         byte[] native = edited.ToArray();
         using var document = ExcelDocument.Load(new MemoryStream(native));
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
         Assert.Equal(native, document.ToBytes(ExcelFileFormat.Xlsb));
         using var projection = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
         using Stream worksheet = projection.GetEntry("xl/worksheets/sheet1.xml")!.Open();
@@ -75,7 +75,7 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
         Assert.Equal("SUM(A1:A2)", formula.Value);
         Assert.Equal("5", cells["B1"].Element(ns + "v")?.Value);
         Assert.Empty(cells["B2"].Elements());
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
     }
 
     [Theory]

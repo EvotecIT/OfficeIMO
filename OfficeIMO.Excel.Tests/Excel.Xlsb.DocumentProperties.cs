@@ -68,7 +68,7 @@ public partial class Excel {
         });
 
         using var imported = ExcelDocument.Load(new MemoryStream(native));
-        Assert.True(imported.IsSdkDeferred);
+        Assert.True(imported.IsPackageDeferred);
         byte[] projected = imported.ToBytes();
         using var reopened = ExcelDocument.Load(new MemoryStream(projected));
         Assert.Equal(created, reopened.Properties.Created!.Value.ToUniversalTime());

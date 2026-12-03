@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
             long maximumBytes = Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue);
             byte[] prepared = Array.Empty<byte>();
             bool success = WithDeferredOpenGate(() => {
-                if (!IsSdkDeferred || _xlsbDeferredBaseline == null || !ReferenceEquals(_deferredPackageBytes, _xlsbDeferredBaseline)
+                if (!IsPackageDeferred || _xlsbDeferredBaseline == null || !ReferenceEquals(_deferredPackageBytes, _xlsbDeferredBaseline)
                     || _xlsbOriginalPackageBytes == null || _xlsbAdvancedWorkbook == null
                     || _packagePropertiesDirty || _customDocumentPropertiesDirty || HasXlsbTransformSaveWork(options)
                     || options?.DisableFastPackageWriter == true || HasCalculationSaveWork(options)) return false;

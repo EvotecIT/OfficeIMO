@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
             bool? savePivotSourceData = null) {
             var counts = Locking.ExecuteWrite(EnsureLock(), () => {
                 if (!pivotTables && !connections) return (PivotCaches: 0, Connections: 0);
-                if (IsSdkDeferred && !RequiresDeferredMaterialization && FileOpenAccess != FileAccess.Read) {
+                if (IsPackageDeferred && !RequiresDeferredMaterialization && FileOpenAccess != FileAccess.Read) {
                     (int PivotCaches, int Connections) edited = default;
                     TryEditOwnedPackage((package, partName) => {
                         edited = RefreshOwnedPackageParts(package, partName, enabled, pivotTables, connections, savePivotSourceData);

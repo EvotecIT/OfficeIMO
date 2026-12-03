@@ -5,10 +5,10 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Text written to a table's header row in a workbook that has not opened its SDK package. The column takes the
+    /// Text written to a table's header row in a workbook that has not opened its package. The column takes the
     /// text as its name, as the model renames it: every header cell of the table is rewritten as its column's name,
     /// and a renamed column drops the calculation chain and asks for a full calculation on open. A rename that formulas
-    /// could refer to, a table feeding a query table, or a header cell holding a formula opens the SDK instead, which
+    /// could refer to, a table feeding a query table, or a header cell holding a formula opens the package instead, which
     /// rewrites those references and fields.
     /// </summary>
     public partial class ExcelDocument {

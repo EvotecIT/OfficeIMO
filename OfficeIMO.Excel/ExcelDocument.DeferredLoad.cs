@@ -4,7 +4,7 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
-    /// <summary>A sheet entry of a workbook read without the Open XML SDK.</summary>
+    /// <summary>A sheet entry of a workbook read before its package opens.</summary>
     internal sealed class ExcelDeferredSheet {
         internal ExcelDeferredSheet(string name, uint sheetId, string relationshipId, string partName, bool isWorksheet) {
             Name = name;
@@ -24,17 +24,17 @@ namespace OfficeIMO.Excel {
         /// <summary>True for a sheet a new workbook added and has not saved: its part is still the empty worksheet.</summary>
         internal bool IsNewSheet { get; set; }
 
-        /// <summary>The sheet as formulas read it from the package, while the SDK package is not open.</summary>
+        /// <summary>The sheet as formulas read it from the package, while the package is not open.</summary>
         internal ExcelFormulaSheetModel? FormulaModel { get; set; }
 
-        /// <summary>The changes recorded on this sheet while the SDK package is not open, shared by every handle to it.</summary>
+        /// <summary>The changes recorded on this sheet while the package is not open, shared by every handle to it.</summary>
         internal ExcelDeferredCellStore? Cells { get; set; }
         internal string RelationshipId { get; set; }
         internal string PartName { get; set; }
         internal bool IsWorksheet { get; }
     }
 
-    /// <summary>What a load reads from a workbook without the Open XML SDK.</summary>
+    /// <summary>What a load reads from a workbook before its package opens.</summary>
     internal sealed class ExcelDeferredWorkbook {
         internal ExcelDeferredWorkbook(string workbookPartName, List<ExcelDeferredSheet> sheets, bool date1904) {
             WorkbookPartName = workbookPartName;
@@ -51,10 +51,10 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>
-    /// A plain, unsigned Transitional workbook loads without opening the Open XML SDK package. The load reads the
-    /// workbook's sheet list with the owned package reader. When something needs the SDK, the bridge in OpenXmlSdk/
-    /// opens it over the same bytes, exactly as the load would have, and takes over the package from then on. Every
-    /// such opening is recorded in <see cref="OpenXmlSdkFallbacks"/>.
+    /// A plain, unsigned Transitional workbook loads without opening its full package. The load reads the workbook's
+    /// sheet list with the owned package reader. When something needs the workbook model, the document opens the package
+    /// over the same bytes, exactly as the load would have, and works through it from then on. Every such opening is
+    /// recorded in <see cref="DeferredPackageOpenings"/>.
     /// </summary>
     public partial class ExcelDocument {
         private static readonly HashSet<string> WorkbookMainContentTypes = new(StringComparer.OrdinalIgnoreCase) {
@@ -69,27 +69,27 @@ namespace OfficeIMO.Excel {
         private const string CustomPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
         private const string ApplicationPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
 
-        // Set while the SDK package has not been opened: what the load read, and how the SDK opens when it is needed.
+        // Set while the package has not been opened: what the load read, and how the package opens when it is needed.
         private ExcelDeferredWorkbook? _deferredWorkbook;
         private bool _deferredReadOnly;
-        private readonly List<string> _openXmlSdkFallbacks = new();
+        private readonly List<string> _deferredPackageOpenings = new();
 
-        /// <summary>True while the workbook has not opened its Open XML SDK package.</summary>
-        internal bool IsSdkDeferred => _deferredWorkbook != null;
+        /// <summary>True while the workbook has not opened its package.</summary>
+        internal bool IsPackageDeferred => _deferredWorkbook != null;
 
         /// <summary>
-        /// Why the workbook opened the Open XML SDK after a load that did not need it: one entry per opening, naming the
-        /// member that needed it. Empty while the workbook works through OfficeIMO's own Open XML layer.
+        /// Why the workbook opened its full package after a load that did not need it: one entry per opening, naming the
+        /// member that needed the workbook model. Empty while the workbook works from the bytes it loaded.
         /// </summary>
-        public IReadOnlyList<string> OpenXmlSdkFallbacks => _openXmlSdkFallbacks;
+        public IReadOnlyList<string> DeferredPackageOpenings => _deferredPackageOpenings;
 
         internal void ThrowIfDisposed() {
             if (_disposed) throw new ObjectDisposedException(nameof(ExcelDocument));
         }
 
-        // Diagnostics only: names the first member outside the document's package accessors that needed the SDK. A
+        // Diagnostics only: names the first member outside the document's package accessors that needed the package. A
         // trimmed or NativeAOT image may describe its frames with less detail.
-        private static string DescribeSdkCaller() {
+        private static string DescribePackageCaller() {
             try {
                 string trace = new StackTrace(2, false).ToString();
                 foreach (string rawLine in trace.Split('\n')) {
@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel {
                     if (line.StartsWith("at ", StringComparison.Ordinal)) line = line.Substring(3);
                     int arguments = line.IndexOf('(');
                     if (arguments > 0) line = line.Substring(0, arguments);
-                    if (line.Length == 0 || line.Contains(".get__") || line.Contains(nameof(OpenDeferredSdk)) || line.Contains("BindDeferredSheet")
+                    if (line.Length == 0 || line.Contains(".get__") || line.Contains(nameof(OpenDeferredPackage)) || line.Contains("BindDeferredSheet")
                         || line.Contains("<")) {
                         continue;
                     }
@@ -107,10 +107,10 @@ namespace OfficeIMO.Excel {
                 }
             } catch (Exception exception) when (exception is not OutOfMemoryException) {
             }
-            return "Open XML SDK needed";
+            return "Package needed";
         }
 
-        /// <summary>The sheets of a deferred workbook, as the SDK route would hand them out: worksheets only.</summary>
+        /// <summary>The sheets of a deferred workbook, as the opened package would hand them out: worksheets only.</summary>
         private List<ExcelSheet> MaterializeDeferredSheets(ExcelDeferredWorkbook deferred) {
             var sheets = new List<ExcelSheet>(deferred.Sheets.Count);
             foreach (ExcelDeferredSheet entry in deferred.Sheets) {
@@ -130,7 +130,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Reads the workbook of a plain, unsigned Transitional package whose every sheet entry reaches a part, or
-        /// returns null for the load to open the SDK as before.
+        /// returns null for the load to open the package as before.
         /// </summary>
         internal static ExcelDeferredWorkbook? TryReadDeferredWorkbook(byte[] bytes) {
             try {
@@ -183,7 +183,7 @@ namespace OfficeIMO.Excel {
                 while (reader.Read()) {
                     if (reader.NodeKind != OfficeXmlNodeKind.StartElement) continue;
                     if (reader.Depth == 1) {
-                        // Strict markup goes through the SDK, which maps it.
+                        // Strict markup opens the package, which maps it.
                         if (!reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "workbook")
                             || reader.ElementUriId != OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.SpreadsheetML)) {
                             return null;

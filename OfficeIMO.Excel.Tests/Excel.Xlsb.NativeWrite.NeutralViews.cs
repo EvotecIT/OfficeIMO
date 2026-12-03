@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= 128; row++) sheet.Cell(row, 1).SetValue(row);
-            Assert.True(document.IsSdkDeferred);
+            Assert.True(document.IsPackageDeferred);
             sheet.SetVeryHidden(true);
 
             using var output = new MemoryStream();
