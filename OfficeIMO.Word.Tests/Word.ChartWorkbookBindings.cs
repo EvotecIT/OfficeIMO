@@ -4,6 +4,7 @@ using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Tests;
 
@@ -283,5 +284,5 @@ public sealed class WordChartWorkbookBindingsTests {
         new[] { new OfficeSeries("Status", new[] { 1d, 2d }, new[] { 1d, 2d }) });
 
     private static byte[] Workbook(WordDocument document, WordChart chart) =>
-        WordChartXml.Part(document, chart).Parts(OfficeIMO.Word.OpenXml.WordPartView.PackageRelationshipType).Single().ReadBytes();
+        WordChartXml.Part(document, chart).Parts(OfficeOpcRelationshipTypes.Package).Single().ReadBytes();
 }
