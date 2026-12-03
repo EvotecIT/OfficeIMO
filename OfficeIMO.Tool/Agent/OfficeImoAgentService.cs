@@ -316,9 +316,12 @@ internal sealed partial class OfficeImoAgentService {
         string requested = format.ToLowerInvariant();
         if ((epubProfile.HasValue || epubGrayscale) && (requested != "epub" || iworkOptions != null))
             throw new AgentUsageException("EPUB reader profiles require EPUB output.");
-        try {
-            EpubSaveOptions.ValidateReaderOutputPath(outputPath, epubProfile ?? EpubReaderProfile.Standard, epubGrayscale);
-        } catch (ArgumentException error) { throw new AgentUsageException(error.Message); }
+        // A missing output path is reported by output resolution with the usual usage message.
+        if (!string.IsNullOrWhiteSpace(outputPath)) {
+            try {
+                EpubSaveOptions.ValidateReaderOutputPath(outputPath, epubProfile ?? EpubReaderProfile.Standard, epubGrayscale);
+            } catch (ArgumentException error) { throw new AgentUsageException(error.Message); }
+        }
         if (epubLayout.HasValue && (requested != "epub" || iworkOptions is not null ||
             !string.Equals(OfficeConversionCapabilityCatalog.GetSourceExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)))
             throw new AgentUsageException("EPUB layout applies to PDF-to-EPUB conversion.");
