@@ -85,4 +85,66 @@ public partial class Word {
         document.AddParagraph(paragraph);
         return source;
     }
+
+    [Fact]
+    public void HyperlinkInStandaloneParagraphResolvesAfterAttaching() {
+        using var document = WordDocument.Create();
+        var paragraph = new WordParagraph();
+        paragraph.AddHyperLink("Site", new Uri("https://example.com/standalone"));
+        document.AddParagraph(paragraph);
+
+        AssertSavedHyperlinkTarget(document.ToBytes(), header: false, "https://example.com/standalone");
+        Assert.Equal(new Uri("https://example.com/standalone"), document.Paragraphs.Last().Hyperlink!.Uri);
+    }
+
+    [Fact]
+    public void HyperlinkInBodyParagraphAddedToHeaderResolvesThere() {
+        using var document = WordDocument.Create();
+        var paragraph = new WordParagraph(document);
+        paragraph.AddHyperLink("Site", new Uri("https://example.com/header"));
+        document.Sections[0].PageSetup.Header.AddParagraph("Header anchor").AddParagraph(paragraph);
+
+        AssertSavedHyperlinkTarget(document.ToBytes(), header: true, "https://example.com/header");
+    }
+
+    [Fact]
+    public void HyperlinkKeepsItsIdWhenAttachedInTheSamePart() {
+        using var document = WordDocument.Create();
+        var paragraph = new WordParagraph(document);
+        WordHyperLink link = paragraph.AddHyperLink("Site", new Uri("https://example.com/same"));
+        string? id = link.Id;
+        document.AddParagraph(paragraph);
+
+        Assert.Equal(id, document.Paragraphs.Last().Hyperlink!.Id);
+        AssertSavedHyperlinkTarget(document.ToBytes(), header: false, "https://example.com/same");
+    }
+
+    [Fact]
+    public void ImageInStandaloneParagraphResolvesAfterAttaching() {
+        using var document = WordDocument.Create();
+        var paragraph = new WordParagraph();
+        paragraph.AddImage(new MemoryStream(DetachedPng), "standalone.png");
+        document.AddParagraph(paragraph);
+
+        using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
+        XDocument xml = XDocument.Load(zip.GetEntry("word/document.xml")!.Open());
+        XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
+        string id = (string)xml.Descendants(a + "blip").Single().Attribute(MovedR + "embed")!;
+        XDocument rels = XDocument.Load(zip.GetEntry("word/_rels/document.xml.rels")!.Open());
+        string target = (string)rels.Root!.Elements(MovedPackageRels + "Relationship").Single(r => (string?)r.Attribute("Id") == id).Attribute("Target")!;
+        Assert.NotNull(zip.GetEntry("word/" + target.TrimStart('/')) ?? zip.GetEntry(target.TrimStart('/')));
+    }
+
+    private static void AssertSavedHyperlinkTarget(byte[] package, bool header, string target) {
+        using var zip = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
+        ZipArchiveEntry story = header
+            ? zip.Entries.Single(e => Regex.IsMatch(e.FullName, @"^word/header\d*\.xml$"))
+            : zip.GetEntry("word/document.xml")!;
+        XDocument xml = XDocument.Load(story.Open());
+        string id = (string)xml.Descendants(DetachedW + "hyperlink").Single().Attribute(MovedR + "id")!;
+        XDocument rels = XDocument.Load(zip.GetEntry("word/_rels/" + story.Name + ".rels")!.Open());
+        XElement relationship = rels.Root!.Elements(MovedPackageRels + "Relationship").Single(r => (string?)r.Attribute("Id") == id);
+        Assert.Equal(target, (string?)relationship.Attribute("Target"));
+        Assert.Equal("External", (string?)relationship.Attribute("TargetMode"));
+    }
 }
