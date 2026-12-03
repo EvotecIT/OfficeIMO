@@ -236,7 +236,7 @@ internal static partial class PdfWriter {
     // paragraph aligns the same way. Explicit Left, Right, Center and Justify stay as given.
     private static OfficeAlignment ResolveParagraphAlignment(RichParagraphBlock block) {
         if (block.LogicalAlign is not OfficeAlignment logical) return block.Align;
-        bool rightToLeft = block.RightToLeft ??= ResolveRightToLeftParagraph(block.Runs);
+        bool rightToLeft = block.ResolveRightToLeft(ResolveRightToLeftParagraph);
         return logical switch {
             OfficeAlignment.Start => rightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left,
             OfficeAlignment.End => rightToLeft ? OfficeAlignment.Left : OfficeAlignment.Right,

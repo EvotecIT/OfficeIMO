@@ -78,6 +78,21 @@ public class PdfParagraphAutoDirectionTests {
         Assert.InRange(right - continuation.Max(static letter => letter.EndBaseLine.X), -Tolerance, Tolerance);
     }
 
+    [Fact]
+    public void RightToLeftTextAddedAfterAnEarlierRenderStillStartsAtTheRightMargin() {
+        // The paragraph has no strong character when it is first rendered; Hebrew added afterwards decides its direction.
+        PdfCreateOptions options = CreateOptions();
+        PdfDocument document = PdfDocument.Create(options);
+        PdfParagraph paragraph = document.AddParagraph("  ");
+        document.ToBytes(new PdfSaveOptions { AllowLoss = true });
+        paragraph.AddText(Hebrew);
+
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
+        Letter[] letters = pdf.GetPage(1).Letters.Where(static letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
+        Assert.NotEmpty(letters);
+        Assert.True(letters.Min(static letter => letter.StartBaseLine.X) > options.MarginLeft.ToPoints() + 100D);
+    }
+
     private static PdfCreateOptions CreateOptions() {
         var options = new PdfCreateOptions()
             .UseFontFamily(new PdfEmbeddedFontFamily("Auto Direction",

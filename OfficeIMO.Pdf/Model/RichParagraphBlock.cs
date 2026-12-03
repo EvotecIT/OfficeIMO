@@ -11,8 +11,19 @@ internal sealed class RichParagraphBlock : IPdfBlock {
     internal PdfParagraph? Source { get; }
     /// <summary>Tagged structure type of the paragraph's text; generated contents entries use Reference.</summary>
     internal string StructureType { get; private set; } = "P";
-    /// <summary>Cached direction of the whole paragraph, resolved once from its first strong character.</summary>
-    internal bool? RightToLeft { get; set; }
+    // Direction of the whole paragraph from its first strong character, cached for the run count it was resolved
+    // from: a live paragraph can still gain runs after it was rendered or assessed.
+    private bool _rightToLeft;
+    private int _rightToLeftRunCount = -1;
+
+    internal bool ResolveRightToLeft(System.Func<System.Collections.Generic.IReadOnlyList<PdfTextRun>, bool> resolve) {
+        int runCount = Runs.Count;
+        if (_rightToLeftRunCount != runCount) {
+            _rightToLeft = resolve(Runs);
+            _rightToLeftRunCount = runCount;
+        }
+        return _rightToLeft;
+    }
 
     public RichParagraphBlock(System.Collections.Generic.IEnumerable<PdfTextRun> runs, OfficeAlignment align, global::OfficeIMO.OfficeColor? defaultColor, PdfParagraphStyle? style = null)
         : this(runs, align, defaultColor, style, logicalAlign: null) {
