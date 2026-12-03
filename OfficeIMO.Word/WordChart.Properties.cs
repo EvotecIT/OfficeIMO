@@ -31,21 +31,31 @@ namespace OfficeIMO.Word {
 
         private const long EnglishMetricUnitsPerInch = 914400;
         private const long PixelsPerInch = 96;
-        private readonly WordDocument _document;
+        private WordDocument _document;
         private WordParagraph? _paragraph;
         private OfficeXmlNode _drawingNode;
         private OfficeXmlNode _chartNode;
 
-        /// <summary>The chart's <c>w:drawing</c>.</summary>
+        /// <summary>The chart's <c>w:drawing</c>, where it is now when its paragraph was attached in another tree.</summary>
         private OfficeXmlNode DrawingNode {
-            get => _drawingNode;
+            get => _drawingNode = FollowMoved(_drawingNode);
             set => _drawingNode = value;
         }
 
         /// <summary>The chart's <c>c:chart</c>, or none until the first series creates it.</summary>
         private OfficeXmlNode ChartNode {
-            get => _chartNode;
+            get => _chartNode = FollowMoved(_chartNode);
             set => _chartNode = value;
+        }
+
+        // A chart whose paragraph was copied into another tree, such as a table built in the body and inserted in a
+        // header, is edited through the copy and the document that holds it, which resolves its chart part there.
+        private OfficeXmlNode FollowMoved(OfficeXmlNode node) {
+            if (node.Tree == null || _document?._movedNodes == null) return node;
+            WordDocument holder = _document;
+            node = WordMovedNodes.Follow(ref holder, node);
+            _document = holder;
+            return node;
         }
 
         /// <summary>

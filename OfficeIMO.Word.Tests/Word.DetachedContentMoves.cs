@@ -147,4 +147,29 @@ public partial class Word {
         Assert.Equal(target, (string?)relationship.Attribute("Target"));
         Assert.Equal("External", (string?)relationship.Attribute("TargetMode"));
     }
+
+    [Fact]
+    public void ChartInTableInsertedInHeaderResolvesAndKeepsItsHandle() {
+        using var document = WordDocument.Create();
+        WordParagraph anchor = document.Sections[0].PageSetup.Header.AddParagraph("Header anchor");
+        WordTable table = document.CreateTable(1, 1);
+        WordChart chart = table.Rows[0].Cells[0].Paragraphs[0].AddChart("Chart");
+        chart.AddCategories(new List<string> { "A", "B" });
+        chart.AddBar("Series", new List<int> { 1, 2 }, OfficeIMO.OfficeColor.Blue);
+
+        document.InsertTableAfter(anchor, table);
+        chart.SetSize(OfficeIMO.OfficeLength.Emus(1_234_567), OfficeIMO.OfficeLength.Emus(765_432));
+
+        byte[] saved = document.ToBytes();
+        using var zip = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);
+        ZipArchiveEntry header = zip.Entries.Single(e => Regex.IsMatch(e.FullName, @"^word/header\d*\.xml$"));
+        XDocument headerXml = XDocument.Load(header.Open());
+        XElement chartReference = headerXml.Descendants(MovedC + "chart").Single();
+        string id = (string)chartReference.Attribute(MovedR + "id")!;
+        XDocument rels = XDocument.Load(zip.GetEntry("word/_rels/" + header.Name + ".rels")!.Open());
+        XElement relationship = rels.Root!.Elements(MovedPackageRels + "Relationship").Single(r => (string?)r.Attribute("Id") == id);
+        Assert.EndsWith("/chart", (string)relationship.Attribute("Type")!, StringComparison.Ordinal);
+        XElement extent = headerXml.Descendants(DetachedWp + "extent").Single();
+        Assert.Equal("1234567", (string?)extent.Attribute("cx"));
+    }
 }
