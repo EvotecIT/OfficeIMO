@@ -190,7 +190,7 @@ internal static partial class OfficeConditionalIconRenderer {
         if (quarters >= 4) {
             canvas.FillEllipse(x, y, size, size, fill);
         } else if (quarters > 0) {
-            canvas.FillPolygon(CreateQuarterPiePoints(x, y, size, quarters), fill);
+            canvas.FillPolygon(CreateQuarterPieRasterPoints(x, y, size, quarters), fill);
         }
 
         canvas.FillEllipse(x + size * 0.18D, y + size * 0.14D, size * 0.44D, size * 0.26D, IconHighlightColor);
@@ -269,7 +269,7 @@ internal static partial class OfficeConditionalIconRenderer {
                 .AppendPaintAttribute("fill", fill)
                 .ToString();
             double inset = strokeWidth * 0.5D;
-            builder.AppendPolygonElement(CreateQuarterPiePoints(x + inset, y + inset, size - strokeWidth, quarters), attributes);
+            builder.AppendPathElement(CreateQuarterPieCommands(x + inset, y + inset, size - strokeWidth, quarters), attributes: attributes);
         }
 
         builder.AppendEllipseElement(x + size * 0.4D, y + size * 0.27D, size * 0.22D, size * 0.13D, IconHighlightColor);
@@ -326,20 +326,17 @@ internal static partial class OfficeConditionalIconRenderer {
         return shifted;
     }
 
-    private static IReadOnlyList<OfficePoint> CreateQuarterPiePoints(double x, double y, double size, int quarters) {
+    // The filled quarters are a pie slice whose arc is drawn with cubic Béziers.
+    private static IReadOnlyList<OfficePathCommand> CreateQuarterPieCommands(double x, double y, double size, int quarters) {
         double inset = Math.Max(0D, size * 0.04D);
         double radius = Math.Max(1D, (size / 2D) - inset);
-        double centerX = x + size / 2D;
-        double centerY = y + size / 2D;
-        double start = -Math.PI / 2D;
         double sweep = Math.PI * 0.5D * Math.Max(0, Math.Min(4, quarters));
-        var points = new List<OfficePoint> {
-            new OfficePoint(centerX, centerY),
-            new OfficePoint(centerX + Math.Cos(start) * radius, centerY + Math.Sin(start) * radius)
-        };
-        points.AddRange(OfficeGeometry.CreateEllipticalArcPoints(centerX, centerY, radius, radius, start, sweep, Math.Max(3, quarters * 4)));
-        return points;
+        return OfficeGeometry.CreateCircularSectorPathCommands(x + size / 2D, y + size / 2D, radius, 0D, -Math.PI / 2D, sweep);
     }
+
+    // Raster output flattens the curve to within a fraction of a pixel.
+    private static IReadOnlyList<OfficePoint> CreateQuarterPieRasterPoints(double x, double y, double size, int quarters) =>
+        OfficePathFlattener.Flatten(CreateQuarterPieCommands(x, y, size, quarters), 0D, 0D, 1D)[0].Points;
 
     private static IReadOnlyList<OfficePoint> CreateFlagPoints(double x, double y, double size) =>
         new[] {

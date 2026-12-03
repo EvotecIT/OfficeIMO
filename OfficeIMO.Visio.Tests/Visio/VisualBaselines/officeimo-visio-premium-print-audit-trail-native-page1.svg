@@ -2,7 +2,7 @@
   <rect x="0" y="0" width="816" height="1296" fill="#FFFFFF" />
   <g data-officeimo-visio-page="Premium Print Audit Trail">
     <g data-visio-shape-id="start" data-visio-nameu="Ellipse">
-      <path d="M 520.8 192 L 516.956 180.819 L 505.688 170.4 L 487.762 161.453 L 464.4 154.588 L 437.195 150.272 L 408 148.8 L 378.805 150.272 L 351.6 154.588 L 328.238 161.453 L 310.312 170.4 L 299.044 180.819 L 295.2 192 L 299.044 203.181 L 310.312 213.6 L 328.238 222.547 L 351.6 229.412 L 378.805 233.728 L 408 235.2 L 437.195 233.728 L 464.4 229.412 L 487.762 222.547 L 505.688 213.6 L 516.956 203.181 Z" data-officeimo-preserved-geometry="true" fill="#F5F5F5" stroke="#1F2937" stroke-width="1.536" />
+      <path d="M 520.8 192 C 520.8 168.141 470.298 148.8 408 148.8 C 345.702 148.8 295.2 168.141 295.2 192 C 295.2 215.859 345.702 235.2 408 235.2 C 470.298 235.2 520.8 215.859 520.8 192 Z" data-officeimo-preserved-geometry="true" fill="#F5F5F5" stroke="#1F2937" stroke-width="1.536" />
       <text x="408" y="190.667" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#000000" font-weight="700">
         <tspan x="408" dy="0">Review window opens</tspan>
       </text>
@@ -42,7 +42,7 @@
       </text>
     </g>
     <g data-visio-shape-id="archive" data-visio-nameu="Ellipse">
-      <path d="M 520.8 1028.16 L 516.956 1016.979 L 505.688 1006.56 L 487.762 997.613 L 464.4 990.748 L 437.195 986.432 L 408 984.96 L 378.805 986.432 L 351.6 990.748 L 328.238 997.613 L 310.312 1006.56 L 299.044 1016.979 L 295.2 1028.16 L 299.044 1039.341 L 310.312 1049.76 L 328.238 1058.707 L 351.6 1065.572 L 378.805 1069.888 L 408 1071.36 L 437.195 1069.888 L 464.4 1065.572 L 487.762 1058.707 L 505.688 1049.76 L 516.956 1039.341 Z" data-officeimo-preserved-geometry="true" fill="#F5F5F5" stroke="#1F2937" stroke-width="1.536" />
+      <path d="M 520.8 1028.16 C 520.8 1004.301 470.298 984.96 408 984.96 C 345.702 984.96 295.2 1004.301 295.2 1028.16 C 295.2 1052.019 345.702 1071.36 408 1071.36 C 470.298 1071.36 520.8 1052.019 520.8 1028.16 Z" data-officeimo-preserved-geometry="true" fill="#F5F5F5" stroke="#1F2937" stroke-width="1.536" />
       <text x="408" y="1026.827" font-family="Aptos" font-size="13.333" text-anchor="middle" dominant-baseline="middle" fill="#000000" font-weight="700">
         <tspan x="408" dy="0">Archive signed record</tspan>
       </text>

@@ -293,6 +293,10 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 if (char.IsLetter(current)) {
+                    if (TryReadNativeVmlCurveCommand(path, index, out _)) {
+                        return index;
+                    }
+
                     int tokenEnd = index + 1;
                     while (tokenEnd < path.Length && char.IsLetter(path[tokenEnd])) {
                         tokenEnd++;

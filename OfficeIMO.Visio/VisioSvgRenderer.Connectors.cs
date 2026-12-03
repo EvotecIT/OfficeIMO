@@ -12,7 +12,7 @@ namespace OfficeIMO.Visio {
             writer.WriteAttributeString("data-visio-connector-id", connector.Id);
 
             writer.WriteStartElement("path", SvgNamespace);
-            writer.WriteAttributeString("d", BuildOpenPath(page, points, projection));
+            writer.WriteAttributeString("d", BuildConnectorPath(page, connector, points, projection));
             writer.WriteAttributeString("fill", "none");
             bool visibleLine = VisioConnectorGeometry.HasVisibleLine(connector);
             double strokeWidth = Math.Max(connector.LineWeight * projection.PhysicalDensity, 0.75D);

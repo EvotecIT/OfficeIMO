@@ -18,6 +18,42 @@ namespace OfficeIMO.Visio {
             return OfficeSvgFormatting.FormatMoveLinePathData(points, isClosed);
         }
 
+        /// <summary>Writes a geometry path, using its exact line and cubic segments when it has them.</summary>
+        private static string BuildPath(VisioPage page, VisioShape shape, VisioShapeGeometryPath path, VisioRenderProjection projection, bool isClosed) {
+            if (path.Segments is not { Count: > 1 } segments) return BuildPath(page, shape, path.Points, projection, isClosed);
+            VisioNativeShapeTransform transform = VisioNativeShapeTransform.Create(shape);
+            OfficePoint Map((double X, double Y) local) {
+                OfficePoint point = transform.PagePoint(local.X, local.Y);
+                (double x, double y) = ToSvg(page, point.X, point.Y, projection);
+                return new OfficePoint(x, y);
+            }
+
+            return FormatSegments(segments, Map, isClosed);
+        }
+
+        /// <summary>Formats line and cubic segments in the renderer's spaced path syntax (M x y L x y C x1 y1 x2 y2 x y).</summary>
+        private static string FormatSegments(IReadOnlyList<VisioGeometrySegment> segments, Func<(double X, double Y), OfficePoint> map, bool isClosed) {
+            var builder = new StringBuilder();
+            void Append(OfficePoint point) => builder.Append(Format(point.X)).Append(' ').Append(Format(point.Y));
+            builder.Append("M ");
+            Append(map(segments[0].End));
+            for (int i = 1; i < segments.Count; i++) {
+                VisioGeometrySegment segment = segments[i];
+                if (segment.IsCubic) {
+                    builder.Append(" C ");
+                    Append(map(segment.Control1));
+                    builder.Append(' ');
+                    Append(map(segment.Control2));
+                    builder.Append(' ');
+                } else {
+                    builder.Append(" L ");
+                }
+                Append(map(segment.End));
+            }
+            if (isClosed) builder.Append(" Z");
+            return builder.ToString();
+        }
+
         private static (double X, double Y) GetPagePoint(VisioShape shape, double x, double y) {
             OfficePoint point = VisioNativeShapeTransform.Create(shape).PagePoint(x, y);
             return (point.X, point.Y);
@@ -71,6 +107,23 @@ namespace OfficeIMO.Visio {
             }
 
             return OfficeSvgFormatting.FormatMoveLinePathData(svgPoints);
+        }
+
+        /// <summary>Writes a native connector route with its exact arcs and Béziers; other routes are polylines.</summary>
+        private static string BuildConnectorPath(VisioPage page, VisioConnector connector, IReadOnlyList<(double X, double Y)> points, VisioRenderProjection projection) {
+            VisioConnectorNativeGeometry? native = connector.NativeGeometry;
+            if (native == null || !native.TryGetRoute(connector, out VisioShape? shape, out VisioShapeGeometryPath? route) ||
+                route!.Segments is not { Count: > 1 } segments) {
+                return BuildOpenPath(page, points, projection);
+            }
+
+            OfficePoint Map((double X, double Y) local) {
+                (double pageX, double pageY) = native.ToPage(shape!, local.X, local.Y);
+                (double x, double y) = ToSvg(page, pageX, pageY, projection);
+                return new OfficePoint(x, y);
+            }
+
+            return FormatSegments(segments, Map, route.IsClosed);
         }
 
         private static (double X, double Y) ToSvg(VisioPage page, double x, double y, VisioRenderProjection projection) =>

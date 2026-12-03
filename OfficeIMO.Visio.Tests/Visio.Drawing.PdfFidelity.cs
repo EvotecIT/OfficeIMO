@@ -42,7 +42,8 @@ public sealed class VisioDrawingPdfFidelityTests {
         Assert.Contains(shapes, shape => shape.FillColor == null && shape.StrokeColor != null
             && shape.PathCommands.Count == 3 && shape.PathCommands.All(command => command.Kind != OfficePathCommandKind.Close));
         // Kind 20 is a filled dot, not the triangle every kind used to share.
-        Assert.Contains(shapes, shape => shape.FillColor != null && shape.StrokeColor == null && shape.PathCommands.Count > 10);
+        Assert.Contains(shapes, shape => shape.FillColor != null && shape.StrokeColor == null
+            && shape.PathCommands.Count(command => command.Kind == OfficePathCommandKind.CubicBezierTo) == 4);
 
         PdfDocument conversion = document.ToPdf(DiagramOptions(), out OfficeConversionReport report);
         PdfDocument pdf = PdfDocument.Load(new MemoryStream(conversion.ToBytes()));

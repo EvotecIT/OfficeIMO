@@ -2,7 +2,7 @@
   <rect x="0" y="0" width="1584" height="652.8" fill="#FFFFFF" />
   <g data-officeimo-visio-page="Premium Executive Dependencies">
     <g data-visio-shape-id="sales" data-visio-nameu="Circle">
-      <path d="M 206.4 277.747 L 204.928 266.566 L 200.612 256.147 L 193.747 247.2 L 184.8 240.334 L 174.381 236.019 L 163.2 234.547 L 152.019 236.019 L 141.6 240.334 L 132.653 247.2 L 125.788 256.147 L 121.472 266.566 L 120 277.747 L 121.472 288.928 L 125.788 299.347 L 132.653 308.294 L 141.6 315.159 L 152.019 319.475 L 163.2 320.947 L 174.381 319.475 L 184.8 315.159 L 193.747 308.294 L 200.612 299.347 L 204.928 288.928 Z" data-officeimo-preserved-geometry="true" fill="#43A047" stroke="#2A6F30" stroke-width="1.92" />
+      <path d="M 206.4 277.747 C 206.4 253.888 187.059 234.547 163.2 234.547 C 139.341 234.547 120 253.888 120 277.747 C 120 301.605 139.341 320.947 163.2 320.947 C 187.059 320.947 206.4 301.605 206.4 277.747 Z" data-officeimo-preserved-geometry="true" fill="#43A047" stroke="#2A6F30" stroke-width="1.92" />
       <g data-officeimo-stencil-artwork="true" data-officeimo-stencil-key="person" opacity="0.42">
         <circle cx="163.2" cy="268.727" r="8.018" fill="none" stroke="#2A6F30" stroke-opacity="0.824" stroke-width="2.506" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M149.67 292.279Q163.2 278.749 176.73 292.279" fill="none" stroke="#2A6F30" stroke-opacity="0.824" stroke-width="2.756" stroke-linecap="round" stroke-linejoin="round" />

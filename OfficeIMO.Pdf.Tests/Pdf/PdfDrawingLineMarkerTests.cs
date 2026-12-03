@@ -372,6 +372,22 @@ public sealed class PdfDrawingLineMarkerTests {
         if (shaft) { Assert.True(link.X1 <= 20.01); Assert.True(link.X2 >= 119.99); }
     }
 
+    [Fact]
+    public void OvalMarkersReachPdfAsCubicCurves() {
+        OfficeColor ink = OfficeColor.FromRgb(204, 32, 64);
+        OfficeShape shape = OfficeShape.Line(0, 0, 80, 0);
+        shape.StrokeColor = ink; shape.StrokeWidth = 2;
+        shape.StrokeEndMarker = new OfficeLineMarker(OfficeLineMarkerKind.Oval, 16, 16);
+        var drawing = new OfficeDrawing(140, 100).AddShape(shape, 20, 50);
+        PdfDocument pdf = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).Compose(builder => builder.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(140), global::OfficeIMO.OfficeLength.Points(100)).Margin(global::OfficeIMO.OfficeLength.Points(0))
+            .Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(140), global::OfficeIMO.OfficeLength.Points(100)))));
+        OfficeDrawing read = PdfReadDocument.Open(pdf.ToBytes()).Pages[0].ToDrawing();
+
+        OfficeShape marker = Assert.Single(Shapes(read).Select(item => item.Shape), item => item.FillColor == ink);
+        Assert.Equal(4, marker.PathCommands.Count(command => command.Kind == OfficePathCommandKind.CubicBezierTo));
+        Assert.DoesNotContain(marker.PathCommands, command => command.Kind == OfficePathCommandKind.LineTo);
+    }
+
     private static IEnumerable<OfficeDrawingShape> Shapes(OfficeDrawing drawing) {
         foreach (OfficeDrawingElement element in drawing.Elements) {
             if (element is OfficeDrawingShape shape) yield return shape;

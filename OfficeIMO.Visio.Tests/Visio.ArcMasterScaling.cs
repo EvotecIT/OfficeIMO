@@ -217,10 +217,13 @@ public sealed class VisioArcMasterScalingTests {
         string[] parts = path.Attribute("d")!.Value.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
         var result = new List<(double X, double Y)>();
         for (int i = 0; i < parts.Length; i++) {
-            if (parts[i] != "M" && parts[i] != "L") continue;
-            double x = double.Parse(parts[++i], CultureInfo.InvariantCulture) / Density;
-            double y = 12 - double.Parse(parts[++i], CultureInfo.InvariantCulture) / Density;
-            result.Add((x, y));
+            // Arcs are cubic curves; their control points scale with the shape just like their end points.
+            int count = parts[i] is "M" or "L" ? 1 : parts[i] == "C" ? 3 : 0;
+            for (int point = 0; point < count; point++) {
+                double x = double.Parse(parts[++i], CultureInfo.InvariantCulture) / Density;
+                double y = 12 - double.Parse(parts[++i], CultureInfo.InvariantCulture) / Density;
+                result.Add((x, y));
+            }
         }
         return result;
     }
