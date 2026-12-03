@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using ChartReference = DocumentFormat.OpenXml.Drawing.Charts.ChartReference;
 
@@ -203,13 +204,16 @@ public partial class Word {
         fixture.AddSection();
         var header = later.PageSetup.Header;
         header.AddParagraph("TOKEN header");
-        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
-        var section = main.Document.Descendants<SectionProperties>().ToArray();
-        var reference = Assert.Single(section[1].Elements<HeaderReference>());
-        section[2].PrependChild(reference.CloneNode(true));
-        var part = (HeaderPart)main.GetPartById(reference.Id!.Value!);
-        part.Header.Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
-            new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN cell")))))));
+        string referenceId = string.Empty;
+        WordPartXml.EditDocument(fixture, root => {
+            var section = root.Descendants<SectionProperties>().ToArray();
+            var reference = Assert.Single(section[1].Elements<HeaderReference>());
+            section[2].PrependChild(reference.CloneNode(true));
+            referenceId = reference.Id!.Value!;
+        });
+        WordPackageXml.Edit(fixture, WordPartXml.MainPart(fixture).GetPartById(referenceId)!, xml => new Header(xml),
+            header => header.Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
+                new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN cell"))))))));
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
         int count = document.ReplaceAll("TOKEN", "TOKEN filled");
@@ -262,18 +266,19 @@ public partial class Word {
     [InlineData("package")]
     public void InlineEditing_RemovingParagraphPrunesItsDirectAssets(string kind) {
         using var fixture = WordDocument.Create();
-        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlPart asset = kind switch {
-            "image" => main.AddImagePart(ImagePartType.Png),
-            "diagram" => main.AddNewPart<DiagramDataPart>(),
-            "ole" => main.AddNewPart<EmbeddedObjectPart>("application/vnd.openxmlformats-officedocument.oleObject"),
-            _ => main.AddNewPart<EmbeddedPackagePart>("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        const string relationships = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
+        (string relationshipType, string contentType, string name) = kind switch {
+            "image" => (relationships + "image", "image/png", "/word/media/image.png"),
+            "diagram" => (relationships + "diagramData", "application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml",
+                "/word/diagrams/data.xml"),
+            "ole" => (relationships + "oleObject", "application/vnd.openxmlformats-officedocument.oleObject", "/word/embeddings/oleObject.bin"),
+            _ => (relationships + "package", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "/word/embeddings/package.xlsx")
         };
-        string id = main.GetIdOfPart(asset);
         byte[] payload = kind == "diagram"
             ? System.Text.Encoding.UTF8.GetBytes("<dgm:dataModel xmlns:dgm='http://schemas.openxmlformats.org/drawingml/2006/diagram'/>")
             : new byte[] { 1, 2, 3 };
-        asset.FeedData(new MemoryStream(payload));
+        (WordPartView asset, string id) = WordPackageXml.AddPart(fixture, WordPartXml.MainPart(fixture).PartName,
+            relationshipType, contentType, name, payload);
         string element = kind switch {
             "image" => $"<a:blip xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main' r:embed='{id}'/>",
             "diagram" => $"<dgm:relIds xmlns:dgm='http://schemas.openxmlformats.org/drawingml/2006/diagram' r:dm='{id}'/>",
@@ -286,9 +291,9 @@ public partial class Word {
                           xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">{element}</w:object>
                 """
         };
-        main.Document.Body!.PrependChild(new Paragraph(run));
+        WordPartXml.EditBody(fixture, body => body.PrependChild(new Paragraph(run)));
         fixture.AddParagraph("Retained");
-        string partName = asset.Uri.OriginalString.TrimStart('/');
+        string partName = asset.PartName.TrimStart('/');
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
         document.Paragraphs.First(p => p.Text == "Remove asset").Remove();
@@ -306,8 +311,8 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         fixture.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(24), OfficeLength.Points(24))
             .FillColor = OfficeColor.Accent1;
-        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
-        if (main.ThemePart is { } theme) main.DeletePart(theme);
+        if (WordPackageXml.Parts(fixture, WordPackageView.ThemeRelationshipType).FirstOrDefault() is { } theme)
+            WordPackageXml.DeletePart(fixture, theme);
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));

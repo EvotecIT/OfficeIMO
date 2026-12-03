@@ -78,14 +78,20 @@ public sealed class WordMarkdownModelMarkupTests {
         document.AddParagraph("Before");
         document.AddParagraph("PLACEHOLDER").AddBookmark("Content");
         document.AddParagraph("After");
-        W.Body body = document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!;
-        body.PrependChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!-- note -->"));
+        WordPartXml.EditBody(document, body => body.PrependChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!-- note -->")));
+        Assert.Contains("<!-- note -->", WordPackageXml.Text(WordPackageXml.Main(document)));
 
         Import(document, "[TOC]\n\n# Heading", new MarkdownWordExportOptions { BookmarkName = "Content" });
-        int expected = body.ChildElements.ToList().IndexOf(document.TableOfContent!.SdtBlock);
+        int expected = TableOfContentIndex(document);
         document.RegenerateTableOfContent();
 
-        Assert.Equal(expected, body.ChildElements.ToList().IndexOf(document.TableOfContent!.SdtBlock));
+        Assert.True(expected >= 0);
+        Assert.Equal(expected, TableOfContentIndex(document));
+
+        static int TableOfContentIndex(WordDocument document) {
+            string control = document.TableOfContent!.Xml().InnerXml;
+            return WordPartXml.Body(document).ChildElements.ToList().FindIndex(item => item is W.SdtBlock && item.InnerXml == control);
+        }
     }
 
     [Theory]

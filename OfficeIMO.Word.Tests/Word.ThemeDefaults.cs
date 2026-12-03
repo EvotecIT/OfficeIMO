@@ -8,8 +8,7 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     private static Style GetStyleDefinition(WordDocument document, string styleId) =>
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Elements<Style>().Single(style => style.StyleId?.Value == styleId);
+        WordPartXml.Styles(document).Elements<Style>().Single(style => style.StyleId?.Value == styleId);
 
     private static string HalfPoints(OfficeLength size) =>
         ((int)Math.Round(size.ToPoints() * 2D, MidpointRounding.AwayFromZero)).ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -166,8 +165,8 @@ public partial class Word {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
-            Style heading = GetStyleDefinition(document, "Heading1");
-            heading.StyleRunProperties!.FontSize!.Val = "50";
+            WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(style => style.StyleId?.Value == "Heading1")
+                .StyleRunProperties!.FontSize!.Val = "50");
             document.Save(stream);
         }
 
