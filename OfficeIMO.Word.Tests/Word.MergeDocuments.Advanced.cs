@@ -6,6 +6,7 @@ using OfficeIMO.Word;
 using Xunit;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using W15 = DocumentFormat.OpenXml.Office2013.Word;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -78,8 +79,9 @@ namespace OfficeIMO.Tests {
             WordParagraph imported = source.AddParagraph("Imported");
             imported.SetStyleId(styleId);
             WordPartXml.EditStyles(source, styles => styles.Append(CreateStyle("0000AA")));
-            imported._paragraph.InsertAfterSelf(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!-- merge annotation -->"));
             source.AddParagraph("Final");
+            WordPartXml.EditBody(source, body => body.Elements<Paragraph>().Single(node => node.InnerText == "Imported")
+                .InsertAfterSelf(new OpenXmlMiscNode(System.Xml.XmlNodeType.Comment, "<!-- merge annotation -->")));
 
             destination.AppendDocument(source, new WordDocumentMergeOptions { StyleConflictMode = WordStyleConflictMode.Rename });
 
