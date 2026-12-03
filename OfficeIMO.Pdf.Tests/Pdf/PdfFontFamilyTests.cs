@@ -391,6 +391,36 @@ public partial class PdfFontFamilyTests {
             .Distinct());
     }
 
+    [Fact]
+    public void PdfOptions_ChoosingTheFamilyAfterUseTextFallbacksKeepsCallerFallbacks() {
+        string? fontPath = PdfComplianceTestFonts.FindBundledTrueTypeFont();
+        Assert.NotNull(fontPath);
+        byte[] font = File.ReadAllBytes(fontPath!);
+        var options = new PdfCreateOptions();
+        options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] { new PdfEmbeddedFontFallbackCandidate("Caller Fallback", font) }));
+        options.UseTextFallbacks();
+        options.UseFontFamily(new PdfEmbeddedFontFamily("Chosen Family", font));
+
+        PdfEmbeddedFontFallbackSet fallbacks = Assert.IsType<PdfEmbeddedFontFallbackSet>(options.EmbeddedFontFallbacks);
+        Assert.Equal(new[] { "Caller Fallback" }, fallbacks.Candidates.Select(static candidate => candidate.FontName));
+    }
+
+    [Fact]
+    public void PdfOptions_ClonedOptionsChoosingTheFamilyAfterUseTextFallbacksMatchTheFamilyFirstOrder() {
+        if (!new PdfCreateOptions().TryUseDefaultDocumentFontFallback(requireEmbeddedFont: true)) {
+            return; // No installed document fallback font on this machine.
+        }
+        byte[] chosenFont = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', 'B');
+        var family = new PdfEmbeddedFontFamily("Chosen Family", chosenFont);
+        PdfCreateOptions familyFirst = new PdfCreateOptions().UseFontFamily(family).UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont);
+        PdfCreateOptions clone = new PdfCreateOptions().UseTextFallbacks(PdfTextFallbackFeatures.DocumentFont).Clone();
+        clone.UseFontFamily(family);
+
+        PdfEmbeddedFontFallbackSet expected = Assert.IsType<PdfEmbeddedFontFallbackSet>(familyFirst.EmbeddedFontFallbacks);
+        PdfEmbeddedFontFallbackSet actual = Assert.IsType<PdfEmbeddedFontFallbackSet>(clone.EmbeddedFontFallbacks);
+        Assert.Equal(expected.Candidates.Select(static candidate => candidate.FontName), actual.Candidates.Select(static candidate => candidate.FontName));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
