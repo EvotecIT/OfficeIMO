@@ -166,7 +166,7 @@ namespace OfficeIMO.Word {
         }
 
         private byte[] CreateOwnedSignatureValidationSnapshot(WordPackageModel model, WordSignatureValidationOptions options) {
-            if (model.SourceBytes.LongLength > options.MaxPackageBytes)
+            if (model.SourceLength > options.MaxPackageBytes)
                 throw new InvalidDataException("The current OPC package exceeds the " + options.MaxPackageBytes + " byte validation limit.");
             if (FileOpenAccess == FileAccess.Read) return model.EncodedSourceBytes;
 

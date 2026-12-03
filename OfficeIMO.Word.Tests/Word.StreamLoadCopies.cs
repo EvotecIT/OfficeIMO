@@ -37,6 +37,20 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ReadOnlySeekableLoad_ReadsOnlyThePartsItUses() {
+            const int largePartBytes = 1024 * 1024;
+            byte[] original = LargePartPackages.WithLargePart(CreateStreamLoadDocument("Lazy"), "word", largePartBytes);
+            using var source = new ReadCountingStream(original);
+
+            using WordDocument document = WordDocument.Load(source,
+                new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
+            Assert.Equal("Lazy", Assert.Single(document.Paragraphs).Text);
+
+            Assert.True(source.BytesRead < largePartBytes,
+                $"Loading read {source.BytesRead} bytes of a {original.Length} byte package whose unused part is {largePartBytes} bytes.");
+        }
+
+        [Fact]
         public async Task ReadOnlySeekableLoadAsync_SnapshotsAsyncOnlyStream() {
             byte[] original = CreateStreamLoadDocument("Slow storage");
             var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
