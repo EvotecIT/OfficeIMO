@@ -29,9 +29,9 @@ The default output directory is `Artefacts/FormatMapVideos`. Set `-Output` to ch
 
 The standard `cuts.json` includes MP4 for all four compositions and GIF for the square composition. `-Formats` replaces a cut's format selection; it does not add to it.
 
-## Export for X/Twitter, LinkedIn and YouTube
+## Export for X/Twitter, LinkedIn, Reddit and YouTube
 
-[Social presets](../Build/FormatMapMedia/social-cuts.json) provide five named, silent H.264 MP4 exports at 30 fps, including both 4K and 1080p YouTube landscape files. Each composition is rendered at its native dimensions; vertical output is not cropped from the landscape clip.
+[Social presets](../Build/FormatMapMedia/social-cuts.json) provide six named, silent H.264 MP4 exports at 30 fps, including both 4K and 1080p YouTube landscape files. Each composition is rendered at its native dimensions; vertical output is not cropped from the landscape clip.
 
 | Preset | Intended placement | Resolution | Aspect ratio |
 | --- | --- | --- | --- |
@@ -44,13 +44,13 @@ The standard `cuts.json` includes MP4 for all four compositions and GIF for the 
 
 Use the 4K landscape file for a standard YouTube upload when preserving the diagram's fine lines and small labels matters. Its recipe sets `scale: 2`, so the page draws the same landscape composition at twice the pixel dimensions; it does not enlarge an existing 1080p video. Keep the 1080p landscape file as a smaller alternative. Both play the same scenes at the same speed.
 
-For X use the square export, for LinkedIn use the 4:5 export, and for Shorts use the 1080 x 1920 vertical export. These are editorial choices within the documented upload formats, not a promise that one size performs best for every audience. Do not apply `-Scale 2` to the entire social recipe: the 4K preset already includes its scale, and the other presets retain their platform dimensions.
+For X use the square export, for LinkedIn and Reddit use the 4:5 exports, and for Shorts use the 1080 x 1920 vertical export. These are editorial choices within the documented upload formats, not a promise that one size performs best for every audience. Do not apply `-Scale 2` to the entire social recipe: the 4K preset already includes its scale, and the other presets retain their platform dimensions.
 
 ```powershell
 # List the platform presets
 ./Build/Record-FormatMap.ps1 -CutsFile Build/FormatMapMedia/social-cuts.json -List
 
-# Refresh the catalog and render all five files and their posters
+# Refresh the catalog and render all six files and their posters
 ./Build/Record-FormatMap.ps1 -CutsFile Build/FormatMapMedia/social-cuts.json -Output Artefacts/FormatMapSocial
 
 # Render only the preferred YouTube upload (already configured for native 4K)

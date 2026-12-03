@@ -16,6 +16,9 @@ wpt="$scratch/wpt"
 repository=https://github.com/web-platform-tests/wpt.git
 revision=d63987ce254c38880525061eb87949f3f56716a8
 areas=(css/CSS2 css/css-page css/css-break css/css-tables css/css-text css/css-fonts css/css-backgrounds css/css-multicol css/selectors)
+# Shared support directories the measured cases load. Every run uses exactly this set, so a reused checkout measures
+# the same cases as a fresh one.
+shared=(css/reference css/support css/filter-effects common fonts images tools docs)
 
 if [[ ! -e "$wpt/.git" ]]; then
     git init "$wpt"
@@ -31,7 +34,7 @@ if ! git -C "$wpt" rev-parse --verify --quiet HEAD >/dev/null; then
     fi
 
     git -C "$wpt" fetch --depth=1 --filter=blob:none origin "$revision"
-    git -C "$wpt" sparse-checkout set --cone "${areas[@]}" css/reference css/support css/filter-effects common fonts tools docs
+    git -C "$wpt" sparse-checkout set --cone "${areas[@]}" "${shared[@]}"
     git -C "$wpt" checkout --detach "$revision"
 fi
 
@@ -40,7 +43,7 @@ if [[ $(git -C "$wpt" rev-parse HEAD) != "$revision" || -n $(git -C "$wpt" statu
     exit 1
 fi
 
-git -C "$wpt" sparse-checkout add "${areas[@]}" css/reference css/support css/filter-effects common fonts tools docs
+git -C "$wpt" sparse-checkout set --cone "${areas[@]}" "${shared[@]}"
 output=$(mktemp -d "$scratch/run.XXXXXXXX")
 paths=()
 for area in "${areas[@]}"; do
