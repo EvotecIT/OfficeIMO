@@ -6,9 +6,9 @@ namespace OfficeIMO.Core.Internal.OpenXml;
 /// relationship types are reported with their transitional spelling.
 /// </summary>
 internal sealed class OfficeOpcPackage : IDisposable {
-    internal const string OfficeDocumentRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "officeDocument";
-    internal const string SlideRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slide";
-    internal const string CorePropertiesRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
+    internal const string OfficeDocumentRelationshipType = OfficeOpcRelationshipTypes.OfficeDocument;
+    internal const string SlideRelationshipType = OfficeOpcRelationshipTypes.Slide;
+    internal const string CorePropertiesRelationshipType = OfficeOpcRelationshipTypes.CoreProperties;
 
     private const string ContentTypesMember = "[Content_Types].xml";
 
