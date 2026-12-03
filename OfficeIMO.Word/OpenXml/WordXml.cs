@@ -377,44 +377,26 @@ internal static class WordXml {
     /// An on/off attribute value as the SDK's <c>OnOffValue</c> reads it: true, false, or null when missing. A value the
     /// SDK can't parse throws as the SDK does.
     /// </summary>
-    internal static bool? ParseOnOff(string? value) => value switch {
-        null => null,
-        "true" or "1" or "on" => true,
-        "false" or "0" or "off" => false,
-        _ => throw new FormatException("The text value is invalid. It can be only 'true', 'false', 'on', 'off', '0', '1'.")
-    };
+    internal static bool? ParseOnOff(string? value) => OfficeXmlViewValues.ParseOnOffStrict(value);
 
     /// <summary>An on/off attribute, or null when it or the element is missing.</summary>
     internal static bool? OnOffAttr(this OfficeXmlNode element, int namespaceId, string localName) =>
         element.IsNone ? null : ParseOnOff(element.Attribute(namespaceId, localName));
 
     /// <summary>A <c>xsd:boolean</c> attribute as the SDK's <c>BooleanValue</c> reads it, or null.</summary>
-    internal static bool? ParseBoolean(string? value) => value switch {
-        null => null,
-        "true" or "1" => true,
-        "false" or "0" => false,
-        _ => value.Trim() switch {
-            "true" or "1" => true,
-            "false" or "0" => false,
-            _ => null
-        }
-    };
+    internal static bool? ParseBoolean(string? value) => OfficeXmlViewValues.ParseBoolean(value);
 
     /// <summary>An integer as the SDK's <c>Int32Value</c> reads it, or null when missing or not an integer.</summary>
-    internal static int? ParseInt32(string? value) =>
-        value != null && int.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int parsed) ? parsed : null;
+    internal static int? ParseInt32(string? value) => OfficeXmlViewValues.ParseInt32(value);
 
     /// <summary>A short integer as the SDK's <c>Int16Value</c> reads it, or null when missing or out of range.</summary>
-    internal static short? ParseInt16(string? value) =>
-        value != null && short.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out short parsed) ? parsed : null;
+    internal static short? ParseInt16(string? value) => OfficeXmlViewValues.ParseInt16(value);
 
     /// <summary>An unsigned integer as the SDK's <c>UInt32Value</c> reads it, or null.</summary>
-    internal static uint? ParseUInt32(string? value) =>
-        value != null && uint.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out uint parsed) ? parsed : null;
+    internal static uint? ParseUInt32(string? value) => OfficeXmlViewValues.ParseUInt32(value);
 
     /// <summary>A long integer as the SDK's <c>Int64Value</c> reads it, or null.</summary>
-    internal static long? ParseInt64(string? value) =>
-        value != null && long.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long parsed) ? parsed : null;
+    internal static long? ParseInt64(string? value) => OfficeXmlViewValues.ParseInt64(value);
 
     /// <summary>A double as the SDK's <c>DoubleValue</c> reads it, or null.</summary>
     internal static double? ParseDouble(string? value) => OfficeXmlViewValues.ParseDouble(value);

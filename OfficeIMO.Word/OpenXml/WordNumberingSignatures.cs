@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word.OpenXml;
 
@@ -135,8 +136,7 @@ internal static partial class WordNumberingSignatures {
         return new StrongBox<XElement?>(root?.Name == NumberingRootName ? root : null);
     }
 
-    private static int? ParseInteger(XAttribute? attribute) =>
-        attribute != null && int.TryParse(attribute.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : null;
+    private static int? ParseInteger(XAttribute? attribute) => OfficeXmlViewValues.ParseInt32(attribute?.Value);
 
     private static string? IntegerText(XAttribute? attribute) => ParseInteger(attribute)?.ToString(CultureInfo.InvariantCulture);
 

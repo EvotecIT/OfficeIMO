@@ -288,8 +288,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             }
         }
 
-        private static bool IsOn(string? value) =>
-            value == null || !(value == "0" || string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) || string.Equals(value, "off", StringComparison.OrdinalIgnoreCase));
+        private static bool IsOn(string? value) => value == null || OfficeXmlViewValues.ParseOnOff(value) == true;
 
         private static string? ParagraphStyleId(OfficeXmlTree tree, int paragraph) {
             int properties = Child(tree, paragraph, "pPr");

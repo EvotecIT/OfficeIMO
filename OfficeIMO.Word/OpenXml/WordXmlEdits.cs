@@ -65,18 +65,8 @@ internal static class WordXmlEdits {
     /// Reads an on/off property the way OfficeIMO's SDK path does: present with no value, or a true value, is on. A
     /// value the SDK doesn't parse throws as the SDK does.
     /// </summary>
-    internal static bool ReadOnOff(OfficeXmlNode element) {
-        if (element.IsNone) return false;
-        string? token = element.Attribute(W, "val");
-        switch (token) {
-            case null: case "true": case "1": case "on":
-                return true;
-            case "false": case "0": case "off":
-                return false;
-            default:
-                throw new FormatException("The text value is invalid. It can be only 'true', 'false', 'on', 'off', '0', '1'.");
-        }
-    }
+    internal static bool ReadOnOff(OfficeXmlNode element) =>
+        !element.IsNone && (OfficeXmlViewValues.ParseOnOffStrict(element.Attribute(W, "val")) ?? true);
 
     /// <summary>The <c>w:val</c> of a child element, or null when there is no such child or value.</summary>
     internal static string? ChildValue(OfficeXmlNode parent, string localName) {

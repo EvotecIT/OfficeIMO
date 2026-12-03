@@ -28,6 +28,26 @@ internal static class OfficeXmlViewValues {
         _ => null
     };
 
+    /// <summary>
+    /// An <c>ST_OnOff</c> value (<c>true</c>, <c>false</c>, <c>1</c>, <c>0</c>, <c>on</c>, <c>off</c>), or null when
+    /// <paramref name="value"/> is missing or not one.
+    /// </summary>
+    internal static bool? ParseOnOff(string? value) => value == null ? null : Trim(value) switch {
+        "1" or "true" or "on" => true,
+        "0" or "false" or "off" => false,
+        _ => null
+    };
+
+    /// <summary>
+    /// An <c>ST_OnOff</c> value as <see cref="ParseOnOff"/> reads it, for readers that reject what the schema does:
+    /// null when <paramref name="value"/> is missing, a <see cref="FormatException"/> when it is not an on/off value.
+    /// </summary>
+    internal static bool? ParseOnOffStrict(string? value) => value == null ? null : ParseOnOff(value) ??
+        throw new FormatException("The text value is invalid. It can be only 'true', 'false', 'on', 'off', '0', '1'.");
+
+    internal static short? ParseInt16(string? value) =>
+        value != null && short.TryParse(Trim(value), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out short parsed) ? parsed : null;
+
     internal static int? ParseInt32(string? value) =>
         value != null && int.TryParse(Trim(value), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int parsed) ? parsed : null;
 
@@ -107,7 +127,7 @@ internal static class OfficeXmlViewValues {
         tree.SetInnerText(child, value);
     }
 
-    // XML Schema collapses whitespace in boolean and numeric values.
+    // XML Schema collapses whitespace in boolean, on/off and numeric values.
     // XML Schema's whitespace collapse removes only space, tab, carriage return and line feed.
     private static readonly char[] XmlWhitespace = { ' ', '\t', '\r', '\n' };
 
