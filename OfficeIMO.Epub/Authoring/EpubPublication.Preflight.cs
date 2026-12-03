@@ -11,15 +11,21 @@ public sealed partial class EpubPublication {
     public EpubPreflightReport Preflight(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var checks = new List<EpubPreflightCheck>();
+        EpubPreflightReport? readerPreflight = null;
         var package = new List<EpubDiagnostic>();
         try {
             EpubWriteReport report = Write(options, cancellationToken).Report;
-            foreach (var diagnostic in report.Diagnostics) Add(package, diagnostic.Code,
+            readerPreflight = report.ReaderPreflight;
+            foreach (var diagnostic in report.Diagnostics.Where(diagnostic =>
+                !diagnostic.Code.StartsWith("send-to-kindle-", StringComparison.Ordinal) &&
+                !diagnostic.Code.StartsWith("EPUB_KINDLE_", StringComparison.Ordinal))) Add(package, diagnostic.Code,
                 EpubDiagnosticSeverity.Warning, diagnostic.Message, PackagePath);
         } catch (Exception error) when (IsPreflightFailure(error)) {
             Add(package, "EPUB_PREFLIGHT_WRITE_FAILED", EpubDiagnosticSeverity.Error, error.Message, PackagePath);
         }
         checks.Add(Result("native-save", package));
+        if (options?.ReaderProfile == EpubReaderProfile.SendToKindle)
+            checks.AddRange((readerPreflight ?? CheckSendToKindle(_entries, null, cancellationToken)).Checks);
         IReadOnlyDictionary<string, string> prefixes = EpubVocabulary.ReadPrefixes(
             (string?)Root.Attribute("prefix") ?? string.Empty, cancellationToken: cancellationToken);
         checks.Add(CheckAccessibilityDiscovery(prefixes, cancellationToken));

@@ -176,17 +176,17 @@ public partial class Word {
         WordParagraph framed = document.AddParagraph("FRAMED ");
         switch (content) {
             case "smartart":
-                framed._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Drawing(
+                framed.Edit(xml => xml.Append(new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Drawing(
                     new DocumentFormat.OpenXml.Drawing.Wordprocessing.Inline(
                         new DocumentFormat.OpenXml.Drawing.Wordprocessing.Extent { Cx = 914400, Cy = 914400 },
                         new DocumentFormat.OpenXml.Drawing.Wordprocessing.DocProperties { Id = 9001U, Name = "Diagram" },
                         new DocumentFormat.OpenXml.Drawing.Graphic(new DocumentFormat.OpenXml.Drawing.GraphicData {
                             Uri = "http://schemas.openxmlformats.org/drawingml/2006/diagram"
-                        })))));
+                        }))))));
                 break;
             case "equation":
-                framed._paragraph.Append(new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
-                    new DocumentFormat.OpenXml.Math.Text("x"))));
+                framed.Edit(xml => xml.Append(new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(
+                    new DocumentFormat.OpenXml.Math.Text("x")))));
                 break;
             case "textbox":
                 framed.AddTextBox("INNERBOX", WordImageTextWrapping.Square);
@@ -203,13 +203,13 @@ public partial class Word {
                 break;
             case "split-page-field":
                 // The instruction " PAGE " is split across two runs, as Word often writes it.
-                framed._paragraph.Append(
+                framed.Edit(xml => xml.Append(
                     new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Begin }),
                     new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldCode(" PA") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
                     new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldCode("GE ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
                     new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Separate }),
                     new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text("1")),
-                    new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.End }));
+                    new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.End })));
                 break;
         }
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, width: 2880);
@@ -278,40 +278,42 @@ public partial class Word {
         if (context == "cross-paragraph-field") {
             // A PAGE field that starts in the previous paragraph and ends in the framed one.
             WordParagraph opening = document.AddParagraph("Opening ");
-            opening._paragraph.Append(
+            opening.Edit(xml => xml.Append(
                 new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Begin }),
-                new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldCode(" PAGE ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+                new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldCode(" PAGE ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })));
             framed = document.AddParagraph();
-            framed._paragraph.Append(
+            framed.Edit(xml => xml.Append(
                 new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Separate }),
                 new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text("1")),
                 new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.End }),
-                new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text(" FRAMED")));
+                new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text(" FRAMED"))));
         } else {
             framed = document.AddParagraph("FRAMED");
-            DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties properties = framed._paragraph.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties();
-            DocumentFormat.OpenXml.Wordprocessing.Run run = framed._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First();
-            switch (context) {
-                case "bidi": properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.BiDi(), true); break;
-                case "keep-next": properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.KeepNext(), true); break;
-                case "automatic-spacing":
-                    properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.SpacingBetweenLines { BeforeAutoSpacing = true, AfterAutoSpacing = true }, true);
-                    break;
-                case "tracked-insertion":
-                    run.Remove();
-                    framed._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.InsertedRun(run) { Id = "1", Author = "Reviewer" });
-                    break;
-                case "hidden-run":
-                    framed._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.Run(
-                        new DocumentFormat.OpenXml.Wordprocessing.RunProperties(new DocumentFormat.OpenXml.Wordprocessing.Vanish()),
-                        new DocumentFormat.OpenXml.Wordprocessing.Text("HIDDEN")));
-                    break;
-                case "content-control":
-                    run.Remove();
-                    framed._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.SdtRun(new DocumentFormat.OpenXml.Wordprocessing.SdtProperties(),
-                        new DocumentFormat.OpenXml.Wordprocessing.SdtContentRun(run)));
-                    break;
-            }
+            framed.Edit(xml => {
+                DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties properties = xml.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties();
+                DocumentFormat.OpenXml.Wordprocessing.Run run = xml.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First();
+                switch (context) {
+                    case "bidi": properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.BiDi(), true); break;
+                    case "keep-next": properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.KeepNext(), true); break;
+                    case "automatic-spacing":
+                        properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.SpacingBetweenLines { BeforeAutoSpacing = true, AfterAutoSpacing = true }, true);
+                        break;
+                    case "tracked-insertion":
+                        run.Remove();
+                        xml.Append(new DocumentFormat.OpenXml.Wordprocessing.InsertedRun(run) { Id = "1", Author = "Reviewer" });
+                        break;
+                    case "hidden-run":
+                        xml.Append(new DocumentFormat.OpenXml.Wordprocessing.Run(
+                            new DocumentFormat.OpenXml.Wordprocessing.RunProperties(new DocumentFormat.OpenXml.Wordprocessing.Vanish()),
+                            new DocumentFormat.OpenXml.Wordprocessing.Text("HIDDEN")));
+                        break;
+                    case "content-control":
+                        run.Remove();
+                        xml.Append(new DocumentFormat.OpenXml.Wordprocessing.SdtRun(new DocumentFormat.OpenXml.Wordprocessing.SdtProperties(),
+                            new DocumentFormat.OpenXml.Wordprocessing.SdtContentRun(run)));
+                        break;
+                }
+            });
         }
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, width: 2880);
         document.AddParagraph("Body text.");
@@ -326,8 +328,10 @@ public partial class Word {
         // at the left margin on even pages.
         using WordDocument document = CreateFrameDocument();
         AddFrameParagraph(document.PageSetup.Header.AddParagraph("SIDEFRAME"), "around", "text", "margin", y: 1, width: 1440);
-        var frame = document.PageSetup.Header._header!.Descendants<DocumentFormat.OpenXml.Wordprocessing.FrameProperties>().Single();
-        frame.XAlign = DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues.Outside;
+        document.PageSetup.Header.Edit(document, header => {
+            var frame = header.Descendants<DocumentFormat.OpenXml.Wordprocessing.FrameProperties>().Single();
+            frame.XAlign = DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues.Outside;
+        });
         document.PageSetup.Header.AddParagraph("ANCHOR");
         document.AddParagraph("Page one.").AddBreak(WordBreakType.Page);
         document.AddParagraph("Page two.");
@@ -348,9 +352,11 @@ public partial class Word {
         WordParagraph framed = document.PageSetup.Footer.AddParagraph("TALLFRAME");
         framed.LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, y: 1, width: 2880);
-        var frame = document.PageSetup.Footer._footer!.Descendants<DocumentFormat.OpenXml.Wordprocessing.FrameProperties>().Single();
-        frame.Height = 800U;
-        frame.HeightType = DocumentFormat.OpenXml.Wordprocessing.HeightRuleValues.Exact;
+        document.PageSetup.Footer.Edit(document, footer => {
+            var frame = footer.Descendants<DocumentFormat.OpenXml.Wordprocessing.FrameProperties>().Single();
+            frame.Height = 800U;
+            frame.HeightType = DocumentFormat.OpenXml.Wordprocessing.HeightRuleValues.Exact;
+        });
         document.PageSetup.Footer.AddParagraph("FOOTANCHOR").LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
         document.AddParagraph("Body.");
         double alone = MeasureFooterAnchorWithoutFrame();
@@ -388,12 +394,12 @@ public partial class Word {
         } else {
             WordTable table = continuous.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "FLOATED";
-            table._table.TableProperties!.TablePositionProperties = new DocumentFormat.OpenXml.Wordprocessing.TablePositionProperties {
+            table.Edit(xml => xml.TableProperties!.TablePositionProperties = new DocumentFormat.OpenXml.Wordprocessing.TablePositionProperties {
                 VerticalAnchor = DocumentFormat.OpenXml.Wordprocessing.VerticalAnchorValues.Text,
                 HorizontalAnchor = DocumentFormat.OpenXml.Wordprocessing.HorizontalAnchorValues.Margin,
                 TablePositionXAlignment = DocumentFormat.OpenXml.Wordprocessing.HorizontalAlignmentValues.Left,
                 TablePositionY = 1
-            };
+            });
         }
         continuous.AddParagraph("Beside the float.");
 

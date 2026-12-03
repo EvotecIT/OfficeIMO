@@ -2,7 +2,9 @@ using System.Text;
 using System.Text.Json;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
 
@@ -88,12 +90,12 @@ public partial class Word {
                 string selectedText = span.GetProperty("text").GetString()!;
                 if (edited && key == "F1" && selectedText == "bold") selectedText = "editable bold";
                 int paragraphIndex = span.GetProperty("paragraphIndex").GetInt32();
-                WordParagraph selected = Assert.Single(handles, run => NoteParagraphIndex(run._paragraph) == paragraphIndex && run.Text == selectedText);
+                WordParagraph selected = Assert.Single(handles, run => NoteParagraphIndex(run.ParagraphNode) == paragraphIndex && run.Text == selectedText);
                 JsonElement expectedFormat = Assert.Single(span.GetProperty("effectivePortions").EnumerateArray());
                 var sources = new List<OpenXmlCompositeElement>();
-                if (selected._run.RunProperties != null) sources.Add(selected._run.RunProperties);
+                if (selected.RunXml()?.RunProperties is { } runProperties) sources.Add(runProperties);
                 sources.AddRange(WordRunFormatting.EnumerateRunStyleProperties(selected)
-                    .Select(node => (OpenXmlCompositeElement)node.SdkElement!));
+                    .Select(node => (OpenXmlCompositeElement)WordNodeXml.Read<W.StyleRunProperties>(node)));
                 W.RunPropertiesBaseStyle? defaults = WordPartXml.StylesOrNull(document)?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
                 if (defaults != null) sources.Add(defaults);
                 W.Bold? bold = sources.Select(item => item.GetFirstChild<W.Bold>()).FirstOrDefault(value => value != null);
@@ -107,20 +109,23 @@ public partial class Word {
             }
         }
         foreach (WordSection section in document.Sections) {
-            Assert.Equal(W.NumberFormatValues.Decimal, section.FootnoteProperties!.NumberingFormat!.Val!.Value);
-            Assert.Equal(1, section.FootnoteProperties.NumberingStart!.Val!.Value);
-            Assert.Equal(W.RestartNumberValues.Continuous, section.FootnoteProperties.NumberingRestart!.Val!.Value);
-            Assert.Equal(W.FootnotePositionValues.PageBottom, section.FootnoteProperties.FootnotePosition!.Val!.Value);
-            Assert.Equal(W.NumberFormatValues.Decimal, section.EndnoteProperties!.NumberingFormat!.Val!.Value);
-            Assert.Equal(1, section.EndnoteProperties.NumberingStart!.Val!.Value);
-            Assert.Equal(W.RestartNumberValues.Continuous, section.EndnoteProperties.NumberingRestart!.Val!.Value);
-            Assert.Equal(W.EndnotePositionValues.SectionEnd, section.EndnoteProperties.EndnotePosition!.Val!.Value);
+            W.SectionProperties properties = WordPartXml.SectionProperties(section);
+            W.FootnoteProperties footnoteProperties = properties.GetFirstChild<W.FootnoteProperties>()!;
+            W.EndnoteProperties endnoteProperties = properties.GetFirstChild<W.EndnoteProperties>()!;
+            Assert.Equal(W.NumberFormatValues.Decimal, footnoteProperties.NumberingFormat!.Val!.Value);
+            Assert.Equal(1, footnoteProperties.NumberingStart!.Val!.Value);
+            Assert.Equal(W.RestartNumberValues.Continuous, footnoteProperties.NumberingRestart!.Val!.Value);
+            Assert.Equal(W.FootnotePositionValues.PageBottom, footnoteProperties.FootnotePosition!.Val!.Value);
+            Assert.Equal(W.NumberFormatValues.Decimal, endnoteProperties.NumberingFormat!.Val!.Value);
+            Assert.Equal(1, endnoteProperties.NumberingStart!.Val!.Value);
+            Assert.Equal(W.RestartNumberValues.Continuous, endnoteProperties.NumberingRestart!.Val!.Value);
+            Assert.Equal(W.EndnotePositionValues.SectionEnd, endnoteProperties.EndnotePosition!.Val!.Value);
         }
     }
 
     // Note markup is read as a copy, so a handle's paragraph is matched by its position in the note.
-    private static int NoteParagraphIndex(W.Paragraph paragraph) =>
-        paragraph.Parent!.Elements<W.Paragraph>().ToList().IndexOf(paragraph);
+    private static int NoteParagraphIndex(OfficeXmlNode paragraph) =>
+        paragraph.Parent.WElements("p").ToList().IndexOf(paragraph);
 
     private static void AssertOpenOfficeWord69NoteParagraphFormat(WordDocument document, W.Paragraph paragraph, JsonElement expected) {
         W.Styles? styles = WordPartXml.StylesOrNull(document);

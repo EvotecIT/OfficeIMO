@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using System.ComponentModel;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -165,9 +166,11 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Layout for PDF-to-EPUB conversion. Choose Auto, Reflowable, or FixedLayout. Omit for automatic layout selection.")] PdfEpubLayout? epubLayout = null,
         [Description("Enable Tesseract for PDF-to-EPUB pages without recoverable body text. The server must have the optional provider configured.")] bool ocr = false,
         [Description("Tesseract recognition language such as eng or eng+pol. Setting this enables PDF-to-EPUB OCR.")] string? ocrLanguage = null,
-        [Description("One-based PDF pages eligible for OCR, for example 2,4-6. All selected source pages still appear in the EPUB.")] string? ocrPages = null) =>
+        [Description("One-based PDF pages eligible for OCR, for example 2,4-6. All selected source pages still appear in the EPUB.")] string? ocrPages = null,
+        [Description("Profile for EPUB output: Standard, Kobo, SendToKindle, EInkCompact or EInkLarge. Kobo requires a .kepub.epub output path. SendToKindle returns offline findings.")] EpubReaderProfile? epubProfile = null,
+        [Description("Convert supported raster pixels to grayscale with an e-ink EPUB profile.")] bool epubGrayscale = false) =>
         await ExecuteAsync(
-            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maximumInputBytes, maximumOutputBytes, outputProfile, epubLayout, ocr, ocrLanguage, ocrPages),
+            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maximumInputBytes, maximumOutputBytes, outputProfile, epubLayout, ocr, ocrLanguage, ocrPages, epubProfile, epubGrayscale),
             result => result.Workflow is { Succeeded: false } failed ? failed.Summary : "Wrote " + result.Format + " to " + result.OutputPath + ".",
             result => result.Workflow is { Succeeded: false }).ConfigureAwait(false);
 

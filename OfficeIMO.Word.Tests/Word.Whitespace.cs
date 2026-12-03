@@ -14,11 +14,13 @@ public partial class Word {
     public void FindAndReplace_UsesSignificantXmlTextForContainedAndCrossRunMatches(bool crossRun) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph(crossRun ? "First " : " First ");
-        if (crossRun) {
-            paragraph._paragraph.RemoveAllChildren<W.Run>();
-            paragraph._paragraph.Append(new W.Run(new W.Text("First ")), new W.Run(new W.Text(" Second")));
-        }
-        foreach (W.Text text in paragraph._paragraph.Descendants<W.Text>()) text.Space = null;
+        paragraph.Edit(markup => {
+            if (crossRun) {
+                markup.RemoveAllChildren<W.Run>();
+                markup.Append(new W.Run(new W.Text("First ")), new W.Run(new W.Text(" Second")));
+            }
+            foreach (W.Text text in markup.Descendants<W.Text>()) text.Space = null;
+        });
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         string target = crossRun ? "FirstSecond" : "First";
         Assert.Equal(target, string.Concat(imported.Paragraphs.Select(value => value.Text)));
@@ -47,17 +49,18 @@ public partial class Word {
     public void ParagraphText_IgnoredXmlEdgesDoNotMovePageOrColumnBreaks(string prefix, bool column, bool replace, bool wrapping) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("seed");
-        W.Run run = paragraph._run!;
-        run.RemoveAllChildren();
         W.BreakValues breakType = column ? W.BreakValues.Column : W.BreakValues.Page;
-        run.Append(new W.Text(prefix), new W.Break { Type = breakType }, new W.Text(" After "));
-        if (wrapping) run.InsertBefore(new W.Break(), run.Elements<W.Break>().Single());
+        paragraph.EditRun(run => {
+            run.RemoveAllChildren();
+            run.Append(new W.Text(prefix), new W.Break { Type = breakType }, new W.Text(" After "));
+            if (wrapping) run.InsertBefore(new W.Break(), run.Elements<W.Break>().Single());
+        });
         string before = prefix.Trim(' ', '\t') + (wrapping ? "\n" : "") + "\u2028After";
         Assert.Equal(before, paragraph.Text);
         if (replace) Assert.Equal(1, document.ReplaceAll("After", "Updated", new OfficeTextSearchOptions { MatchCase = true }));
         else paragraph.Text = paragraph.Text;
         Assert.Equal(replace ? before.Replace("After", "Updated") : before, paragraph.Text);
-        Assert.Equal(breakType, Assert.Single(run.Elements<W.Break>(), value => value.Type?.Value == breakType).Type!.Value);
+        Assert.Equal(breakType, Assert.Single(paragraph.Xml().Descendants<W.Break>(), value => value.Type?.Value == breakType).Type!.Value);
     }
 
     [Theory]
@@ -72,39 +75,44 @@ public partial class Word {
             paragraph = RequireSectionHeader(document, 0, W.HeaderFooterValues.Default).AddParagraph();
         } else if (story == "table") paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         else paragraph = document.AddParagraph();
-        _ = document._wordprocessingDocument;
         WordRepeatingSection section = paragraph.AddRepeatingSection("Seed", "Whitespace");
         section.SetTextItems(new[] { "Seed" });
-        W.Run run = ((W.SdtRun)section.Node.SdkElement!).Descendants<W.Run>().Single();
-        run.RemoveAllChildren();
-        run.Append(new W.Text(" First "), new W.Text(" Second "));
-        string xml = ((W.SdtRun)section.Node.SdkElement!).OuterXml;
+        WordNodeXml.Edit<W.SdtRun>(document, section.Node, sdt => {
+            W.Run run = sdt.Descendants<W.Run>().Single();
+            run.RemoveAllChildren();
+            run.Append(new W.Text(" First "), new W.Text(" Second "));
+        });
+        string xml = WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml;
         Assert.Equal("FirstSecond", Assert.Single(section.TextItems));
-        Assert.Equal(xml, ((W.SdtRun)section.Node.SdkElement!).OuterXml);
+        Assert.Equal(xml, WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal("FirstSecond", string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value)));
-        Assert.Equal(xml, ((W.SdtRun)section.Node.SdkElement!).OuterXml);
+        Assert.Equal(xml, WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml);
     }
 
     [Fact]
     public void RepeatingSection_UnknownXmlTextHonorsWhitespaceAndPreservedReplacement() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordRepeatingSection section = document.AddParagraph().AddRepeatingSection("Seed", "Whitespace");
         // Earlier versions wrote items as w15:repeatingSectionItem wrappers whose
         // children reload as unknown elements; reading them must keep working.
-        OpenXmlElement seed = ((W.SdtRun)section.Node.SdkElement!).SdtContentRun!.FirstChild!;
-        var item = new OpenXmlUnknownElement("w15", "repeatingSectionItem", "http://schemas.microsoft.com/office/word/2012/wordml");
-        seed.InsertBeforeSelf(item);
-        seed.Remove();
-        item.InnerXml = "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:sdtContent><w:r><w:t> First </w:t><w:t> Second </w:t></w:r></w:sdtContent></w:sdt>";
-        Assert.Empty(item.Descendants<W.Text>());
-        string xml = ((W.SdtRun)section.Node.SdkElement!).OuterXml;
+        WordNodeXml.Edit<W.SdtRun>(document, section.Node, sdt => {
+            OpenXmlElement seed = sdt.SdtContentRun!.FirstChild!;
+            var item = new OpenXmlUnknownElement("w15", "repeatingSectionItem", "http://schemas.microsoft.com/office/word/2012/wordml");
+            seed.InsertBeforeSelf(item);
+            seed.Remove();
+            item.InnerXml = "<w:sdt xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"><w:sdtContent><w:r><w:t> First </w:t><w:t> Second </w:t></w:r></w:sdtContent></w:sdt>";
+            Assert.Empty(item.Descendants<W.Text>());
+        });
+        string xml = WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml;
         Assert.Equal("FirstSecond", Assert.Single(section.TextItems));
-        Assert.Equal(xml, ((W.SdtRun)section.Node.SdkElement!).OuterXml);
-        item.InnerXml = item.InnerXml.Replace("<w:t>", "<w:t xml:space=\"preserve\">");
+        Assert.Equal(xml, WordNodeXml.Read<W.SdtRun>(section.Node).OuterXml);
+        WordNodeXml.Edit<W.SdtRun>(document, section.Node, sdt => {
+            OpenXmlElement item = sdt.SdtContentRun!.FirstChild!;
+            item.InnerXml = item.InnerXml.Replace("<w:t>", "<w:t xml:space=\"preserve\">");
+        });
         Assert.Equal(" First  Second ", Assert.Single(section.TextItems));
         section.SetTextItems(new[] { " Preserved " });
         Assert.Equal(" Preserved ", Assert.Single(section.TextItems));
@@ -120,44 +128,45 @@ public partial class Word {
     public void ParagraphText_UsesDeclaredXmlWhitespaceWithoutChangingSource(int mode, bool formatted) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("seed");
-        W.Run run = paragraph._run!;
-        run.RemoveAllChildren();
-        if (formatted) run.Append(new W.RunProperties(new W.Bold()));
-        const string value = " \t\r\nFirst  middle\u00a0last\u2003 \t";
-        var text = new W.Text(value);
-        if (mode == 1) text.Space = SpaceProcessingModeValues.Default;
-        if (mode == 2) text.Space = SpaceProcessingModeValues.Preserve;
-        run.Append(text);
-        string xml = paragraph._paragraph.OuterXml;
+        const string value = " \t\nFirst  middle\u00a0last\u2003 \t";
+        paragraph.EditRun(run => {
+            run.RemoveAllChildren();
+            if (formatted) run.Append(new W.RunProperties(new W.Bold()));
+            var text = new W.Text(value);
+            if (mode == 1) text.Space = SpaceProcessingModeValues.Default;
+            if (mode == 2) text.Space = SpaceProcessingModeValues.Preserve;
+            run.Append(text);
+        });
+        string xml = paragraph.Xml().OuterXml;
         Assert.Equal(mode == 2 ? value : "First  middle\u00a0last\u2003", paragraph.Text);
-        Assert.Equal(xml, paragraph._paragraph.OuterXml);
+        Assert.Equal(xml, paragraph.Xml().OuterXml);
     }
 
     [Fact]
     public void HyperlinkText_ImportedWhitespaceAndAuthoredReplacementUseTheirRespectiveModes() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph().AddHyperLink(" Old ", new Uri("https://example.test/link")).Paragraph;
-        W.Text text = paragraph._paragraph.Descendants<W.Text>().Single();
-        text.Space = null;
-        string xml = paragraph._paragraph.OuterXml;
+        paragraph.Edit(markup => markup.Descendants<W.Text>().Single().Space = null);
+        string xml = paragraph.Xml().OuterXml;
         Assert.Equal("Old", paragraph.Hyperlink!.Text);
-        Assert.Equal(xml, paragraph._paragraph.OuterXml);
+        Assert.Equal(xml, paragraph.Xml().OuterXml);
         paragraph.Hyperlink.Text = " New ";
         Assert.Equal(" New ", paragraph.Hyperlink.Text);
-        Assert.Equal(SpaceProcessingModeValues.Preserve, text.Space!.Value);
+        Assert.Equal(SpaceProcessingModeValues.Preserve, paragraph.Xml().Descendants<W.Text>().Single().Space!.Value);
     }
 
     [Fact]
     public void ParagraphText_XmlWhitespaceDoesNotRemoveStructuralTabsOrBreaks() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("seed");
-        W.Run run = paragraph._run!;
-        run.RemoveAllChildren();
-        run.Append(new W.Text(" First "), new W.TabChar(), new W.Text(" Second "),
-            new W.Break(), new W.Text(" Third "));
-        string xml = paragraph._paragraph.OuterXml;
+        paragraph.EditRun(run => {
+            run.RemoveAllChildren();
+            run.Append(new W.Text(" First "), new W.TabChar(), new W.Text(" Second "),
+                new W.Break(), new W.Text(" Third "));
+        });
+        string xml = paragraph.Xml().OuterXml;
         Assert.Equal("First\tSecond\nThird", paragraph.Text);
-        Assert.Equal(xml, paragraph._paragraph.OuterXml);
+        Assert.Equal(xml, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -175,7 +184,9 @@ public partial class Word {
         } else paragraph = document.AddParagraph();
         paragraph.Text = " First ";
         paragraph.AddText(" Second ");
-        foreach (W.Text text in paragraph._paragraph.Descendants<W.Text>()) text.Space = null;
+        paragraph.Edit(markup => {
+            foreach (W.Text text in markup.Descendants<W.Text>()) text.Space = null;
+        });
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(new WordPdfExportOptions {

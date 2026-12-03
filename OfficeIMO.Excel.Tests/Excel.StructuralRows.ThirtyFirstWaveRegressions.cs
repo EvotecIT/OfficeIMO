@@ -112,11 +112,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.SetComment("A1", "Anchored note");
-            var vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-            string before;
-            using (var reader = new StreamReader(vmlPart.GetStream())) {
-                before = reader.ReadToEnd();
-            }
+            string before = ReadSingleVmlDrawing(sheet);
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(3);
 
@@ -126,30 +122,20 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, comments.ItemCount);
             plan.Apply();
 
-            string after;
-            using (var reader = new StreamReader(vmlPart.GetStream())) {
-                after = reader.ReadToEnd();
-            }
+            string after = ReadSingleVmlDrawing(sheet);
             Assert.NotEqual(before, after);
             Assert.True(sheet.HasComment(1, 1));
         }
 
         [Fact]
         public void Test_StructuralRows_MutationPlanIgnoresVmlShapeWithInvalidCoordinates() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment("A1", "Malformed coordinate");
-            var vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data").SetComment("A1", "Malformed coordinate");
             XNamespace excelNamespace =
                 "urn:schemas-microsoft-com:office:excel";
-            XDocument vml;
-            using (Stream stream = vmlPart.GetStream()) {
-                vml = XDocument.Load(stream);
-            }
-            vml.Descendants(excelNamespace + "Row").Single().Value = "invalid";
-            using (Stream stream = vmlPart.GetStream(FileMode.Create)) {
-                vml.Save(stream, SaveOptions.DisableFormatting);
-            }
+            using var document = EditSingleVmlDrawing(source, vml =>
+                vml.Descendants(excelNamespace + "Row").Single().Value = "invalid");
+            ExcelSheet sheet = document["Data"];
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(3);
 
@@ -160,23 +146,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanRejectsVmlShapeWithoutObjectType() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment("A1", "Missing object type");
-            var vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data").SetComment("A1", "Missing object type");
             XNamespace excelNamespace =
                 "urn:schemas-microsoft-com:office:excel";
-            XDocument vml;
-            using (Stream stream = vmlPart.GetStream()) {
-                vml = XDocument.Load(stream);
-            }
-            vml.Descendants(excelNamespace + "ClientData")
-                .Single()
-                .Attribute("ObjectType")
-                ?.Remove();
-            using (Stream stream = vmlPart.GetStream(FileMode.Create)) {
-                vml.Save(stream, SaveOptions.DisableFormatting);
-            }
+            using var document = EditSingleVmlDrawing(source, vml =>
+                vml.Descendants(excelNamespace + "ClientData")
+                    .Single()
+                    .Attribute("ObjectType")
+                    ?.Remove());
+            ExcelSheet sheet = document["Data"];
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.PlanInsertRows(3));
@@ -186,5 +165,24 @@ namespace OfficeIMO.Tests {
                 exception.Message,
                 StringComparison.OrdinalIgnoreCase);
         }
+
+        private static string ReadSingleVmlDrawing(ExcelSheet sheet) {
+            using var snapshot = SdkPackageSnapshot.Open(sheet.Document);
+            using var reader = new StreamReader(Assert.Single(snapshot.Worksheet(sheet.Name).VmlDrawingParts).GetStream(FileMode.Open, FileAccess.Read));
+            return reader.ReadToEnd();
+        }
+
+        private static ExcelDocument EditSingleVmlDrawing(ExcelDocument source, Action<XDocument> edit) =>
+            SdkPackageSnapshot.EditAndLoad(source, package => {
+                var vmlPart = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().VmlDrawingParts);
+                XDocument vml;
+                using (Stream stream = vmlPart.GetStream(FileMode.Open, FileAccess.Read)) {
+                    vml = XDocument.Load(stream);
+                }
+                edit(vml);
+                using (Stream stream = vmlPart.GetStream(FileMode.Create)) {
+                    vml.Save(stream, SaveOptions.DisableFormatting);
+                }
+            });
     }
 }

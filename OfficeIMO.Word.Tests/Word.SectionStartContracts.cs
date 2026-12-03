@@ -26,11 +26,11 @@ public partial class Word {
         second.PageBreakBeforeOverride = !pageBreakBefore;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordParagraph boundary = Assert.Single(loaded.Paragraphs, paragraph => string.IsNullOrEmpty(paragraph.Text));
-        Assert.Same(boundary._paragraph, WordPartXml.SectionProperties(loaded.Sections[0]).Parent?.Parent);
+        Assert.Equal(boundary.ParagraphNode, loaded.Sections[0].SectionNode.Parent.Parent);
         Assert.Equal(3, WordPartXml.Body(loaded).Elements<Paragraph>().Count());
         Assert.Equal(pageBreakBefore, boundary.PageBreakBeforeOverride);
         Assert.Equal(12D, boundary.LineSpacingBefore?.ToPoints());
-        Assert.Equal("30", boundary._paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
+        Assert.Equal("30", boundary.Xml().ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
         WordParagraph reloadedSecond = Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "Second");
         Assert.Equal(6D, reloadedSecond.LineSpacingBefore?.ToPoints());
         Assert.Equal(!pageBreakBefore, reloadedSecond.PageBreakBeforeOverride);

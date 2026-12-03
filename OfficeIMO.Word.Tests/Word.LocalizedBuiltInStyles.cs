@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(new[] { "Overview", "Details" }, report.Entries.Select(entry => entry.Text).ToArray());
             Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.Level).ToArray());
-            Assert.Contains(toc.SdtBlock.Descendants<ParagraphStyleId>(), style => style.Val == toc1);
+            Assert.Contains(toc.Xml().Descendants<ParagraphStyleId>(), style => style.Val == toc1);
             foreach (string name in new[] { "heading 1", "heading 2", "Title", "Quote", "toc 1" }) {
                 Assert.Equal(1, StylesNamed(document, name));
             }
@@ -273,15 +273,17 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
                 toc.RefreshEntries();
                 document.Styles.AddParagraphStyle("TOC1_0", "toc 1_0");
-                foreach (ParagraphStyleId entryStyle in toc.SdtBlock.Descendants<ParagraphStyleId>().Where(style => style.Val == "TOC1")) {
-                    entryStyle.Val = "TOC1_0";
-                }
+                toc.Edit(block => {
+                    foreach (ParagraphStyleId entryStyle in block.Descendants<ParagraphStyleId>().Where(style => style.Val == "TOC1")) {
+                        entryStyle.Val = "TOC1_0";
+                    }
+                });
                 document.Save();
             }
             stream.Position = 0;
             using WordDocument reloaded = WordDocument.Load(stream);
 
-            Assert.Contains(reloaded.TableOfContent!.SdtBlock.Descendants<ParagraphStyleId>(), style => style.Val == "TOC1_0");
+            Assert.Contains(reloaded.TableOfContent!.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "TOC1_0");
         }
 
         [Fact]

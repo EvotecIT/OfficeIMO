@@ -55,8 +55,8 @@ public partial class Word {
                 });
             if (drawingClick) {
                 string relationshipId = WordPartXml.MainPart(document).AddHyperlinkRelationship(target, true);
-                picture.SdkDrawing().Descendants<DW.DocProperties>().Single()
-                    .Append(new A.HyperlinkOnClick { Id = relationshipId });
+                WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, picture.ImageDrawingNode, drawing => drawing.Descendants<DW.DocProperties>().Single()
+                    .Append(new A.HyperlinkOnClick { Id = relationshipId }));
             }
             document.Save(source);
         }
@@ -224,14 +224,16 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph paragraph = document.AddParagraph();
             paragraph.AddPictureControl(imagePath, OfficeLength.Pixels(48), OfficeLength.Pixels(48));
-            SdtRun control = paragraph._paragraph.Elements<SdtRun>().Single();
-            control.Remove();
-            paragraph._paragraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                control,
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("Visible")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            paragraph.Edit(p => {
+                SdtRun control = p.Elements<SdtRun>().Single();
+                control.Remove();
+                p.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    control,
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("Visible")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
 
@@ -261,16 +263,18 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph paragraph = document.AddParagraph();
             paragraph.AddPictureControl(imagePath, OfficeLength.Pixels(48), OfficeLength.Pixels(48));
-            SdtRun control = paragraph._paragraph.Elements<SdtRun>().Single();
-            SdtContentRun content = control.SdtContentRun!;
-            Run imageRun = content.Elements<Run>().Single();
-            imageRun.Remove();
-            content.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                imageRun,
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("Visible")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            paragraph.Edit(p => {
+                SdtRun control = p.Elements<SdtRun>().Single();
+                SdtContentRun content = control.SdtContentRun!;
+                Run imageRun = content.Elements<Run>().Single();
+                imageRun.Remove();
+                content.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    imageRun,
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("Visible")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
 
@@ -362,9 +366,12 @@ public partial class Word {
         paragraph.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
         WordParagraph deleted = paragraph.AddText("deleted");
         deleted.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
-        DocumentFormat.OpenXml.Wordprocessing.Run deletedRun = deleted._run!;
-        deletedRun.Remove();
-        paragraph._paragraph!.Append(new DocumentFormat.OpenXml.Wordprocessing.DeletedRun(deletedRun));
+        paragraph.Edit(p => {
+            DocumentFormat.OpenXml.Wordprocessing.Run deletedRun = p.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>()
+                .Single(run => run.InnerText == "deleted");
+            deletedRun.Remove();
+            p.Append(new DocumentFormat.OpenXml.Wordprocessing.DeletedRun(deletedRun));
+        });
 
         document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             MaxImagesPerParagraph = 1, TrackedChanges = WordPdfTrackedChangeView.Final

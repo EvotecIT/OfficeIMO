@@ -432,11 +432,8 @@ namespace OfficeIMO.Excel {
         private void EditHeaderFooter(Action<OfficeXmlNode> edit) =>
             EditWorksheetObject(worksheet => {
                 edit(EnsureHeaderFooter(worksheet));
-                if (worksheet.IsSdk && !worksheet.Child(WorksheetMarkup, "legacyDrawingHF").IsNone) {
-                    CleanupHeaderFooterPictureArtifacts();
-                }
                 return true;
-            }, afterOwnedEdit: CleanupOwnedHeaderFooterPicture);
+            }, afterOwnedEdit: CleanupOwnedHeaderFooterPicture, afterInMemoryEdit: CleanupHeaderFooterPictureArtifacts);
 
         /// <summary>
         /// Adds an image to the worksheet header at the given position. This will also ensure the header text

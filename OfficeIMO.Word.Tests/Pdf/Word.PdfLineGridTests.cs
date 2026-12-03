@@ -72,19 +72,21 @@ public partial class Word {
         if (route == "columns") source.Sections[0].ColumnCount = 2;
         WordTable? table = route.StartsWith("table", StringComparison.Ordinal) ? source.AddTable(1, 1) : null;
         WordParagraph paragraph = table?.Rows[0].Cells[0].Paragraphs[0] ?? source.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(new Run(new RunProperties(new FontSize { Val = (size * 2).ToString() },
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }), new Text("A"), new Break(), new Text("B"), new Break(), new Text("C")));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(new Run(new RunProperties(new FontSize { Val = (size * 2).ToString() },
+                new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }), new Text("A"), new Break(), new Text("B"), new Break(), new Text("C")));
+        });
         paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((line) / 240D) };
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        if (route == "disabled") paragraph._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = false });
-        if (route == "direct-enabled") paragraph._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = true });
+        if (route == "disabled") paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = false }));
+        if (route == "direct-enabled") paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = true }));
         if (route is "table-adjust" or "table-style-disabled" or "table-direct-enabled" or "table-conditional-disabled") WordPartXml.EditSettings(source, settings => settings
             .GetFirstChild<Compatibility>()!.Append(new AdjustLineHeightInTable()));
         if (route is "table-style-disabled" or "table-direct-enabled" or "table-conditional-disabled") {
             if (route == "table-conditional-disabled") table!.ConditionalFormattingFirstRow = true;
-            (table!._table.TableProperties ??= new TableProperties()).TableStyle = new TableStyle { Val = "GridTest" };
-            if (route == "table-direct-enabled") paragraph._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = true });
+            table!.Edit(t => (t.GetFirstChild<TableProperties>() ?? t.PrependChild(new TableProperties())).TableStyle = new TableStyle { Val = "GridTest" });
+            if (route == "table-direct-enabled") paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = true }));
         }
         return ExportGridDocumentBaselines(source);
     }

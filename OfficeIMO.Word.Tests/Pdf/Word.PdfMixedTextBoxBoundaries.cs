@@ -19,25 +19,27 @@ public partial class Word {
         WordParagraph paragraph = scope == "body" ? document.AddParagraph("PREFIX")
             : document.PageSetup.Header.AddParagraph("PREFIX");
         paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
-        W.Run boxRun = paragraph._paragraph.Elements<W.Run>().Last();
-        boxRun.Remove();
-        var children = new DocumentFormat.OpenXml.OpenXmlElement[] {
-            new W.Run(new W.RunProperties(new W.FontSize { Val = "28" }), new W.Text("LINKSTART")),
-            new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(new DocumentFormat.OpenXml.Math.Text("MATH"))),
-            boxRun, new W.Run(new W.Text("LINKEND"))
-        };
-        DocumentFormat.OpenXml.OpenXmlElement content = wrapper == "hyperlink"
-            ? new W.Hyperlink(children) { Anchor = "equation_target" }
-            : new W.SdtRun(new W.SdtProperties(new W.SdtId { Val = 2078 }), new W.SdtContentRun(children));
-        if (wrapper == "nested") content = new W.Hyperlink(content) { Anchor = "equation_target" };
-        paragraph._paragraph.Append(content);
+        paragraph.Edit(paragraphXml => {
+            W.Run boxRun = paragraphXml.Elements<W.Run>().Last();
+            boxRun.Remove();
+            var children = new DocumentFormat.OpenXml.OpenXmlElement[] {
+                new W.Run(new W.RunProperties(new W.FontSize { Val = "28" }), new W.Text("LINKSTART")),
+                new DocumentFormat.OpenXml.Math.OfficeMath(new DocumentFormat.OpenXml.Math.Run(new DocumentFormat.OpenXml.Math.Text("MATH"))),
+                boxRun, new W.Run(new W.Text("LINKEND"))
+            };
+            DocumentFormat.OpenXml.OpenXmlElement content = wrapper == "hyperlink"
+                ? new W.Hyperlink(children) { Anchor = "equation_target" }
+                : new W.SdtRun(new W.SdtProperties(new W.SdtId { Val = 2078 }), new W.SdtContentRun(children));
+            if (wrapper == "nested") content = new W.Hyperlink(content) { Anchor = "equation_target" };
+            paragraphXml.Append(content);
+        });
         paragraph.AddText("ENDTEXT");
         if (scope != "body") {
             document.PageSetup.Header.AddParagraph().AddField(WordFieldType.SectionPages);
             document.AddParagraph("BODY");
         }
         document.AddParagraph("TARGET").AddBookmark("equation_target");
-        string original = paragraph._paragraph.OuterXml;
+        string original = paragraph.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
         using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var letters = pdf.GetPages().SelectMany(page => page.Letters).ToArray();
@@ -51,7 +53,7 @@ public partial class Word {
         }
         int mathIndex = visible.IndexOf("MATH", StringComparison.Ordinal);
         Assert.All(letters.Skip(mathIndex).Take(4), letter => Assert.Equal(14D, letter.PointSize, precision: 3));
-        Assert.Equal(original, paragraph._paragraph.OuterXml);
+        Assert.Equal(original, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -67,14 +69,16 @@ public partial class Word {
         } else {
             paragraph = document.AddParagraph("PREFIX");
             paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeLength.Points(20D), OfficeIMO.OfficeColor.Parse("#CCB399"));
-            var rectangle = paragraph._paragraph.Descendants<DocumentFormat.OpenXml.Vml.Rectangle>().Single();
-            var picture = Assert.IsType<W.Picture>(rectangle.Parent);
-            rectangle.Remove();
-            var group = new DocumentFormat.OpenXml.Vml.Group(rectangle) {
-                Style = "position:absolute;left:120pt;top:100pt;width:36pt;height:20pt;z-index:-1;mso-position-horizontal-relative:page;mso-position-vertical-relative:page",
-                CoordinateSize = "36,20"
-            };
-            picture.Append(group);
+            paragraph.Edit(paragraphXml => {
+                var rectangle = paragraphXml.Descendants<DocumentFormat.OpenXml.Vml.Rectangle>().Single();
+                var picture = Assert.IsType<W.Picture>(rectangle.Parent);
+                rectangle.Remove();
+                var group = new DocumentFormat.OpenXml.Vml.Group(rectangle) {
+                    Style = "position:absolute;left:120pt;top:100pt;width:36pt;height:20pt;z-index:-1;mso-position-horizontal-relative:page;mso-position-vertical-relative:page",
+                    CoordinateSize = "36,20"
+                };
+                picture.Append(group);
+            });
         }
         paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
         paragraph.AddText("SUFFIX");
@@ -150,30 +154,32 @@ public partial class Word {
         paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
         paragraph.AddText("SUFFIX");
         if (endnote) paragraph.AddEndNote("NOTEBODY"); else paragraph.AddFootNote("NOTEBODY");
-        if (sharedRun) {
-            var runs = paragraph._paragraph.Elements<W.Run>().ToArray();
-            foreach (W.Run run in runs.Skip(1)) {
-                foreach (var child in run.ChildElements.Where(child => child is not W.RunProperties).ToArray()) {
-                    child.Remove(); runs[0].Append(child);
+        paragraph.Edit(paragraphXml => {
+            if (sharedRun) {
+                var runs = paragraphXml.Elements<W.Run>().ToArray();
+                foreach (W.Run run in runs.Skip(1)) {
+                    foreach (var child in run.ChildElements.Where(child => child is not W.RunProperties).ToArray()) {
+                        child.Remove(); runs[0].Append(child);
+                    }
+                    run.Remove();
                 }
-                run.Remove();
+            } else {
+                // A reference-only tail is valid imported Word content; it must
+                // survive even when it has no adjacent text to trigger a flush.
+                DocumentFormat.OpenXml.OpenXmlElement reference = endnote
+                    ? paragraphXml.Descendants<W.EndnoteReference>().Single()
+                    : paragraphXml.Descendants<W.FootnoteReference>().Single();
+                reference.Remove();
+                paragraphXml.Append(new W.Run(reference));
             }
-        } else {
-            // A reference-only tail is valid imported Word content; it must
-            // survive even when it has no adjacent text to trigger a flush.
-            DocumentFormat.OpenXml.OpenXmlElement reference = endnote
-                ? paragraph._paragraph.Descendants<W.EndnoteReference>().Single()
-                : paragraph._paragraph.Descendants<W.FootnoteReference>().Single();
-            reference.Remove();
-            paragraph._paragraph.Append(new W.Run(reference));
-        }
-        string before = paragraph._paragraph.OuterXml;
+        });
+        string before = paragraph.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
         using var pdf = PdfDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         string visible = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Equal(2, visible.Count(character => character == '1')); // Anchor and note-body label.
         Assert.Contains("NOTEBODY", visible);
-        Assert.Equal(before, paragraph._paragraph.OuterXml);
+        Assert.Equal(before, paragraph.Xml().OuterXml);
     }
 
     [Theory]

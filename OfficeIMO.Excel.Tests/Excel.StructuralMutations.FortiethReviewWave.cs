@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
                 await Task.WhenAll(setter, unprotect);
 
                 Assert.False(sheet.IsProtected);
-                Assert.Empty(sheet.WorksheetPart.Worksheet.Elements<DocumentFormat.OpenXml.Spreadsheet.ProtectedRanges>());
+                Assert.Empty(sheet.SdkWorksheetPart().Worksheet.Elements<DocumentFormat.OpenXml.Spreadsheet.ProtectedRanges>());
             }
         }
 
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
                 validationMode: ExcelDefinedNameValidationMode.Strict);
 
             DocumentFormat.OpenXml.Spreadsheet.DefinedName definedName = Assert.Single(
-                document.WorkbookPartRoot.Workbook.DefinedNames!
+                document.SdkWorkbookPart().Workbook.DefinedNames!
                     .Elements<DocumentFormat.OpenXml.Spreadsheet.DefinedName>());
             Assert.Equal("'Bang!Sheet'!$A$1:$B$2", definedName.Text);
         }
@@ -188,12 +188,12 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.AddSparklines("A1:C1", "D1");
-            string originalXml = sheet.WorksheetPart.Worksheet.OuterXml;
+            string originalXml = sheet.SdkWorksheetPart().Worksheet.OuterXml;
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 sheet.SetSparklineType("D1", (ExcelSparklineType)int.MaxValue));
 
-            Assert.Equal(originalXml, sheet.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(originalXml, sheet.SdkWorksheetPart().Worksheet.OuterXml);
             Assert.Equal(ExcelSparklineType.Line, Assert.Single(sheet.GetSparklines()).Type);
         }
 

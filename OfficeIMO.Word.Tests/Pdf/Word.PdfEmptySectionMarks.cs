@@ -87,7 +87,7 @@ public partial class Word {
         // A terminator after real text adds no separate line.
         else if (mode != "hidden") {
             WordParagraph blank = reference.AddParagraph();
-            ConfigureMark(blank._paragraph.ParagraphProperties ??= new W.ParagraphProperties());
+            blank.Edit(p => ConfigureMark(p.ParagraphProperties ??= new W.ParagraphProperties()));
         }
         AddLine(reference, "A").AddBreak(WordBreakType.Page);
         AddLine(reference, "B");

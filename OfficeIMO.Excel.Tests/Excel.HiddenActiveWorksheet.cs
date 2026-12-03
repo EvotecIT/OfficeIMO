@@ -42,11 +42,15 @@ public partial class Excel {
                 document = CreateHiddenActiveWorkbook(null, freeze: scenario == "frozen");
             }
 
+            if (scenario == "twoViews") {
+                document.SetActiveWorksheet(0);
+                ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
+                    package.WorkbookPart!.Workbook.GetFirstChild<BookViews>()!.Append(new WorkbookView { ActiveTab = 0U }));
+                document.Dispose();
+                document = edited;
+            }
+
             using (document) {
-                if (scenario == "twoViews") {
-                    document.SetActiveWorksheet(0);
-                    document.WorkbookRoot.GetFirstChild<BookViews>()!.Append(new WorkbookView { ActiveTab = 0U });
-                }
 
                 if (scenario == "veryHidden") document.Sheets[0].SetVeryHidden(true);
                 else document.Sheets[0].SetHidden(true);
@@ -77,7 +81,8 @@ public partial class Excel {
             Assert.Equal(1, loaded.ActiveWorksheetIndex);
             if (scenario != "loadedXlsb" && extension != ".xlsb") {
                 // The XLSB reader does not carry tab selection; the other formats keep it on the new active sheet.
-                Assert.Equal(new[] { false, true }, loaded.Sheets.Select(sheet => sheet.WorksheetPart.Worksheet
+                using var snapshot = SdkPackageSnapshot.Open(loaded);
+                Assert.Equal(new[] { false, true }, loaded.Sheets.Select(sheet => snapshot.Worksheet(sheet.Name).Worksheet
                     .GetFirstChild<SheetViews>()?.Elements<SheetView>().FirstOrDefault()?.TabSelected?.Value == true).ToArray());
             }
         } finally {
@@ -147,21 +152,24 @@ public partial class Excel {
 
     [Fact]
     public void HidingTheActiveWorksheet_MovesEachViewAndItsSelection() {
-        using var document = ExcelDocument.Create();
-        document.AddSheet("First").Cell(1, 1).SetValue(1);
-        document.AddSheet("Second").Cell(1, 1).SetValue(2);
-        document.AddSheet("Third").Cell(1, 1).SetValue(3);
-        document.SetActiveWorksheet(2);
-        BookViews views = document.WorkbookRoot.GetFirstChild<BookViews>()!;
-        views.Append(new WorkbookView { ActiveTab = 0U });
-        Worksheet first = document.Sheets[0].WorksheetPart.Worksheet;
-        first.GetFirstChild<SheetViews>()!.Append(new SheetView { WorkbookViewId = 1U, TabSelected = true });
-        document.Sheets[1].WorksheetPart.Worksheet.GetFirstChild<SheetViews>()!.Append(new SheetView { WorkbookViewId = 1U });
+        using var original = ExcelDocument.Create();
+        original.AddSheet("First").Cell(1, 1).SetValue(1);
+        original.AddSheet("Second").Cell(1, 1).SetValue(2);
+        original.AddSheet("Third").Cell(1, 1).SetValue(3);
+        original.SetActiveWorksheet(2);
+        using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            package.WorkbookPart!.Workbook.GetFirstChild<BookViews>()!.Append(new WorkbookView { ActiveTab = 0U });
+            GetWorksheetPartByName(package, "First").Worksheet.GetFirstChild<SheetViews>()!
+                .Append(new SheetView { WorkbookViewId = 1U, TabSelected = true });
+            GetWorksheetPartByName(package, "Second").Worksheet.GetFirstChild<SheetViews>()!.Append(new SheetView { WorkbookViewId = 1U });
+        });
 
         document.Sheets[0].SetHidden(true);
 
+        using var snapshot = SdkPackageSnapshot.Open(document);
+        BookViews views = snapshot.WorkbookPart.Workbook.GetFirstChild<BookViews>()!;
         Assert.Equal(new uint?[] { 2U, 1U }, views.Elements<WorkbookView>().Select(view => view.ActiveTab?.Value).ToArray());
-        SheetView? SelectionOf(int sheet, uint workbookView) => document.Sheets[sheet].WorksheetPart.Worksheet
+        SheetView? SelectionOf(int sheet, uint workbookView) => snapshot.Worksheet(document.Sheets[sheet].Name).Worksheet
             .GetFirstChild<SheetViews>()?.Elements<SheetView>().FirstOrDefault(view => view.WorkbookViewId?.Value == workbookView);
         Assert.NotEqual(true, SelectionOf(0, 1U)?.TabSelected?.Value);
         Assert.True(SelectionOf(1, 1U)?.TabSelected?.Value);
@@ -242,12 +250,16 @@ public partial class Excel {
     public void ActivatingAWorksheetWithoutViews_InsertsTheViewInSchemaOrder() {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.ViewOrder.{Guid.NewGuid():N}.xlsx");
         try {
-            using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("First").Cell(1, 1).SetValue(1);
-                ExcelSheet second = document.AddSheet("Second");
+            using (var original = ExcelDocument.Create()) {
+                original.AddSheet("First").Cell(1, 1).SetValue(1);
+                ExcelSheet second = original.AddSheet("Second");
                 second.Cell(1, 1).SetValue(2);
                 second.GroupColumns(2, 3);
-                second.WorksheetPart.Worksheet.GetFirstChild<SheetViews>()!.Remove();
+                File.WriteAllBytes(path, SdkPackageSnapshot.Edit(original, package =>
+                    GetWorksheetPartByName(package, "Second").Worksheet.GetFirstChild<SheetViews>()!.Remove()));
+            }
+
+            using (var document = ExcelDocument.Load(path)) {
                 document.Sheets[0].SetHidden(true);
                 document.Save();
             }
@@ -362,13 +374,18 @@ public partial class Excel {
     public void NewSheetViewsPrecedeAnExtensionList() {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.ViewExtension.{Guid.NewGuid():N}.xlsx");
         try {
-            using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("First").Cell(1, 1).SetValue(1);
-                ExcelSheet second = document.AddSheet("Second");
+            using (var original = ExcelDocument.Create()) {
+                original.AddSheet("First").Cell(1, 1).SetValue(1);
+                ExcelSheet second = original.AddSheet("Second");
                 second.Cell(1, 1).SetValue(2);
-                SheetViews views = second.WorksheetPart.Worksheet.GetFirstChild<SheetViews>()!;
-                views.RemoveAllChildren();
-                views.Append(new SheetView { WorkbookViewId = 1U }, new ExtensionList());
+                File.WriteAllBytes(path, SdkPackageSnapshot.Edit(original, package => {
+                    SheetViews views = GetWorksheetPartByName(package, "Second").Worksheet.GetFirstChild<SheetViews>()!;
+                    views.RemoveAllChildren();
+                    views.Append(new SheetView { WorkbookViewId = 1U }, new ExtensionList());
+                }));
+            }
+
+            using (var document = ExcelDocument.Load(path)) {
                 document.Sheets[0].SetHidden(true);
                 document.Save();
             }

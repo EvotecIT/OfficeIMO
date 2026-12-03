@@ -81,7 +81,7 @@ public partial class Word {
         Assert.True(cleared.Sections[0].PageSetup.DifferentOddAndEvenPages);
         Assert.Equal(400U, checked((uint)(cleared.Sections[0].PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips())));
         Assert.Equal(EndnotePositionValues.DocumentEnd,
-            cleared.Sections[0].EndnoteProperties.EndnotePosition!.Val!.Value);
+            WordPartXml.SectionProperties(cleared.Sections[0]).GetFirstChild<EndnoteProperties>()!.EndnotePosition!.Val!.Value);
         Assert.Equal("Preserved options", Assert.Single(cleared.Paragraphs).Text);
         if (format == WordFileFormat.Docx)
             Assert.Equal(WordCompatibilityMode.Word2010, cleared.CompatibilitySettings.CompatibilityMode);

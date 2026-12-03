@@ -333,20 +333,18 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForDeletedInlineContentControlsAtTargetGap() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_inline_sdt_gap_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                Paragraph paragraph = document.AddParagraph()._paragraph;
-                paragraph.Append(
+                document.AddParagraph().Edit(paragraph => paragraph.Append(
                     CreateRunContentControl("Alpha", "A", "Alpha"),
                     CreateRunContentControl("Beta", "B", "Deleted beta"),
-                    CreateRunContentControl("Gamma", "C", "Gamma"));
+                    CreateRunContentControl("Gamma", "C", "Gamma")));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_inline_sdt_gap_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                Paragraph paragraph = document.AddParagraph()._paragraph;
-                paragraph.Append(
+                document.AddParagraph().Edit(paragraph => paragraph.Append(
                     CreateRunContentControl("Alpha", "A", "Alpha"),
-                    CreateRunContentControl("Gamma", "C", "Gamma"));
+                    CreateRunContentControl("Gamma", "C", "Gamma")));
                 document.Save();
             }
 
@@ -2059,7 +2057,7 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.AddTable(1, 3);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "Deprecated";
-                table.Rows[0].Cells[1].SdkCell().GetFirstChild<TableCellProperties>()!.GridSpan = new GridSpan { Val = 2 };
+                table.Rows[0].Cells[1].Edit(cell => cell.GetFirstChild<TableCellProperties>()!.GridSpan = new GridSpan { Val = 2 });
                 table.Rows[0].Cells[2].Paragraphs[0].Text = "Owner";
                 document.Save();
             }
@@ -2619,13 +2617,17 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WrapCellInCellContentControl(WordTableCell cell, string alias) {
-            TableCell wrappedCell = (TableCell)cell.SdkCell().CloneNode(true);
-            var contentControl = new SdtCell(
-                new SdtProperties(new SdtAlias { Val = alias }),
-                new SdtContentCell(wrappedCell));
+            int index = cell.Parent.Cells.FindIndex(candidate => candidate.CellNode.Equals(cell.CellNode));
+            Assert.True(index >= 0);
+            cell.Parent.Edit(row => {
+                TableCell target = row.Elements<TableCell>().ElementAt(index);
+                var contentControl = new SdtCell(
+                    new SdtProperties(new SdtAlias { Val = alias }),
+                    new SdtContentCell((TableCell)target.CloneNode(true)));
 
-            cell.SdkCell().InsertBeforeSelf(contentControl);
-            cell.SdkCell().Remove();
+                target.InsertBeforeSelf(contentControl);
+                target.Remove();
+            });
         }
 
         private static void WrapRowInRowContentControl(WordTableRow row, string alias) {

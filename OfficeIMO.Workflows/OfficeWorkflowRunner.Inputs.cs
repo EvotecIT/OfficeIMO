@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
 
@@ -67,7 +68,14 @@ public sealed partial class OfficeWorkflowRunner {
             if (!route.SourceExtensions.Any(item => string.Equals(NormalizeExtension(item), extension, StringComparison.OrdinalIgnoreCase))) {
                 throw new ArgumentException($"Route '{route.Id}' does not accept '{extension}' input.", nameof(request));
             }
-            outputPath ??= Path.ChangeExtension(inputPath, NormalizeExtension(route.TargetExtension));
+            string targetExtension = NormalizeExtension(route.TargetExtension);
+            EpubReaderProfile readerProfile = request.ConversionOptions?.EpubReaderProfile ?? EpubReaderProfile.Standard;
+            EpubSaveOptions.ValidateReaderSettings(readerProfile, request.ConversionOptions?.EpubGrayscale == true);
+            if (readerProfile != EpubReaderProfile.Standard && targetExtension != ".epub")
+                throw new ArgumentException("EPUB reader profiles require EPUB output.", nameof(request));
+            outputPath ??= Path.ChangeExtension(inputPath,
+                readerProfile == EpubReaderProfile.Kobo ? EpubSaveOptions.KoboExtension : targetExtension);
+            EpubSaveOptions.ValidateReaderOutputPath(outputName ?? outputPath, readerProfile);
             if (!string.Equals(Path.GetExtension(outputName ?? outputPath), NormalizeExtension(route.TargetExtension), StringComparison.OrdinalIgnoreCase)) {
                 throw new ArgumentException($"Route '{route.Id}' requires a '{NormalizeExtension(route.TargetExtension)}' output.", nameof(request));
             }

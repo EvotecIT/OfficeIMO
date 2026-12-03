@@ -80,9 +80,9 @@ public partial class Word {
     public void LegacyDoc_MigrationPreservesParagraphMarkerHighlight() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Paragraph marker");
-        paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphMarkRunProperties(
+        paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphMarkRunProperties(
             new Bold(), new FontSize { Val = "28" }, new Highlight { Val = HighlightColorValues.Yellow },
-            new Underline { Val = UnderlineValues.Single }));
+            new Underline { Val = UnderlineValues.Single })));
         var sourceErrors = source.ValidateDocument();
         Assert.True(!sourceErrors.Any(), string.Join("\n", sourceErrors.Select(error => error.Description)));
 
@@ -104,7 +104,7 @@ public partial class Word {
         Assert.Empty(reopened.ValidateDocument());
 
         void AssertMarkerHighlight(WordDocument document) {
-            OpenXmlCompositeElement? properties = document.Paragraphs[0]._paragraph.ParagraphProperties?.ParagraphMarkRunProperties;
+            OpenXmlCompositeElement? properties = document.Paragraphs[0].Xml().ParagraphProperties?.ParagraphMarkRunProperties;
             Assert.NotNull(properties);
             Assert.Equal(HighlightColorValues.Yellow, properties!.GetFirstChild<Highlight>()?.Val?.Value);
             Assert.NotNull(properties.GetFirstChild<Bold>());

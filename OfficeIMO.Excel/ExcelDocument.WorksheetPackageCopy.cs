@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel {
 
                 bool adoptedSourceIndexes = CanAdoptSourceWorkbookIndexParts(sourceDocument);
                 if (adoptedSourceIndexes) {
-                    AdoptSourceWorkbookIndexParts(sourceDocument);
+                    AdoptSourceWorkbookIndexParts(sourceDocument, new RelatedPartCloner());
                 }
 
                 ExcelPartRef copiedPart = AddWorksheetPartCopy(sourceSheet);
@@ -292,6 +292,7 @@ namespace OfficeIMO.Excel {
             int targetIndex = targetReferences.Children(ns, "externalReference").Count + 1;
             int sourceIndex = 1;
             var referenceMap = new Dictionary<int, int>();
+            var cloner = new RelatedPartCloner();
 
             foreach (OfficeXmlNode sourceReference in sourceReferences.Children(ns, "externalReference").ToList()) {
                 string? sourceRelationshipId = sourceReference.Attribute(OfficeXmlNamespaces.Relationships, "id");
@@ -306,7 +307,9 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                ExcelPartRef copiedPart = workbookPart.AddRelatedPart(sourcePart);
+                ExcelPartRef copiedPart = workbookPart.InSamePackageAs(sourcePart)
+                    ? workbookPart.AddRelatedPart(sourcePart)
+                    : cloner.Clone(sourcePart, workbookPart, relationshipId: null);
                 string? targetRelationshipId = workbookPart.GetIdOfPart(copiedPart);
                 OfficeXmlNode targetReference = targetReferences.CreateElement(ns, "externalReference");
                 targetReference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", targetRelationshipId);

@@ -37,7 +37,6 @@ namespace OfficeIMO.Tests {
             loaded.Dispose();
             Assert.Equal("Updated through Open XML", stored.TextNoContent);
 
-            _ = document._wordprocessingDocument;
             document.Dispose();
             Assert.Equal("No headings", toc.TextNoContent);
         }
@@ -334,10 +333,11 @@ namespace OfficeIMO.Tests {
                 var toc = document.TableOfContent;
                 Assert.NotNull(toc);
 
-                var simpleFields = toc!.SdtBlock.Descendants<SimpleField>().ToList();
+                SdtBlock tocBlock = toc!.Xml();
+                var simpleFields = tocBlock.Descendants<SimpleField>().ToList();
                 Assert.All(simpleFields, field => Assert.True(field.Dirty is not null && field.Dirty.Value));
 
-                var fieldChars = toc.SdtBlock.Descendants<FieldChar>().ToList();
+                var fieldChars = tocBlock.Descendants<FieldChar>().ToList();
                 Assert.NotEmpty(fieldChars);
                 Assert.All(fieldChars, fieldChar => Assert.True(fieldChar.Dirty is not null && fieldChar.Dirty.Value));
 
@@ -357,13 +357,15 @@ namespace OfficeIMO.Tests {
                 document.Settings.UpdateFieldsOnOpen = false;
                 Assert.False(document.Settings.UpdateFieldsOnOpen);
 
-                foreach (var simpleField in toc!.SdtBlock.Descendants<SimpleField>().ToList()) {
-                    simpleField.Remove();
-                }
+                toc!.Edit(block => {
+                    foreach (var simpleField in block.Descendants<SimpleField>().ToList()) {
+                        simpleField.Remove();
+                    }
 
-                foreach (var fieldChar in toc.SdtBlock.Descendants<FieldChar>().ToList()) {
-                    fieldChar.Remove();
-                }
+                    foreach (var fieldChar in block.Descendants<FieldChar>().ToList()) {
+                        fieldChar.Remove();
+                    }
+                });
 
                 toc.QueueUpdateOnOpen();
 

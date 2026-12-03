@@ -8,10 +8,11 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralRows_MutationPlanIncludesExternalFormulaThresholds() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            ExcelSheet summary = document.AddSheet("Summary");
-            AppendFormulaThreshold(summary, "C2:C3", "Data!A5");
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            created.AddSheet("Summary");
+            using ExcelDocument document = AppendFormulaThreshold(created, "Summary", "C2:C3", "Data!A5");
+            ExcelSheet data = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = data.PlanInsertRows(5);
 
@@ -23,16 +24,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanIncludesProtectedRanges() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            var protectedRange = new ProtectedRange {
-                Name = "Editable",
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A5:A6" }
-            };
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheet.WorksheetPart.Worksheet.InsertAfter(
-                new ProtectedRanges(protectedRange),
-                sheetData);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
+                var protectedRange = new ProtectedRange {
+                    Name = "Editable",
+                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A5:A6" }
+                };
+                SheetData sheetData = worksheet.GetFirstChild<SheetData>()!;
+                worksheet.InsertAfter(
+                    new ProtectedRanges(protectedRange),
+                    sheetData);
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(5);
 
@@ -54,8 +58,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanUsesChargedConditionalFormattingSnapshot() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
             var formatting = new ConditionalFormatting {
                 SequenceOfReferences = new ListValue<StringValue> {
                     InnerText = "A2:A5"
@@ -68,8 +72,10 @@ namespace OfficeIMO.Tests {
                     Priority = index + 1
                 });
             }
-            sheet.WorksheetPart.Worksheet.Append(formatting);
-            _ = document.OpenXmlDocument.WorkbookPart?.ThemePart?.Theme;
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => worksheet.Append(formatting));
+            ExcelSheet sheet = document.GetSheet("Data");
+            // The theme is already loaded, as a caller that read it would have it.
+            _ = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document).Theme.Root;
             ExcelRowMutationPlan baseline = sheet.PlanDeleteRows(2, 2);
 
             ExcelRowMutationPlan exactBudget = sheet.PlanDeleteRows(
@@ -93,21 +99,24 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanUsesAnchoredValidationAndFormattingSemantics() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            var validation = new DataValidation(new Formula1("B1")) {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A5" }
-            };
-            var formatting = new ConditionalFormatting(
-                new ConditionalFormattingRule(new Formula("B1")) {
-                    Type = ConditionalFormatValues.Expression,
-                    Priority = 1
-                }) {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A5" }
-            };
-            sheet.WorksheetPart.Worksheet.Append(
-                new DataValidations(validation) { Count = 1U },
-                formatting);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
+                var validation = new DataValidation(new Formula1("B1")) {
+                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A5" }
+                };
+                var formatting = new ConditionalFormatting(
+                    new ConditionalFormattingRule(new Formula("B1")) {
+                        Type = ConditionalFormatValues.Expression,
+                        Priority = 1
+                    }) {
+                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2:A5" }
+                };
+                worksheet.Append(
+                    new DataValidations(validation) { Count = 1U },
+                    formatting);
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = sheet.PlanDeleteRows(2, 2);
 
@@ -115,26 +124,27 @@ namespace OfficeIMO.Tests {
                 plan.Impacts,
                 impact => impact.Category == "formula-references");
             Assert.Equal(2, formulas.ItemCount);
-            Assert.Equal("B1", validation.Formula1!.Text);
-            Assert.Equal("B1", formatting.Descendants<Formula>().Single().Text);
+            Worksheet saved = sheet.SdkWorksheetPart().Worksheet;
+            Assert.Equal("B1", saved.Descendants<DataValidation>().Single().Formula1!.Text);
+            Assert.Equal("B1", saved.Descendants<ConditionalFormatting>().Single().Descendants<Formula>().Single().Text);
         }
 
         [Fact]
         public void Test_StructuralRows_MutationPlanIncludesWebPublishRanges() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            WorkbookPart workbookPart = sheet.WorksheetPart.GetParentParts()
-                .OfType<WorkbookPart>()
-                .Single();
-            var item = new WebPublishItem {
-                Id = 1U,
-                DivId = "Data_1",
-                SourceType = WebSourceValues.Range,
-                SourceObject = "Data",
-                SourceRef = "A5:B6",
-                DestinationFile = "published.htm"
-            };
-            workbookPart.Workbook.Append(new WebPublishItems(item) { Count = 1U });
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", (workbookPart, _) => {
+                var item = new WebPublishItem {
+                    Id = 1U,
+                    DivId = "Data_1",
+                    SourceType = WebSourceValues.Range,
+                    SourceObject = "Data",
+                    SourceRef = "A5:B6",
+                    DestinationFile = "published.htm"
+                };
+                workbookPart.Workbook.Append(new WebPublishItems(item) { Count = 1U });
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(5);
 

@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("AdvancedFilter");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("AdvancedFilter");
                     sheet.Cell(1, 1).SetValue("Optional");
                     sheet.Cell(1, 2).SetValue("Required");
                     sheet.Cell(1, 3).SetValue("Score");
@@ -38,16 +38,19 @@ namespace OfficeIMO.Tests {
 
                     const string range = "A1:D5";
                     sheet.Range(range).AutoFilter();
-                    AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
-                    FilterColumn? existingColumn = autoFilter.Elements<FilterColumn>().FirstOrDefault(column => column.ColumnId?.Value == 0U);
-                    existingColumn?.Remove();
-                    autoFilter.Append(new FilterColumn(
-                        new Filters(
-                            new Filter { Val = "Filled" }) {
-                            Blank = true
-                        }) {
-                        ColumnId = 0U
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, worksheet => {
+                        AutoFilter autoFilter = Assert.Single(worksheet.Elements<AutoFilter>());
+                        FilterColumn? existingColumn = autoFilter.Elements<FilterColumn>().FirstOrDefault(column => column.ColumnId?.Value == 0U);
+                        existingColumn?.Remove();
+                        autoFilter.Append(new FilterColumn(
+                            new Filters(
+                                new Filter { Val = "Filled" }) {
+                                Blank = true
+                            }) {
+                            ColumnId = 0U
+                        });
                     });
+                    sheet = document.Sheets[0];
                     sheet.ApplyAutoFilterCustomCriteria(
                         range,
                         1,
@@ -94,7 +97,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(bottomPercentCriteria.Top10IsTop);
                 Assert.True(bottomPercentCriteria.Top10IsPercent);
 
-                AutoFilter projectedAutoFilter = Assert.Single(result.Document.Sheets[0].WorksheetPart.Worksheet.Elements<AutoFilter>());
+                AutoFilter projectedAutoFilter = Assert.Single(result.Document.Sheets[0].SdkWorksheetPart().Worksheet.Elements<AutoFilter>());
                 Assert.Equal("A1:D5", projectedAutoFilter.Reference!.Value);
                 List<FilterColumn> projectedColumns = projectedAutoFilter.Elements<FilterColumn>().OrderBy(column => column.ColumnId?.Value ?? 0U).ToList();
                 Assert.Equal(4, projectedColumns.Count);
@@ -128,10 +131,10 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    document.DateSystem = ExcelDateSystem.NineteenFour;
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    created.DateSystem = ExcelDateSystem.NineteenFour;
 
-                    ExcelSheet sheet = document.AddSheet("DateFilter");
+                    ExcelSheet sheet = created.AddSheet("DateFilter");
                     sheet.Cell(1, 1).SetValue("Entered");
                     sheet.Cell(2, 1).SetValue(new DateTime(2026, 6, 27));
                     sheet.Cell(3, 1).SetValue(new DateTime(2026, 6, 28));
@@ -139,18 +142,17 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(5, 1).SetValue(new DateTime(2026, 7, 1));
 
                     sheet.Range("A1:A5").AutoFilter();
-                    AutoFilter autoFilter = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<AutoFilter>());
-                    autoFilter.Append(new FilterColumn(
-                        new Filters(
-                            new DateGroupItem {
-                                Year = 2026,
-                                Month = 6,
-                                Day = 28,
-                                DateTimeGrouping = DateTimeGroupingValues.Day
-                            })) {
-                        ColumnId = 0U
-                    });
-                    sheet.WorksheetPart.Worksheet.Save();
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, worksheet =>
+                        Assert.Single(worksheet.Elements<AutoFilter>()).Append(new FilterColumn(
+                            new Filters(
+                                new DateGroupItem {
+                                    Year = 2026,
+                                    Month = 6,
+                                    Day = 28,
+                                    DateTimeGrouping = DateTimeGroupingValues.Day
+                                })) {
+                            ColumnId = 0U
+                        }));
 
                     document.Save(xlsOutputPath);
                 }
@@ -177,7 +179,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(LegacyXlsAutoFilterValueKind.Number, criteria.Conditions[1].ValueKind);
                 Assert.Equal(expectedEnd, double.Parse(criteria.Conditions[1].Value, CultureInfo.InvariantCulture), 6);
 
-                AutoFilter projectedAutoFilter = Assert.Single(result.Document.Sheets[0].WorksheetPart.Worksheet.Elements<AutoFilter>());
+                AutoFilter projectedAutoFilter = Assert.Single(result.Document.Sheets[0].SdkWorksheetPart().Worksheet.Elements<AutoFilter>());
                 CustomFilters projectedFilters = Assert.Single(projectedAutoFilter.Elements<FilterColumn>()).GetFirstChild<CustomFilters>()!;
                 Assert.True(projectedFilters.And!.Value);
                 List<CustomFilter> projectedConditions = projectedFilters.Elements<CustomFilter>().ToList();

@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Utilities;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 
@@ -59,10 +60,14 @@ namespace OfficeIMO.Tests {
             WorkbookPart workbookPart = document.WorkbookPart!;
             Stylesheet styles = workbookPart.WorkbookStylesPart!.Stylesheet!;
             Worksheet worksheet = GetWorksheetPartByNameForOperations(document, sheetName).Worksheet!;
+            OfficeXmlNode palette = ExcelStylesheet.IndexedPalette(ExcelGridMarkup.Parse(styles.OuterXml));
+            OfficeXmlNode scheme = workbookPart.ThemePart?.Theme == null
+                ? OfficeXmlNode.None
+                : ExcelThemeColorResolver.FindColorScheme(ExcelGridMarkup.Parse(workbookPart.ThemePart.Theme.OuterXml));
             string Resolve(ColorType? color) =>
                 color == null ? "none"
                 : color.Auto?.Value == true ? "auto"
-                : ExcelThemeColorResolver.Resolve(color, workbookPart) ?? "unresolved";
+                : ExcelThemeColorResolver.Resolve(ExcelGridMarkup.Parse(color.OuterXml), () => scheme, palette) ?? "unresolved";
 
             CellFormat columnFormat = styles.CellFormats!.Elements<CellFormat>()
                 .ElementAt((int)worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Style!.Value);

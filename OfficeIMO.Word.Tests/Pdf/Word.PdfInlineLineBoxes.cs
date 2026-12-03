@@ -66,7 +66,8 @@ public partial class Word {
         WordImage picture;
         using (var stream = new MemoryStream(png))
             picture = paragraph.AddText(string.Empty).AddImage(stream, "picture.png", OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(40));
-        picture.SdkDrawing().Inline!.EffectExtent!.BottomEdge = bottomExtent;
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, picture.ImageDrawingNode,
+            drawing => drawing.Inline!.EffectExtent!.BottomEdge = bottomExtent);
         paragraph.AddText(" gamma");
         paragraph.AddBreak();
         paragraph.AddText("Delta");

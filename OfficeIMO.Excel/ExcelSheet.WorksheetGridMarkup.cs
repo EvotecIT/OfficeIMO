@@ -26,12 +26,10 @@ namespace OfficeIMO.Excel {
         private DeferredAutoFilterSnapshot? _deferredAutoFilterSnapshot;
 
         internal void AssignDefaultColumnWidth(OfficeXmlNode column, double width) =>
-            DefaultWidthColumns.Add(column.SdkElement!, new AssignedColumnWidth(width));
+            DefaultWidthColumns.Set(column, new AssignedColumnWidth(width));
 
         internal bool TryGetDefaultColumnWidth(OfficeXmlNode column, out AssignedColumnWidth? assigned) {
-            if (column.SdkElement is { } backing) return DefaultWidthColumns.TryGetValue(backing, out assigned);
-            assigned = null;
-            return false;
+            return DefaultWidthColumns.TryGetValue(column, out assigned);
         }
 
         internal bool TryReadDeferredAutoFilters(ExcelSheet sheet, out IReadOnlyList<ExcelAutoFilterInfo> filters) {

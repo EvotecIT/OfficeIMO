@@ -155,7 +155,7 @@ public partial class Word {
         WordParagraph paragraph;
         if (route is "document" or "paragraph" or "table" or "conditional") {
             var table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-            if (route == "document") table._table.TableProperties!.TableStyle = null;
+            if (route == "document") table.Edit(t => t.TableProperties!.TableStyle = null);
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "A\nB\nC";
             if (route is "table" or "conditional") {
@@ -167,7 +167,7 @@ public partial class Word {
                 if (route == "table") tableStyle.Append(properties);
                 else tableStyle.Append(new TableStyleProperties(properties) { Type = TableStyleOverrideValues.FirstRow });
                 WordPartXml.EditStyles(source, styles => styles.Append(tableStyle));
-                table._table.TableProperties!.TableStyle = new TableStyle { Val = "InheritedTableLeading" };
+                table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "InheritedTableLeading" });
                 table.ConditionalFormattingFirstRow = true;
             }
         } else if (route == "list") {
@@ -193,9 +193,11 @@ public partial class Word {
         }
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(ruleOnly ? 32 : 12);
         if (ruleOnly) {
-            foreach (Run run in paragraph._paragraph.Descendants<Run>()) {
-                (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "64" };
-            }
+            paragraph.Edit(p => {
+                foreach (Run run in p.Descendants<Run>()) {
+                    (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "64" };
+                }
+            });
         }
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         if (ruleOnly && route is "body" or "clear-points") {

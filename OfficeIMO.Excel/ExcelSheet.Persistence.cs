@@ -93,7 +93,6 @@ namespace OfficeIMO.Excel {
         /// <summary>Flushes deferred payloads before a transaction captures the package streams for rollback.</summary>
         private void FlushPendingPartsBeforeMutationSnapshot() {
             _excelDocument.CommitPendingStylesheet();
-            if (_excelDocument.IsOpenXmlDocumentExposed) _excelDocument.CommitMaterializedPivotXml();
             foreach (ExcelSheet sheet in _excelDocument.GetSheetsForLockedOperation()) sheet.CommitPendingPartChanges();
         }
 

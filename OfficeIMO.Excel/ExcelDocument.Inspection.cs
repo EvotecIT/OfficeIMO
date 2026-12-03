@@ -103,10 +103,10 @@ namespace OfficeIMO.Excel {
                     if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
                     ExcelSheet sourceSheet = this[sheetName];
                     IReadOnlyDictionary<string, string> resolvedFormulaTexts = sourceSheet.BuildResolvedFormulaTextMap();
-                    var readerSheet = reader.GetSheet(sheetName, worksheetPart.SdkPart!);
+                    var readerSheet = reader.GetSheet(sheetName, worksheetPart);
                     string usedRangeA1 = readerSheet.GetUsedRangeA1();
-                    var hyperlinkMap = ExcelWorksheetHyperlinkResolver.BuildMap(worksheetPart.SdkPart!, usedRangeA1);
-                    var commentMap = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(worksheetPart.SdkPart!);
+                    var hyperlinkMap = ExcelWorksheetHyperlinkResolver.BuildMap(worksheetPart, usedRangeA1);
+                    var commentMap = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(worksheetPart);
                     var threadedCommentMap = ExcelSheet.ReadThreadedComments(worksheetPart, threadedCommentPeople, sheetName)
                         .GroupBy(comment => comment.CellReference, StringComparer.OrdinalIgnoreCase)
                         .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.OrdinalIgnoreCase);

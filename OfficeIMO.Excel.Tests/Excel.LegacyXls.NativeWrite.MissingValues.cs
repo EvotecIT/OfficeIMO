@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("0.0000", result.Cell(5, 4).GetStyle().NumberFormatCode);
                 }
                 // XLSB retains authored worksheet geometry independently of cells.
-                Assert.Equal("A1:D5", result.WorksheetPart.Worksheet.GetFirstChild<SheetDimension>()!.Reference!.Value);
+                Assert.Equal("A1:D5", result.SdkWorksheetPart().Worksheet.GetFirstChild<SheetDimension>()!.Reference!.Value);
                 using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(bytes, new ExcelReaderOptions { HasHeaderRow = false });
                 Assert.Equal(retainStyle ? 4 : 1, reader.FieldCount);
                 Assert.True(reader.Read());
@@ -81,23 +81,34 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Keep");
             sheet.Cell(5, 4).SetValue(string.Empty);
-            ExcelGridCell source = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D5");
-            ExcelGridMarkup.ClearChildren(source.Markup);
-            source.ValueType = storage == "InlineString" ? ExcelCellValueType.InlineString
-                : storage == "SharedString" ? ExcelCellValueType.SharedString : ExcelCellValueType.String;
-            if (storage == "InlineString") {
-                source.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(string.Empty)).OuterXml);
-            } else if (storage == "SharedString") {
-                SharedStringTablePart part = document.WorkbookPartRoot!.SharedStringTablePart
-                    ?? document.WorkbookPartRoot.AddNewPart<SharedStringTablePart>();
-                part.SharedStringTable ??= new SharedStringTable();
-                int index = part.SharedStringTable.Elements<SharedStringItem>().Count();
-                part.SharedStringTable.Append(new SharedStringItem(new Text(string.Empty)));
-                source.ValueText = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            } else {
-                source.ValueText = string.Empty;
+            using ExcelDocument? sharedStringDocument = storage == "SharedString"
+                ? SdkPackageSnapshot.EditAndLoad(document, package => {
+                    WorkbookPart workbookPart = package.WorkbookPart!;
+                    SharedStringTablePart part = workbookPart.SharedStringTablePart
+                        ?? workbookPart.AddNewPart<SharedStringTablePart>();
+                    part.SharedStringTable ??= new SharedStringTable();
+                    int index = part.SharedStringTable.Elements<SharedStringItem>().Count();
+                    part.SharedStringTable.Append(new SharedStringItem(new Text(string.Empty)));
+                    part.SharedStringTable.Save();
+                    Worksheet worksheet = workbookPart.WorksheetParts.Single().Worksheet;
+                    Cell cell = worksheet.Descendants<Cell>().Single(item => item.CellReference?.Value == "D5");
+                    cell.RemoveAllChildren();
+                    cell.DataType = CellValues.SharedString;
+                    cell.CellValue = new CellValue(index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    worksheet.Save();
+                })
+                : null;
+            if (sharedStringDocument == null) {
+                ExcelGridCell source = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D5");
+                ExcelGridMarkup.ClearChildren(source.Markup);
+                source.ValueType = storage == "InlineString" ? ExcelCellValueType.InlineString : ExcelCellValueType.String;
+                if (storage == "InlineString") {
+                    source.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(string.Empty)).OuterXml);
+                } else {
+                    source.ValueText = string.Empty;
+                }
             }
-            byte[] xls = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
+            byte[] xls = (sharedStringDocument ?? document).ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
             using LegacyXlsLoadResult loaded = ExcelDocument.LoadLegacyXlsWithReport(new MemoryStream(xls, writable: false));
             loaded.EnsureNoImportErrors();
             LegacyXlsWorksheet worksheet = Assert.Single(loaded.Workbook.Worksheets);

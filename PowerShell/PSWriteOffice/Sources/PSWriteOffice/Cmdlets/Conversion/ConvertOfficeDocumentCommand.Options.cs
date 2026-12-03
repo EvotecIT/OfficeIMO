@@ -41,6 +41,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLegacyImportLoss))) result.WordLoad.FailOnLoss = !AllowLegacyImportLoss.IsPresent;
         if (Route != null) result.RouteId = Route;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(OutputProfile))) result.OutputProfile = OutputProfile;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubReaderProfile))) result.EpubReaderProfile = EpubReaderProfile;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubGrayscale))) result.EpubGrayscale = EpubGrayscale.IsPresent;
         result.FileConflictPolicy = ConflictPolicy;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumInputBytes))) result.MaximumInputBytes = MaximumInputBytes;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumOutputBytes))) result.MaximumOutputBytes = MaximumOutputBytes;

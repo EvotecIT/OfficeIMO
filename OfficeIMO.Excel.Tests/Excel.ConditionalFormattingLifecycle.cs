@@ -168,8 +168,8 @@ namespace OfficeIMO.Tests {
         public void ConditionalFormattingLifecycle_PreservesImportedUnknownMarkupDuringUpdateAndClone() {
             string path = Path.Combine(_directoryWithFiles, "ConditionalFormattingUnknownRoundTrip.xlsx");
             const string vendorNamespace = "urn:officeimo:test:conditional-formatting";
-            using (var document = ExcelDocument.Create(path)) {
-                ExcelSheet sheet = document.AddSheet("Imported");
+            using (var created = ExcelDocument.Create()) {
+                created.AddSheet("Imported");
                 var unknown = new OpenXmlUnknownElement("v", "state", vendorNamespace);
                 unknown.SetAttribute(new OpenXmlAttribute("mode", string.Empty, "retained"));
                 var importedRule = new X14.ConditionalFormattingRule(
@@ -184,11 +184,12 @@ namespace OfficeIMO.Tests {
                     importedRule,
                     new Xm.ReferenceSequence("A1:A2"));
                 importedContainer.SetAttribute(new OpenXmlAttribute("v", "container", vendorNamespace, "retained-owner"));
-                sheet.WorksheetPart.Worksheet.Append(
+                using ExcelDocument document = ReloadWithWorksheetEdit(created, "Imported", worksheet => worksheet.Append(
                     new WorksheetExtensionList(
                         new WorksheetExtension(new X14.ConditionalFormattings(importedContainer)) {
                             Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}"
-                        }));
+                        })));
+                ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Imported");
 
                 ExcelConditionalFormattingInfo imported = Assert.Single(sheet.GetConditionalFormattingRules());
                 Assert.True(imported.HasPreservedUnknownMarkup);
@@ -198,7 +199,7 @@ namespace OfficeIMO.Tests {
                 sheet.UpdateConditionalFormattingRule(imported);
                 ExcelConditionalFormattingInfo clone = sheet.CloneConditionalFormattingRule(imported, "C1:C2", priority: 2);
                 Assert.True(clone.HasPreservedUnknownMarkup);
-                document.Save();
+                document.Save(path);
             }
 
             using SpreadsheetDocument package = SpreadsheetDocument.Open(path, false);
@@ -218,15 +219,15 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ConditionalFormattingLifecycle_RejectsUnknownAuthoredTypesButEditsImportedTypes() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Imported");
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet authored = created.AddSheet("Imported");
 
-            Assert.Throws<ArgumentException>(() => sheet.AddConditionalFormattingRule(
+            Assert.Throws<ArgumentException>(() => authored.AddConditionalFormattingRule(
                 new ExcelConditionalFormattingInfo {
                     Range = "A1",
                     Type = "futureRule"
                 }));
-            Assert.Empty(sheet.GetConditionalFormattingRules());
+            Assert.Empty(authored.GetConditionalFormattingRules());
 
             var importedRule = new X14.ConditionalFormattingRule {
                 Priority = 1,
@@ -236,10 +237,12 @@ namespace OfficeIMO.Tests {
             var importedContainer = new X14.ConditionalFormatting(
                 importedRule,
                 new Xm.ReferenceSequence("A1"));
-            sheet.WorksheetPart.Worksheet.Append(new WorksheetExtensionList(
-                new WorksheetExtension(new X14.ConditionalFormattings(importedContainer)) {
-                    Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}"
-                }));
+            using ExcelDocument document = ReloadWithWorksheetEdit(created, "Imported", worksheet =>
+                worksheet.Append(new WorksheetExtensionList(
+                    new WorksheetExtension(new X14.ConditionalFormattings(importedContainer)) {
+                        Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}"
+                    })));
+            ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Imported");
 
             ExcelConditionalFormattingInfo imported = Assert.Single(sheet.GetConditionalFormattingRules());
             Assert.Equal("futureRule", imported.Type);
@@ -247,33 +250,39 @@ namespace OfficeIMO.Tests {
             imported.Priority = 2;
             sheet.UpdateConditionalFormattingRule(imported);
 
-            Assert.Equal("futureRule", importedRule.GetAttribute("type", string.Empty).Value);
-            Assert.Equal("B2", importedContainer.GetFirstChild<Xm.ReferenceSequence>()!.Text);
-            Assert.Equal(2, importedRule.Priority!.Value);
+            using var saved = SdkPackageSnapshot.Open(document);
+            X14.ConditionalFormatting savedContainer = saved.Worksheet("Imported").Worksheet
+                .Descendants<X14.ConditionalFormatting>().Single();
+            X14.ConditionalFormattingRule savedRule = savedContainer.Elements<X14.ConditionalFormattingRule>().Single();
+            Assert.Equal("futureRule", savedRule.GetAttribute("type", string.Empty).Value);
+            Assert.Equal("B2", savedContainer.GetFirstChild<Xm.ReferenceSequence>()!.Text);
+            Assert.Equal(2, savedRule.Priority!.Value);
         }
 
         [Fact]
         public void ConditionalFormattingLifecycle_ClearPreservesUnrelatedWorksheetExtensions() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Extensions");
-            sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Extensions").AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "A1",
                 Type = "Expression",
                 Formulas = new[] { "A1>0" }
             });
-            WorksheetExtensionList extensions = sheet.WorksheetPart.Worksheet
-                .GetFirstChild<WorksheetExtensionList>()!;
-            var unrelated = new WorksheetExtension { Uri = "{FA4B2191-6B46-40F0-8D7F-1039A67097C9}" };
-            unrelated.SetAttribute(new OpenXmlAttribute("v", "state", "urn:officeimo:test:extension", "retained"));
-            extensions.Append(unrelated);
+            using ExcelDocument document = ReloadWithWorksheetEdit(created, "Extensions", worksheet => {
+                WorksheetExtensionList extensions = worksheet.GetFirstChild<WorksheetExtensionList>()!;
+                var unrelated = new WorksheetExtension { Uri = "{FA4B2191-6B46-40F0-8D7F-1039A67097C9}" };
+                unrelated.SetAttribute(new OpenXmlAttribute("v", "state", "urn:officeimo:test:extension", "retained"));
+                extensions.Append(unrelated);
+            });
+            ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Extensions");
 
             sheet.ClearConditionalFormatting();
 
+            using var saved = SdkPackageSnapshot.Open(document);
             WorksheetExtension retained = Assert.Single(
-                sheet.WorksheetPart.Worksheet.GetFirstChild<WorksheetExtensionList>()!
+                saved.Worksheet("Extensions").Worksheet.GetFirstChild<WorksheetExtensionList>()!
                     .Elements<WorksheetExtension>());
-            Assert.Same(unrelated, retained);
+            Assert.Equal("{FA4B2191-6B46-40F0-8D7F-1039A67097C9}", retained.Uri?.Value);
             Assert.Equal("retained", retained.GetAttribute("state", "urn:officeimo:test:extension").Value);
         }
 
@@ -345,8 +354,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ConditionalFormattingLifecycle_CommonEditsPreserveUnprojectedVisualsAndValidateBeforeMutation() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Imported");
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Imported");
             var firstThreshold = new X14.ConditionalFormattingValueObject();
             firstThreshold.SetAttribute(new OpenXmlAttribute("type", string.Empty, "autoMin"));
             var secondThreshold = new X14.ConditionalFormattingValueObject();
@@ -358,7 +367,6 @@ namespace OfficeIMO.Tests {
                 MaxLength = 90,
                 ShowValue = true
             };
-            string importedVisual = dataBar.OuterXml;
             var importedRule = new X14.ConditionalFormattingRule(dataBar) {
                 Type = ConditionalFormatValues.DataBar,
                 Priority = 1,
@@ -367,29 +375,43 @@ namespace OfficeIMO.Tests {
             var importedContainer = new X14.ConditionalFormatting(
                 importedRule,
                 new Xm.ReferenceSequence("A1:A2"));
-            sheet.WorksheetPart.Worksheet.Append(new WorksheetExtensionList(
-                new WorksheetExtension(new X14.ConditionalFormattings(importedContainer)) {
-                    Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}"
-                }));
+            using ExcelDocument document = ReloadWithWorksheetEdit(created, "Imported", worksheet =>
+                worksheet.Append(new WorksheetExtensionList(
+                    new WorksheetExtension(new X14.ConditionalFormattings(importedContainer)) {
+                        Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}"
+                    })));
+            ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Imported");
+            X14.ConditionalFormatting SavedContainer(SdkPackageSnapshot snapshot) =>
+                snapshot.Worksheet("Imported").Worksheet.Descendants<X14.ConditionalFormatting>().Single();
+            string importedVisual;
+            using (var before = SdkPackageSnapshot.Open(document)) {
+                importedVisual = SavedContainer(before).Descendants<X14.DataBar>().Single().OuterXml;
+            }
 
             ExcelConditionalFormattingInfo imported = Assert.Single(sheet.GetConditionalFormattingRules());
             Assert.Null(imported.DataBarColor);
             imported.Range = "B1:B2";
             sheet.UpdateConditionalFormattingRule(imported);
-            Assert.Equal(importedVisual, dataBar.OuterXml);
-            Assert.Equal("B1:B2", importedContainer.GetFirstChild<Xm.ReferenceSequence>()!.Text);
+            using (var updated = SdkPackageSnapshot.Open(document)) {
+                X14.ConditionalFormatting container = SavedContainer(updated);
+                Assert.Equal(importedVisual, container.Descendants<X14.DataBar>().Single().OuterXml);
+                Assert.Equal("B1:B2", container.GetFirstChild<Xm.ReferenceSequence>()!.Text);
+            }
 
             imported.Range = "C1:C2";
             imported.DataBarMaximumLength = 101;
             Assert.ThrowsAny<ArgumentException>(() => sheet.UpdateConditionalFormattingRule(imported));
-            Assert.Equal("B1:B2", importedContainer.GetFirstChild<Xm.ReferenceSequence>()!.Text);
-            Assert.Equal((uint)90, dataBar.MaxLength!.Value);
+            using (var rejected = SdkPackageSnapshot.Open(document)) {
+                X14.ConditionalFormatting container = SavedContainer(rejected);
+                Assert.Equal("B1:B2", container.GetFirstChild<Xm.ReferenceSequence>()!.Text);
+                Assert.Equal((uint)90, container.Descendants<X14.DataBar>().Single().MaxLength!.Value);
+            }
         }
 
         [Fact]
         public void ConditionalFormattingLifecycle_RangeUpdateSplitsSharedImportedOwners() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Imported");
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Imported");
             var first = new ConditionalFormattingRule(new Formula("A1>0")) {
                 Type = ConditionalFormatValues.Expression,
                 Priority = 1
@@ -398,9 +420,11 @@ namespace OfficeIMO.Tests {
                 Type = ConditionalFormatValues.Expression,
                 Priority = 2
             };
-            sheet.WorksheetPart.Worksheet.Append(new ConditionalFormatting(first, second) {
-                SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A3" }
-            });
+            using ExcelDocument document = ReloadWithWorksheetEdit(created, "Imported", worksheet =>
+                worksheet.Append(new ConditionalFormatting(first, second) {
+                    SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A3" }
+                }));
+            ExcelSheet sheet = document.Sheets.Single(candidate => candidate.Name == "Imported");
 
             ExcelConditionalFormattingInfo moved = sheet.GetConditionalFormattingRules()
                 .Single(rule => rule.Priority == 1);
@@ -410,7 +434,7 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<ExcelConditionalFormattingInfo> rules = sheet.GetConditionalFormattingRules();
             Assert.Equal("B1:B3", rules.Single(rule => rule.Priority == 1).Range);
             Assert.Equal("A1:A3", rules.Single(rule => rule.Priority == 2).Range);
-            Assert.Equal(2, sheet.WorksheetPart.Worksheet.Elements<ConditionalFormatting>().Count());
+            Assert.Equal(2, sheet.SdkWorksheetPart().Worksheet.Elements<ConditionalFormatting>().Count());
         }
 
         [Fact]
@@ -574,20 +598,32 @@ namespace OfficeIMO.Tests {
                 global::OfficeIMO.OfficeLength.Emus(fontSize < 1D ? 12699L : 5194301L)
             }) {
                 definition.DifferentialFontSize = invalidSize;
-                string worksheetBefore = sheet.WorksheetPart.Worksheet.OuterXml;
-                string? stylesBefore = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet?.OuterXml;
+                (string worksheetBefore, string? stylesBefore) = ReadConditionalFormattingMarkup(document, sheet.Name);
                 Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddConditionalFormattingRule(definition));
-                Assert.Equal(worksheetBefore, sheet.WorksheetPart.Worksheet.OuterXml);
-                Assert.Equal(stylesBefore, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet?.OuterXml);
+                (string worksheetAfter, string? stylesAfter) = ReadConditionalFormattingMarkup(document, sheet.Name);
+                Assert.Equal(worksheetBefore, worksheetAfter);
+                Assert.Equal(stylesBefore, stylesAfter);
             }
             definition.DifferentialFontSize = global::OfficeIMO.OfficeLength.Points(11);
             ExcelConditionalFormattingInfo existing = sheet.AddConditionalFormattingRule(definition);
             existing.DifferentialFontSize = global::OfficeIMO.OfficeLength.Inches(fontSize / 72D);
-            string existingWorksheet = sheet.WorksheetPart.Worksheet.OuterXml;
-            string? existingStyles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet?.OuterXml;
+            (string existingWorksheet, string? existingStyles) = ReadConditionalFormattingMarkup(document, sheet.Name);
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.UpdateConditionalFormattingRule(existing));
-            Assert.Equal(existingWorksheet, sheet.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(existingStyles, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart?.Stylesheet?.OuterXml);
+            (string rejectedWorksheet, string? rejectedStyles) = ReadConditionalFormattingMarkup(document, sheet.Name);
+            Assert.Equal(existingWorksheet, rejectedWorksheet);
+            Assert.Equal(existingStyles, rejectedStyles);
         }
+
+        private static (string Worksheet, string? Styles) ReadConditionalFormattingMarkup(ExcelDocument document, string sheetName) {
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            return (snapshot.Worksheet(sheetName).Worksheet.OuterXml, snapshot.WorkbookPart.WorkbookStylesPart?.Stylesheet?.OuterXml);
+        }
+
+        /// <summary>Saves <paramref name="document"/>, edits the named worksheet's markup with the SDK and loads the result.</summary>
+        private static ExcelDocument ReloadWithWorksheetEdit(ExcelDocument document, string sheetName, Action<Worksheet> edit) =>
+            SdkPackageSnapshot.EditAndLoad(document, package => {
+                Sheet entry = package.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == sheetName);
+                edit(((WorksheetPart)package.WorkbookPart.GetPartById(entry.Id!.Value!)).Worksheet);
+            });
     }
 }

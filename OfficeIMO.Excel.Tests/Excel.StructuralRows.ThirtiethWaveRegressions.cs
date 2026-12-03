@@ -7,25 +7,25 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralRows_MutationPlanIgnoresUnchangedValidationAndFormattingRules() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            var validation = new DataValidation {
-                SequenceOfReferences = new ListValue<StringValue> {
-                    InnerText = "A1:A2"
-                }
-            };
-            var formatting = new ConditionalFormatting(
-                new ConditionalFormattingRule {
-                    Type = ConditionalFormatValues.DuplicateValues,
-                    Priority = 1
-                }) {
-                SequenceOfReferences = new ListValue<StringValue> {
-                    InnerText = "B1:B2"
-                }
-            };
-            sheet.WorksheetPart.Worksheet.Append(
-                new DataValidations(validation) { Count = 1U },
-                formatting);
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data");
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
+                GetWorksheetPartByName(package, "Data").Worksheet.Append(
+                    new DataValidations(new DataValidation {
+                        SequenceOfReferences = new ListValue<StringValue> {
+                            InnerText = "A1:A2"
+                        }
+                    }) { Count = 1U },
+                    new ConditionalFormatting(
+                        new ConditionalFormattingRule {
+                            Type = ConditionalFormatValues.DuplicateValues,
+                            Priority = 1
+                        }) {
+                        SequenceOfReferences = new ListValue<StringValue> {
+                            InnerText = "B1:B2"
+                        }
+                    }));
+            ExcelSheet sheet = document["Data"];
 
             ExcelRowMutationPlan plan = sheet.PlanInsertRows(100);
 
@@ -39,14 +39,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_MutationPlanIgnoresUnchangedMergesSparklinesAndComments() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 2).SetValue(2);
-            sheet.WorksheetPart.Worksheet.Append(
-                new MergeCells(new MergeCell { Reference = "A1:B2" }) {
-                    Count = 1U
-                });
+            using var original = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet originalSheet = original.AddSheet("Data");
+            originalSheet.Cell(1, 1).SetValue(1);
+            originalSheet.Cell(1, 2).SetValue(2);
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
+                GetWorksheetPartByName(package, "Data").Worksheet.Append(
+                    new MergeCells(new MergeCell { Reference = "A1:B2" }) {
+                        Count = 1U
+                    }));
+            ExcelSheet sheet = document["Data"];
             sheet.AddSparklines("A1:B1", "C1");
             sheet.SetComment("D1", "Legacy");
             sheet.AddThreadedComment("E1", "Threaded");

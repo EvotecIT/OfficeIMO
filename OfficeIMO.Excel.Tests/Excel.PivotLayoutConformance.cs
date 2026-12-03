@@ -8,14 +8,12 @@ namespace OfficeIMO.Tests
     {
         [Fact]
         public void Test_PivotLayoutMaterialization_RejectsAmbiguousMeasureCaptionsBeforeMutation() {
-            using var document = ExcelDocument.Load(PivotLayoutOraclePath);
+            using var document = LoadEditedPivotFixture(PivotLayoutOraclePath, package =>
+                SdkPivotDefinition(package, "ScalarCol").DataFields!.Elements<DataField>().Last().Name = "revenue");
             var sheet = document.GetSheet("ScalarCol");
-            var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
-            definition.DataFields!.Elements<DataField>().Last().Name = "revenue";
-            CommitPivotFixture(definition);
-            string before = sheet.WorksheetPart.Worksheet.OuterXml;
+            string before = sheet.SdkWorksheetPart().Worksheet.OuterXml;
             Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotScalarCol"));
-            Assert.Equal(before, sheet.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(before, sheet.SdkWorksheetPart().Worksheet.OuterXml);
         }
 
         [Fact]
@@ -28,7 +26,7 @@ namespace OfficeIMO.Tests
             sheet.Cell(2, 1).SetValue("A");
             sheet.Cell(2, 2).SetValue(1d);
             Assert.Throws<ArgumentException>(() => sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions { Name = "Pivot", RowFields = new[] { "Key" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue"), new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Count, "revenue") } }));
-            Assert.Empty(sheet.WorksheetPart.PivotTableParts);
+            Assert.Empty(sheet.SdkWorksheetPart().PivotTableParts);
         }
 
         [Theory]
@@ -52,18 +50,17 @@ namespace OfficeIMO.Tests
             if (!singleMeasure)
                 measures.Add(new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Count, "Count"));
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddPivotTable("A1:C2", "E1", options: new ExcelPivotTableOptions { ValuesAxisPosition = position, Name = "Pivot", RowFields = new[] { "Region" }, ColumnFields = new[] { "Channel" }, DataFields = (measures)is { } authoredDataFields1 ? System.Linq.Enumerable.ToList(authoredDataFields1) : System.Array.Empty<ExcelPivotDataField>(), DataOnRows = valuesOnRows }));
-            Assert.Empty(sheet.WorksheetPart.PivotTableParts);
-            Assert.Null(document.WorkbookPartRoot.Workbook.PivotCaches);
+            Assert.Empty(sheet.SdkWorksheetPart().PivotTableParts);
+            Assert.Null(document.SdkWorkbookPart().Workbook.PivotCaches);
             Assert.Empty(sheet.GetPivotTables());
             Assert.Empty(document.ValidateOpenXml());
         }
 
         [Fact]
         public void Test_PivotLayoutLookup_RejectsRepeatedPrefixWithoutPreviousItem() {
-            using var document = ExcelDocument.Load(PivotLayoutOraclePath);
+            using var document = LoadEditedPivotFixture(PivotLayoutOraclePath, package =>
+                SdkPivotDefinition(package, "BothRow").RowItems!.Elements<RowItem>().First().RepeatedItemCount = 1);
             var sheet = document.GetSheet("BothRow");
-            sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.RowItems!.Elements<RowItem>().First().RepeatedItemCount = 1;
-            CommitPivotFixture(sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!);
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotBothRow", "Revenue"));
         }
 
@@ -99,23 +96,40 @@ namespace OfficeIMO.Tests
 
         [Fact]
         public void Test_PivotLayoutMaterialization_BudgetsMeasureVisitsBeforeMutation() {
-            using var document = ExcelDocument.Load(PivotLayoutOraclePath);
+            using var document = LoadEditedPivotFixture(PivotLayoutOraclePath, package => {
+                var definition = SdkPivotDefinition(package, "ScalarCol");
+                var original = definition.DataFields!.Elements<DataField>().First();
+                definition.DataFields.RemoveAllChildren();
+                for (int index = 0; index < 256; index++) {
+                    var measure = (DataField)original.CloneNode(true);
+                    measure.Name = "Measure" + index;
+                    definition.DataFields.AppendChild(measure);
+                }
+                definition.DataFields.Count = 256;
+            });
             var sheet = document.GetSheet("ScalarCol");
-            var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
-            var original = definition.DataFields!.Elements<DataField>().First();
-            definition.DataFields.RemoveAllChildren();
-            for (int index = 0; index < 256; index++) {
-                var measure = (DataField)original.CloneNode(true);
-                measure.Name = "Measure" + index;
-                definition.DataFields.AppendChild(measure);
-            }
-            definition.DataFields.Count = 256;
-            CommitPivotFixture(definition);
-            string before = sheet.WorksheetPart.Worksheet.OuterXml;
+            string before = sheet.SdkWorksheetPart().Worksheet.OuterXml;
             var exception = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotScalarCol", new ExcelMutationPlanOptions { MaximumAffectedCells = 512 }));
             Assert.Contains("measure input visits", exception.Message);
-            Assert.Equal(before, sheet.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(before, sheet.SdkWorksheetPart().Worksheet.OuterXml);
         }
+
+        /// <summary>Loads a workbook after the SDK edited its pivot fixture markup in a copy of the file.</summary>
+        private static ExcelDocument LoadEditedPivotFixture(string path, Action<DocumentFormat.OpenXml.Packaging.SpreadsheetDocument> edit) =>
+            ExcelDocument.Load(new MemoryStream(SdkPackageSnapshot.Edit(File.ReadAllBytes(path), edit)));
+
+        /// <summary>The single pivot table definition on <paramref name="sheetName"/> in an SDK package.</summary>
+        private static PivotTableDefinition SdkPivotDefinition(DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package, string sheetName) {
+            var workbook = package.WorkbookPart!;
+            Sheet entry = workbook.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == sheetName);
+            var worksheet = (DocumentFormat.OpenXml.Packaging.WorksheetPart)workbook.GetPartById(entry.Id!.Value!);
+            return worksheet.PivotTableParts.Single().PivotTableDefinition!;
+        }
+
+        /// <summary>The cache definition of the single pivot table on <paramref name="sheetName"/> in an SDK package.</summary>
+        private static PivotCacheDefinition SdkPivotCacheDefinition(DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package, string sheetName) =>
+            ((DocumentFormat.OpenXml.Packaging.PivotTablePart)SdkPivotDefinition(package, sheetName).OpenXmlPart!)
+                .PivotTableCacheDefinitionPart!.PivotCacheDefinition!;
 
         private static string PivotLayoutOraclePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelPivotCorpus", "layout-conformance.xlsx");
         [Fact]

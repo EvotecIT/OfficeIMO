@@ -257,10 +257,20 @@ public sealed class OpenDocumentConversionLossReportTests {
 
     [Fact]
     public void ExcelDefinedExpressionsThatAreNotRangesAreReportedAsUnsupported() {
-        using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
-        ExcelSheet sheet = source.AddSheet("Data");
-        source.OpenXmlDocument.WorkbookPart!.Workbook!.DefinedNames = new DocumentFormat.OpenXml.Spreadsheet.DefinedNames(
-            new DocumentFormat.OpenXml.Spreadsheet.DefinedName("0.2") { Name = "TaxRate" });
+        byte[] created;
+        using (ExcelDocument workbook = ExcelDocument.Create(new MemoryStream())) {
+            workbook.AddSheet("Data");
+            created = workbook.ToBytes();
+        }
+        using var package = new MemoryStream();
+        package.Write(created, 0, created.Length);
+        using (var edit = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(package, true)) {
+            edit.WorkbookPart!.Workbook!.DefinedNames = new DocumentFormat.OpenXml.Spreadsheet.DefinedNames(
+                new DocumentFormat.OpenXml.Spreadsheet.DefinedName("0.2") { Name = "TaxRate" });
+        }
+        package.Position = 0;
+        using ExcelDocument source = ExcelDocument.Load(package);
+        ExcelSheet sheet = source.Sheets[0];
         sheet.Cell(1, 1).SetFormula("TaxRate*100");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();

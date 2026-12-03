@@ -25,7 +25,7 @@ public sealed class WordPdfKerningTests {
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
             paragraph.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(1D);
             paragraph.CharacterScale = characterScale;
-            paragraph._paragraph.Descendants<Run>().Last().RunProperties!.Spacing = new Spacing { Val = spacingTwips };
+            paragraph.Edit(p => p.Descendants<Run>().Last().RunProperties!.Spacing = new Spacing { Val = spacingTwips });
             paragraph.AddTabStop(OfficeLength.Points(100), WordTabAlignment.Decimal);
         }
 
@@ -85,8 +85,8 @@ public sealed class WordPdfKerningTests {
         paragraph.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
         paragraph.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(1D);
-        paragraph._paragraph.Descendants<Run>().Single().RunProperties!.Append(
-            new DocumentFormat.OpenXml.Office2010.Word.Ligatures { Val = DocumentFormat.OpenXml.Office2010.Word.LigaturesValues.Standard });
+        paragraph.Edit(p => p.Descendants<Run>().Single().RunProperties!.Append(
+            new DocumentFormat.OpenXml.Office2010.Word.Ligatures { Val = DocumentFormat.OpenXml.Office2010.Word.LigaturesValues.Standard }));
         WordPartXml.EditSettings(document, settings => settings
             .GetFirstChild<Compatibility>()!.Append(new CompatibilitySetting {
                 Name = new DocumentFormat.OpenXml.EnumValue<CompatSettingNameValues> { InnerText = "enableOpenTypeFeatures" },
@@ -126,9 +126,9 @@ public sealed class WordPdfKerningTests {
     private static Letter[] RenderCompatibleCellRuns(bool split, bool ligatures) {
         using WordDocument source = WordDocument.Create();
         WordTable table = source.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle = null;
+        table.Edit(t => t.TableProperties!.TableStyle = null);
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
-        paragraph._paragraph.RemoveAllChildren<Run>();
+        paragraph.Edit(p => p.RemoveAllChildren<Run>());
         string text = ligatures ? "fi" : "AV";
         var properties = new RunProperties(new RunFonts {
             Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName
@@ -137,7 +137,7 @@ public sealed class WordPdfKerningTests {
             Val = DocumentFormat.OpenXml.Office2010.Word.LigaturesValues.Standard
         });
         foreach (string fragment in split ? text.Select(character => character.ToString()) : new[] { text })
-            paragraph._paragraph.Append(new Run(properties.CloneNode(true), new Text(fragment)));
+            paragraph.Edit(p => p.Append(new Run(properties.CloneNode(true), new Text(fragment))));
         WordPartXml.EditSettings(source, settings => settings
             .GetFirstChild<Compatibility>()!.Append(new CompatibilitySetting {
                 Name = new DocumentFormat.OpenXml.EnumValue<CompatSettingNameValues> { InnerText = "enableOpenTypeFeatures" },
@@ -295,7 +295,7 @@ public sealed class WordPdfKerningTests {
         WordParagraph paragraph;
         if (route == "cell") {
             table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = null;
+            table.Edit(t => t.TableProperties!.TableStyle = null);
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "AV";
         } else if (route is "header" or "footer") {
@@ -323,10 +323,10 @@ public sealed class WordPdfKerningTests {
         }
         if (level == "character") {
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleRunProperties(new Kern { Val = 2U })) { Type = StyleValues.Character, StyleId = "Kerned" }));
-            paragraph._paragraph.Descendants<Run>().Last().RunProperties!.RunStyle = new RunStyle { Val = "Kerned" };
+            paragraph.Edit(p => p.Descendants<Run>().Last().RunProperties!.RunStyle = new RunStyle { Val = "Kerned" });
         }
         if (level == "conditional") {
-            table!._table.TableProperties!.TableStyle = new TableStyle { Val = "KernedHeader" };
+            table!.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "KernedHeader" });
             table.ConditionalFormattingFirstRow = true;
         }
         if (level == "direct") paragraph.KerningMinimumFontSize = threshold.HasValue

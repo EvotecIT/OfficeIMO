@@ -38,6 +38,7 @@ namespace OfficeIMO.Tests {
 
             sheet.InsertRows(5, 2);
 
+            sortState = QueryTableSortState(sheet);
             Assert.Equal("A7:C12", sortState.Reference!.Value);
             Assert.Equal(
                 "A7:A12",
@@ -45,6 +46,7 @@ namespace OfficeIMO.Tests {
 
             sheet.DeleteRows(7, 2);
 
+            sortState = QueryTableSortState(sheet);
             Assert.Equal("A7:C10", sortState.Reference!.Value);
             Assert.Equal(
                 "A7:A10",
@@ -70,7 +72,7 @@ namespace OfficeIMO.Tests {
                 () => sheet.InsertRows(1));
 
             Assert.Contains("row limit", exception.Message);
-            Assert.Equal(reference, sortState.Reference!.Value);
+            Assert.Equal(reference, QueryTableSortState(sheet).Reference!.Value);
             Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
         }
 
@@ -87,6 +89,7 @@ namespace OfficeIMO.Tests {
 
             sheet.InsertRows(ExcelA1.MaxRows - 1);
 
+            anchor = SavedTwoCellAnchor(sheet);
             Assert.Equal(
                 (ExcelA1.MaxRows - 1).ToString(),
                 anchor.FromMarker!.RowId!.Text);
@@ -111,14 +114,15 @@ namespace OfficeIMO.Tests {
                 MinimumVersion = (byte)0,
                 NextId = 1U
             };
-            ConnectionsPart connectionsPart =
-                document.WorkbookPartRoot.ConnectionsPart
-                ?? document.WorkbookPartRoot.AddNewPart<ConnectionsPart>();
-            connectionsPart.Connections ??= new Connections();
-            if (!connectionsPart.Connections
+            OfficeIMO.Excel.OpenXml.ExcelPartRef workbook = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document);
+            OfficeIMO.Excel.OpenXml.ExcelPartRef connectionsPart = workbook.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Connections);
+            if (!connectionsPart.Exists) connectionsPart = workbook.AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.Connections);
+            byte[] existing = connectionsPart.ReadAllBytes();
+            var connections = existing.Length == 0 ? new Connections() : new Connections(System.Text.Encoding.UTF8.GetString(existing));
+            if (!connections
                 .Elements<Connection>()
                 .Any(connection => connection.Id?.Value == 1U)) {
-                connectionsPart.Connections.Append(
+                connections.Append(
                     new Connection {
                         Id = 1U,
                         Name = "Query",
@@ -126,14 +130,18 @@ namespace OfficeIMO.Tests {
                         RefreshedVersion = 7
                     });
             }
-            connectionsPart.Connections.Save();
-            QueryTablePart part = sheet.WorksheetPart.AddNewPart<QueryTablePart>();
-            part.QueryTable = new QueryTable(refresh) {
+            connectionsPart.Feed(System.Text.Encoding.UTF8.GetBytes(connections.OuterXml));
+            var queryTable = new QueryTable(refresh) {
                 Name = "Query",
                 ConnectionId = 1U
             };
-            part.QueryTable.Save();
-            return sortState;
+            sheet.WorksheetPart.AddNewPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.QueryTable)
+                .Feed(System.Text.Encoding.UTF8.GetBytes(queryTable.OuterXml));
+            return (SortState)sortState.CloneNode(true);
         }
+
+        /// <summary>The saved refresh sort state of the single query table on <paramref name="sheet"/>.</summary>
+        private static SortState QueryTableSortState(ExcelSheet sheet) =>
+            Assert.Single(sheet.SdkWorksheetPart().QueryTableParts).QueryTable!.Descendants<SortState>().Single();
     }
 }

@@ -54,7 +54,7 @@ internal static partial class XlsbDocumentPropertiesProjector {
             verify(part);
             return true;
         } catch (Exception exception) when (exception is InvalidDataException or XmlException
-            or InvalidOperationException or FormatException || ExcelDocument.IsMaterializedPackageException(exception)) {
+            or InvalidOperationException or FormatException) {
             document.DeleteMaterializedPropertiesPart(part);
             return false;
         }

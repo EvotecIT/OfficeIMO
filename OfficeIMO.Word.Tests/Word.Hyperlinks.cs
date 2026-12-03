@@ -1,4 +1,3 @@
-using System.Text;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
@@ -9,12 +8,11 @@ using Color = OfficeIMO.OfficeColor;
 namespace OfficeIMO.Tests {
     public partial class Word {
 
-        private static Hyperlink ReadHyperlinkXml(WordHyperLink hyperlink) =>
-            hyperlink.ElementNode.SdkElement as Hyperlink ?? new Hyperlink(Encoding.UTF8.GetString(hyperlink.ElementNode.OuterXml()));
+        private static Hyperlink ReadHyperlinkXml(WordHyperLink hyperlink) => WordNodeXml.Read<Hyperlink>(hyperlink.ElementNode);
 
         private static RunProperties? ReadHyperlinkProperties(WordHyperLink hyperlink) {
             var properties = hyperlink.PropertiesNode;
-            return properties.IsNone ? null : properties.SdkElement as RunProperties ?? new RunProperties(Encoding.UTF8.GetString(properties.OuterXml()));
+            return properties.IsNone ? null : WordNodeXml.Read<RunProperties>(properties);
         }
 
         [Fact]
@@ -407,13 +405,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(ReadHyperlinkProperties(reference)!.Color.ThemeColor, ReadHyperlinkProperties(created)!.Color.ThemeColor);
                 Assert.Equal(ReadHyperlinkProperties(reference)!.Underline!.Val, ReadHyperlinkProperties(created)!.Underline!.Val);
                 Assert.Equal(ReadHyperlinkProperties(reference)!.RunStyle!.Val, ReadHyperlinkProperties(created)!.RunStyle!.Val);
-                Assert.Equal(2, paragraph._paragraph.Elements<Hyperlink>().Count());
+                Assert.Equal(2, paragraph.Xml().Elements<Hyperlink>().Count());
 
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(2, document.Paragraphs[0]._paragraph.Elements<Hyperlink>().Count());
-                var secondLink = document.Paragraphs[0]._paragraph.Elements<Hyperlink>().ElementAt(1);
+                Assert.Equal(2, document.Paragraphs[0].Xml().Elements<Hyperlink>().Count());
+                var secondLink = document.Paragraphs[0].Xml().Elements<Hyperlink>().ElementAt(1);
                 Assert.Equal("Bing", secondLink.InnerText);
                 document.Save();
             }
@@ -432,7 +430,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(reference.Text, duplicate.Text);
                 Assert.Equal(reference.Uri, duplicate.Uri);
-                Assert.Equal(2, paragraph._paragraph.Elements<Hyperlink>().Count());
+                Assert.Equal(2, paragraph.Xml().Elements<Hyperlink>().Count());
 
                 document.Save();
             }
@@ -461,13 +459,13 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(reference);
                 var created = reference!.InsertFormattedHyperlinkBefore("Bing", new Uri("https://bing.com"));
 
-                Assert.Equal(2, paragraph._paragraph.Elements<Hyperlink>().Count());
-                Assert.Equal("Bing", paragraph._paragraph.Elements<Hyperlink>().First().InnerText);
+                Assert.Equal(2, paragraph.Xml().Elements<Hyperlink>().Count());
+                Assert.Equal("Bing", paragraph.Xml().Elements<Hyperlink>().First().InnerText);
 
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var firstLink = document.Paragraphs[0]._paragraph.Elements<Hyperlink>().First();
+                var firstLink = document.Paragraphs[0].Xml().Elements<Hyperlink>().First();
                 Assert.Equal("Bing", firstLink.InnerText);
                 document.Save();
             }
@@ -492,18 +490,18 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(refFooter);
                 refFooter!.InsertFormattedHyperlinkAfter("DuckDuckGo", new Uri("https://duckduckgo.com"));
 
-                Assert.Equal(2, paraHeader._paragraph.Elements<Hyperlink>().Count());
-                Assert.Equal(2, paraFooter._paragraph.Elements<Hyperlink>().Count());
+                Assert.Equal(2, paraHeader.Xml().Elements<Hyperlink>().Count());
+                Assert.Equal(2, paraFooter.Xml().Elements<Hyperlink>().Count());
 
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
                 var headerPara = header.Paragraphs[0];
-                Assert.Equal(2, headerPara._paragraph.Elements<Hyperlink>().Count());
+                Assert.Equal(2, headerPara.Xml().Elements<Hyperlink>().Count());
                 var footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
                 var footerPara = footer.Paragraphs[0];
-                Assert.Equal(2, footerPara._paragraph.Elements<Hyperlink>().Count());
+                Assert.Equal(2, footerPara.Xml().Elements<Hyperlink>().Count());
                 document.Save();
             }
         }
@@ -535,7 +533,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(2, document.Paragraphs[0]._paragraph.Elements<Hyperlink>().Count());
+                Assert.Equal(2, document.Paragraphs[0].Xml().Elements<Hyperlink>().Count());
                 document.Save();
             }
         }

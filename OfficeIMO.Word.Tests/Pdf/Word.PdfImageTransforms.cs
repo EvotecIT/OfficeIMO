@@ -42,9 +42,11 @@ public sealed class WordPdfImageTransformTests {
             image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(144L * 12700);
             image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(180L * 12700);
             if (context == "simple-position") {
-                image.SdkDrawing().Anchor!.SimplePos = true;
-                image.SdkDrawing().Anchor.SimplePosition!.X = 144L * 12700;
-                image.SdkDrawing().Anchor.SimplePosition.Y = 180L * 12700;
+                WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, image.ImageDrawingNode, drawing => {
+                    drawing.Anchor!.SimplePos = true;
+                    drawing.Anchor.SimplePosition!.X = 144L * 12700;
+                    drawing.Anchor.SimplePosition.Y = 180L * 12700;
+                });
             }
         }
         using var source = new MemoryStream(document.ToBytes());

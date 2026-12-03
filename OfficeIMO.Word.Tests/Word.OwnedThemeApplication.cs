@@ -95,7 +95,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         OfficeTheme regularHeading = boldHeading.WithTextStyle(boldHeading.TextStyle.With(headingBold: false));
         document.ApplyTheme(boldHeading);
         Assert.True(held.Bold);
-        held._paragraph.Remove();
+        held.ParagraphNode.Remove();
 
         document.ApplyTheme(regularHeading);
         document.AddParagraph(held);

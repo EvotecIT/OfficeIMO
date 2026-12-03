@@ -37,7 +37,7 @@ public static class OfficeDocumentReaderBuilderExcelExtensions {
             ProbeStream = (stream, sourceName, readerOptions, token) => ExcelReaderAdapter.ProbeEncryptedOpenXml(stream, sourceName, readerOptions, token),
             WarningBehavior = ReaderWarningBehavior.Mixed,
             DeterministicOutput = true,
-            ClassifyReadError = OfficeIMO.Reader.FormatInternals.OpenXmlReaderAdmission.ClassifyReadError
+            ClassifyReadError = OfficeIMO.Reader.FormatInternals.OpenXmlReaderAdmission.ClassifyMalformedPackage
         }, replaceExisting);
     }
 
@@ -85,7 +85,7 @@ public static class OfficeDocumentReaderBuilderExcelExtensions {
             ExtensionValidationProbeStream = (stream, sourceName, readerOptions, token) => LegacySpreadsheetReaderAdapter.Probe(stream, sourceName, readerOptions, configuredImport, token),
             WarningBehavior = ReaderWarningBehavior.Mixed,
             DeterministicOutput = true,
-            ClassifyReadError = OfficeIMO.Reader.FormatInternals.OpenXmlReaderAdmission.ClassifyReadError,
+            ClassifyReadError = OfficeIMO.Reader.FormatInternals.OpenXmlReaderAdmission.ClassifyMalformedPackage,
             DefaultMaxInputBytes = legacyMaxInputBytes,
             MaxInputBytesCeiling = legacyMaxInputBytes
         }, replaceExisting);

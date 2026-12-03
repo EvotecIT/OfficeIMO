@@ -190,7 +190,7 @@ public partial class Word {
 
             WordTable spaced = document.AddTable(1, 2);
             ConfigureCellSpacingTable(spaced, "SA", "SB");
-            spaced._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedSpacedTable" };
+            spaced.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedSpacedTable" });
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -238,7 +238,7 @@ public partial class Word {
             WordTable padded = document.AddTable(2, 3);
             ConfigureCellSpacingTable(padded, "PaddedLeft", "PaddedMiddle");
             padded.Rows[0].Cells[2].Paragraphs[0].Text = "PaddedRight";
-            padded._table.TableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedConditionalMarginTable" };
+            padded.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "GenericRenderedConditionalMarginTable" });
             padded.ConditionalFormattingFirstColumn = true;
 
             document.Save();

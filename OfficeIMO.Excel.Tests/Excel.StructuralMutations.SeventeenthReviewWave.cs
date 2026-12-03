@@ -7,19 +7,20 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_TableRename_RewritesStableAndDisplayNameAliases() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(10);
-            sheet.AddTable("A1:A2", true, "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-            table.DisplayName = "Sales";
-            table.Save();
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet authored = created.AddSheet("Data");
+            authored.Cell(1, 1).SetValue("Amount");
+            authored.Cell(2, 1).SetValue(10);
+            authored.AddTable("A1:A2", true, "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+            using var document = EditSheetPartAndLoad(created, "Data", part =>
+                Assert.Single(part.TableDefinitionParts).Table!.DisplayName = "Sales");
+            ExcelSheet sheet = document["Data"];
             sheet.Cell(4, 1).SetFormula("SUM(Internal[Amount])");
             sheet.Cell(5, 1).SetFormula("SUM(Sales[Amount])");
 
             Assert.Equal("Orders", sheet.RenameTable("Sales", "Orders"));
 
+            Table table = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!;
             Assert.Equal("Orders", table.Name!.Value);
             Assert.Equal("Orders", table.DisplayName!.Value);
             ExcelFormulaCellInfo[] formulas = sheet.GetFormulaCells().ToArray();
@@ -42,39 +43,55 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_CellDeletion_ClampsDrawingMarkersInsideDeletedBlock() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet oneCellSheet = CreateCellShiftDrawingSheet(document, "One cell");
-            Xdr.OneCellAnchor oneCell = Assert.Single(
-                oneCellSheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
-            oneCell.FromMarker!.ColumnId!.Text = "2";
-            oneCell.FromMarker.RowId!.Text = "1";
+            using var created = ExcelDocument.Create(new MemoryStream());
+            CreateCellShiftDrawingSheet(created, "One cell");
+            CreateCellShiftDrawingSheet(created, "Two cell");
+            CreateCellShiftDrawingSheet(created, "Vertical");
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                WorksheetPartOf(package, "One cell").DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>().Single()
+                    .FromMarker!.ColumnId!.Text = "2";
+                WorksheetPartOf(package, "One cell").DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>().Single()
+                    .FromMarker!.RowId!.Text = "1";
+                ReplaceCellShiftDrawingWithTwoCellAnchor(WorksheetPartOf(package, "Two cell"));
+                Xdr.TwoCellAnchor vertical = ReplaceCellShiftDrawingWithTwoCellAnchor(WorksheetPartOf(package, "Vertical"));
+                vertical.FromMarker!.ColumnId!.Text = "1";
+                vertical.ToMarker!.ColumnId!.Text = "1";
+                vertical.FromMarker.RowId!.Text = "2";
+                vertical.ToMarker.RowId!.Text = "4";
+            });
 
+            ExcelSheet oneCellSheet = document["One cell"];
             oneCellSheet.DeleteCells("B2:C2", ExcelCellShiftDirection.Left);
 
-            Assert.Equal("1", oneCell.FromMarker.ColumnId.Text);
-            Assert.Equal("1", oneCell.FromMarker.RowId.Text);
+            Xdr.OneCellAnchor oneCell = Assert.Single(
+                oneCellSheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
+            Assert.Equal("1", oneCell.FromMarker!.ColumnId!.Text);
+            Assert.Equal("1", oneCell.FromMarker.RowId!.Text);
 
-            ExcelSheet twoCellSheet = CreateCellShiftDrawingSheet(document, "Two cell");
-            Xdr.TwoCellAnchor twoCell = ReplaceCellShiftDrawingWithTwoCellAnchor(twoCellSheet);
-
+            ExcelSheet twoCellSheet = document["Two cell"];
             twoCellSheet.DeleteCells("B2:C2", ExcelCellShiftDirection.Left);
 
+            Xdr.TwoCellAnchor twoCell = Assert.Single(
+                twoCellSheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.TwoCellAnchor>());
             Assert.Equal("1", twoCell.FromMarker!.ColumnId!.Text);
             Assert.Equal("2", twoCell.ToMarker!.ColumnId!.Text);
             Assert.True(int.Parse(twoCell.FromMarker.ColumnId.Text) <= int.Parse(twoCell.ToMarker.ColumnId.Text));
 
-            ExcelSheet verticalSheet = CreateCellShiftDrawingSheet(document, "Vertical");
-            Xdr.TwoCellAnchor vertical = ReplaceCellShiftDrawingWithTwoCellAnchor(verticalSheet);
-            vertical.FromMarker!.ColumnId!.Text = "1";
-            vertical.ToMarker!.ColumnId!.Text = "1";
-            vertical.FromMarker.RowId!.Text = "2";
-            vertical.ToMarker.RowId!.Text = "4";
-
+            ExcelSheet verticalSheet = document["Vertical"];
             verticalSheet.DeleteCells("B2:B3", ExcelCellShiftDirection.Up);
 
-            Assert.Equal("1", vertical.FromMarker.RowId.Text);
-            Assert.Equal("2", vertical.ToMarker.RowId.Text);
-            Assert.True(int.Parse(vertical.FromMarker.RowId.Text) <= int.Parse(vertical.ToMarker.RowId.Text));
+            Xdr.TwoCellAnchor shifted = Assert.Single(
+                verticalSheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.TwoCellAnchor>());
+            Assert.Equal("1", shifted.FromMarker!.RowId!.Text);
+            Assert.Equal("2", shifted.ToMarker!.RowId!.Text);
+            Assert.True(int.Parse(shifted.FromMarker.RowId.Text) <= int.Parse(shifted.ToMarker.RowId.Text));
+        }
+
+        private static DocumentFormat.OpenXml.Packaging.WorksheetPart WorksheetPartOf(
+            DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package, string sheetName) {
+            DocumentFormat.OpenXml.Packaging.WorkbookPart workbookPart = package.WorkbookPart!;
+            Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(sheet => sheet.Name?.Value == sheetName);
+            return (DocumentFormat.OpenXml.Packaging.WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!);
         }
 
         private static ExcelSheet CreateCellShiftDrawingSheet(ExcelDocument document, string name) {
@@ -87,8 +104,8 @@ namespace OfficeIMO.Tests {
             return sheet;
         }
 
-        private static Xdr.TwoCellAnchor ReplaceCellShiftDrawingWithTwoCellAnchor(ExcelSheet sheet) {
-            Xdr.WorksheetDrawing drawing = sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!;
+        private static Xdr.TwoCellAnchor ReplaceCellShiftDrawingWithTwoCellAnchor(DocumentFormat.OpenXml.Packaging.WorksheetPart worksheetPart) {
+            Xdr.WorksheetDrawing drawing = worksheetPart.DrawingsPart!.WorksheetDrawing!;
             Xdr.OneCellAnchor oneCell = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
             var twoCell = new Xdr.TwoCellAnchor(
                 new Xdr.FromMarker(

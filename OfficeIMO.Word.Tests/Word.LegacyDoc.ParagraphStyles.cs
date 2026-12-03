@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("LegacyDocCustomFormattedBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
-            Style customStyle = converted._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+            Style customStyle = WordPartXml.Styles(converted)
                 .OfType<Style>()
                 .First(style => style.StyleId?.Value == "LegacyDocCustomFormattedBody");
 
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.GetFirstChild<StyleParagraphProperties>());
             Assert.Equal(JustificationValues.Center, paragraphProperties.GetFirstChild<Justification>()?.Val?.Value);
             Assert.Equal("240", paragraphProperties.GetFirstChild<SpacingBetweenLines>()?.After?.Value);
-            Assert.Equal("720", paragraphProperties.GetFirstChild<Indentation>()?.Left?.Value);
+            Assert.Equal("720", LogicalLeftIndent(paragraphProperties.GetFirstChild<Indentation>()));
             StyleRunProperties runProperties = Assert.IsType<StyleRunProperties>(customStyle.GetFirstChild<StyleRunProperties>());
             Assert.NotNull(runProperties.GetFirstChild<Bold>());
             Assert.Equal("28", runProperties.GetFirstChild<FontSize>()?.Val?.Value);
@@ -330,12 +330,12 @@ namespace OfficeIMO.Tests {
             Assert.Empty(result.Document.ValidateDocument());
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
-            Style headingStyle = converted._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+            Style headingStyle = WordPartXml.Styles(converted)
                 .OfType<Style>()
                 .First(style => style.StyleId?.Value == headingStyleId);
 
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyle.GetFirstChild<StyleParagraphProperties>());
-            Assert.Equal("720", paragraphProperties.GetFirstChild<Indentation>()?.Left?.Value);
+            Assert.Equal("720", LogicalLeftIndent(paragraphProperties.GetFirstChild<Indentation>()));
             TabStop tab = Assert.Single(Assert.IsType<Tabs>(paragraphProperties.GetFirstChild<Tabs>()).Elements<TabStop>());
             Assert.Equal(1440, tab.Position?.Value);
             Assert.Equal(TabStopValues.Left, tab.Val?.Value);
@@ -1741,5 +1741,8 @@ namespace OfficeIMO.Tests {
                 internal byte[]? CharacterUpx { get; }
             }
         }
+
+        private static string? LogicalLeftIndent(Indentation? indentation) =>
+            indentation?.Left?.Value ?? indentation?.Start?.Value;
     }
 }

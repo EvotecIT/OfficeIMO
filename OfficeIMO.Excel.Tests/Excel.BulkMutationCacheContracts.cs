@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -97,7 +98,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Settings");
                 for (int row = 1; row <= 20; row++) sheet.Cell(row, 1).SetValue($"Old{row:D2}");
-                Func<int> saves = TrackPartSaves(document, document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single());
+                Func<int> saves = TrackPartSaves(sheet.WorksheetPart);
                 void Edit(ExcelSheet target) {
                     for (int row = 1; row <= 20; row++) {
                         target.View.ZoomScale = (uint)(100 + row);
@@ -129,7 +130,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Projection");
                 sheet.Cell(1, 1).SetBold();
-                Func<int> saves = TrackPartSaves(document, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!);
+                Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
                 sheet.Batch(target => {
                     for (int row = 1; row <= 20; row++) {
                         target.Cell(row, 1).SetValue("Value");
@@ -137,7 +138,8 @@ namespace OfficeIMO.Tests {
                         target.FormatCellAlignment(row, 1, ExcelHorizontalAlignment.Center, ExcelVerticalAlignment.Center, true);
                     }
                 });
-                Assert.Equal(1, saves());
+                // The batch keeps its style edits in the workbook's stylesheet; the document save writes the styles part.
+                Assert.Equal(0, saves());
                 document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
             }
             using var reopened = ExcelDocument.Load(stream);

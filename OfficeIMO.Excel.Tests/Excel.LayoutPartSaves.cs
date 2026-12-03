@@ -1,8 +1,9 @@
-using DocumentFormat.OpenXml.Features;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -16,7 +17,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(row, 1).SetValue("Row " + row);
                     sheet.Cell(row, 2).SetValue(row);
                 }
-                Func<int> saves = TrackPartSaves(document, document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single());
+                Func<int> saves = TrackPartSaves(sheet.WorksheetPart);
 
                 for (int row = 2; row <= 40; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
                 sheet.SetRowHidden(40, true);
@@ -110,7 +111,7 @@ namespace OfficeIMO.Tests {
                         sheet.Cell(1, column).SetValue("Header " + column);
                         sheet.Cell(1, column).SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                     }
-                    Func<int> saves = TrackPartSaves(document, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!);
+                    Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
                     if (batch) {
                         sheet.Batch(target => {
                             for (int row = 2; row <= 60; row++) WriteRow(target, row);
@@ -136,10 +137,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(perCall.Worksheet, batched.Worksheet);
             Assert.Equal(perCall.Styles, batched.Styles);
             Assert.Contains("wrapText=\"1\"", batched.Styles, StringComparison.Ordinal);
-            // The batch saves the stylesheet when it ends, and each WrapCells range saves it once.
-            Assert.Equal(1 + 3, batched.StyleSaves);
-            // Repeating a style changes nothing, so per-call styling saves only when a new format appears.
-            Assert.True(perCall.StyleSaves < 59, $"Per-call styling saved the stylesheet {perCall.StyleSaves} times.");
+            // Style edits stay in the workbook's stylesheet until the document saves: neither the batch, the WrapCells
+            // ranges nor per-call styling write the styles part.
+            Assert.Equal(0, batched.StyleSaves);
+            Assert.Equal(0, perCall.StyleSaves);
         }
 
         [Fact]
@@ -152,7 +153,7 @@ namespace OfficeIMO.Tests {
                 summary.Cell(1, 2).SetValue(5);
                 // The workbook gets its styles part with the first styled cell.
                 summary.Cell(1, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
-                Func<int> saves = TrackPartSaves(document, document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!);
+                Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
 
                 data.Batch(sheet => {
                     for (int row = 1; row <= 20; row++) sheet.Cell(row, 1).SetValue(row);
@@ -160,7 +161,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(0, saves());
 
                 data.Batch(_ => summary.Range("A1:B1").SetBold());
-                Assert.Equal(1, saves());
+                // The range styling is applied, and the styles part is written by the document save.
+                Assert.True(summary.Cell(1, 2).GetStyle().Bold);
+                Assert.Equal(0, saves());
                 document.Save(stream);
             }
 
@@ -171,15 +174,30 @@ namespace OfficeIMO.Tests {
             Assert.True(reopened.Sheets[1].Cell(1, 2).GetStyle().Bold);
         }
 
-        private static Func<int> TrackPartSaves(ExcelDocument document, OpenXmlPart part) {
-            Assert.NotNull(part);
-            SpreadsheetDocument package = document.OpenXmlDocument;
-            if (package.Features.Get<IPartRootEventsFeature>() == null) package.AddPartRootEventsFeature();
-            int saves = 0;
-            package.Features.Get<IPartRootEventsFeature>()!.Change += args => {
-                if (args.Type == EventType.Saved && ReferenceEquals(args.Argument, part)) saves++;
+        /// <summary>
+        /// Watches an engine part for writes: the package replacing the part's content with new bytes or a new tree.
+        /// Edits the engine keeps in the part's parsed tree, its worksheet grid or its pending stylesheet are not writes;
+        /// the package serializes them once, when the document saves. The count is 1 once the part was written after
+        /// tracking began and 0 while it was not.
+        /// </summary>
+        private static Func<int> TrackPartSaves(ExcelPartRef part) {
+            Assert.True(part.Exists);
+            ExcelPackagePart handle = part.PackagePart!;
+            object initial = StoredPartContent(handle);
+            return () => {
+                object current = StoredPartContent(handle);
+                bool unchanged = initial is byte[] bytes
+                    ? current is byte[] now && now.AsSpan().SequenceEqual(bytes)
+                    : ReferenceEquals(current, initial);
+                return unchanged ? 0 : 1;
             };
-            return () => saves;
+        }
+
+        /// <summary>The part's content as the package holds it, without serializing its tree: the tree itself, or the stored bytes.</summary>
+        private static object StoredPartContent(ExcelPackagePart part) {
+            if (part.Package.ParsedTree(part) is { } tree) return tree;
+            using OfficePooledBytes content = part.Package.Opc.ReadPart(part.Name);
+            return content.Array.AsSpan(0, content.Length).ToArray();
         }
     }
 }

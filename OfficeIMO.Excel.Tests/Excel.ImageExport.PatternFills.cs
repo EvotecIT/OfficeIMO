@@ -14,7 +14,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Pattern");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
-            ApplyPatternFill(sheet, 1, 1, PatternValues.DarkGrid, "FFC00000", "FFFFE5E5");
+            using ExcelDocument filled = ApplyPatternFill(sheet, 1, 1, PatternValues.DarkGrid, "FFC00000", "FFFFE5E5");
+            sheet = filled.Sheets.Single();
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -42,7 +43,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Gray");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
-            ApplyPatternFill(sheet, 1, 1, PatternValues.Gray125, "FF00A000", "FFFFFFFF");
+            using ExcelDocument filled = ApplyPatternFill(sheet, 1, 1, PatternValues.Gray125, "FF00A000", "FFFFFFFF");
+            sheet = filled.Sheets.Single();
 
             ExcelRange range = sheet.Range("A1:A1");
             OfficeImageExportResult png = range.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false });
@@ -64,7 +66,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Gradient");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
-            ApplyGradientFill(sheet, 1, 1, "FF0000FF", "FF00FF00", 0D);
+            using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, "FF0000FF", "FF00FF00", 0D);
+            sheet = filled.Sheets.Single();
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -95,7 +98,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Multi");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
-            ApplyGradientFill(sheet, 1, 1, "FF0000FF", "FF00FF00", "FFFF0000", 0D);
+            using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, "FF0000FF", "FF00FF00", "FFFF0000", 0D);
+            sheet = filled.Sheets.Single();
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -126,7 +130,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Near");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
-            ApplyGradientFill(sheet, 1, 1, 0.0000005D, 0.5D, 0.9999995D);
+            using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1, 0.0000005D, 0.5D, 0.9999995D);
+            sheet = filled.Sheets.Single();
 
             ExcelRange range = sheet.Range("A1:A1");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot();
@@ -148,7 +153,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Gradient");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
             sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(42)));
-            ApplyGradientFill(sheet, 1, 1);
+            using ExcelDocument filled = ApplyGradientFill(sheet, 1, 1);
+            sheet = filled.Sheets.Single();
 
             OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions { Scale = 2, ShowGridlines = false });
 
@@ -211,30 +217,30 @@ namespace OfficeIMO.Tests {
             return count;
         }
 
-        private static void ApplyPatternFill(ExcelSheet sheet, int row, int column, PatternValues pattern, string foregroundArgb, string backgroundArgb) {
-            ApplyFill(sheet, row, column, new Fill(new PatternFill {
+        private static ExcelDocument ApplyPatternFill(ExcelSheet sheet, int row, int column, PatternValues pattern, string foregroundArgb, string backgroundArgb) {
+            return ApplyFill(sheet, row, column, new Fill(new PatternFill {
                 PatternType = pattern,
                 ForegroundColor = new ForegroundColor { Rgb = foregroundArgb },
                 BackgroundColor = new BackgroundColor { Rgb = backgroundArgb }
             }));
         }
 
-        private static void ApplyGradientFill(ExcelSheet sheet, int row, int column) {
-            ApplyFill(sheet, row, column, new Fill(new GradientFill {
+        private static ExcelDocument ApplyGradientFill(ExcelSheet sheet, int row, int column) {
+            return ApplyFill(sheet, row, column, new Fill(new GradientFill {
                 Degree = 0D
             }));
         }
 
-        private static void ApplyGradientFill(ExcelSheet sheet, int row, int column, string startArgb, string endArgb, double degree) {
-            ApplyFill(sheet, row, column, new Fill(new GradientFill(
+        private static ExcelDocument ApplyGradientFill(ExcelSheet sheet, int row, int column, string startArgb, string endArgb, double degree) {
+            return ApplyFill(sheet, row, column, new Fill(new GradientFill(
                 new GradientStop(new Color { Rgb = startArgb }) { Position = 0D },
                 new GradientStop(new Color { Rgb = endArgb }) { Position = 1D }) {
                 Degree = degree
             }));
         }
 
-        private static void ApplyGradientFill(ExcelSheet sheet, int row, int column, string startArgb, string middleArgb, string endArgb, double degree) {
-            ApplyFill(sheet, row, column, new Fill(new GradientFill(
+        private static ExcelDocument ApplyGradientFill(ExcelSheet sheet, int row, int column, string startArgb, string middleArgb, string endArgb, double degree) {
+            return ApplyFill(sheet, row, column, new Fill(new GradientFill(
                 new GradientStop(new Color { Rgb = startArgb }) { Position = 0D },
                 new GradientStop(new Color { Rgb = middleArgb }) { Position = 0.5D },
                 new GradientStop(new Color { Rgb = endArgb }) { Position = 1D }) {
@@ -242,8 +248,8 @@ namespace OfficeIMO.Tests {
             }));
         }
 
-        private static void ApplyGradientFill(ExcelSheet sheet, int row, int column, double startOffset, double middleOffset, double endOffset) {
-            ApplyFill(sheet, row, column, new Fill(new GradientFill(
+        private static ExcelDocument ApplyGradientFill(ExcelSheet sheet, int row, int column, double startOffset, double middleOffset, double endOffset) {
+            return ApplyFill(sheet, row, column, new Fill(new GradientFill(
                 new GradientStop(new Color { Rgb = "FF0000FF" }) { Position = startOffset },
                 new GradientStop(new Color { Rgb = "FF00FF00" }) { Position = middleOffset },
                 new GradientStop(new Color { Rgb = "FFFF0000" }) { Position = endOffset }) {
@@ -251,8 +257,10 @@ namespace OfficeIMO.Tests {
             }));
         }
 
-        private static void ApplyFill(ExcelSheet sheet, int row, int column, Fill fill) {
-            WorkbookPart workbookPart = sheet.WorksheetPart.GetParentParts().OfType<WorkbookPart>().Single();
+        private static ExcelDocument ApplyFill(ExcelSheet sheet, int row, int column, Fill fill) => SdkPackageSnapshot.EditAndLoad(sheet.Document, package => {
+            WorkbookPart workbookPart = package.WorkbookPart!;
+            Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == sheet.Name);
+            var worksheetPart = (WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!);
             WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
             Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
             stylesheet.Fills ??= new Fills(
@@ -264,9 +272,9 @@ namespace OfficeIMO.Tests {
             uint fillId = (uint)stylesheet.Fills.Count();
             stylesheet.Fills.Count = fillId;
 
-            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
-                .Single(item => string.Equals(item.Reference, ExcelA1.CellReference(row, column), StringComparison.OrdinalIgnoreCase));
-            CellFormat baseFormat = stylesheet.CellFormats.Elements<CellFormat>().ElementAtOrDefault((int)(cell.StyleIndex ?? 0U)) ?? new CellFormat();
+            Cell cell = worksheetPart.Worksheet.Descendants<Cell>()
+                .Single(item => string.Equals(item.CellReference?.Value, ExcelA1.CellReference(row, column), StringComparison.OrdinalIgnoreCase));
+            CellFormat baseFormat = stylesheet.CellFormats.Elements<CellFormat>().ElementAtOrDefault((int)(cell.StyleIndex?.Value ?? 0U)) ?? new CellFormat();
             CellFormat format = (CellFormat)baseFormat.CloneNode(true);
             format.FillId = fillId - 1U;
             format.ApplyFill = true;
@@ -275,6 +283,7 @@ namespace OfficeIMO.Tests {
             stylesheet.CellFormats.Count = styleIndex;
             cell.StyleIndex = styleIndex - 1U;
             stylesheet.Save();
-        }
+            worksheetPart.Worksheet.Save();
+        });
     }
 }

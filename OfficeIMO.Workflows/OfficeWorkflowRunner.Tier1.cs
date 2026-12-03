@@ -22,7 +22,8 @@ public sealed partial class OfficeWorkflowRunner {
         options.SourceName = request.InputStream is { } provider &&
             (OfficeWorkflow.IsPublicationEpubRoute(request.Route.Id) || OfficeWorkflow.IsImportedEbookRoute(request.Route.Id))
             ? provider.Name : Path.GetFileName(request.InputPath);
-        options.TargetName = "output" + request.Route.TargetExtension;
+        options.TargetName = options.EpubReaderProfile == OfficeIMO.Epub.EpubReaderProfile.Kobo
+            ? Path.GetFileName(request.OutputStream?.Name ?? request.OutputPath) : "output" + request.Route.TargetExtension;
         options.MaximumInputBytes = request.Limits.MaximumInputBytes;
         options.MaximumOutputBytes = request.Limits.MaximumOutputBytes;
         options.MaximumXmlCharactersInPart = request.Limits.MaximumXmlCharactersInPart;

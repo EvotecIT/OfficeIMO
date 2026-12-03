@@ -19,12 +19,14 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
-        var title = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).GetFirstChild<C.Title>()!;
-        if (placement == "overlay") title.GetFirstChild<C.Overlay>()!.Val = true;
-        else if (placement == "implicitOverlay") title.GetFirstChild<C.Overlay>()!.Val = null;
-        else title.GetFirstChild<C.Layout>()!.Append(new C.ManualLayout(new C.Left { Val = .3 }));
-        Assert.False(chart.TryGetSnapshot(out _));
+        using ExcelDocument edited = EditChart(document, native => {
+            var title = native.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).GetFirstChild<C.Title>()!;
+            if (placement == "overlay") title.GetFirstChild<C.Overlay>()!.Val = true;
+            else if (placement == "implicitOverlay") title.GetFirstChild<C.Overlay>()!.Val = null;
+            else title.GetFirstChild<C.Layout>()!.Append(new C.ManualLayout(new C.Left { Val = .3 }));
+        });
+        Assert.False(edited["Results"].Charts.Single().TryGetSnapshot(out _));
     }
 
     [Theory]
@@ -41,19 +43,20 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        var secondary = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single().ChartSpace!.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        if (setting == "deleted") {
-            chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
-            secondary.AddChild(new C.Delete { Val = true }, true);
-        } else if (setting == "zeroUnit") secondary.AddChild(new C.MajorUnit { Val = 0 }, true);
-        else if (setting == "invertedBounds") {
-            secondary.Scaling!.AddChild(new C.MinAxisValue { Val = 2 }, true);
-            secondary.Scaling.AddChild(new C.MaxAxisValue { Val = 1 }, true);
-        } else if (setting == "displayUnits") secondary.AddChild(new C.DisplayUnits(
-            new C.BuiltInUnit { Val = C.BuiltInUnitValues.Thousands }), true);
-        else secondary.Scaling!.AddChild(new C.MaxAxisValue { Val = new DocumentFormat.OpenXml.DoubleValue { InnerText = "invalid" } }, true);
-        Assert.False(chart.TryGetSnapshot(out _));
+        if (setting == "deleted") chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        using ExcelDocument edited = EditChart(document, native => {
+            var secondary = native.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            if (setting == "deleted") secondary.AddChild(new C.Delete { Val = true }, true);
+            else if (setting == "zeroUnit") secondary.AddChild(new C.MajorUnit { Val = 0 }, true);
+            else if (setting == "invertedBounds") {
+                secondary.Scaling!.AddChild(new C.MinAxisValue { Val = 2 }, true);
+                secondary.Scaling.AddChild(new C.MaxAxisValue { Val = 1 }, true);
+            } else if (setting == "displayUnits") secondary.AddChild(new C.DisplayUnits(
+                new C.BuiltInUnit { Val = C.BuiltInUnitValues.Thousands }), true);
+            else secondary.Scaling!.AddChild(new C.MaxAxisValue { Val = new DocumentFormat.OpenXml.DoubleValue { InnerText = "invalid" } }, true);
+        });
+        Assert.False(edited["Results"].Charts.Single().TryGetSnapshot(out _));
     }
 
     [Fact]
@@ -117,21 +120,22 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
                 new OfficeSeries("Count", new[] { 100d, 200d }),
                 new OfficeSeries("Ratio", new[] { .5, .75 }, null, null, null, true,
                     renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
-        var native = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single().ChartSpace!;
-        var secondary = native.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        secondary.NumberingFormat!.FormatCode = "General";
-        secondary.NumberingFormat.SourceLinked = true;
-        var values = native.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.Values>()!;
-        values.RemoveAllChildren();
-        values.Append(new C.NumberReference(new C.Formula("Results!$C$2:$C$3"),
-            new C.NumberingCache(new C.FormatCode("General"), new C.PointCount { Val = 2 },
-                new C.NumericPoint(new C.NumericValue("0.5")) { Index = 0 },
-                new C.NumericPoint(new C.NumericValue("0.75")) { Index = 1 })));
+        using ExcelDocument edited = EditChart(document, native => {
+            var secondary = native.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            secondary.NumberingFormat!.FormatCode = "General";
+            secondary.NumberingFormat.SourceLinked = true;
+            var values = native.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.Values>()!;
+            values.RemoveAllChildren();
+            values.Append(new C.NumberReference(new C.Formula("Results!$C$2:$C$3"),
+                new C.NumberingCache(new C.FormatCode("General"), new C.PointCount { Val = 2 },
+                    new C.NumericPoint(new C.NumericValue("0.5")) { Index = 0 },
+                    new C.NumericPoint(new C.NumericValue("0.75")) { Index = 1 })));
+        });
 
-        Assert.True(chart.TryGetSnapshot(out var snapshot));
+        Assert.True(edited["Results"].Charts.Single().TryGetSnapshot(out var snapshot));
         Assert.Equal("0%", snapshot.Layout!.SecondaryValueAxis!.NumberFormat);
-        var visual = Assert.Single(sheet.Range("A1:J12").CreateVisualSnapshot().Charts);
+        var visual = Assert.Single(edited["Results"].Range("A1:J12").CreateVisualSnapshot().Charts);
         Assert.Equal("0%", visual.Snapshot.Layout!.SecondaryValueAxis!.NumberFormat);
     }
 
@@ -143,20 +147,25 @@ public sealed class ExcelChartSecondaryAxisLayoutTests {
                 new OfficeSeries("Count", new[] { 100d, 200d }),
                 new OfficeSeries("Ratio", new[] { .5, .75 }, null, null, null, true,
                     renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
-        var native = sheet.WorksheetPart.DrawingsPart!.ChartParts.Single().ChartSpace!;
-        var secondary = native.Descendants<C.ValueAxis>()
-            .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
-        // The worksheet range cannot be read, so the linked axis falls back to its own cached code.
-        secondary.NumberingFormat!.FormatCode = "0\"" + new string('x', 1100) + "\"";
-        secondary.NumberingFormat.SourceLinked = true;
-        var values = native.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.Values>()!;
-        values.RemoveAllChildren();
-        values.Append(new C.NumberReference(new C.Formula("Missing!$C$2:$C$3"),
-            new C.NumberingCache(new C.FormatCode("General"), new C.PointCount { Val = 2 },
-                new C.NumericPoint(new C.NumericValue("0.5")) { Index = 0 },
-                new C.NumericPoint(new C.NumericValue("0.75")) { Index = 1 })));
+        using ExcelDocument edited = EditChart(document, native => {
+            var secondary = native.Descendants<C.ValueAxis>()
+                .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
+            // The worksheet range cannot be read, so the linked axis falls back to its own cached code.
+            secondary.NumberingFormat!.FormatCode = "0\"" + new string('x', 1100) + "\"";
+            secondary.NumberingFormat.SourceLinked = true;
+            var values = native.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.Values>()!;
+            values.RemoveAllChildren();
+            values.Append(new C.NumberReference(new C.Formula("Missing!$C$2:$C$3"),
+                new C.NumberingCache(new C.FormatCode("General"), new C.PointCount { Val = 2 },
+                    new C.NumericPoint(new C.NumericValue("0.5")) { Index = 0 },
+                    new C.NumericPoint(new C.NumericValue("0.75")) { Index = 1 })));
+        });
 
-        Assert.True(chart.TryGetSnapshot(out var snapshot));
+        Assert.True(edited["Results"].Charts.Single().TryGetSnapshot(out var snapshot));
         Assert.Null(snapshot.Layout!.SecondaryValueAxis!.NumberFormat);
     }
+
+    private static ExcelDocument EditChart(ExcelDocument document, Action<C.ChartSpace> edit) =>
+        SdkPackageSnapshot.EditAndLoad(document, package => edit(package.WorkbookPart!.WorksheetParts
+            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!));
 }

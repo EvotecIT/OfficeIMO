@@ -199,12 +199,14 @@ public partial class Word {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(120L * 12700L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
-        DW.Anchor pictureAnchor = image.SdkDrawing().Anchor!;
-        pictureAnchor.DistanceFromLeft = pictureAnchor.DistanceFromRight = 0U;
-        pictureAnchor.DistanceFromTop = pictureAnchor.DistanceFromBottom = 0U;
-        pictureAnchor.BehindDoc = false;
-        foreach (DW.EffectExtent extent in pictureAnchor.Descendants<DW.EffectExtent>())
-            extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = 0L;
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, image.ImageDrawingNode, drawing => {
+            DW.Anchor pictureAnchor = drawing.Anchor!;
+            pictureAnchor.DistanceFromLeft = pictureAnchor.DistanceFromRight = 0U;
+            pictureAnchor.DistanceFromTop = pictureAnchor.DistanceFromBottom = 0U;
+            pictureAnchor.BehindDoc = false;
+            foreach (DW.EffectExtent extent in pictureAnchor.Descendants<DW.EffectExtent>())
+                extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = 0L;
+        });
 
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(outer, 6000, 6000);

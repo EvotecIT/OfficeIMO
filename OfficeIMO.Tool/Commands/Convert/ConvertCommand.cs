@@ -17,6 +17,7 @@ Usage:
                     [--epub-layout auto|reflowable|fixed-layout]
                     [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>]
                     [--ocr-provider-assembly <file>]
+                    [--epub-profile standard|kobo|send-to-kindle|eink-compact|eink-large] [--epub-grayscale]
   officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>]
                     [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--require-no-loss] [--force]
   officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf]
@@ -40,6 +41,8 @@ Use --text-only to select the Reader text projection for email or EPUB.
 PDF to EPUB automatically keeps unresolved pages fixed and reflows the rest. Use --epub-layout to override.
 Use --ocr with --ocr-provider-assembly to recognize pages without body text using Tesseract.
 --ocr-language and --ocr-pages imply OCR. The page ranges restrict recognition without removing pages.
+Kobo output requires a .kepub.epub path. Send to Kindle reports offline compatibility findings.
+The e-ink presets resize supported raster images. Add --epub-grayscale to convert their pixels to grayscale.
 Draw PDF output keeps source page dimensions and uses print-visible layers by default.
 DjVu PDF output preserves scan pixels, page sizes and existing searchable text.
 Publisher PDF output keeps source page dimensions and reports fidelity losses.
@@ -176,6 +179,7 @@ internal sealed class ConvertRoute {
                 case "--text-encoding":
                 case "--tab-size":
                 case "--diagram-layers":
+                case "--epub-profile":
                 case "--epub-layout":
                 case "--ocr-language":
                 case "--ocr-pages":
@@ -184,6 +188,7 @@ internal sealed class ConvertRoute {
                     hasPdfOnlyOption = true;
                     break;
                 case "--ocr":
+                case "--epub-grayscale":
                 case "--allow-legacy-loss":
                 case "--require-no-loss":
                 case "--text-only":

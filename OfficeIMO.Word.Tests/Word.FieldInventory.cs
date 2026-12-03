@@ -19,15 +19,15 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Author: ").AddField(WordFieldType.Author);
-                AddSplitComplexField(
-                    document.AddParagraph()._paragraph,
+                document.AddParagraph().Edit(paragraphXml => AddSplitComplexField(
+                    paragraphXml,
                     " REF ",
                     " \"Bookmark1\" \\h ",
                     "Referenced Heading",
                     dirty: true,
-                    locked: true);
-                AddNestedComplexFields(document.AddParagraph()._paragraph);
-                document.AddParagraph()._paragraph.Append(BuildSimpleField(" SILLYFIELD value ", "Unknown"));
+                    locked: true));
+                document.AddParagraph().Edit(paragraphXml => AddNestedComplexFields(paragraphXml));
+                document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(" SILLYFIELD value ", "Unknown")));
                 document.Save();
             }
 
@@ -78,13 +78,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldInventory.SameRunComplexMarkers.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                Paragraph paragraph = document.AddParagraph("Value: ")._paragraph;
-                paragraph.Append(new Run(
+                document.AddParagraph("Value: ").Edit(paragraph => paragraph.Append(new Run(
                     new FieldChar { FieldCharType = FieldCharValues.Begin },
                     new FieldCode(" QUOTE \"fresh\" ") { Space = SpaceProcessingModeValues.Preserve },
                     new FieldChar { FieldCharType = FieldCharValues.Separate },
                     new Text("cached") { Space = SpaceProcessingModeValues.Preserve },
-                    new FieldChar { FieldCharType = FieldCharValues.End }));
+                    new FieldChar { FieldCharType = FieldCharValues.End })));
                 document.Save();
             }
 
@@ -187,7 +186,6 @@ namespace OfficeIMO.Tests {
             Assert.True(loaded.IsSdkDeferred);
 #endif
 
-            _ = loaded._wordprocessingDocument;
             Assert.Equal(new[] { WordFieldType.Author, WordFieldType.FileName },
                 loaded.InspectFields().Select(field => field.FieldType!.Value));
         }
@@ -200,7 +198,7 @@ namespace OfficeIMO.Tests {
                 field.Text = "7";
             }
 
-            Assert.NotNull(field.Paragraph._paragraph.Parent);
+            Assert.True(field.Paragraph.ParagraphNode.Parent.Exists);
             Assert.Equal("7", field.Text);
         }
 
@@ -226,7 +224,6 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
 #endif
 
-            _ = document._wordprocessingDocument;
             field.Text = "kept result";
             field.LockField = true;
 

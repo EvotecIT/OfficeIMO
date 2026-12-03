@@ -213,9 +213,8 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         if (bodyAnchors == 1) {
             WordPartXml.EditDocument(word, root => SetAnchorDistance(root.Descendants<DW.Anchor>().Single(), distance));
         } else {
-            // Header parts have no markup edit helper yet, so a header picture is still adjusted on the SDK package.
-            SetAnchorDistance(word._wordprocessingDocument!.MainDocumentPart!.HeaderParts
-                .SelectMany(part => part.Header!.Descendants<DW.Anchor>()).Single(), distance);
+            // The header picture is anchored in the header paragraph that received it.
+            paragraph.Edit(xml => SetAnchorDistance(xml.Descendants<DW.Anchor>().Single(), distance));
         }
     }
 

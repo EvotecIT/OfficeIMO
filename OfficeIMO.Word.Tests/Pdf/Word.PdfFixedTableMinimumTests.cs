@@ -24,7 +24,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateUnequalFixedMinimumControl(document, 1, 2250, 0);
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(60) * 635)));
-        if (!separate) table._table.TableProperties.TableCellSpacing = null;
+        if (!separate) table.Edit(tableXml => tableXml.TableProperties.TableCellSpacing = null);
         table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points((border) / 8D), OfficeIMO.OfficeColor.Black);
         foreach (WordTableCell cell in table.Rows[0].Cells)
             cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
@@ -50,7 +50,7 @@ public partial class Word {
         table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points((border) / 8D), OfficeIMO.OfficeColor.Black);
         using var separate = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         double separateBaseline = Assert.Single(separate.GetPage(1).Letters, letter => letter.Value == "L").StartBaseLine.Y;
-        table._table.TableProperties.TableCellSpacing = null;
+        table.Edit(tableXml => tableXml.TableProperties.TableCellSpacing = null);
         using var collapsed = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         double collapsedBaseline = Assert.Single(collapsed.GetPage(1).Letters, letter => letter.Value == "L").StartBaseLine.Y;
         Assert.Equal(border / 8D, collapsedBaseline - separateBaseline, 3);
@@ -73,12 +73,14 @@ public partial class Word {
             : unit == "auto" ? W.TableWidthUnitValues.Auto : W.TableWidthUnitValues.Pct;
         var spacing = new W.TableCellSpacing { Type = spacingUnit, Width = "0" };
         if (inherited) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
-                new W.Style(new W.StyleTableProperties(spacing)) { StyleId = "ZeroSpacing", Type = W.StyleValues.Table });
-            table._table.TableProperties.TableStyle = new W.TableStyle { Val = "ZeroSpacing" };
-            table._table.TableProperties.TableCellSpacing = null;
+            WordPartXml.EditStyles(document, styles => styles.Append(
+                new W.Style(new W.StyleTableProperties(spacing)) { StyleId = "ZeroSpacing", Type = W.StyleValues.Table }));
+            table.Edit(tableXml => {
+                tableXml.TableProperties.TableStyle = new W.TableStyle { Val = "ZeroSpacing" };
+                tableXml.TableProperties.TableCellSpacing = null;
+            });
         } else {
-            table._table.TableProperties.TableCellSpacing = spacing;
+            table.Edit(tableXml => tableXml.TableProperties.TableCellSpacing = spacing);
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var letters = pdf.GetPage(1).Letters;
@@ -100,12 +102,12 @@ public partial class Word {
         WordTable table = CreateUnequalFixedMinimumControl(document, 1, 20, 120);
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(tableWidth) * 635)));
         W.BorderValues value = border == 0 ? W.BorderValues.Nil : W.BorderValues.Single;
-        table._table.TableProperties.TableBorders = new W.TableBorders(
+        table.Edit(tableXml => tableXml.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = value, Size = (uint)border },
             new W.LeftBorder { Val = value, Size = (uint)border },
             new W.BottomBorder { Val = value, Size = (uint)border },
             new W.RightBorder { Val = value, Size = (uint)border },
-            new W.InsideVerticalBorder { Val = value, Size = (uint)border });
+            new W.InsideVerticalBorder { Val = value, Size = (uint)border }));
         foreach (WordTableCell cell in table.Rows[0].Cells)
             cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points((margin) / 20D);
         using var pdf = PdfPigDocument.Open(document.ToPdf(UnequalFixedMinimumOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -172,10 +174,10 @@ public partial class Word {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4500) * 635)));
         table.GridColumnWidth = new List<int> { first, 4500 - first }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points((spacing) / 20D);
-        table._table.TableProperties.TableBorders = new W.TableBorders(
+        table.Edit(tableXml => tableXml.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Nil }, new W.LeftBorder { Val = W.BorderValues.Nil },
             new W.BottomBorder { Val = W.BorderValues.Nil }, new W.RightBorder { Val = W.BorderValues.Nil },
-            new W.InsideHorizontalBorder { Val = W.BorderValues.Nil }, new W.InsideVerticalBorder { Val = W.BorderValues.Nil });
+            new W.InsideHorizontalBorder { Val = W.BorderValues.Nil }, new W.InsideVerticalBorder { Val = W.BorderValues.Nil }));
         foreach (WordTableRow row in table.Rows)
             for (int column = 0; column < 2; column++) {
                 WordTableCell cell = row.Cells[column];

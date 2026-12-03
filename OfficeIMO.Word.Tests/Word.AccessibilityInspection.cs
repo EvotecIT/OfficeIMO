@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
                 new DocumentFormat.OpenXml.Wordprocessing.StyleRunProperties(new DocumentFormat.OpenXml.Wordprocessing.Bold())) {
                 Type = DocumentFormat.OpenXml.Wordprocessing.StyleValues.Character, StyleId = "StrongLabel"
             }));
-            label._run!.RunProperties!.RunStyle = new DocumentFormat.OpenXml.Wordprocessing.RunStyle { Val = "StrongLabel" };
+            label.EditRun(runXml => runXml.RunProperties!.RunStyle = new DocumentFormat.OpenXml.Wordprocessing.RunStyle { Val = "StrongLabel" });
 
             Assert.DoesNotContain(document.InspectAccessibility().Findings, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityLowContrast);
         }

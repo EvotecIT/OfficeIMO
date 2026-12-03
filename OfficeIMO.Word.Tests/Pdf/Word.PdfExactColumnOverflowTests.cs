@@ -47,11 +47,13 @@ public partial class Word {
             columns.ColumnsSpace = global::OfficeIMO.OfficeLength.Points(12);
         }
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren<W.Run>();
-        paragraph._paragraph.Append(TextLine("A", 12, true), TextLine("B", 12, false));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<W.Run>();
+            p.Append(TextLine("A", 12, true), TextLine("B", 12, false));
+        });
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(height));
         paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph._paragraph.ParagraphProperties!.WidowControl = new W.WidowControl { Val = widowControl };
+        paragraph.Edit(p => p.ParagraphProperties!.WidowControl = new W.WidowControl { Val = widowControl });
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string before = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
@@ -87,18 +89,20 @@ public partial class Word {
         source.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);
         SetColumnStory(source.PageSetup.Footer);
         WordParagraph tall = source.AddParagraph();
-        tall._paragraph.Append(TextLine("A", 12, false));
+        tall.Edit(p => p.Append(TextLine("A", 12, false)));
         tall.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(100));
         tall.LineSpacingBefore = tall.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph ordinary = source.AddParagraph();
-        foreach (char letter in "BCDEFGHIJK") ordinary._paragraph.Append(TextLine(letter.ToString(), 12, letter != 'K'));
+        ordinary.Edit(p => {
+            foreach (char letter in "BCDEFGHIJK") p.Append(TextLine(letter.ToString(), 12, letter != 'K'));
+        });
         ordinary.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
         ordinary.LineSpacingBefore = ordinary.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        ordinary._paragraph.ParagraphProperties!.WidowControl = new W.WidowControl { Val = false };
+        ordinary.Edit(p => p.ParagraphProperties!.WidowControl = new W.WidowControl { Val = false });
         if (balanced) {
             source.AddSection(WordSectionBreakType.Continuous).ColumnCount = 1;
             WordParagraph after = source.AddParagraph();
-            after._paragraph.Append(TextLine("Z", 12, false));
+            after.Edit(p => p.Append(TextLine("Z", 12, false)));
             after.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12));
             after.LineSpacingBefore = after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }

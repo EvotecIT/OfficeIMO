@@ -51,12 +51,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Load(filePath))
             {
-                Assert.NotNull(document._spreadSheetDocument);
-                var workbookPart = document._spreadSheetDocument.WorkbookPart;
+                using var snapshot = document.SdkSnapshot();
+                var workbookPart = snapshot.WorkbookPart;
                 Assert.NotNull(workbookPart);
                 var sheetPart = workbookPart.WorksheetParts.First();
-                Assert.Equal("A", GetCellValue(document._spreadSheetDocument, sheetPart, "A1"));
-                Assert.Equal("D", GetCellValue(document._spreadSheetDocument, sheetPart, "B2"));
+                Assert.Equal("A", GetCellValue(snapshot, sheetPart, "A1"));
+                Assert.Equal("D", GetCellValue(snapshot, sheetPart, "B2"));
             }
 
             File.Delete(filePath);
@@ -80,11 +80,11 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Load(filePath))
             {
-                Assert.NotNull(document._spreadSheetDocument);
-                var workbookPart = document._spreadSheetDocument.WorkbookPart;
+                using var snapshot = document.SdkSnapshot();
+                var workbookPart = snapshot.WorkbookPart;
                 Assert.NotNull(workbookPart);
                 var sheetPart = workbookPart.WorksheetParts.First();
-                Assert.Equal("X", GetCellValue(document._spreadSheetDocument, sheetPart, "B2"));
+                Assert.Equal("X", GetCellValue(snapshot, sheetPart, "B2"));
             }
 
             File.Delete(filePath);
@@ -176,12 +176,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Load(filePath))
             {
-                Assert.NotNull(document._spreadSheetDocument);
-                var workbookPart = document._spreadSheetDocument.WorkbookPart;
+                using var snapshot = document.SdkSnapshot();
+                var workbookPart = snapshot.WorkbookPart;
                 Assert.NotNull(workbookPart);
                 var sheetPart = workbookPart.WorksheetParts.First();
-                Assert.Equal(string.Empty, GetCellValue(document._spreadSheetDocument, sheetPart, "A1"));
-                Assert.Equal(string.Empty, GetCellValue(document._spreadSheetDocument, sheetPart, "B2"));
+                Assert.Equal(string.Empty, GetCellValue(snapshot, sheetPart, "A1"));
+                Assert.Equal(string.Empty, GetCellValue(snapshot, sheetPart, "B2"));
             }
 
             File.Delete(filePath);

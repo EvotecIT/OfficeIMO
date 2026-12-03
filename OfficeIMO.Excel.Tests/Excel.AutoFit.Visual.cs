@@ -64,8 +64,9 @@ namespace OfficeIMO.Tests {
         }
 
         private static void CreateAutoFitVisualWorkbook(string filePath, bool applyOfficeImoAutoFit) {
-            using var document = ExcelDocument.Create(filePath);
-            var sheet = document.AddSheet("AutoFit Visual");
+            using var source = ExcelDocument.Create(new MemoryStream());
+            var sourceSheet = source.AddSheet("AutoFit Visual");
+            var sheet = sourceSheet;
 
             sheet.Cell(1, 1).SetValue("Case");
             sheet.Cell(1, 2).SetValue("Auto column text");
@@ -110,7 +111,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 3).SetValue(current.WrappedText);
             }
 
-            SpreadsheetDocument spreadsheet = document._spreadSheetDocument;
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, spreadsheet => {
             for (int i = 0; i < cases.Length; i++) {
                 int row = i + 2;
                 AutoFitVisualCase current = cases[i];
@@ -135,6 +136,8 @@ namespace OfficeIMO.Tests {
                 SetCellStyle(spreadsheet, "B" + row.ToString(CultureInfo.InvariantCulture), style);
                 SetCellStyle(spreadsheet, "C" + row.ToString(CultureInfo.InvariantCulture), wrapStyle);
             }
+            });
+            sheet = document.Sheets[0];
 
             sheet.SetColumnWidth(3, ExcelColumnWidth.Characters(18));
             if (applyOfficeImoAutoFit) {
@@ -142,7 +145,7 @@ namespace OfficeIMO.Tests {
                 sheet.AutoFitRows();
             }
 
-            document.Save();
+            document.Save(filePath);
         }
 
         private static uint AddAutoFitVisualStyle(

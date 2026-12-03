@@ -55,14 +55,12 @@ public partial class Word {
             mixed.Text = string.Empty;
             mixed.AddText("CellVisibleStart");
             WordParagraph hiddenRun = mixed.AddText("HiddenCellRun");
-            hiddenRun._run!.RunProperties ??= new RunProperties();
-            hiddenRun._run.RunProperties.Vanish = new Vanish();
+            hiddenRun.EditRun(run => (run.RunProperties ??= new RunProperties()).Vanish = new Vanish());
             mixed.AddText("CellVisibleEnd");
 
             WordParagraph hiddenOnly = table.Rows[0].Cells[1].Paragraphs[0];
             hiddenOnly.Text = "HiddenOnlyCell";
-            hiddenOnly._run!.RunProperties ??= new RunProperties();
-            hiddenOnly._run.RunProperties.Vanish = new Vanish();
+            hiddenOnly.EditRun(run => (run.RunProperties ??= new RunProperties()).Vanish = new Vanish());
 
             document.AddParagraph("AfterHiddenCellText");
             document.Save();
@@ -98,7 +96,7 @@ public partial class Word {
 
             WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
             table.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
 
@@ -106,8 +104,7 @@ public partial class Word {
             direct.Text = string.Empty;
             direct.AddText("cellBeforeCaps ");
             WordParagraph capsRun = direct.AddText("capsCellRun");
-            capsRun._run!.RunProperties ??= new RunProperties();
-            capsRun._run.RunProperties.Caps = new Caps();
+            capsRun.EditRun(run => (run.RunProperties ??= new RunProperties()).Caps = new Caps());
 
             table.Rows[0].Cells[1].Paragraphs[0].Text = "capsTableStyle";
             document.Save();
@@ -146,7 +143,7 @@ public partial class Word {
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             table.Rows[0].Cells[0].Paragraphs[0].Text = "TableStyledSub";
 
@@ -225,7 +222,7 @@ public partial class Word {
             intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
             document.AddParagraph("ParagraphTableChainLead").SetStyleId(styleId);
             WordTable table = document.AddTable(3, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle?.Remove();
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Rows[0].Cells[0].Paragraphs[0].Text = "ParagraphTableChainFirst";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "ParagraphTableChainSecond";
             table.Rows[2].Cells[0].Paragraphs[0].Text = "ParagraphTableChainThird";
@@ -584,7 +581,7 @@ public partial class Word {
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(900) * 635)));
             cell.WrapText = wrapText;
             if (explicitNoWrapOff) {
-                cell.SdkCell().TableCellProperties!.AddChild(new NoWrap { Val = OnOffOnlyValues.Off }, true);
+                cell.Edit(c => c.TableCellProperties!.AddChild(new NoWrap { Val = OnOffOnlyValues.Off }, true));
             }
             cell.Paragraphs[0].Text = tableMarker + " Alpha Beta Gamma Delta Epsilon";
 
@@ -631,7 +628,7 @@ public partial class Word {
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = firstMarker;
             paragraph.AddBreak();
@@ -783,7 +780,7 @@ public partial class Word {
             }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.Rows[0].Cells[0].Paragraphs[0].Text = "StyledTableRun";
 
             document.Save();
@@ -821,7 +818,7 @@ public partial class Word {
             }));
 
             WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.Rows[0].Cells[0].Paragraphs[0].Text = "InheritedFill";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "DirectFill";
             table.Rows[0].Cells[1].ShadingFillColor = OfficeColor.Parse("F4CCCC");
@@ -866,7 +863,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstColumn = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Height = global::OfficeIMO.OfficeLength.Points(60D);
@@ -926,7 +923,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstRow = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
@@ -981,7 +978,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(900) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstRow = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(900) * 635)));
@@ -1034,7 +1031,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstRow = true;
             foreach (WordTableRow row in table.Rows) {
                 row.Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
@@ -1205,7 +1202,7 @@ public partial class Word {
             });
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle?.Remove();
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Rows[0].Cells[0].Paragraphs[0].Text = "CellSpacingOne";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "CellSpacingTwo";
 
@@ -1243,7 +1240,7 @@ public partial class Word {
             }));
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle?.Remove();
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Rows[0].Cells[0].Paragraphs[0].Text = "StyledCellSpacingOne";
             table.Rows[0].Cells[0].Paragraphs[0].SetStyleId(styleId);
             table.Rows[1].Cells[0].Paragraphs[0].Text = "StyledCellSpacingTwo";
@@ -1298,7 +1295,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle?.Remove();
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Rows[0].Cells[0].Paragraphs[0].Text = "CompactCellOne";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "CompactCellTwo";
 
@@ -1391,7 +1388,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle?.Remove();
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = firstMarker;
@@ -1434,15 +1431,14 @@ public partial class Word {
             }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle?.Remove();
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3200) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3200) * 635)));
             cell.Paragraphs[0].AddText(firstMarker).SetCharacterStyleId(styleId);
             cell.Paragraphs[0].LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph second = cell.AddParagraph(string.Empty);
-            second._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            second._paragraph.ParagraphProperties.Append(new SpacingBetweenLines { BeforeLines = 100 });
+            second.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).Append(new SpacingBetweenLines { BeforeLines = 100 }));
             second.AddText(secondMarker).SetCharacterStyleId(styleId);
             second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
@@ -1486,7 +1482,7 @@ public partial class Word {
             }));
 
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-            table._table.TableProperties!.TableStyle?.Remove();
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = firstMarker;

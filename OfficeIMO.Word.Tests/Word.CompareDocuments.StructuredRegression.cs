@@ -492,22 +492,26 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_cell_paragraph_separator.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
-                table.Rows[0].Cells[0].SdkCell().Append(
-                    new Paragraph(new Run(new Text("A"))),
-                    new Paragraph(new Run(new Text("B"))));
+                table.Rows[0].Cells[0].Edit(cellXml => {
+                    cellXml.RemoveAllChildren<Paragraph>();
+                    cellXml.Append(
+                        new Paragraph(new Run(new Text("A"))),
+                        new Paragraph(new Run(new Text("B"))));
+                });
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_cell_paragraph_separator.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
-                table.Rows[0].Cells[0].SdkCell().Append(
-                    new Paragraph(
-                        new Run(new Text("A")),
-                        new Run(new Break()),
-                        new Run(new Text("B"))));
+                table.Rows[0].Cells[0].Edit(cellXml => {
+                    cellXml.RemoveAllChildren<Paragraph>();
+                    cellXml.Append(
+                        new Paragraph(
+                            new Run(new Text("A")),
+                            new Run(new Break()),
+                            new Run(new Text("B"))));
+                });
                 doc.Save();
             }
 
@@ -623,8 +627,10 @@ namespace OfficeIMO.Tests {
 
         private static void AddBreakParagraph(WordDocument document, BreakValues breakType) {
             WordParagraph paragraph = document.AddParagraph("Before");
-            paragraph._paragraph.Append(new Run(new Break { Type = breakType }));
-            paragraph._paragraph.Append(new Run(new Text("After")));
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.Append(new Run(new Break { Type = breakType }));
+                paragraphXml.Append(new Run(new Text("After")));
+            });
         }
 
         private static void SetTableTexts(WordTable table, params string[] values) {
@@ -707,10 +713,12 @@ namespace OfficeIMO.Tests {
         }
 
         private static void ReplaceCellWithBlockContentControl(WordTableCell cell, string text) {
-            cell.SdkCell().RemoveAllChildren<Paragraph>();
-            cell.SdkCell().Append(new SdtBlock(
-                new SdtProperties(new SdtAlias { Val = "Evidence" }),
-                new SdtContentBlock(new Paragraph(new Run(new Text(text))))));
+            cell.Edit(cellXml => {
+                cellXml.RemoveAllChildren<Paragraph>();
+                cellXml.Append(new SdtBlock(
+                    new SdtProperties(new SdtAlias { Val = "Evidence" }),
+                    new SdtContentBlock(new Paragraph(new Run(new Text(text))))));
+            });
         }
     }
 }

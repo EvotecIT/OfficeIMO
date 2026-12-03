@@ -26,7 +26,7 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
             using WordDocument document = WordDocument.Create();
             WordParagraph target = document.AddParagraph();
             target.SetStyle(inherited ? WordParagraphStyles.Heading3 : WordParagraphStyles.Heading1);
-            target._paragraph.RemoveAllChildren<W.Run>();
+            target.Edit(p => p.RemoveAllChildren<W.Run>());
             WordParagraphAlignment authoredAlignment = leftControl ? WordParagraphAlignment.Left : alignment;
             if (inherited) {
                 WordPartXml.EditStyles(document, styles => {
@@ -40,7 +40,7 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
                 target.ParagraphAlignment = authoredAlignment;
                 Assert.Equal(authoredAlignment, target.ParagraphAlignment);
             }
-            target._paragraph.Append(Run("Fallback heading words"));
+            target.Edit(p => p.Append(Run("Fallback heading words")));
             Assert.Empty(document.ValidateDocument());
             string authoredDocument = WordPartXml.Document(document).OuterXml;
             string authoredStyles = WordPartXml.Styles(document).OuterXml;
@@ -92,17 +92,19 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
         using WordDocument document = WordDocument.Create();
         WordParagraph target = document.AddParagraph();
         if (heading) target.SetStyle(WordParagraphStyles.Heading1);
-        target._paragraph.RemoveAllChildren<W.Run>();
-        target._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-        target._paragraph.ParagraphProperties.Justification = new W.Justification {
-            Val = left ? W.JustificationValues.Left : scenario == "both-break"
-                ? W.JustificationValues.Both : W.JustificationValues.Distribute
-        };
-        target._paragraph.ParagraphProperties.SpacingBetweenLines = new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = "280", LineRule = W.LineSpacingRuleValues.Exact
-        };
-        target._paragraph.Append(Run("Alpha beta gamma"));
-        if (scenario == "both-break") target._paragraph.Append(new W.Run(new W.Break()), Run("Short final words"));
+        target.Edit(p => {
+            p.RemoveAllChildren<W.Run>();
+            p.ParagraphProperties ??= new W.ParagraphProperties();
+            p.ParagraphProperties.Justification = new W.Justification {
+                Val = left ? W.JustificationValues.Left : scenario == "both-break"
+                    ? W.JustificationValues.Both : W.JustificationValues.Distribute
+            };
+            p.ParagraphProperties.SpacingBetweenLines = new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = "280", LineRule = W.LineSpacingRuleValues.Exact
+            };
+            p.Append(Run("Alpha beta gamma"));
+        });
+        if (scenario == "both-break") target.Edit(p => p.Append(new W.Run(new W.Break()), Run("Short final words")));
         Assert.Empty(document.ValidateDocument());
         string authored = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,

@@ -19,11 +19,21 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelTemplate_ReopensGeneratedSheetWithOriginalPrintLineEndings(bool standardWriter) {
             const string header = "&CCover\r\nDetails";
             const string footer = "&LNotes\r\nPage &P";
-            using var document = ExcelDocument.Create();
-            ExcelSheet template = document.AddSheet("Template");
-            template.Cell("A1").SetValue("{{Name}}");
-            template.WorksheetPart.Worksheet.AddChild(
-                new HeaderFooter(new OddHeader(header), new OddFooter(footer)), throwOnError: true);
+            using var original = ExcelDocument.Create();
+            original.AddSheet("Template").Cell("A1").SetValue("{{Name}}");
+            // An SDK save writes a bare CR, which XML readers fold into LF, so the edit writes a marker that is then
+            // replaced with a character reference in the saved part.
+            const string carriageReturn = "__CR__";
+            string sheetEntry = string.Empty;
+            byte[] edited = SdkPackageSnapshot.Edit(original, package => {
+                WorksheetPart part = GetWorksheetPartByName(package, "Template");
+                sheetEntry = part.Uri.OriginalString.TrimStart('/');
+                part.Worksheet.AddChild(new HeaderFooter(
+                    new OddHeader(header.Replace("\r", carriageReturn)),
+                    new OddFooter(footer.Replace("\r", carriageReturn))), throwOnError: true);
+            });
+            string sheetXml = Encoding.UTF8.GetString(ReadZipEntry(edited, sheetEntry)).Replace(carriageReturn, "&#xD;");
+            using var document = ExcelDocument.Load(new MemoryStream(ReplaceZipEntry(edited, sheetEntry, Encoding.UTF8.GetBytes(sheetXml))));
 
             IDictionary<string, object?>[] items = {
                 new Dictionary<string, object?> { ["Name"] = "Source" },
@@ -36,7 +46,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet generated = reopened["Generated"];
             Assert.Equal("Generated", generated.Cell("A1").GetValue<string>());
             foreach (ExcelSheet sheet in new[] { generated, reopened["Template"] }) {
-                HeaderFooter printText = Assert.Single(sheet.WorksheetPart.Worksheet.Elements<HeaderFooter>());
+                HeaderFooter printText = Assert.Single(sheet.SdkWorksheetPart().Worksheet.Elements<HeaderFooter>());
                 Assert.Equal(header, printText.OddHeader!.Text);
                 Assert.Equal(footer, printText.OddFooter!.Text);
             }
@@ -106,7 +116,9 @@ namespace OfficeIMO.Tests {
                 Assert.True(style.Bold);
                 Assert.Equal("FFFFF2CC", style.FillColorArgb);
 
-                Assert.NotNull(document.WorkbookPartRoot.GetPartsOfType<ThemePart>().FirstOrDefault());
+                using (SpreadsheetDocument package = SpreadsheetDocument.Open(outputPath, false)) {
+                    Assert.NotNull(package.WorkbookPart!.GetPartsOfType<ThemePart>().FirstOrDefault());
+                }
                 Assert.Empty(document.ValidateOpenXml());
             }
         }
@@ -806,36 +818,39 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.RepeatingSheets.xlsx");
             byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");
 
-            using (var document = ExcelDocument.Create(filePath)) {
-                var sheet = document.AddSheet("Region Template");
-                sheet.Cell(1, 1).SetValue("Region {{Region}}").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
-                sheet.Cell(2, 1).SetValue("Owner");
-                sheet.Cell(2, 2).SetValue("{{Owner}}");
-                sheet.Cell(3, 1).SetValue("Amount");
-                sheet.Cell(3, 2).SetValue("{{Amount:currency}}");
-                sheet.Range("B3").Validation().Decimal(ExcelDataValidationOperator.Between, 0, 1000, allowBlank: false, errorTitle: "Amount", errorMessage: "Use amount 0-1000");
-                sheet.Range("C3").Validation().CustomFormula("'Region Template'!B3>0", allowBlank: false, errorTitle: "Amount", errorMessage: "Use positive amount");
-                sheet.Range("B3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "'Region Template'!B3");
-                sheet.Cell(4, 2).SetFormula("'Region Template'!B3*2");
-                sheet.Cell(5, 2).SetFormula("SUM(TemplateWorkbookArea)");
-                sheet.Range("A1:B1").Merge();
-                sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
-                sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U;
-                document.SetNamedRange("TemplateWorkbookArea", "'Region Template'!A1:B3", save: false);
-                sheet.SetNamedRange("TemplateArea", "A1:B3", save: false);
-                sheet.PageSetup.PrintArea = "A1:B7";
-                sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
-                sheet.Cell(6, 1).SetValue("Owner");
-                sheet.Cell(6, 2).SetValue("Amount");
-                sheet.Cell(7, 1).SetValue("{{Owner}}");
-                sheet.Cell(7, 2).SetValue("{{Amount}}");
-                sheet.AddTable("A6:B7", hasHeader: true, name: "RegionTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-                Table sourceTable = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-                TableColumn amountColumn = sourceTable.TableColumns!.Elements<TableColumn>().Last();
-                amountColumn.CalculatedColumnFormula = new CalculatedColumnFormula("SUM(TemplateWorkbookArea)");
-                amountColumn.TotalsRowFunction = TotalsRowFunctionValues.Custom;
-                amountColumn.TotalsRowFormula = new TotalsRowFormula("SUM(TemplateWorkbookArea)");
-                sourceTable.Save();
+            using (var seed = ExcelDocument.Create()) {
+                var seedSheet = seed.AddSheet("Region Template");
+                seedSheet.Cell(1, 1).SetValue("Region {{Region}}").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                seedSheet.Cell(2, 1).SetValue("Owner");
+                seedSheet.Cell(2, 2).SetValue("{{Owner}}");
+                seedSheet.Cell(3, 1).SetValue("Amount");
+                seedSheet.Cell(3, 2).SetValue("{{Amount:currency}}");
+                seedSheet.Range("B3").Validation().Decimal(ExcelDataValidationOperator.Between, 0, 1000, allowBlank: false, errorTitle: "Amount", errorMessage: "Use amount 0-1000");
+                seedSheet.Range("C3").Validation().CustomFormula("'Region Template'!B3>0", allowBlank: false, errorTitle: "Amount", errorMessage: "Use positive amount");
+                seedSheet.Range("B3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "'Region Template'!B3");
+                seedSheet.Cell(4, 2).SetFormula("'Region Template'!B3*2");
+                seedSheet.Cell(5, 2).SetFormula("SUM(TemplateWorkbookArea)");
+                seedSheet.Range("A1:B1").Merge();
+                seedSheet.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
+                seedSheet.PageSetup.FitToWidth = 1U; seedSheet.PageSetup.FitToHeight = 0U;
+                seed.SetNamedRange("TemplateWorkbookArea", "'Region Template'!A1:B3", save: false);
+                seedSheet.SetNamedRange("TemplateArea", "A1:B3", save: false);
+                seedSheet.PageSetup.PrintArea = "A1:B7";
+                seedSheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
+                seedSheet.Cell(6, 1).SetValue("Owner");
+                seedSheet.Cell(6, 2).SetValue("Amount");
+                seedSheet.Cell(7, 1).SetValue("{{Owner}}");
+                seedSheet.Cell(7, 2).SetValue("{{Amount}}");
+                seedSheet.AddTable("A6:B7", hasHeader: true, name: "RegionTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                using var document = SdkPackageSnapshot.EditAndLoad(seed, package => {
+                    Table sourceTable = Assert.Single(GetWorksheetPartByName(package, "Region Template").TableDefinitionParts).Table!;
+                    TableColumn amountColumn = sourceTable.TableColumns!.Elements<TableColumn>().Last();
+                    amountColumn.CalculatedColumnFormula = new CalculatedColumnFormula("SUM(TemplateWorkbookArea)");
+                    amountColumn.TotalsRowFunction = TotalsRowFunctionValues.Custom;
+                    amountColumn.TotalsRowFormula = new TotalsRowFormula("SUM(TemplateWorkbookArea)");
+                    sourceTable.Save();
+                });
+                var sheet = document["Region Template"];
                 sheet.SetHyperlink("A9", "https://example.com/help", "Help");
                 sheet.SetInternalLink(11, 1, "'Region Template'!A1", "Back to top");
                 sheet.SetComment("A10", "Template note", author: "Template");
@@ -870,7 +885,7 @@ namespace OfficeIMO.Tests {
                     });
 
                 Assert.Equal(10, replacements);
-                document.Save();
+                document.Save(filePath);
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
@@ -1005,7 +1020,6 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelTemplate_RepeatsMaterializedSheetWithSavedMetadata() {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Create()) {
-                _ = document.OpenXmlDocument;
                 ExcelSheet template = document.AddSheet("Template");
                 template.Cell("A1").SetValue("{{Region}}");
                 template.Range("A1:B1").Merge();

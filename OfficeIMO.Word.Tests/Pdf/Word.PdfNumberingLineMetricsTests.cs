@@ -83,8 +83,8 @@ public partial class Word {
         using WordDocument half = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid: false, wrapped: true);
         half.Paragraphs[0].LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(0.5);
         if (!numbered) {
-            full.Paragraphs[0]._paragraph.ParagraphProperties!.RemoveAllChildren<NumberingProperties>();
-            half.Paragraphs[0]._paragraph.ParagraphProperties!.RemoveAllChildren<NumberingProperties>();
+            full.Paragraphs[0].Edit(p => p.ParagraphProperties!.RemoveAllChildren<NumberingProperties>());
+            half.Paragraphs[0].Edit(p => p.ParagraphProperties!.RemoveAllChildren<NumberingProperties>());
         }
         var fullLetters = ReadNumberingMetricLetters(full);
         var halfLetters = ReadNumberingMetricLetters(half);
@@ -258,14 +258,13 @@ public partial class Word {
     private static WordDocument CreateNumberingMetricDocument(double markerSize, WordListLevelSuffix suffix,
         bool grid, bool wrapped, bool table = false) {
         WordDocument source = WordDocument.Create();
-        _ = source._wordprocessingDocument;
         if (grid) WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
         WordPartXml.EditSettings(source, settings => settings.GetFirstChild<Compatibility>()!.Append(new AdjustLineHeightInTable()));
         WordList list = source.AddCustomList();
         var level = new WordListLevel(WordListLevelKind.DecimalDot) { LevelText = "gj", LevelSuffix = suffix };
         list.Numbering.AddLevel(level);
-        level.OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = ((int)(markerSize * 2)).ToString() });
+        WordNodeXml.Edit<Level>(source, level.Node, markup => markup.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = ((int)(markerSize * 2)).ToString() }));
         foreach (string text in wrapped ? new[] { "A\nB\nC" } : new[] { "A", "B", "C" }) {
             WordParagraph paragraph = list.AddItem(text);
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
@@ -273,10 +272,18 @@ public partial class Word {
             paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         if (table) {
-            WordParagraph[] paragraphs = source.Paragraphs.ToArray();
-            TableCell cell = source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].SdkCell();
-            cell.RemoveAllChildren<Paragraph>();
-            foreach (WordParagraph paragraph in paragraphs) { paragraph._paragraph.Remove(); cell.Append(paragraph._paragraph); }
+            source.AddTable(1, 1, WordTableStyle.TableGrid);
+            // Moves the list paragraphs written before the table into its only cell.
+            WordPartXml.EditBody(source, body => {
+                Table cellTable = body.Elements<Table>().Single();
+                Paragraph[] paragraphs = cellTable.ElementsBefore().OfType<Paragraph>().ToArray();
+                TableCell cell = cellTable.Descendants<TableCell>().Single();
+                cell.RemoveAllChildren<Paragraph>();
+                foreach (Paragraph paragraph in paragraphs) {
+                    paragraph.Remove();
+                    cell.Append(paragraph);
+                }
+            });
         }
         return source;
     }
@@ -292,7 +299,6 @@ public partial class Word {
     public void SaveAsPdf_NormalizedBulletLineUsesTheNumberingLevelFontAscent(bool wrapped, bool markerInFontSlot, bool header,
         double lineGap, double itemGap) {
         using WordDocument source = WordDocument.Create();
-        _ = source._wordprocessingDocument;
         WordList list;
         if (header) {
             source.AddParagraph("xyz").FontFamily = "Body Face";
@@ -302,8 +308,8 @@ public partial class Word {
         // The header list keeps its own first level and takes the marker text and font; the body list adds the level.
         WordListLevel target = header ? list.Numbering.Levels[0] : list.Numbering.AddLevel(level);
         if (header) target.LevelText = level.LevelText;
-        target.OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = "Marker Face", HighAnsi = "Marker Face" });
+        WordNodeXml.Edit<Level>(source, target.Node, markup => markup.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+            new RunFonts { Ascii = "Marker Face", HighAnsi = "Marker Face" }));
         foreach (string text in wrapped ? new[] { "A\nB", "C" } : new[] { "A", "B", "C" }) {
             WordParagraph paragraph = list.AddItem(text);
             paragraph.FontFamily = "Body Face"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);

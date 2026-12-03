@@ -20,18 +20,20 @@ public partial class Word {
     public void SaveAsPdf_PaginationFragmentsIgnoreRemovedRevisionFieldMarkers(bool columnBreak, bool moveFrom, bool beginsInEarlierParagraph) {
         using WordDocument document = WordDocument.Create();
         if (columnBreak) document.Sections[0].ColumnCount = 2;
-        W.Paragraph paragraph = document.AddParagraph()._paragraph;
+        WordParagraph paragraph = document.AddParagraph();
         var begin = new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin });
-        paragraph.Append(moveFrom
+        paragraph.Edit(p => p.Append(moveFrom
             ? new W.MoveFromRun(begin) { Id = "1", Author = "OfficeIMO Tests", Date = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc) }
-            : new W.DeletedRun(begin) { Id = "1", Author = "OfficeIMO Tests", Date = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc) });
-        if (beginsInEarlierParagraph) paragraph = document.AddParagraph()._paragraph;
-        paragraph.Append(new W.Run(new W.Text("Before"),
-            new W.Break { Type = columnBreak ? W.BreakValues.Column : W.BreakValues.Page }, new W.Text("After")));
+            : new W.DeletedRun(begin) { Id = "1", Author = "OfficeIMO Tests", Date = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc) }));
+        if (beginsInEarlierParagraph) paragraph = document.AddParagraph();
         var end = new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End });
-        paragraph.Append(moveFrom
-            ? new W.MoveFromRun(end) { Id = "2", Author = "OfficeIMO Tests", Date = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc) }
-            : new W.DeletedRun(end) { Id = "2", Author = "OfficeIMO Tests", Date = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc) });
+        paragraph.Edit(p => {
+            p.Append(new W.Run(new W.Text("Before"),
+                new W.Break { Type = columnBreak ? W.BreakValues.Column : W.BreakValues.Page }, new W.Text("After")));
+            p.Append(moveFrom
+                ? new W.MoveFromRun(end) { Id = "2", Author = "OfficeIMO Tests", Date = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc) }
+                : new W.DeletedRun(end) { Id = "2", Author = "OfficeIMO Tests", Date = new DateTime(2026, 10, 3, 0, 0, 0, DateTimeKind.Utc) });
+        });
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, TrackedChanges = WordPdfTrackedChangeView.Final
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -58,9 +60,8 @@ public partial class Word {
     public void SaveAsPdf_RejectsExcessiveColumnBreakSplittingBeforeCloningSuffixes() {
         using WordDocument document = WordDocument.Create();
         document.Sections[0].ColumnCount = 2;
-        W.Paragraph paragraph = document.AddParagraph("Start")._paragraph;
-        paragraph.Append(new W.Run(Enumerable.Range(0, 257).Select(_ =>
-            (OpenXmlElement)new W.Break { Type = W.BreakValues.Column })));
+        document.AddParagraph("Start").Edit(paragraph => paragraph.Append(new W.Run(Enumerable.Range(0, 257).Select(_ =>
+            (OpenXmlElement)new W.Break { Type = W.BreakValues.Column }))));
 
         NotSupportedException failure = Assert.Throws<NotSupportedException>(() =>
             document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
@@ -93,13 +94,13 @@ public partial class Word {
     public void SaveAsPdf_PaginationFragmentsRetainCrossParagraphFieldVisibility(bool columnBreak, int expectedPages) {
         using WordDocument document = WordDocument.Create();
         if (columnBreak) document.Sections[0].ColumnCount = 2;
-        document.AddParagraph()._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }, new W.FieldCode(" PRIVATE ")));
+        document.AddParagraph().Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }, new W.FieldCode(" PRIVATE "))));
         W.BreakValues breakType = columnBreak ? W.BreakValues.Column : W.BreakValues.Page;
-        document.AddParagraph()._paragraph.Append(
+        document.AddParagraph().Edit(p => p.Append(
             new W.Run(new W.Text("HiddenInstructionPlain"), new W.Break { Type = breakType }),
             new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
             new W.Run(new W.Text("Before"), new W.Break { Type = breakType }, new W.Text("After")),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         string text = string.Join(" ", pdf.GetPages().Select(page => page.Text));
         Assert.Equal(expectedPages, pdf.NumberOfPages);

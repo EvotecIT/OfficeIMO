@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -7,8 +8,9 @@ namespace OfficeIMO.Tests;
 internal static class ExcelPackageWriterFixtures {
     /// <summary>Creates the valid theme-free package profile required by tests of the Simple serializer.</summary>
     internal static void WithoutOptionalTheme(ExcelDocument document) {
-        WorkbookPart workbook = document.OpenXmlDocument.WorkbookPart!;
-        if (workbook.ThemePart is { } theme) workbook.DeletePart(theme);
+        ExcelPartRef workbook = document.WorkbookPartRoot;
+        ExcelPartRef theme = workbook.FirstPartOfKind(ExcelPartKind.Theme);
+        if (theme.Exists) workbook.DeletePart(theme);
     }
 }
 
@@ -20,7 +22,10 @@ public sealed class ExcelModernPackageWriterTests {
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create();
         document.AddSheet("Modern").Cell(1, 1).SetValue("Modern workbook");
-        string theme = document.OpenXmlDocument.WorkbookPart!.ThemePart!.Theme!.OuterXml;
+        // Read the stored theme without saving the workbook, so the save below still sees an untouched theme.
+        byte[] themeBytes = document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.Theme).ReadAllBytes();
+        string theme = new DocumentFormat.OpenXml.Drawing.Theme(
+            System.Text.Encoding.UTF8.GetString(themeBytes).TrimStart('\uFEFF')).OuterXml;
         var options = new ExcelSaveOptions { ValidateOpenXml = true };
         if (asynchronous) await document.SaveAsync(stream, options: options);
         else document.Save(stream, options);

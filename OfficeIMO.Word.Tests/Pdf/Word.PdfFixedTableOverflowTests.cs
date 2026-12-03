@@ -70,12 +70,12 @@ public partial class Word {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)((int)(width * 20D)) * 635)));
         table.GridColumnWidth = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
-        table._table.TableProperties.TableBorders = new W.TableBorders(
+        table.Edit(t => t.TableProperties!.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.LeftBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.BottomBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.RightBorder { Val = W.BorderValues.Single, Size = 8U },
-            new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = 8U });
+            new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = 8U }));
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2250) * 635)));
@@ -114,13 +114,13 @@ public partial class Word {
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         W.BorderValues borderValue = borderSize > 0 ? W.BorderValues.Single : W.BorderValues.Nil;
         uint size = (uint)borderSize;
-        table._table.TableProperties.TableBorders = new W.TableBorders(
+        table.Edit(t => t.TableProperties!.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = borderValue, Size = size },
             new W.LeftBorder { Val = borderValue, Size = size },
             new W.BottomBorder { Val = borderValue, Size = size },
             new W.RightBorder { Val = borderValue, Size = size },
             new W.InsideHorizontalBorder { Val = borderValue, Size = size },
-            new W.InsideVerticalBorder { Val = borderValue, Size = size });
+            new W.InsideVerticalBorder { Val = borderValue, Size = size }));
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2250) * 635)));
@@ -164,12 +164,12 @@ public partial class Word {
         table.StyleDetails!.CellSpacing = spacingTwips == 0 ? null : global::OfficeIMO.OfficeLength.Points((spacingTwips) / 20D);
         uint size = (uint)(cellOverride ? 8 : borderSize);
         W.BorderValues value = size == 0 ? W.BorderValues.Nil : W.BorderValues.Single;
-        table._table.TableProperties.TableBorders = new W.TableBorders(
+        table.Edit(t => t.TableProperties!.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = value, Size = size },
             new W.LeftBorder { Val = value, Size = size },
             new W.BottomBorder { Val = value, Size = size },
             new W.RightBorder { Val = value, Size = size },
-            new W.InsideVerticalBorder { Val = value, Size = size });
+            new W.InsideVerticalBorder { Val = value, Size = size }));
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2250) * 635)));
@@ -177,9 +177,9 @@ public partial class Word {
             cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
             if (cellOverride) {
                 W.BorderValues overrideValue = borderSize == 0 ? W.BorderValues.Nil : W.BorderValues.Single;
-                cell.SdkCell().TableCellProperties!.TableCellBorders = column == 0
+                cell.Edit(c => c.TableCellProperties!.TableCellBorders = column == 0
                     ? new W.TableCellBorders(new W.LeftBorder { Val = overrideValue, Size = (uint)borderSize })
-                    : new W.TableCellBorders(new W.RightBorder { Val = overrideValue, Size = (uint)borderSize });
+                    : new W.TableCellBorders(new W.RightBorder { Val = overrideValue, Size = (uint)borderSize }));
             }
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {

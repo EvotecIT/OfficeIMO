@@ -528,19 +528,19 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceInsertsDeletedParagraphWhenTargetPartHasNoParagraphEntries() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_deleted_header_empty_part_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                _ = document.PageSetup.Header;
-                Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-                header.RemoveAllChildren();
-                header.Append(new Paragraph(new Run(new Text("Deleted header paragraph") { Space = SpaceProcessingModeValues.Preserve })));
+                document.PageSetup.Header!.Edit(document, header => {
+                    header.RemoveAllChildren();
+                    header.Append(new Paragraph(new Run(new Text("Deleted header paragraph") { Space = SpaceProcessingModeValues.Preserve })));
+                });
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_deleted_header_empty_part_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                _ = document.PageSetup.Header;
-                Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-                header.RemoveAllChildren();
-                header.Append(CreateSingleCellTable("Header table remains"));
+                document.PageSetup.Header!.Edit(document, header => {
+                    header.RemoveAllChildren();
+                    header.Append(CreateSingleCellTable("Header table remains"));
+                });
                 document.Save();
             }
 
@@ -998,9 +998,9 @@ namespace OfficeIMO.Tests {
 
                 Assert.Contains(WordPartXml.Body(document).Elements<Paragraph>(), paragraph =>
                     paragraph.Descendants<FieldCode>().Any(fieldCode => fieldCode.Text.Contains("AUTHOR", StringComparison.Ordinal)));
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), fieldCode =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), fieldCode =>
                     fieldCode.Text.Contains("TOC", StringComparison.Ordinal));
-                Assert.DoesNotContain(toc.SdtBlock.Descendants<FieldCode>(), fieldCode =>
+                Assert.DoesNotContain(toc.Xml().Descendants<FieldCode>(), fieldCode =>
                     fieldCode.Text.Contains("AUTHOR", StringComparison.Ordinal));
             }
         }
@@ -1026,7 +1026,7 @@ namespace OfficeIMO.Tests {
                 Assert.IsType<Paragraph>(bodyChildren[0]);
                 Assert.Equal("Before raw TOC", bodyChildren[0].InnerText);
                 Assert.IsType<SdtBlock>(bodyChildren[1]);
-                Assert.DoesNotContain("Before raw TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("Before raw TOC", toc.Xml().InnerText, StringComparison.Ordinal);
             }
         }
 
@@ -1056,8 +1056,8 @@ namespace OfficeIMO.Tests {
                 Assert.IsType<SdtBlock>(bodyChildren[1]);
                 Assert.IsType<Paragraph>(bodyChildren[2]);
                 Assert.Equal("After complex TOC", bodyChildren[2].InnerText);
-                Assert.DoesNotContain("Before complex TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
-                Assert.DoesNotContain("After complex TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("Before complex TOC", toc.Xml().InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("After complex TOC", toc.Xml().InnerText, StringComparison.Ordinal);
             }
         }
 
@@ -1088,8 +1088,8 @@ namespace OfficeIMO.Tests {
                 Assert.IsType<SdtBlock>(bodyChildren[1]);
                 Assert.IsType<Paragraph>(bodyChildren[2]);
                 Assert.Equal("After complex TOC", bodyChildren[2].InnerText);
-                Assert.DoesNotContain("Before complex TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
-                Assert.DoesNotContain("After complex TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("Before complex TOC", toc.Xml().InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("After complex TOC", toc.Xml().InnerText, StringComparison.Ordinal);
             }
         }
 
@@ -1352,12 +1352,8 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(filePath);
             WordTableOfContent list = document.AddTableOfContent();
             AddGeneratedCaptionParagraph(document, "_BodyCaptionUnique", "Figure", "1", "Body deployment view");
-            _ = document.PageSetup.Header;
-
-            Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-            Footer footer = document._wordprocessingDocument.MainDocumentPart!.FooterParts.Single().Footer!;
-            AppendCaptionParagraph(header, "Figure", "2", "Header architecture map");
-            AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map");
+            document.PageSetup.Header!.Edit(document, header => AppendCaptionParagraph(header, "Figure", "2", "Header architecture map"));
+            document.PageSetup.Footer!.Edit(document, footer => AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map"));
 
             WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
@@ -1810,38 +1806,42 @@ namespace OfficeIMO.Tests {
         }
 
         private static void ReplaceTocInstructionWithSplitComplexField(WordTableOfContent toc) {
-            SimpleField field = toc.SdtBlock.Descendants<SimpleField>().First();
-            Paragraph paragraph = field.Ancestors<Paragraph>().First();
-            foreach (SimpleField tocField in toc.SdtBlock.Descendants<SimpleField>().ToList()) {
-                tocField.Remove();
-            }
+            toc.Edit(block => {
+                SimpleField field = block.Descendants<SimpleField>().First();
+                Paragraph paragraph = field.Ancestors<Paragraph>().First();
+                foreach (SimpleField tocField in block.Descendants<SimpleField>().ToList()) {
+                    tocField.Remove();
+                }
 
-            paragraph.RemoveAllChildren<Run>();
-            paragraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" TO") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldCode("C \\f \"A\" \\h ") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("Stale contents") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                paragraph.RemoveAllChildren<Run>();
+                paragraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" TO") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldCode("C \\f \"A\" \\h ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("Stale contents") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
         }
 
         private static void ReplaceIndexInstructionWithSplitComplexField(WordTableOfContent index) {
-            SimpleField field = index.SdtBlock.Descendants<SimpleField>().First();
-            Paragraph paragraph = field.Ancestors<Paragraph>().First();
-            foreach (SimpleField indexField in index.SdtBlock.Descendants<SimpleField>().ToList()) {
-                indexField.Remove();
-            }
+            index.Edit(block => {
+                SimpleField field = block.Descendants<SimpleField>().First();
+                Paragraph paragraph = field.Ancestors<Paragraph>().First();
+                foreach (SimpleField indexField in block.Descendants<SimpleField>().ToList()) {
+                    indexField.Remove();
+                }
 
-            paragraph.RemoveAllChildren<Run>();
-            paragraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" IND") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldCode("EX \\f \"A\" ") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldCode("\\c \"2\" ") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("Stale index") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                paragraph.RemoveAllChildren<Run>();
+                paragraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" IND") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldCode("EX \\f \"A\" ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldCode("\\c \"2\" ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("Stale index") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
         }
 
         private static Paragraph CreateTcFieldParagraph(string text, string entryType) {

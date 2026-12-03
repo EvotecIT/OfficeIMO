@@ -138,17 +138,19 @@ public partial class Word {
         section.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(72D); section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Auto;
-        table._table.TableProperties.TableLayout?.Remove();
-        table._table.TableProperties.TableBorders = new W.TableBorders(
+        table.Edit(xml => {
+        xml.TableProperties!.TableLayout?.Remove();
+        xml.TableProperties.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.LeftBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.BottomBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.RightBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = 8U },
             new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = 8U });
-        table._table.TableProperties.TableCellSpacing = new W.TableCellSpacing {
+        xml.TableProperties.TableCellSpacing = new W.TableCellSpacing {
             Type = W.TableWidthUnitValues.Dxa, Width = spacingTwips.ToString(System.Globalization.CultureInfo.InvariantCulture)
         };
+        });
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = TableWidthFixture(automaticColumn == column ? WordTableWidthKind.Auto : WordTableWidthKind.Length, automaticColumn == column ? 0 : automaticColumn == 2 ? (column == 0 ? 1200 : 3300) : 2250);

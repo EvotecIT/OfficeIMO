@@ -54,16 +54,17 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ProcessesTextBoxComplexFieldOnlyInItsOwningParagraph() {
             using var document = WordDocument.Create();
-            _ = document._wordprocessingDocument;
             WordTextBox textBox = document.AddTextBox("placeholder");
-            Paragraph textBoxParagraph = textBox.SdkTextBoxContent().Descendants<Paragraph>().Single();
-            textBoxParagraph.RemoveAllChildren();
-            textBoxParagraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" MERGEFIELD  \"Name\" ")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("placeholder")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            WordNodeXml.Edit<TextBoxContent>(document, textBox.BoxContentNode, content => {
+                Paragraph textBoxParagraph = content.Descendants<Paragraph>().Single();
+                textBoxParagraph.RemoveAllChildren();
+                textBoxParagraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" MERGEFIELD  \"Name\" ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("placeholder")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -72,6 +73,7 @@ namespace OfficeIMO.Tests {
 
             WordMailMergeFieldResult field = Assert.Single(report.Fields);
             Assert.Equal(WordMailMergeFieldStatus.Merged, field.Status);
+            Paragraph textBoxParagraph = WordNodeXml.Read<TextBoxContent>(textBox.BoxContentNode).Descendants<Paragraph>().Single();
             Assert.Contains("Alice", textBoxParagraph.InnerText, System.StringComparison.Ordinal);
         }
 
@@ -270,12 +272,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = Assert.Single(document.Tables);
                 Assert.Equal(3, table.Rows.Count);
-                Assert.Equal("Consulting", table.Rows[1].Cells[0].SdkCell().InnerText);
-                Assert.Equal("2", table.Rows[1].Cells[1].SdkCell().InnerText);
-                Assert.Equal("100", table.Rows[1].Cells[2].SdkCell().InnerText);
-                Assert.Equal("Support", table.Rows[2].Cells[0].SdkCell().InnerText);
-                Assert.Equal("1", table.Rows[2].Cells[1].SdkCell().InnerText);
-                Assert.Equal("50", table.Rows[2].Cells[2].SdkCell().InnerText);
+                Assert.Equal("Consulting", table.Rows[1].Cells[0].Xml().InnerText);
+                Assert.Equal("2", table.Rows[1].Cells[1].Xml().InnerText);
+                Assert.Equal("100", table.Rows[1].Cells[2].Xml().InnerText);
+                Assert.Equal("Support", table.Rows[2].Cells[0].Xml().InnerText);
+                Assert.Equal("1", table.Rows[2].Cells[1].Xml().InnerText);
+                Assert.Equal("50", table.Rows[2].Cells[2].Xml().InnerText);
                 Assert.DoesNotContain(document.Fields, field => field.FieldType == WordFieldType.MergeField);
             }
         }
@@ -302,8 +304,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = Assert.Single(document.Tables);
                 Assert.Equal(2, table.Rows.Count);
-                Assert.EndsWith("Alice", table.Rows[0].Cells[0].SdkCell().InnerText);
-                Assert.EndsWith("Bob", table.Rows[1].Cells[0].SdkCell().InnerText);
+                Assert.EndsWith("Alice", table.Rows[0].Cells[0].Xml().InnerText);
+                Assert.EndsWith("Bob", table.Rows[1].Cells[0].Xml().InnerText);
                 Assert.Equal(new[] { "Alice", "Bob" }, document.Fields
                     .Where(field => field.FieldType == WordFieldType.MergeField)
                     .Select(field => field.Text)
@@ -319,20 +321,20 @@ namespace OfficeIMO.Tests {
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Description";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "Amount";
 
-                ReplaceCellContent(table.Rows[1].Cells[0].SdkCell(),
+                table.Rows[1].Cells[0].Edit(cellXml => ReplaceCellContent(cellXml,
                     new Paragraph(
                         new Run(
                             new RunProperties(new Bold(), new Color { Val = "1F4E79" }),
                             new Text("Category: ")),
-                        CreateSimpleMergeField("Category", new RunProperties(new Bold(), new Color { Val = "1F4E79" }))));
-                ReplaceCellContent(table.Rows[1].Cells[1].SdkCell(), new Paragraph(new Run(new Text(string.Empty))));
+                        CreateSimpleMergeField("Category", new RunProperties(new Bold(), new Color { Val = "1F4E79" })))));
+                table.Rows[1].Cells[1].Edit(cellXml => ReplaceCellContent(cellXml, new Paragraph(new Run(new Text(string.Empty)))));
 
-                ReplaceCellContent(table.Rows[2].Cells[0].SdkCell(),
+                table.Rows[2].Cells[0].Edit(cellXml => ReplaceCellContent(cellXml,
                     new Paragraph(
-                        CreateSimpleMergeField("Item", new RunProperties(new Italic(), new Color { Val = "008000" }))));
-                ReplaceCellContent(table.Rows[2].Cells[1].SdkCell(),
+                        CreateSimpleMergeField("Item", new RunProperties(new Italic(), new Color { Val = "008000" })))));
+                table.Rows[2].Cells[1].Edit(cellXml => ReplaceCellContent(cellXml,
                     new Paragraph(
-                        CreateSimpleMergeField("Amount", new RunProperties(new Italic(), new Color { Val = "008000" }))));
+                        CreateSimpleMergeField("Amount", new RunProperties(new Italic(), new Color { Val = "008000" })))));
 
                 WordMailMergeTableRowGroupResult result = WordMailMerge.ExecuteTableRowGroups(
                     table,
@@ -405,14 +407,14 @@ namespace OfficeIMO.Tests {
                     CreateSimpleMergeField("Item", new RunProperties(new Bold(), new Color { Val = "7030A0" })))));
 
                 WordTable table = document.AddTable(1, 2);
-                ReplaceCellContent(table.Rows[0].Cells[0].SdkCell(),
+                table.Rows[0].Cells[0].Edit(cellXml => ReplaceCellContent(cellXml,
                     new Paragraph(
                         new Run(new Text("Qty: ")),
-                        CreateSimpleMergeField("Quantity", new RunProperties(new Italic(), new Color { Val = "008000" }))));
-                ReplaceCellContent(table.Rows[0].Cells[1].SdkCell(),
+                        CreateSimpleMergeField("Quantity", new RunProperties(new Italic(), new Color { Val = "008000" })))));
+                table.Rows[0].Cells[1].Edit(cellXml => ReplaceCellContent(cellXml,
                     new Paragraph(
                         new Run(new Text("Price: ")),
-                        CreateSimpleMergeField("Price", new RunProperties(new Italic(), new Color { Val = "008000" }))));
+                        CreateSimpleMergeField("Price", new RunProperties(new Italic(), new Color { Val = "008000" })))));
 
                 document.AddParagraph("{{/each Items}}");
                 document.AddParagraph("Done");

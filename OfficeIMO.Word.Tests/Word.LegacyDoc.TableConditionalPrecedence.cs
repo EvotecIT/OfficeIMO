@@ -39,12 +39,12 @@ public partial class Word {
                 new StyleParagraphProperties(new SpacingBetweenLines { After = "240" }),
                 new StyleRunProperties(new Color { Val = "FF0000" })) { Type = stronger });
         });
-        if (derived) table._table.TableProperties!.TableStyle = new TableStyle { Val = "IntersectingRegions" };
-        table._table.TableProperties!.TableLook = new TableLook {
+        if (derived) table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "IntersectingRegions" });
+        table.Edit(t => t.TableProperties!.TableLook = new TableLook {
             FirstRow = regionPair == 0, FirstColumn = regionPair == 0,
             LastRow = false, LastColumn = false,
             NoHorizontalBand = regionPair == 0, NoVerticalBand = regionPair == 0
-        };
+        });
         for (int row = 0; row < 2; row++) {
             for (int column = 0; column < 2; column++) table.Rows[row].Cells[column].Paragraphs[0].Text = $"R{row}C{column}";
         }

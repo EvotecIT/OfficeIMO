@@ -177,9 +177,9 @@ public partial class Word {
         var first = document.AddParagraph("A");
         if (!wide) first.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(610D);
         var p = document.AddParagraph();
-        p._paragraph.ParagraphProperties = wide
+        p.Edit(xml => xml.ParagraphProperties = wide
             ? new W.ParagraphProperties(new W.SpacingBetweenLines { Line = "1600", LineRule = W.LineSpacingRuleValues.AtLeast })
-            : new W.ParagraphProperties(new W.KeepNext());
+            : new W.ParagraphProperties(new W.KeepNext()));
         using var image = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(64, 32, OfficeColor.Green), OfficeImageExportFormat.Png));
         p.AddImage(image, "boundary.png", OfficeIMO.OfficeLength.Pixels(wide ? 1000D * 96D / 72D : 64D), OfficeIMO.OfficeLength.Pixels(wide ? 100D * 96D / 72D : 32D));
@@ -223,8 +223,10 @@ public partial class Word {
                     }));
                     p.SetStyleId("ObjectMinimum");
                 } else {
-                    p._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-                    p._paragraph.ParagraphProperties.SpacingBetweenLines = spacing;
+                    p.Edit(xml => {
+                        xml.ParagraphProperties ??= new W.ParagraphProperties();
+                        xml.ParagraphProperties.SpacingBetweenLines = spacing;
+                    });
                 }
             }
             if (kind.StartsWith("group", StringComparison.Ordinal)) {

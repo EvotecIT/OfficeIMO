@@ -26,11 +26,12 @@ public class WordAllSeverityBatch18SecurityTests {
         paragraph.Borders.LeftStyle = WordBorderStyle.Single;
         WordParagraph emptyText = paragraph.AddText(null);
 
-        Assert.NotNull(paragraph._run);
+        Run? run = paragraph.RunXml();
+        Assert.NotNull(run);
         Assert.Equal(VerticalPositionValues.Superscript,
-            paragraph._run!.RunProperties?.VerticalTextAlignment?.Val?.Value);
+            run!.RunProperties?.VerticalTextAlignment?.Val?.Value);
         Assert.Equal(BorderValues.Single,
-            paragraph._paragraph.ParagraphProperties?.ParagraphBorders?.LeftBorder?.Val?.Value);
+            paragraph.Xml().ParagraphProperties?.ParagraphBorders?.LeftBorder?.Val?.Value);
         Assert.Equal(string.Empty, emptyText.Text);
     }
 
@@ -76,14 +77,14 @@ public class WordAllSeverityBatch18SecurityTests {
     public void TableCommentRepairsCellsWithoutParagraphs() {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
-        table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
+        table.Rows[0].Cells[0].Edit(cell => cell.RemoveAllChildren<Paragraph>());
 
         Exception? exception = Record.Exception(
             () => table.AddComment("Reviewer", "R", "Comment"));
 
         Assert.Null(exception);
         Paragraph paragraph = Assert.Single(
-            table.Rows[0].Cells[0].SdkCell().Elements<Paragraph>());
+            table.Rows[0].Cells[0].Xml().Elements<Paragraph>());
         Assert.NotNull(paragraph.GetFirstChild<CommentRangeStart>());
         Assert.NotNull(paragraph.GetFirstChild<CommentRangeEnd>());
         Assert.NotNull(paragraph.Descendants<CommentReference>().SingleOrDefault());
@@ -97,26 +98,28 @@ public class WordAllSeverityBatch18SecurityTests {
 
         table.AddComment("Reviewer", "R", "Comment");
 
-        TableCell outerLastCell = table.Rows[0].Cells[1].SdkCell();
+        TableCell outerLastCell = table.Rows[0].Cells[1].Xml();
         Paragraph outerLastParagraph = outerLastCell.Elements<Paragraph>().Last();
         Assert.NotNull(outerLastParagraph.GetFirstChild<CommentRangeEnd>());
         Assert.NotNull(outerLastParagraph.Descendants<CommentReference>().SingleOrDefault());
-        Assert.Empty(nested._table.Descendants<CommentRangeEnd>());
-        Assert.Empty(nested._table.Descendants<CommentReference>());
+        Assert.Empty(nested.Xml().Descendants<CommentRangeEnd>());
+        Assert.Empty(nested.Xml().Descendants<CommentReference>());
     }
 
     [Fact]
     public void CleanupDoesNotMergeRunsContainingNonTextContent() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(
-            new Run(new Text("first")),
-            new Run(new Text("second"), new Break(), new Text("third")));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(
+                new Run(new Text("first")),
+                new Run(new Text("second"), new Break(), new Text("third")));
+        });
 
         document.CleanupDocument(WordDocumentCleanupOptions.MergeIdenticalRuns);
 
-        Run[] runs = paragraph._paragraph.Elements<Run>().ToArray();
+        Run[] runs = paragraph.Xml().Elements<Run>().ToArray();
         Assert.Equal(2, runs.Length);
         Assert.NotNull(runs[1].GetFirstChild<Break>());
         Assert.Equal(new[] { "second", "third" },
@@ -133,9 +136,9 @@ public class WordAllSeverityBatch18SecurityTests {
         table.Rows[0].Cells[0].MergeVertically(1);
 
         Assert.Equal(MergedCellValues.Restart,
-            table.Rows[0].Cells[0].SdkCell().TableCellProperties?.VerticalMerge?.Val?.Value);
+            table.Rows[0].Cells[0].Xml().TableCellProperties?.VerticalMerge?.Val?.Value);
         Assert.Equal(MergedCellValues.Continue,
-            table.Rows[1].Cells[0].SdkCell().TableCellProperties?.VerticalMerge?.Val?.Value);
-        Assert.Null(table.Rows[1].Cells[1].SdkCell().TableCellProperties?.VerticalMerge);
+            table.Rows[1].Cells[0].Xml().TableCellProperties?.VerticalMerge?.Val?.Value);
+        Assert.Null(table.Rows[1].Cells[1].Xml().TableCellProperties?.VerticalMerge);
     }
 }

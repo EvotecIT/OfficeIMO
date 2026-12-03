@@ -127,9 +127,11 @@ public sealed class WordPdfRightToLeftAlignmentTests {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("RIGHTREF").ParagraphAlignment = WordParagraphAlignment.Right;
         WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.BiDi = new W.BiDi();
-        paragraph._paragraph.ParagraphProperties.Justification = new W.Justification { Val = W.JustificationValues.Both };
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.ParagraphProperties ??= new W.ParagraphProperties();
+            paragraphXml.ParagraphProperties.BiDi = new W.BiDi();
+            paragraphXml.ParagraphProperties.Justification = new W.Justification { Val = W.JustificationValues.Both };
+        });
         paragraph.AddShapeGroup(new[] {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0),
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10)) { FillColor = OfficeIMO.OfficeColor.Parse("FF0000") },
@@ -173,7 +175,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
         document.AddParagraph("RIGHTREF").ParagraphAlignment = WordParagraphAlignment.Right;
         WordList list = document.AddList(WordListStyle.Bulleted);
         WordParagraph rightToLeft = list.AddItem("RTLITEM");
-        rightToLeft._paragraph.ParagraphProperties!.BiDi = new W.BiDi();
+        rightToLeft.Edit(paragraphXml => paragraphXml.ParagraphProperties!.BiDi = new W.BiDi());
 
         var letters = ConvertDocument(document);
         double right = Word(letters, "RIGHTREF").Last().EndBaseLine.X;
@@ -236,14 +238,16 @@ public sealed class WordPdfRightToLeftAlignmentTests {
                 break;
             case "header":
                 document.AddParagraph("BODY"); _ = document.PageSetup.Header;
-                WordParagraph first = document.PageSetup.GetHeader(WordHeaderFooterType.Default).AddParagraph("HEADER");
-                InsertAfter(first._paragraph, paragraphs);
+                WordHeader header = document.PageSetup.GetHeader(WordHeaderFooterType.Default)!;
+                header.AddParagraph("HEADER");
+                header.Edit(document, headerXml => InsertAfter(headerXml.Elements<W.Paragraph>().Last(paragraph => paragraph.InnerText == "HEADER"), paragraphs));
                 break;
             case "textbox":
                 WordTextBox box = document.AddTextBox("BOX", WordImageTextWrapping.InFrontOfText);
                 box.Width = OfficeIMO.OfficeLength.Points(300);
                 box.Height = OfficeIMO.OfficeLength.Points(400);
-                InsertAfter(box.Paragraphs.Single()._paragraph, paragraphs);
+                WordNodeXml.Edit<W.TextBoxContent>(document, box.Paragraphs.Single().ParagraphNode.Parent,
+                    content => InsertAfter(content.Elements<W.Paragraph>().Single(), paragraphs));
                 break;
         }
         return document.ConvertToPdfWithEvidence(new WordPdfExportOptions {

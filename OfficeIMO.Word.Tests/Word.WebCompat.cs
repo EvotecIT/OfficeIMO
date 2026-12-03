@@ -14,18 +14,21 @@ namespace OfficeIMO.Tests {
         public void NormalizeForOnline_PreservesCompletePhysicalGridAndRepairsMissingGeometry(string geometry, string first, string second) {
             using var document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
-            Table raw = table._table;
-            raw.GetFirstChild<TableProperties>().TableWidth = new TableWidth { Type = TableWidthUnitValues.Dxa, Width = "7200" };
-            TableCell[] cells = raw.Elements<TableRow>().Single().Elements<TableCell>().ToArray();
-            cells[0].TableCellProperties.GridSpan = new GridSpan { Val = 2 };
-            cells[0].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "4200" };
-            cells[1].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "3000" };
+            table.Edit(raw => {
+                raw.GetFirstChild<TableProperties>().TableWidth = new TableWidth { Type = TableWidthUnitValues.Dxa, Width = "7200" };
+                TableCell[] cells = raw.Elements<TableRow>().Single().Elements<TableCell>().ToArray();
+                cells[0].TableCellProperties.GridSpan = new GridSpan { Val = 2 };
+                cells[0].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "4200" };
+                cells[1].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "3000" };
+            });
             table.GridColumnWidth = new[] { 1800, 2400, 3000 }
                 .Select(width => global::OfficeIMO.OfficeLength.Emus((long)width * 635)).ToList();
-            if (geometry == "missing") raw.GetFirstChild<TableGrid>().Remove();
-            else if (geometry == "invalid") raw.GetFirstChild<TableGrid>().GetFirstChild<GridColumn>().Width = "-1";
-            else if (geometry == "missing-before") raw.Elements<TableRow>().Single().TableRowProperties = new TableRowProperties(new GridBefore());
-            else if (geometry == "missing-after") raw.Elements<TableRow>().Single().TableRowProperties = new TableRowProperties(new GridAfter());
+            table.Edit(raw => {
+                if (geometry == "missing") raw.GetFirstChild<TableGrid>().Remove();
+                else if (geometry == "invalid") raw.GetFirstChild<TableGrid>().GetFirstChild<GridColumn>().Width = "-1";
+                else if (geometry == "missing-before") raw.Elements<TableRow>().Single().TableRowProperties = new TableRowProperties(new GridBefore());
+                else if (geometry == "missing-after") raw.Elements<TableRow>().Single().TableRowProperties = new TableRowProperties(new GridAfter());
+            });
 
             document.NormalizeTablesForOnline();
             using var stream = new MemoryStream(document.ToBytes());

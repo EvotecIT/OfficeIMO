@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -11,6 +12,8 @@ namespace OfficeIMO.Tests {
     public class ExcelEnumerateCellsSnapshotTests {
         private const string SpreadsheetNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         private const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+        private static bool IsWorksheetRootLoaded(ExcelSheet sheet) => ExcelPartRef.WorksheetForMetadata(sheet).IsRootLoaded;
 
         [Fact]
         public void EnumerationFollowsEditsMadeBetweenAndDuringReads() {
@@ -58,9 +61,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new object[] { "shared", "added", "added later" }, edited.EnumerateCells().Select(cell => cell.Value!).ToArray());
             Assert.Equal("shared", untouched.ToDataTable(headersInFirstRow: false).Rows[0][0]);
 
-            var parts = document.OpenXmlDocument.WorkbookPart!;
-            var loaded = parts.Workbook!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Sheet>()
-                .ToDictionary(sheet => sheet.Name!.Value!, sheet => parts.GetPartById(sheet.Id!.Value!).IsRootElementLoaded);
+            var loaded = document.Sheets.ToDictionary(sheet => sheet.Name, IsWorksheetRootLoaded);
             Assert.True(loaded["Edited"]);
             Assert.False(loaded["Untouched"]);
         }
@@ -77,7 +78,7 @@ namespace OfficeIMO.Tests {
             _ = document.Inspect();
             sheet.Cell(1, 1).SetNumberFormat("yyyy-mm-dd");
             if (flushStyles) _ = document.InspectSignatures();
-            Assert.False(document.WorkbookPartRoot.WorkbookStylesPart!.IsRootElementLoaded);
+            Assert.False(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles).IsRootLoaded);
 
             var date = new DateTime(2024, 2, 29);
             Assert.Equal(date, Assert.Single(sheet.EnumerateCells()).Value);
@@ -135,7 +136,9 @@ namespace OfficeIMO.Tests {
         public void EditableCellEnumerationRejectsAMalformedStyleIndex() {
             byte[] package = CreatePackage("<row r=\"1\"><c r=\"A1\" s=\"bad\"><v>42</v></c></row>");
             using var document = ExcelDocument.Load(new MemoryStream(package));
-            _ = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet;
+            // Open the worksheet for editing so enumeration reads the live tree, not a snapshot of the saved bytes.
+            _ = ExcelPartRef.WorksheetForMetadata(document.Sheets[0]).Root;
+            document.MarkPackageDirty();
 
             Assert.Throws<FormatException>(() => document.Sheets[0].EnumerateCells().ToArray());
         }
@@ -148,11 +151,13 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Load(new MemoryStream(package));
             ExcelSheet untouched = document["Untouched"];
             document["Edited"].Cell(1, 1).SetValue(2);
-            var formats = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
-            var format = formats.Elements<DocumentFormat.OpenXml.Spreadsheet.CellFormat>().ElementAt(1);
-            format.NumberFormatId = 14U;
-            format.ApplyNumberFormat = true;
-            Assert.False(untouched.WorksheetPart.IsRootElementLoaded);
+            document.EditCellStyles(styles => {
+                var format = styles.CellFormat(1);
+                format.SetUInt32Attribute("numFmtId", 14U);
+                format.SetBooleanAttribute("applyNumberFormat", true);
+                return true;
+            });
+            Assert.False(IsWorksheetRootLoaded(untouched));
 
             Assert.Equal(new DateTime(1900, 2, 11), untouched.ToDataTable(headersInFirstRow: false).Rows[0][0]);
         }
@@ -226,9 +231,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1d, document["Good"].ToDataTable(headersInFirstRow: false).Rows[0][0]);
             Assert.Equal("   ", document["Bad"].ToDataTable(headersInFirstRow: false).Rows[0][0]);
 
-            var parts = document.OpenXmlDocument.WorkbookPart!;
-            var loaded = parts.Workbook!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Sheet>()
-                .ToDictionary(sheet => sheet.Name!.Value!, sheet => parts.GetPartById(sheet.Id!.Value!).IsRootElementLoaded);
+            var loaded = document.Sheets.ToDictionary(sheet => sheet.Name, IsWorksheetRootLoaded);
             Assert.False(loaded["Good"]);
             Assert.False(loaded["Bad"]);
         }
@@ -262,7 +265,7 @@ namespace OfficeIMO.Tests {
 
             using var loaded = ExcelDocument.Load(new MemoryStream(package));
             using var exposed = ExcelDocument.Load(new MemoryStream(package));
-            _ = exposed.OpenXmlDocument;
+            _ = exposed.WorkbookPartRoot;
 
             Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => ReadFirstRow(exposed.Sheets[0], options));
             Assert.Throws<OfficeIMO.OfficeInspectionResourceLimitException>(() => ReadFirstRow(loaded.Sheets[0], options));
@@ -292,7 +295,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(30, rowIndex);
             Assert.Equal(150, cells);
-            Assert.False(document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().IsRootElementLoaded);
+            Assert.False(IsWorksheetRootLoaded(document.Sheets[0]));
         }
 
         [Fact]
@@ -341,7 +344,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reader.Read());
                 Assert.Equal(42, reader.GetInt32(0));
                 Assert.False(reader.Read());
-                Assert.False(document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().IsRootElementLoaded);
+                Assert.False(IsWorksheetRootLoaded(document.Sheets[0]));
             }
         }
 

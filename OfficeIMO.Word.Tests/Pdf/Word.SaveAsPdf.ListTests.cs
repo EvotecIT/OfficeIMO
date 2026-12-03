@@ -699,12 +699,11 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeListLevelMarkerRunProperties.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-                numberedList.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+                WordNodeXml.Edit<Level>(document, numberedList.Numbering.Levels[0].Node, level => level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
                     new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" },
-                    new Color { Val = "C00000" });
+                    new Color { Val = "C00000" }));
                 numberedList.AddItem("LevelMarkerRunPropertiesBody");
 
                 document.Save();
@@ -735,11 +734,10 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeListLevelMarkerFontSize.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-                numberedList.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-                    new FontSize { Val = "40" });
+                WordNodeXml.Edit<Level>(document, numberedList.Numbering.Levels[0].Node, level => level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+                    new FontSize { Val = "40" }));
                 numberedList.AddItem("LevelMarkerFontSizeBody");
 
                 document.Save();
@@ -809,13 +807,12 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, fileNamePrefix + ".pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];
                 level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
                 level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
-                level.OpenXmlLevel().LevelJustification = new LevelJustification { Val = justification };
+                WordNodeXml.Edit<Level>(document, level.Node, xml => xml.LevelJustification = new LevelJustification { Val = justification });
                 numberedList.AddItem(bodyText);
 
                 document.Save();

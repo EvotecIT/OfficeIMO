@@ -33,7 +33,7 @@ public sealed class WordNativeCompressionAdmissionTests {
             WordTable table = document.AddTable(1, 1);
             table.LayoutMode = WordTableLayoutMode.Fixed;
             string twips = Math.Round(width * 20D).ToString(CultureInfo.InvariantCulture);
-            table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = twips };
+            table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = twips });
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(int.Parse(twips, CultureInfo.InvariantCulture)) * 635)));
             cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
@@ -43,15 +43,17 @@ public sealed class WordNativeCompressionAdmissionTests {
             target = document.AddParagraph();
             if (owner == "heading") target.SetStyle(WordParagraphStyles.Heading1);
         }
-        target._paragraph.RemoveAllChildren<W.Run>();
-        target._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-        var properties = target._paragraph.ParagraphProperties;
-        properties.Justification = new W.Justification { Val = alignment };
-        properties.SpacingBetweenLines = new W.SpacingBetweenLines { Before = "0", After = "0", Line = "280", LineRule = W.LineSpacingRuleValues.Exact };
-        target._paragraph.Append(new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Helvetica", HighAnsi = "Helvetica" },
-            new W.FontSize { Val = "24" }), new W.Text("Alpha beta gam") { Space = SpaceProcessingModeValues.Preserve }));
-        target._paragraph.Append(new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Helvetica", HighAnsi = "Helvetica" },
-            new W.Color { Val = "CC0000" }, new W.FontSize { Val = "24" }), new W.Text("ma")));
+        target.Edit(p => {
+            p.RemoveAllChildren<W.Run>();
+            p.ParagraphProperties ??= new W.ParagraphProperties();
+            var properties = p.ParagraphProperties;
+            properties.Justification = new W.Justification { Val = alignment };
+            properties.SpacingBetweenLines = new W.SpacingBetweenLines { Before = "0", After = "0", Line = "280", LineRule = W.LineSpacingRuleValues.Exact };
+            p.Append(new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Helvetica", HighAnsi = "Helvetica" },
+                new W.FontSize { Val = "24" }), new W.Text("Alpha beta gam") { Space = SpaceProcessingModeValues.Preserve }));
+            p.Append(new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Helvetica", HighAnsi = "Helvetica" },
+                new W.Color { Val = "CC0000" }, new W.FontSize { Val = "24" }), new W.Text("ma")));
+        });
         Assert.Empty(document.ValidateDocument());
         string authored = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false,

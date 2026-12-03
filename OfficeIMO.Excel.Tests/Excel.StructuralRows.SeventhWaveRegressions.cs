@@ -10,20 +10,21 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralRows_RemovesEmptyDataValidationContainer() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.WorksheetPart.Worksheet.Append(
-                new DataValidations(
-                    new DataValidation {
-                        SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2" }
-                    }) {
-                    Count = 1U
-                });
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data").Cell(2, 1).SetValue(1);
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(
+                    new DataValidations(
+                        new DataValidation {
+                            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A2" }
+                        }) {
+                        Count = 1U
+                    }));
+            ExcelSheet sheet = document.GetSheet("Data");
 
             sheet.DeleteRows(2);
 
-            Assert.Null(sheet.WorksheetPart.Worksheet.GetFirstChild<DataValidations>());
+            Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<DataValidations>());
             Assert.Empty(document.ValidateOpenXml());
         }
 
@@ -36,21 +37,24 @@ namespace OfficeIMO.Tests {
 
             sheet.DeleteRows(2);
 
-            Assert.Null(sheet.WorksheetPart.Worksheet.GetFirstChild<Hyperlinks>());
+            Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<Hyperlinks>());
             Assert.Empty(document.ValidateOpenXml());
         }
 
         [Fact]
         public void Test_StructuralRows_PreflightsCellWatchReferences() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            var watch = new CellWatch { CellReference = $"A{ExcelA1.MaxRows}" };
-            sheet.WorksheetPart.Worksheet.Append(new CellWatches(watch));
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data");
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(
+                    new CellWatches(new CellWatch { CellReference = $"A{ExcelA1.MaxRows}" })));
+            ExcelSheet sheet = document.GetSheet("Data");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.InsertRows(1));
 
             Assert.Contains("row limit", exception.Message);
+            CellWatch watch = Assert.Single(sheet.SdkWorksheetPart().Worksheet.Descendants<CellWatch>());
             Assert.Equal($"A{ExcelA1.MaxRows}", watch.CellReference!.Value);
         }
 
@@ -63,45 +67,49 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).SetValue("One");
             sheet.Cell(2, 2).SetValue(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
-            Xdr.OneCellAnchor anchor = Assert.Single(
-                sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
+            Assert.Single(
+                sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
 
             sheet.DeleteRows(5);
 
             Xdr.OneCellAnchor shifted = Assert.Single(
-                sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
-            Assert.Same(anchor, shifted);
+                sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
             Assert.Equal("4", shifted.FromMarker!.RowId!.Text);
             Assert.Empty(document.ValidateOpenXml());
         }
 
         [Fact]
         public void Test_StructuralRows_InvalidatesNamedChartSourceCaches() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
-            sheet.Cell(3, 1).SetValue("Two");
-            sheet.Cell(3, 2).SetValue(2);
-            document.SetNamedRange("MySeries", "'Data'!$B$2:$B$3", save: false);
-            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
-
-            ChartPart chartPart = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts);
-            C.Formula namedFormula = chartPart.ChartSpace.Descendants<C.Formula>()
-                .First(formula => formula.Parent!.ChildElements.Any(element =>
-                    element.LocalName.EndsWith("Cache", System.StringComparison.OrdinalIgnoreCase)));
-            namedFormula.Text = "MySeries";
-            Assert.Contains(
-                namedFormula.Parent!.ChildElements,
-                element => element.LocalName.EndsWith("Cache", System.StringComparison.OrdinalIgnoreCase));
+            using var source = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sourceSheet = source.AddSheet("Data");
+            sourceSheet.Cell(1, 1).SetValue("Category");
+            sourceSheet.Cell(1, 2).SetValue("Value");
+            sourceSheet.Cell(2, 1).SetValue("One");
+            sourceSheet.Cell(2, 2).SetValue(1);
+            sourceSheet.Cell(3, 1).SetValue("Two");
+            sourceSheet.Cell(3, 2).SetValue(2);
+            source.SetNamedRange("MySeries", "'Data'!$B$2:$B$3", save: false);
+            sourceSheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                ChartPart chartPart = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts);
+                C.Formula cachedFormula = chartPart.ChartSpace.Descendants<C.Formula>()
+                    .First(formula => formula.Parent!.ChildElements.Any(element =>
+                        element.LocalName.EndsWith("Cache", System.StringComparison.OrdinalIgnoreCase)));
+                cachedFormula.Text = "MySeries";
+                Assert.Contains(
+                    cachedFormula.Parent!.ChildElements,
+                    element => element.LocalName.EndsWith("Cache", System.StringComparison.OrdinalIgnoreCase));
+            });
+            ExcelSheet sheet = document.GetSheet("Data");
 
             sheet.InsertRows(2);
 
-            WorkbookPart workbookPart = sheet.WorksheetPart.GetParentParts().OfType<WorkbookPart>().Single();
-            DefinedName name = Assert.Single(workbookPart.Workbook.DefinedNames!.Elements<DefinedName>());
+            using SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document);
+            DefinedName name = Assert.Single(snapshot.WorkbookPart.Workbook!.DefinedNames!.Elements<DefinedName>());
             Assert.Equal("'Data'!$B$3:$B$4", name.Text);
+            C.Formula namedFormula = Assert.Single(
+                Assert.Single(snapshot.Worksheet("Data").DrawingsPart!.ChartParts).ChartSpace!.Descendants<C.Formula>(),
+                formula => formula.Text == "MySeries");
             Assert.Equal("MySeries", namedFormula.Text);
             Assert.DoesNotContain(
                 namedFormula.Parent!.ChildElements,

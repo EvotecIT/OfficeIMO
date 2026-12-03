@@ -9,105 +9,118 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralRows_RemapsSavedViewAndPaneTopLeftCells() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(5, 1).SetValue(1);
-
-            var normalPane = new Pane { TopLeftCell = "B5" };
-            var normalView = new SheetView(normalPane) {
-                WorkbookViewId = 0U,
-                TopLeftCell = "A5"
-            };
-            var sheetViews = new SheetViews(normalView);
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheet.WorksheetPart.Worksheet.RemoveAllChildren<SheetViews>();
-            sheet.WorksheetPart.Worksheet.InsertBefore(sheetViews, sheetData);
-
-            var customPane = new Pane { TopLeftCell = "D5" };
-            var customView = new CustomSheetView(customPane) {
-                Guid = "{F6130417-5307-4383-8797-A7314A4C5764}",
-                TopLeftCell = "C5"
-            };
-            sheet.WorksheetPart.Worksheet.Append(new CustomSheetViews(customView));
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data").Cell(5, 1).SetValue(1);
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                Worksheet worksheet = GetWorksheetPartByName(package, "Data").Worksheet;
+                SheetData sheetData = worksheet.GetFirstChild<SheetData>()!;
+                worksheet.RemoveAllChildren<SheetViews>();
+                worksheet.InsertBefore(new SheetViews(new SheetView(new Pane { TopLeftCell = "B5" }) {
+                    WorkbookViewId = 0U,
+                    TopLeftCell = "A5"
+                }), sheetData);
+                worksheet.Append(new CustomSheetViews(new CustomSheetView(new Pane { TopLeftCell = "D5" }) {
+                    Guid = "{F6130417-5307-4383-8797-A7314A4C5764}",
+                    TopLeftCell = "C5"
+                }));
+            });
+            ExcelSheet sheet = document["Data"];
+            void AssertViews() {
+                using var snapshot = SdkPackageSnapshot.Open(document);
+                Worksheet worksheet = snapshot.Worksheet("Data").Worksheet;
+                SheetView normalView = Assert.Single(worksheet.Descendants<SheetView>());
+                CustomSheetView customView = Assert.Single(worksheet.Descendants<CustomSheetView>());
+                Assert.Equal("A6", normalView.TopLeftCell!.Value);
+                Assert.Equal("B6", normalView.GetFirstChild<Pane>()!.TopLeftCell!.Value);
+                Assert.Equal("C6", customView.TopLeftCell!.Value);
+                Assert.Equal("D6", customView.GetFirstChild<Pane>()!.TopLeftCell!.Value);
+            }
 
             sheet.InsertRows(3);
 
-            Assert.Equal("A6", normalView.TopLeftCell!.Value);
-            Assert.Equal("B6", normalPane.TopLeftCell!.Value);
-            Assert.Equal("C6", customView.TopLeftCell!.Value);
-            Assert.Equal("D6", customPane.TopLeftCell!.Value);
+            AssertViews();
 
             sheet.DeleteRows(6);
 
-            Assert.Equal("A6", normalView.TopLeftCell!.Value);
-            Assert.Equal("B6", normalPane.TopLeftCell!.Value);
-            Assert.Equal("C6", customView.TopLeftCell!.Value);
-            Assert.Equal("D6", customPane.TopLeftCell!.Value);
+            AssertViews();
             Assert.Empty(document.ValidateOpenXml());
         }
 
         [Fact]
         public void Test_StructuralRows_PreflightsSavedViewTopLeftCells() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Keep");
-            var view = new SheetView {
-                WorkbookViewId = 0U,
-                TopLeftCell = $"A{ExcelA1.MaxRows}"
-            };
-            var sheetViews = new SheetViews(view);
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheet.WorksheetPart.Worksheet.RemoveAllChildren<SheetViews>();
-            sheet.WorksheetPart.Worksheet.InsertBefore(sheetViews, sheetData);
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                Worksheet worksheet = GetWorksheetPartByName(package, "Data").Worksheet;
+                SheetData sheetData = worksheet.GetFirstChild<SheetData>()!;
+                worksheet.RemoveAllChildren<SheetViews>();
+                worksheet.InsertBefore(new SheetViews(new SheetView {
+                    WorkbookViewId = 0U,
+                    TopLeftCell = $"A{ExcelA1.MaxRows}"
+                }), sheetData);
+            });
+            ExcelSheet sheet = document["Data"];
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.InsertRows(1));
 
             Assert.Contains("row limit", exception.Message);
-            Assert.Equal($"A{ExcelA1.MaxRows}", view.TopLeftCell!.Value);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal($"A{ExcelA1.MaxRows}",
+                    Assert.Single(snapshot.Worksheet("Data").Worksheet.Descendants<SheetView>()).TopLeftCell!.Value);
+            }
             Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
         }
 
         [Fact]
         public void Test_StructuralRows_RewritesDrawingShapeTextLinksWorkbookWide() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            ExcelSheet dashboard = document.AddSheet("Dashboard");
-            data.Cell(5, 1).SetValue("Moved");
-            Xdr.Shape localShape = AddCellLinkedDrawingShape(data, 1U, "A5");
-            Xdr.Shape remoteShape = AddCellLinkedDrawingShape(dashboard, 2U, "Data!A5");
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data").Cell(5, 1).SetValue("Moved");
+            original.AddSheet("Dashboard");
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                AddCellLinkedDrawingShape(package, "Data", 1U, "A5");
+                AddCellLinkedDrawingShape(package, "Dashboard", 2U, "Data!A5");
+            });
 
-            data.InsertRows(5);
+            document["Data"].InsertRows(5);
 
-            Assert.Equal("A6", localShape.TextLink!.Value);
-            Assert.Equal("Data!A6", remoteShape.TextLink!.Value);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal("A6", CellLinkedDrawingShape(snapshot, "Data", 1U).TextLink!.Value);
+                Assert.Equal("Data!A6", CellLinkedDrawingShape(snapshot, "Dashboard", 2U).TextLink!.Value);
+            }
             Assert.Empty(document.ValidateOpenXml());
         }
 
         [Fact]
         public void Test_StructuralRows_PreflightsDrawingShapeTextLinksWorkbookWide() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            ExcelSheet dashboard = document.AddSheet("Dashboard");
-            data.Cell(1, 1).SetValue("Keep");
-            Xdr.Shape shape = AddCellLinkedDrawingShape(
-                dashboard,
-                1U,
-                $"Data!A{ExcelA1.MaxRows}");
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+            original.AddSheet("Dashboard");
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
+                AddCellLinkedDrawingShape(
+                    package,
+                    "Dashboard",
+                    1U,
+                    $"Data!A{ExcelA1.MaxRows}"));
+            ExcelSheet data = document["Data"];
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => data.InsertRows(1));
 
             Assert.Contains("row limit", exception.Message);
-            Assert.Equal($"Data!A{ExcelA1.MaxRows}", shape.TextLink!.Value);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal($"Data!A{ExcelA1.MaxRows}", CellLinkedDrawingShape(snapshot, "Dashboard", 1U).TextLink!.Value);
+            }
             Assert.Equal("Keep", data.Cell(1, 1).GetValue<string>());
         }
 
         [Fact]
         public void Test_StructuralRows_MutationPlanCountsOnlyChangedDrawingAnchors() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            AddCellLinkedDrawingShape(sheet, 1U, string.Empty);
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Data");
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
+                AddCellLinkedDrawingShape(package, "Data", 1U, string.Empty));
+            ExcelSheet sheet = document["Data"];
 
             ExcelRowMutationPlan unaffected = sheet.PlanInsertRows(10);
             Assert.DoesNotContain(
@@ -121,19 +134,25 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, drawings.ItemCount);
         }
 
-        private static Xdr.Shape AddCellLinkedDrawingShape(
-            ExcelSheet sheet,
+        private static Xdr.Shape CellLinkedDrawingShape(SdkPackageSnapshot snapshot, string sheetName, uint shapeId) =>
+            snapshot.Worksheet(sheetName).DrawingsPart!.WorksheetDrawing.Descendants<Xdr.Shape>()
+                .Single(shape => shape.NonVisualShapeProperties?.NonVisualDrawingProperties?.Id?.Value == shapeId);
+
+        private static void AddCellLinkedDrawingShape(
+            SpreadsheetDocument package,
+            string sheetName,
             uint shapeId,
             string textLink) {
-            DrawingsPart drawingsPart = sheet.WorksheetPart.DrawingsPart
-                ?? sheet.WorksheetPart.AddNewPart<DrawingsPart>();
+            WorksheetPart worksheetPart = GetWorksheetPartByName(package, sheetName);
+            DrawingsPart drawingsPart = worksheetPart.DrawingsPart
+                ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
-            if (!sheet.WorksheetPart.Worksheet
+            if (!worksheetPart.Worksheet
                 .Elements<DocumentFormat.OpenXml.Spreadsheet.Drawing>()
                 .Any()) {
-                sheet.WorksheetPart.Worksheet.Append(
+                worksheetPart.Worksheet.Append(
                     new DocumentFormat.OpenXml.Spreadsheet.Drawing {
-                        Id = sheet.WorksheetPart.GetIdOfPart(drawingsPart)
+                        Id = worksheetPart.GetIdOfPart(drawingsPart)
                     });
             }
 
@@ -161,8 +180,7 @@ namespace OfficeIMO.Tests {
                     shape,
                     new Xdr.ClientData()));
             drawingsPart.WorksheetDrawing.Save();
-            sheet.WorksheetPart.Worksheet.Save();
-            return shape;
+            worksheetPart.Worksheet.Save();
         }
     }
 }

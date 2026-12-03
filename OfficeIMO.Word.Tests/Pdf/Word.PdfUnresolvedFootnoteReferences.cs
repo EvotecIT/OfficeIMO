@@ -25,7 +25,7 @@ public partial class Word {
             source.AddParagraph("ENDNOTEPREFIX").AddEndNote("KEPTENDNOTEBODY").Paragraph.AddText("ENDNOTETAIL");
             source.AddParagraph("FOLLOWINGBODY");
             var main = source._wordprocessingDocument.MainDocumentPart!;
-            long id = Assert.Single(broken._paragraph.Descendants<W.FootnoteReference>()).Id!.Value;
+            long id = Assert.Single(broken.Xml().Descendants<W.FootnoteReference>()).Id!.Value;
             if (missingBody == "missing-part") main.DeletePart(main.FootnotesPart!);
             else Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), note => note.Id?.Value == id).Remove();
             AssertDanglingBodyFootnoteIsInvalid(source);
@@ -115,7 +115,7 @@ public partial class Word {
             broken.AddFootNote("DELETEDFOOTNOTEBODY").Paragraph.AddText("DANGLINGTAIL");
             source.AddParagraph(ZeroNotePrefix).AddFootNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
             source.AddParagraph(ZeroNoteFollowingBody);
-            long id = Assert.Single(broken._paragraph.Descendants<W.FootnoteReference>()).Id!.Value;
+            long id = Assert.Single(broken.Xml().Descendants<W.FootnoteReference>()).Id!.Value;
             WordPartXml.EditBody(source, body => Assert.Single(body.Descendants<W.FootnoteReference>(), reference => reference.Id?.Value == id).Id = 0L);
             WordPartXml.EditFootnotes(source, footnotes => {
                 Assert.Single(footnotes.Elements<W.Footnote>(), note => note.Id?.Value == id).Remove();

@@ -10,7 +10,7 @@ public sealed class WordFontPhysicalLengthsTests {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Native font size");
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10.25);
-        Assert.Equal("21", paragraph._run!.RunProperties!.FontSize!.Val!.Value);
+        Assert.Equal("21", paragraph.RunXml()!.RunProperties!.FontSize!.Val!.Value);
         using var stream = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(stream);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(10.5), reopened.Paragraphs[0].FontSize);
@@ -18,7 +18,7 @@ public sealed class WordFontPhysicalLengthsTests {
         using var clearedStream = new MemoryStream(reopened.ToBytes());
         using WordDocument cleared = WordDocument.Load(clearedStream);
         Assert.Null(cleared.Paragraphs[0].FontSize);
-        Assert.Null(cleared.Paragraphs[0]._run!.RunProperties?.FontSize);
+        Assert.Null(cleared.Paragraphs[0].RunXml()!.RunProperties?.FontSize);
     }
 
     [Fact]

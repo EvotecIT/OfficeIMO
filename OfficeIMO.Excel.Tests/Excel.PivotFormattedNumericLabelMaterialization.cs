@@ -300,7 +300,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal(total, source.GetPivotData("FilteredPivot", "Metric").Value);
                 if (NumericLabelFormat(kind)is string outputFormat)
                     Assert.Equal(outputFormat, source.Cell(5, 4).GetStyle().NumberFormatCode);
-                var pivot = source.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
+                var pivot = source.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!;
                 Assert.False(pivot.PivotFields!.Elements<PivotField>().First().ShowAll!.Value);
                 if (kind is "equals-grouped" or "midpoint-positive" or "midpoint-negative" or "decimal-two" or "percent-one" or "decimal-midpoint" or "decimal-three" or "grouped-three-decimal" or "currency-positive" or "currency-negative" or "grouped-two-decimal" or "percent-two-decimal" or "currency-zero-decimal" or "parenthesized-negative")
                 {
@@ -359,12 +359,11 @@ namespace OfficeIMO.Tests
                 source.AddPivotTable("A1:B3", "D4", pivotOptions1);
             }
 
-            var pivot = source.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
-            string beforeView = source.WorksheetPart.Worksheet.OuterXml;
-            string beforePivot = pivot.OuterXml;
+            (string beforeView, string beforePivot) = PivotViewAndDefinitionXml(document, "Source");
             Assert.Throws<NotSupportedException>(() => source.MaterializePivotTable("FilteredPivot"));
-            Assert.Equal(beforeView, source.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(beforePivot, pivot.OuterXml);
+            (string afterView, string afterPivot) = PivotViewAndDefinitionXml(document, "Source");
+            Assert.Equal(beforeView, afterView);
+            Assert.Equal(beforePivot, afterPivot);
         }
 
         [Theory]
@@ -498,7 +497,7 @@ namespace OfficeIMO.Tests
                 Assert.Equal("E4:G10", result.OutputRange);
                 Assert.True(result.Mutation.PackageIsValid);
                 Assert.Equal(60d, source.GetPivotData("FilteredPivot", "Metric").Value);
-                var pivot = source.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
+                var pivot = source.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!;
                 Assert.All(pivot.PivotFields!.Elements<PivotField>().Take(2), field => Assert.False(field.ShowAll!.Value));
                 document.Save(output);
             }
@@ -538,12 +537,18 @@ namespace OfficeIMO.Tests
                 source.AddPivotTable("A1:C4", "E4", pivotOptions3);
             }
 
-            var definition = source.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
-            string beforePivot = definition.OuterXml;
-            string beforeView = source.WorksheetPart.Worksheet.OuterXml;
+            (string beforeView, string beforePivot) = PivotViewAndDefinitionXml(document, "Source");
             Assert.Throws<NotSupportedException>(() => source.MaterializePivotTable("ShowAllPivot"));
-            Assert.Equal(beforePivot, definition.OuterXml);
-            Assert.Equal(beforeView, source.WorksheetPart.Worksheet.OuterXml);
+            (string afterView, string afterPivot) = PivotViewAndDefinitionXml(document, "Source");
+            Assert.Equal(beforePivot, afterPivot);
+            Assert.Equal(beforeView, afterView);
+        }
+
+        private static (string View, string Pivot) PivotViewAndDefinitionXml(ExcelDocument document, string sheetName)
+        {
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            var worksheetPart = snapshot.Worksheet(sheetName);
+            return (worksheetPart.Worksheet.OuterXml, worksheetPart.PivotTableParts.Single().PivotTableDefinition!.OuterXml);
         }
     }
 }

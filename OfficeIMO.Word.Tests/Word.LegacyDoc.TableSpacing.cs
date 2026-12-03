@@ -45,15 +45,15 @@ public partial class Word {
     public void LegacyDoc_TableSpacing_ManyBookmarksKeepTheFollowingBlockBoundary(bool nextIsTable) {
         using WordDocument document = WordDocument.Create();
         document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0].Text = "First";
-        OpenXmlElement following;
         if (nextIsTable) {
             WordTable second = document.AddTable(1, 1, WordTableStyle.TableGrid);
             second.Rows[0].Cells[0].Paragraphs[0].Text = "Second";
-            following = second._table;
         } else {
-            following = document.AddParagraph("After")._paragraph;
+            document.AddParagraph("After");
         }
         WordPartXml.EditBody(document, body => {
+            // The block added last: the second table or the "After" paragraph.
+            OpenXmlElement following = nextIsTable ? body.Elements<Table>().Last() : body.Elements<Paragraph>().Last();
             for (int i = 0; i < 256; i++) {
                 var start = new BookmarkStart { Id = (i + 100).ToString(), Name = "Boundary" + i };
                 body.InsertBefore(start, following);
@@ -79,7 +79,7 @@ public partial class Word {
             style.Append(new StyleName { Val = "Derived Grid" });
             style.Append(new BasedOn { Val = "TableGrid" });
             WordPartXml.EditStyles(document, styles => styles.Append(style));
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "DerivedGrid" };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "DerivedGrid" });
         }
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Grid";
@@ -128,12 +128,14 @@ public partial class Word {
                 new StyleParagraphProperties(new SpacingBetweenLines { After = "0", Line = "240", LineRule = LineSpacingRuleValues.Auto })) {
                 Type = StyleValues.Table, StyleId = "CustomCellTable", CustomStyle = true
             }));
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "CustomCellTable" };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "CustomCellTable" });
         }
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Styled cell";
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = inheritedParagraph ? "DerivedCell" : "CellSpacing" };
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new ParagraphProperties();
+            p.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = inheritedParagraph ? "DerivedCell" : "CellSpacing" };
+        });
         if (directOverride) {
             paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);

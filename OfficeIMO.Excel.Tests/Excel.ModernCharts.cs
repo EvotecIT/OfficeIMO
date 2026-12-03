@@ -2,6 +2,8 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
@@ -37,13 +39,14 @@ namespace OfficeIMO.Tests {
                     column: 1,
                     chartType: ExcelModernChartType.Treemap);
                 ExcelChartDataRange secondRange = secondChart.DataRange!;
-                ExtendedChartPart chartPart = dashboard.WorksheetPart.DrawingsPart!.ExtendedChartParts.Single();
-                var importedExtension = new OpenXmlUnknownElement(
-                    "cx",
+                OfficeXmlNode chartSpace = Assert.Single(dashboard.WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)
+                    .PartsOfKind(ExcelPartKind.ExtendedChart)).Root;
+                OfficeXmlNode importedExtension = chartSpace.CreateElement(
+                    "http://schemas.microsoft.com/office/drawing/2014/chartex",
                     "extLst",
-                    "http://schemas.microsoft.com/office/drawing/2014/chartex");
-                importedExtension.Append(new OpenXmlUnknownElement("x", "vendorState", "urn:vendor:chart"));
-                chartPart.ChartSpace!.Append(importedExtension);
+                    "cx");
+                importedExtension.Append(importedExtension.CreateElement("urn:vendor:chart", "vendorState", "x"));
+                chartSpace.Append(importedExtension);
 
                 chart.SetTitle("Updated Funnel")
                     .SetChartType(ExcelModernChartType.Waterfall)
@@ -62,15 +65,18 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(
                     "East",
                     document[secondRange.SheetName].Cell(secondRange.CategoryStartRow, secondRange.CategoryStartColumn).GetValue<string>());
-                Assert.NotNull(chartPart.ChartSpace.Descendants().FirstOrDefault(element =>
-                    element.LocalName == "vendorState" && element.NamespaceUri == "urn:vendor:chart"));
-                Xdr.OneCellAnchor anchor = Assert.Single(dashboard.WorksheetPart.DrawingsPart.WorksheetDrawing!
-                    .Elements<Xdr.OneCellAnchor>());
-                Assert.Equal("4", anchor.FromMarker!.ColumnId!.Text);
-                Assert.Equal("3", anchor.FromMarker.RowId!.Text);
+                using (SdkPackageSnapshot snapshot = SdkPackageSnapshot.Open(document)) {
+                    DrawingsPart drawings = snapshot.Worksheet("Dashboard").DrawingsPart!;
+                    Assert.NotNull(drawings.ExtendedChartParts.Single().ChartSpace!.Descendants().FirstOrDefault(element =>
+                        element.LocalName == "vendorState" && element.NamespaceUri == "urn:vendor:chart"));
+                    Xdr.OneCellAnchor anchor = Assert.Single(drawings.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>());
+                    Assert.Equal("4", anchor.FromMarker!.ColumnId!.Text);
+                    Assert.Equal("3", anchor.FromMarker.RowId!.Text);
+                }
 
                 dashboard.InsertRows(2, 2);
-                Assert.Equal("5", anchor.FromMarker.RowId!.Text);
+                Assert.Equal("5", Assert.Single(dashboard.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!
+                    .Elements<Xdr.OneCellAnchor>()).FromMarker!.RowId!.Text);
                 var errors = document.ValidateOpenXml().ToArray();
                 Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
                 document.Save();
@@ -92,11 +98,11 @@ namespace OfficeIMO.Tests {
                     }));
                 Assert.Equal(ExcelModernChartType.Treemap, chart.ChartType);
                 Assert.Equal(2, chart.DataRange!.CategoryCount);
-                Assert.NotNull(dashboard.WorksheetPart.DrawingsPart!.ExtendedChartParts.Single()
+                Assert.NotNull(dashboard.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts.Single()
                     .ChartSpace!.Descendants().FirstOrDefault(element => element.LocalName == "vendorState"));
                 chart.Remove();
                 Assert.Empty(dashboard.ModernCharts);
-                Assert.Null(dashboard.WorksheetPart.DrawingsPart);
+                Assert.Null(dashboard.SdkWorksheetPart().DrawingsPart);
                 Assert.Empty(document.ValidateOpenXml());
             }
         }
@@ -119,8 +125,8 @@ namespace OfficeIMO.Tests {
                 chartType);
 
             Assert.Equal(chartType, chart.ChartType);
-            Assert.Single(sheet.WorksheetPart.DrawingsPart!.ExtendedChartParts);
-            Assert.Empty(sheet.WorksheetPart.DrawingsPart.ChartParts);
+            Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
+            Assert.Empty(sheet.SdkWorksheetPart().DrawingsPart.ChartParts);
             var errors = document.ValidateOpenXml().ToArray();
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
         }
@@ -144,12 +150,12 @@ namespace OfficeIMO.Tests {
                     1,
                     1,
                     ExcelModernChartType.Funnel);
-                ExtendedChartPart part = dashboard.WorksheetPart.DrawingsPart!.ExtendedChartParts.Single();
-                var formulas = part.ChartSpace!.Descendants<Formula>().ToArray();
-                Assert.Equal(2, formulas.Length);
-                formulas[0].Text = "VisibleData!$A$2:$A$3";
-                formulas[1].Text = "VisibleData!$B$2:$B$3";
-                part.ChartSpace.Save();
+                OfficeXmlNode chartSpace = Assert.Single(dashboard.WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)
+                    .PartsOfKind(ExcelPartKind.ExtendedChart)).Root;
+                List<OfficeXmlNode> formulas = ElementsByLocalName(chartSpace, "f");
+                Assert.Equal(2, formulas.Count);
+                formulas[0].SetInnerText("VisibleData!$A$2:$A$3");
+                formulas[1].SetInnerText("VisibleData!$B$2:$B$3");
                 document.Save();
             }
 

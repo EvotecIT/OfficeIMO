@@ -1,6 +1,8 @@
+using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 using X14 = DocumentFormat.OpenXml.Office2010.Excel;
 
@@ -71,19 +73,19 @@ namespace OfficeIMO.Tests {
             ExcelSheet columns = document.AddSheet("Columns");
             columns.AddSparklines("A1:B1", "D1");
             columns.InsertColumnsTransactional(1);
-            Assert.Equal("E1", Assert.Single(columns.WorksheetPart.Worksheet
+            Assert.Equal("E1", Assert.Single(columns.SdkWorksheetPart().Worksheet
                 .Descendants<X14.Sparkline>()).ReferenceSequence!.Text);
 
             ExcelSheet cells = document.AddSheet("Cells");
             cells.AddSparklines("A1:B1", "D1");
             cells.InsertCells("A1", ExcelCellShiftDirection.Right);
-            Assert.Equal("E1", Assert.Single(cells.WorksheetPart.Worksheet
+            Assert.Equal("E1", Assert.Single(cells.SdkWorksheetPart().Worksheet
                 .Descendants<X14.Sparkline>()).ReferenceSequence!.Text);
 
             ExcelSheet moved = document.AddSheet("Moved");
             moved.AddSparklines("A1:B1", "D1");
             moved.Range("D1").MoveTo("E1");
-            Assert.Equal("E1", Assert.Single(moved.WorksheetPart.Worksheet
+            Assert.Equal("E1", Assert.Single(moved.SdkWorksheetPart().Worksheet
                 .Descendants<X14.Sparkline>()).ReferenceSequence!.Text);
         }
 
@@ -91,38 +93,73 @@ namespace OfficeIMO.Tests {
         public void Test_ColumnCellAndMoveMutations_RemapQueryTableSortRanges() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet columns = document.AddSheet("Columns");
-            SortState columnSort = AddQueryTableRefreshSortState(document, columns, "A1:C10");
+            AddRawQueryTableSortState(document, columns, "A1:C10");
             columns.InsertColumnsTransactional(1);
+            SortState columnSort = SavedQueryTableSortState(columns);
             Assert.Equal("B1:D10", columnSort.Reference!.Value);
             Assert.Equal("B1:B10", Assert.Single(columnSort.Elements<SortCondition>()).Reference!.Value);
 
             ExcelSheet cells = document.AddSheet("Cells");
-            SortState cellSort = AddQueryTableRefreshSortState(document, cells, "A1:C1");
+            AddRawQueryTableSortState(document, cells, "A1:C1");
             cells.InsertCells("A1", ExcelCellShiftDirection.Right);
-            Assert.Equal("B1:D1", cellSort.Reference!.Value);
+            Assert.Equal("B1:D1", SavedQueryTableSortState(cells).Reference!.Value);
 
             ExcelSheet moved = document.AddSheet("Moved");
-            SortState movedSort = AddQueryTableRefreshSortState(document, moved, "A1:C1");
+            AddRawQueryTableSortState(document, moved, "A1:C1");
             moved.Range("A1:C1").MoveTo("B2");
-            Assert.Equal("B2:D2", movedSort.Reference!.Value);
+            Assert.Equal("B2:D2", SavedQueryTableSortState(moved).Reference!.Value);
         }
 
         [Fact]
         public void Test_MutationSnapshot_RestoresQueryTableRoots() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            AddQueryTableRefreshSortState(document, sheet, "A1:C10");
-            QueryTablePart queryPart = Assert.Single(sheet.WorksheetPart.QueryTableParts);
+            AddRawQueryTableSortState(document, sheet, "A1:C10");
             using var cancellation = new CancellationTokenSource();
 
             Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {
-                Assert.Single(queryPart.QueryTable!.Descendants<SortState>()).Reference = "B2:D11";
+                ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.QueryTable)
+                    .SetRootMarkup(RawQueryTableWithSortState("B2:D11"));
                 cancellation.Cancel();
             }, 0, new ExcelMutationPlanOptions(), cancellation.Token));
 
-            Assert.Equal(
-                "A1:C10",
-                Assert.Single(queryPart.QueryTable!.Descendants<SortState>()).Reference!.Value);
+            Assert.Equal("A1:C10", SavedQueryTableSortState(sheet).Reference!.Value);
         }
+
+        /// <summary>Adds a query table with a refresh sort state over <paramref name="reference"/>, and its connection, through the workbook's own parts.</summary>
+        private static void AddRawQueryTableSortState(ExcelDocument document, ExcelSheet sheet, string reference) {
+            if (document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.Connections).IsNone) {
+                var connections = new Connections(new Connection {
+                    Id = 1U,
+                    Name = "Query",
+                    Type = 5U,
+                    RefreshedVersion = 7
+                });
+                document.WorkbookPartRoot.AddNewPart(ExcelPartKind.Connections).Feed(Encoding.UTF8.GetBytes(connections.OuterXml));
+            }
+            ExcelPartRef.WorksheetForMetadata(sheet).AddNewPart(ExcelPartKind.QueryTable).Feed(RawQueryTableWithSortState(reference));
+        }
+
+        private static byte[] RawQueryTableWithSortState(string reference) {
+            var sortState = new SortState(
+                new SortCondition {
+                    Reference = reference.Replace(":C", ":A")
+                }) {
+                Reference = reference
+            };
+            var refresh = new QueryTableRefresh(
+                new QueryTableFields { Count = 0U },
+                sortState) {
+                MinimumVersion = (byte)0,
+                NextId = 1U
+            };
+            return Encoding.UTF8.GetBytes(new QueryTable(refresh) {
+                Name = "Query",
+                ConnectionId = 1U
+            }.OuterXml);
+        }
+
+        private static SortState SavedQueryTableSortState(ExcelSheet sheet) =>
+            Assert.Single(Assert.Single(sheet.SdkWorksheetPart().QueryTableParts).QueryTable!.Descendants<SortState>());
     }
 }

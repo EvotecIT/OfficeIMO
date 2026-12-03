@@ -55,7 +55,7 @@ public sealed class WordPdfDocumentDefaultRunStyleTests {
                 properties.Append(Formatting(!overrideFormatting));
             }
         }
-        paragraph._paragraph.Append(new W.Run(properties, new W.Text("Default")));
+        paragraph.Edit(p => p.Append(new W.Run(properties, new W.Text("Default"))));
         if (route is "header" or "footer") document.AddParagraph();
         return document;
     }

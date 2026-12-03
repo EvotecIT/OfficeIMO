@@ -496,7 +496,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal((ushort)0, window.FirstVisibleSheetTabIndex);
             Assert.Equal((ushort)1, window.SelectedSheetTabCount);
             Assert.Equal((ushort)600, window.SheetTabRatio);
-            WorkbookView projectedWindow = result.Document.WorkbookRoot
+            using var projected = SdkPackageSnapshot.Open(result.Document);
+            WorkbookView projectedWindow = projected.WorkbookPart.Workbook
                 .GetFirstChild<BookViews>()!
                 .GetFirstChild<WorkbookView>()!;
             Assert.Equal(10, projectedWindow.XWindow!.Value);
@@ -509,13 +510,13 @@ namespace OfficeIMO.Tests {
             Assert.True(projectedWindow.ShowVerticalScroll!.Value);
             Assert.True(projectedWindow.ShowSheetTabs!.Value);
             Assert.Equal(600U, projectedWindow.TabRatio!.Value);
-            WorkbookProperties projectedWorkbookProperties = result.Document.WorkbookRoot.GetFirstChild<WorkbookProperties>()!;
+            WorkbookProperties projectedWorkbookProperties = projected.WorkbookPart.Workbook.GetFirstChild<WorkbookProperties>()!;
             Assert.Equal("ThisWorkbook", projectedWorkbookProperties.CodeName!.Value);
             Assert.True(projectedWorkbookProperties.BackupFile!.Value);
             Assert.False(projectedWorkbookProperties.SaveExternalLinkValues!.Value);
             Assert.Equal(ObjectDisplayValues.None, projectedWorkbookProperties.ShowObjects!.Value);
             Assert.False(projectedWorkbookProperties.ShowBorderUnselectedTables!.Value);
-            WorksheetPart projectedWorksheetPart = result.Document.WorkbookPartRoot.WorksheetParts.Single();
+            WorksheetPart projectedWorksheetPart = projected.WorkbookPart.WorksheetParts.Single();
             SheetProperties projectedSheetProperties = projectedWorksheetPart.Worksheet.GetFirstChild<SheetProperties>()!;
             Assert.Equal("MetadataSheet", projectedSheetProperties.CodeName!.Value);
             Assert.True(workbook.SaveBackup.GetValueOrDefault());

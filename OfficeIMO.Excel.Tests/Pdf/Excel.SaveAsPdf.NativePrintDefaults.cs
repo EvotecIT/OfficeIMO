@@ -16,11 +16,13 @@ public partial class Excel {
     [InlineData(4, 0U, 1U, 3)]
     public void SaveAsPdf_ResolvesNativePrintFitDefaultsAndEnabledState(int settingsCase, uint? fitWidth, uint? fitHeight, int expectedPages) {
         string path = Path.Combine(_directoryWithFiles, "NativePrintDefaults" + settingsCase + ".xlsx");
-        using (var workbook = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Layout" })) {
+        using (var source = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Layout" })) {
             // Keep this print-setting matrix on its original physical column grid.
-            Font nativeFont = workbook.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet.Fonts!.Elements<Font>().First();
-            nativeFont.FontName!.Val = "Calibri";
-            nativeFont.FontSize!.Val = 11D;
+            using var workbook = SdkPackageSnapshot.EditAndLoad(source, package => {
+                Font nativeFont = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet.Fonts!.Elements<Font>().First();
+                nativeFont.FontName!.Val = "Calibri";
+                nativeFont.FontSize!.Val = 11D;
+            });
             ExcelSheet sheet = workbook.Sheets[0];
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(50));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(80));
@@ -30,7 +32,7 @@ public partial class Excel {
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
             }
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.A4;
-            workbook.Save();
+            workbook.Save(path);
         }
         // Native Excel omits dimensions that equal the format defaults and
         // retains cached dimensions when manual print scaling is enabled.

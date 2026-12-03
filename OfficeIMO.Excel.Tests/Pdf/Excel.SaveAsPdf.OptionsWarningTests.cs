@@ -48,8 +48,8 @@ public partial class Excel {
         byte[] bytes;
         PdfCore.PdfDocumentConversionResult result;
         PdfCore.PdfSaveResult saveResult;
-        using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Warnings" })) {
-            ExcelSheet sheet = document.Sheets[0];
+        using (ExcelDocument source = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Warnings" })) {
+            ExcelSheet sheet = source.Sheets[0];
             sheet.Cell(1, 1).SetValue("Name");
             sheet.Cell(1, 2).SetValue("Value");
             sheet.Cell(2, 1).SetValue("Alpha");
@@ -61,13 +61,14 @@ public partial class Excel {
             sheet.AddBubbleChartFromRanges(new[] { new ExcelChartSeriesRange("Values", "B2:B3", "B2:B3", "B2:B3") },
                 row: 1, column: 4, width: OfficeLength.Pixels(320), height: OfficeLength.Pixels(180), title: "Unsupported Bubble Chart");
 
-            ExcelChart chart = Assert.Single(sheet.Charts);
             // Truncated producer data must remain an unreadable-chart diagnostic.
-            document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single()
-                .ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.BubbleSize>().Single().Remove();
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single()
+                    .ChartSpace.Descendants<DocumentFormat.OpenXml.Drawing.Charts.BubbleSize>().Single().Remove());
+            ExcelChart chart = Assert.Single(document.Sheets[0].Charts);
             Assert.False(chart.TryGetSnapshot(out _));
 
-            document.Save();
+            document.Save(workbookPath);
 
             result = document.ConvertToPdfWithEvidence(options);
             bytes = result.ToBytes();

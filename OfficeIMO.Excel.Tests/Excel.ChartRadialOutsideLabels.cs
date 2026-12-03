@@ -9,35 +9,34 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelChartRadialOutsideLabelsTests {
     [Fact]
     public void DifferingSeriesLabelContentsRejectOneSharedDoughnutLayout() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Inner", new[] { 3d, 4d }),
                 new OfficeSeries("Outer", new[] { 4d, 3d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.DoughnutChart native = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.DoughnutChart>().Single();
-        C.PieChartSeries[] series = native.Elements<C.PieChartSeries>().ToArray();
-        series[0].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
-        series[1].AddChild(new C.DataLabels(new C.ShowCategoryName { Val = true }), true);
+        using var document = LoadWithEditedChart(created, space => {
+            C.PieChartSeries[] series = space.Descendants<C.DoughnutChart>().Single().Elements<C.PieChartSeries>().ToArray();
+            series[0].AddChild(new C.DataLabels(new C.ShowValue { Val = true }), true);
+            series[1].AddChild(new C.DataLabels(new C.ShowCategoryName { Val = true }), true);
+        });
+        ExcelChart chart = document["Results"].Charts.Single();
 
         Assert.False(chart.TryGetSnapshot(out _));
     }
 
     [Fact]
     public void OuterRingOnlyLabelsKeepTheirSeriesSelectionAndLeaders() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Inner", new[] { 3d, 2d }),
                 new OfficeSeries("Outer", new[] { 4d, 1d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.DoughnutChart native = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.DoughnutChart>().Single();
-        native.Elements<C.PieChartSeries>().Last().AddChild(new C.DataLabels(
-            new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd },
-            new C.ShowCategoryName { Val = true },
-            new C.ShowLeaderLines { Val = true }), true);
+        using var document = LoadWithEditedChart(created, space =>
+            space.Descendants<C.DoughnutChart>().Single().Elements<C.PieChartSeries>().Last().AddChild(new C.DataLabels(
+                new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd },
+                new C.ShowCategoryName { Val = true },
+                new C.ShowLeaderLines { Val = true }), true));
+        ExcelChart chart = document["Results"].Charts.Single();
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(new[] { 1 }, snapshot.Layout!.DataLabelSeriesIndexes);
@@ -49,18 +48,18 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
     [InlineData(false)]
     [InlineData(true)]
     public void NativeOutsideLabelsRetainLeaderLineSettingInImageSnapshot(bool showLeaderLines) {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
                 new OfficeSeries("Status", new[] { 3d, 4d, 5d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.DoughnutChart native = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.DoughnutChart>().Single();
-        var labels = new C.DataLabels();
-        labels.AddChild(new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, true);
-        labels.AddChild(new C.ShowCategoryName { Val = true }, true);
-        labels.AddChild(new C.ShowLeaderLines { Val = showLeaderLines }, true);
-        native.AddChild(labels, true);
+        using var document = LoadWithEditedChart(created, space => {
+            var labels = new C.DataLabels();
+            labels.AddChild(new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, true);
+            labels.AddChild(new C.ShowCategoryName { Val = true }, true);
+            labels.AddChild(new C.ShowLeaderLines { Val = showLeaderLines }, true);
+            space.Descendants<C.DoughnutChart>().Single().AddChild(labels, true);
+        });
+        ExcelChart chart = document["Results"].Charts.Single();
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(OfficeChartDataLabelPosition.OutsideEnd, snapshot.Layout!.DataLabelPosition);
@@ -70,53 +69,68 @@ public sealed class ExcelChartRadialOutsideLabelsTests {
 
     [Fact]
     public void EmptyLeaderLinesContainerDoesNotReportMissingRenderedLines() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 3d, 4d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.DataLabels labels = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.PieChart>().Single().GetFirstChild<C.DataLabels>()!;
-        labels.AddChild(new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, true);
-        labels.AddChild(new C.ShowCategoryName { Val = true }, true);
-        labels.AddChild(new C.ShowLeaderLines { Val = true }, true);
-        labels.AddChild(new C.LeaderLines(), true);
+        static C.DataLabels AddLeaderLabels(C.ChartSpace space) {
+            C.DataLabels labels = space.Descendants<C.PieChart>().Single().GetFirstChild<C.DataLabels>()!;
+            labels.AddChild(new C.DataLabelPosition { Val = C.DataLabelPositionValues.OutsideEnd }, true);
+            labels.AddChild(new C.ShowCategoryName { Val = true }, true);
+            labels.AddChild(new C.ShowLeaderLines { Val = true }, true);
+            labels.AddChild(new C.LeaderLines(), true);
+            return labels;
+        }
 
-        var result = chart.ToImage(OfficeImageExportFormat.Png);
-        Assert.NotEmpty(result.Bytes);
-        Assert.DoesNotContain(result.Diagnostics, item =>
-            item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
+        using (var document = LoadWithEditedChart(created, space => AddLeaderLabels(space))) {
+            var result = document["Results"].Charts.Single().ToImage(OfficeImageExportFormat.Png);
+            Assert.NotEmpty(result.Bytes);
+            Assert.DoesNotContain(result.Diagnostics, item =>
+                item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
+        }
 
-        labels.GetFirstChild<C.ShowLeaderLines>()!.Val = null;
-        Assert.True(chart.TryGetSnapshot(out ExcelChartInfo inheritedSnapshot));
-        Assert.True(inheritedSnapshot.Layout!.ShowDataLabelLeaderLines);
-        result = chart.ToImage(OfficeImageExportFormat.Png);
-        Assert.DoesNotContain(result.Diagnostics, item =>
-            item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
+        using (var document = LoadWithEditedChart(created, space =>
+            AddLeaderLabels(space).GetFirstChild<C.ShowLeaderLines>()!.Val = null)) {
+            ExcelChart chart = document["Results"].Charts.Single();
+            Assert.True(chart.TryGetSnapshot(out ExcelChartInfo inheritedSnapshot));
+            Assert.True(inheritedSnapshot.Layout!.ShowDataLabelLeaderLines);
+            var result = chart.ToImage(OfficeImageExportFormat.Png);
+            Assert.DoesNotContain(result.Diagnostics, item =>
+                item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
+        }
 
-        labels.GetFirstChild<C.LeaderLines>()!.AddChild(new C.ChartShapeProperties(new A.Outline()), true);
-        result = chart.ToImage(OfficeImageExportFormat.Png);
-        Assert.Contains(result.Diagnostics, item =>
-            item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
+        using (var document = LoadWithEditedChart(created, space => {
+            C.DataLabels labels = AddLeaderLabels(space);
+            labels.GetFirstChild<C.ShowLeaderLines>()!.Val = null;
+            labels.GetFirstChild<C.LeaderLines>()!.AddChild(new C.ChartShapeProperties(new A.Outline()), true);
+        })) {
+            var result = document["Results"].Charts.Single().ToImage(OfficeImageExportFormat.Png);
+            Assert.Contains(result.Diagnostics, item =>
+                item.Code == ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported);
+        }
     }
 
     [Fact]
     public void ConflictingSeriesLeaderLineSettingsRejectImageSnapshot() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Inner", new[] { 3d, 4d }),
                 new OfficeSeries("Outer", new[] { 4d, 3d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.DoughnutChart native = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.DoughnutChart>().Single();
-        C.PieChartSeries[] series = native.Elements<C.PieChartSeries>().ToArray();
-        for (int index = 0; index < series.Length; index++) {
-            var labels = new C.DataLabels();
-            labels.AddChild(new C.ShowCategoryName { Val = true }, true);
-            labels.AddChild(new C.ShowLeaderLines { Val = index == 0 }, true);
-            series[index].AddChild(labels, true);
-        }
+        using var document = LoadWithEditedChart(created, space => {
+            C.PieChartSeries[] series = space.Descendants<C.DoughnutChart>().Single().Elements<C.PieChartSeries>().ToArray();
+            for (int index = 0; index < series.Length; index++) {
+                var labels = new C.DataLabels();
+                labels.AddChild(new C.ShowCategoryName { Val = true }, true);
+                labels.AddChild(new C.ShowLeaderLines { Val = index == 0 }, true);
+                series[index].AddChild(labels, true);
+            }
+        });
+        ExcelChart chart = document["Results"].Charts.Single();
         Assert.False(chart.TryGetSnapshot(out _));
     }
+
+    private static ExcelDocument LoadWithEditedChart(ExcelDocument created, Action<C.ChartSpace> edit) =>
+        SdkPackageSnapshot.EditAndLoad(created, package => edit(package.WorkbookPart!.WorksheetParts
+            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!));
 }

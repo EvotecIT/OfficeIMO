@@ -6,28 +6,26 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_PivotLookup_Accepts100000KeysWithDefaultAndGrandTotalItems() {
-            using var document = ExcelDocument.Load(PivotLookupOraclePath);
+            using var document = LoadEditedPivotLookupOracle("RowsOnly", part => {
+                var definition = part.PivotTableDefinition!;
+                var shared = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>().First().SharedItems!;
+                shared.RemoveAllChildren();
+                var fieldItems = definition.PivotFields!.Elements<PivotField>().First().Items!;
+                fieldItems.RemoveAllChildren();
+                definition.RowItems!.RemoveAllChildren();
+                for (uint index = 0; index < 100_000; index++) {
+                    shared.AppendChild(new StringItem { Val = "Key" + index });
+                    fieldItems.AppendChild(new Item { Index = index });
+                    definition.RowItems.AppendChild(new RowItem(new MemberPropertyIndex { Val = (int)index }));
+                }
+                fieldItems.AppendChild(new Item { ItemType = ItemValues.Default });
+                definition.RowItems.AppendChild(new RowItem(new MemberPropertyIndex { Val = 0 }) { ItemType = ItemValues.Grand });
+                shared.Count = 100_000;
+                fieldItems.Count = 100_001;
+                definition.RowItems.Count = 100_001;
+                definition.Location!.Reference = "A1:B100002";
+            });
             var sheet = document.GetSheet("RowsOnly");
-            var part = sheet.WorksheetPart.PivotTableParts.Single();
-            var definition = part.PivotTableDefinition!;
-            var shared = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.CacheFields!.Elements<CacheField>().First().SharedItems!;
-            shared.RemoveAllChildren();
-            var fieldItems = definition.PivotFields!.Elements<PivotField>().First().Items!;
-            fieldItems.RemoveAllChildren();
-            definition.RowItems!.RemoveAllChildren();
-            for (uint index = 0; index < 100_000; index++) {
-                shared.AppendChild(new StringItem { Val = "Key" + index });
-                fieldItems.AppendChild(new Item { Index = index });
-                definition.RowItems.AppendChild(new RowItem(new MemberPropertyIndex { Val = (int)index }));
-            }
-            fieldItems.AppendChild(new Item { ItemType = ItemValues.Default });
-            definition.RowItems.AppendChild(new RowItem(new MemberPropertyIndex { Val = 0 }) { ItemType = ItemValues.Grand });
-            shared.Count = 100_000;
-            fieldItems.Count = 100_001;
-            definition.RowItems.Count = 100_001;
-            definition.Location!.Reference = "A1:B100002";
-            CommitPivotFixture(definition);
-            CommitPivotFixture(part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!);
             sheet.Cell(2, 2).SetValue(7d);
             sheet.Cell(100002, 2).SetValue(11d);
             Assert.Equal(7d, sheet.GetPivotData("PivotRowsOnly", "Metric", new Dictionary<string, object?> { ["Region"] = "Key0" }).Value);
@@ -35,6 +33,14 @@ namespace OfficeIMO.Tests {
         }
 
         private static string PivotLookupOraclePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelPivotCorpus", "aggregation-conformance.xlsx");
+
+        /// <summary>Loads the lookup oracle after editing the single pivot table on <paramref name="sheetName"/> with the SDK.</summary>
+        private static ExcelDocument LoadEditedPivotLookupOracle(string sheetName, Action<DocumentFormat.OpenXml.Packaging.PivotTablePart> edit) =>
+            ExcelDocument.Load(new MemoryStream(SdkPackageSnapshot.Edit(File.ReadAllBytes(PivotLookupOraclePath), package => {
+                var workbookPart = package.WorkbookPart!;
+                var entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == sheetName);
+                edit(((DocumentFormat.OpenXml.Packaging.WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).PivotTableParts.Single());
+            })));
 
         [Fact]
         public void Test_PivotLookup_RecalculatesIndependentExcelLookupsAndPersistsTypedResults() {
@@ -94,16 +100,15 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_PivotLookup_RejectsUnsupportedOrOutOfBoundsMetadataWithoutReadingOutsideView() {
-            using var document = ExcelDocument.Load(PivotLookupOraclePath);
+            using (var outOfBounds = LoadEditedPivotLookupOracle("Sum", part => part.PivotTableDefinition!.Location!.FirstDataRow = uint.MaxValue)) {
+                Assert.Equal("#REF!", outOfBounds.GetSheet("Sum").GetPivotData("PivotSum", "Metric").Value);
+            }
+            using var document = LoadEditedPivotLookupOracle("Sum", part => {
+                var definition = part.PivotTableDefinition!;
+                definition.Location!.FirstDataRow = 2;
+                definition.RowItems = null;
+            });
             var sheet = document.GetSheet("Sum");
-            var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
-            definition.Location!.FirstDataRow = uint.MaxValue;
-            CommitPivotFixture(definition);
-            definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
-            Assert.Equal("#REF!", sheet.GetPivotData("PivotSum", "Metric").Value);
-            definition.Location.FirstDataRow = 2;
-            definition.RowItems = null;
-            CommitPivotFixture(definition);
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotSum", "Metric"));
             document.GetSheet("LookupEdges").ClearCachedFormulaResults();
             Assert.True(document.GetSheet("LookupEdges").RecalculateSupportedFormulas() < 35);
@@ -114,12 +119,12 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         [InlineData(false)]
         public void Test_PivotLookup_MissingDataOffsetCannotSelectAHeaderAreaCell(bool rowOffset) {
-            using var document = ExcelDocument.Load(PivotLookupOraclePath);
+            using var document = LoadEditedPivotLookupOracle("Sum", part => {
+                var location = part.PivotTableDefinition!.Location!;
+                if (rowOffset) location.FirstDataRow = null;
+                else location.FirstDataColumn = null;
+            });
             var sheet = document.GetSheet("Sum");
-            var location = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.Location!;
-            if (rowOffset) location.FirstDataRow = null;
-            else location.FirstDataColumn = null;
-            CommitPivotFixture(sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!);
             var actual = sheet.GetPivotData("PivotSum", "Metric");
             Assert.Equal(ExcelCellDataKind.Error, actual.Kind);
             Assert.Equal("#REF!", actual.Value);
@@ -133,18 +138,18 @@ namespace OfficeIMO.Tests {
         [InlineData(false)]
         [InlineData(true)]
         public void Test_PivotLookup_MultipleMeasuresRequireOneUnambiguousValuesAxis(bool duplicateAxis) {
-            using var document = ExcelDocument.Load(PivotLookupOraclePath);
+            using var document = LoadEditedPivotLookupOracle("Sum", part => {
+                var definition = part.PivotTableDefinition!;
+                var second = (DataField)definition.DataFields!.Elements<DataField>().Single().CloneNode(true);
+                second.Name = "SecondMeasure";
+                definition.DataFields.AppendChild(second);
+                definition.DataFields.Count = 2;
+                if (duplicateAxis) {
+                    definition.RowFields!.AppendChild(new Field { Index = -2 });
+                    definition.ColumnFields!.AppendChild(new Field { Index = -2 });
+                }
+            });
             var sheet = document.GetSheet("Sum");
-            var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
-            var second = (DataField)definition.DataFields!.Elements<DataField>().Single().CloneNode(true);
-            second.Name = "SecondMeasure";
-            definition.DataFields.AppendChild(second);
-            definition.DataFields.Count = 2;
-            if (duplicateAxis) {
-                definition.RowFields!.AppendChild(new Field { Index = -2 });
-                definition.ColumnFields!.AppendChild(new Field { Index = -2 });
-            }
-            CommitPivotFixture(definition);
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotSum", "SecondMeasure"));
             var lookup = document.GetSheet("LookupEdges");
             lookup.Cell(1, 1).SetFormula("GETPIVOTDATA(\"SecondMeasure\",Sum!A1)");

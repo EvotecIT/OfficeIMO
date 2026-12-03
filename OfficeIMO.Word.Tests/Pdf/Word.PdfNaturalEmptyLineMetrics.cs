@@ -60,9 +60,9 @@ public partial class Word {
             : document.AddParagraph(text);
         foreach (string text in new[] { "A", visibleMiddle ? "M" : string.Empty, "B" }) {
             WordParagraph paragraph = Add(text);
-            paragraph._paragraph.ParagraphProperties = new W.ParagraphProperties(
+            paragraph.Edit(p => p.ParagraphProperties = new W.ParagraphProperties(
                 new W.SpacingBetweenLines { Before = "0", After = "0" },
-                new W.ParagraphMarkRunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" }));
+                new W.ParagraphMarkRunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })));
             paragraph.FontFamily = "Arial";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         }

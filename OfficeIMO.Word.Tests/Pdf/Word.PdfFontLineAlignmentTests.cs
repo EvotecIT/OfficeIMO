@@ -17,16 +17,15 @@ public partial class Word {
     public void SaveAsPdf_ExactLineAlignmentKeepsUniformListMarkersWithTheirBody(string alignment) {
         const string family = "OfficeIMO list device alignment";
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         var list = document.AddCustomList();
         var level = new WordListLevel(WordListLevelKind.DecimalDot) { LevelText = "A", LevelSuffix = WordListLevelSuffix.Tab };
         list.Numbering.AddLevel(level);
-        level.OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = family, HighAnsi = family }, new FontSize { Val = "16" });
+        WordNodeXml.Edit<Level>(document, level.Node, markup => markup.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+            new RunFonts { Ascii = family, HighAnsi = family }, new FontSize { Val = "16" }));
         var paragraph = list.AddItem("B");
         paragraph.FontFamily = family; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(8);
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
-        paragraph._paragraph.ParagraphProperties!.TextAlignment = new TextAlignment { Val = new VerticalTextAlignmentValues(alignment) };
+        paragraph.Edit(p => p.ParagraphProperties!.TextAlignment = new TextAlignment { Val = new VerticalTextAlignmentValues(alignment) });
         var options = new PdfCreateOptions();
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFontWithDeviceMetrics()));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
@@ -117,21 +116,23 @@ public partial class Word {
         });
         var cellTable = table ? source.AddTable(1, 1, WordTableStyle.TableGrid) : null;
         WordParagraph paragraph = cellTable == null ? source.AddParagraph() : cellTable.Rows[0].Cells[0].Paragraphs[0];
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(new Run(new RunProperties(new RunFonts { Ascii = family, HighAnsi = family },
-            new FontSize { Val = "16" }), new Text("A")),
-            new Run(new RunProperties(new RunFonts { Ascii = family, HighAnsi = family },
-                new FontSize { Val = "32" }), new Text("B")));
-        var properties = paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        if (route is "style" or "override") {
-            properties.ParagraphStyleId = new ParagraphStyleId { Val = "FontAlignmentChild" };
-        }
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(new Run(new RunProperties(new RunFonts { Ascii = family, HighAnsi = family },
+                new FontSize { Val = "16" }), new Text("A")),
+                new Run(new RunProperties(new RunFonts { Ascii = family, HighAnsi = family },
+                    new FontSize { Val = "32" }), new Text("B")));
+            var properties = p.ParagraphProperties ??= new ParagraphProperties();
+            if (route is "style" or "override") {
+                properties.ParagraphStyleId = new ParagraphStyleId { Val = "FontAlignmentChild" };
+            }
+            if (route == "direct") properties.TextAlignment = new TextAlignment { Val = value };
+            else if (route == "override") properties.TextAlignment = new TextAlignment { Val = VerticalTextAlignmentValues.Baseline };
+        });
         if (route is "table" or "conditional") {
-            cellTable!._table.TableProperties!.TableStyle = new TableStyle { Val = "TableFontAlignment" };
+            cellTable!.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = "TableFontAlignment" });
             cellTable.ConditionalFormattingFirstRow = true;
         }
-        if (route == "direct") properties.TextAlignment = new TextAlignment { Val = value };
-        else if (route == "override") properties.TextAlignment = new TextAlignment { Val = VerticalTextAlignmentValues.Baseline };
         // A direct spacing declaration must not erase alignment inherited from elsewhere.
         paragraph.LineSpacing = (lineSpacingRule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40)), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(40)), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((40) / 12D) };
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));

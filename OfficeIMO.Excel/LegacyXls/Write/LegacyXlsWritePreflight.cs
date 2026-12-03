@@ -270,7 +270,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
-            if (!LegacyXlsExternSheetTable.SupportsDeclaredExternalWorkbookLinks(workbookPart.SdkPart!, out string? externalWorkbookLinkReason)) {
+            if (!LegacyXlsExternSheetTable.SupportsDeclaredExternalWorkbookLinks(workbookPart, out string? externalWorkbookLinkReason)) {
                 reason = externalWorkbookLinkReason ?? "external workbook links";
                 return false;
             }
@@ -607,8 +607,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static IEnumerable<ExcelPartRef> PartsWithRelationship(ExcelPartRef container, string relationshipType) {
             foreach ((_, ExcelPartRef part) in container.Parts) {
-                if (part.Kind != ExcelPartKind.Extended
-                    && string.Equals(part.RelationshipType, relationshipType, StringComparison.Ordinal)) yield return part;
+                if (string.Equals(part.NormalizedRelationshipType, relationshipType, StringComparison.Ordinal)) yield return part;
             }
         }
 

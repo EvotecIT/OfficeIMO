@@ -5,6 +5,7 @@ using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using V = DocumentFormat.OpenXml.Vml;
+using WDrawing = DocumentFormat.OpenXml.Wordprocessing.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -52,7 +53,6 @@ public partial class Word {
     public void ShapeLengths_DrawingMlEditsPersistWithoutChangingGraphicMetadata(string placement) {
         using var output = new MemoryStream();
         using (var document = WordDocument.Create()) {
-            _ = document._wordprocessingDocument;
             var paragraph = document.AddParagraph("Geometry marker");
             bool anchored = placement != "inline";
             var shape = anchored
@@ -60,35 +60,42 @@ public partial class Word {
                     OfficeLength.Emus(3), OfficeLength.Emus(5))
                 : paragraph.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Emus(9526), OfficeLength.Emus(19051));
             shape.FillColor = OfficeColor.Blue;
-            var drawing = shape.SdkShapeDrawing();
-            var withoutOutline = drawing.OuterXml;
+            WDrawing Drawing() => WordNodeXml.Read<WDrawing>(shape.ShapeDrawingNode);
+            void EditDrawing(Action<WDrawing> edit) => WordNodeXml.Edit(document, shape.ShapeDrawingNode, edit);
+            var withoutOutline = Drawing().OuterXml;
             shape.StrokeWeight = null;
-            Assert.Equal(withoutOutline, drawing.OuterXml);
+            Assert.Equal(withoutOutline, Drawing().OuterXml);
             shape.StrokeWeight = OfficeLength.Emus(7);
             shape.StrokeColor = OfficeColor.Parse("1F4E79");
-            var outline = Assert.Single(drawing.Descendants<A.Outline>());
-            outline.CapType = A.LineCapValues.Round;
-            var outlineWithoutWidth = (A.Outline)outline.CloneNode(true);
+            EditDrawing(drawing => Assert.Single(drawing.Descendants<A.Outline>()).CapType = A.LineCapValues.Round);
+            var outlineWithoutWidth = (A.Outline)Assert.Single(Drawing().Descendants<A.Outline>()).CloneNode(true);
             outlineWithoutWidth.RemoveAttribute("w", string.Empty);
             if (placement == "simple") {
-                drawing.Anchor!.SimplePos = true;
-                drawing.Anchor.SimplePosition!.X = 11L;
-                drawing.Anchor.SimplePosition.Y = 13L;
+                EditDrawing(drawing => {
+                    drawing.Anchor!.SimplePos = true;
+                    drawing.Anchor.SimplePosition!.X = 11L;
+                    drawing.Anchor.SimplePosition.Y = 13L;
+                });
                 Assert.Equal(OfficeLength.Emus(11), shape.Left);
                 Assert.Equal(OfficeLength.Emus(13), shape.Top);
                 shape.Left = OfficeLength.Emus(23);
-                Assert.True(drawing.Anchor.SimplePos!.Value);
+                Assert.True(Drawing().Anchor!.SimplePos!.Value);
                 Assert.Equal(OfficeLength.Emus(23), shape.Left);
                 Assert.Equal(OfficeLength.Emus(13), shape.Top);
             }
+            EditDrawing(drawing => {
+                var editedProperties = drawing.Inline?.DocProperties ?? drawing.Anchor!.GetFirstChild<DW.DocProperties>()!;
+                editedProperties.Name = "Geometry shape";
+                editedProperties.Description = "Shape description";
+                drawing.Descendants<A.Graphic>().Single()
+                    .Descendants<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.TextBodyProperties>().Single().Rotation = 120000;
+            });
+            WDrawing drawing = Drawing();
             var properties = drawing.Inline?.DocProperties ?? drawing.Anchor!.GetFirstChild<DW.DocProperties>()!;
-            properties.Name = "Geometry shape";
-            properties.Description = "Shape description";
             var nonVisualMetadata = properties.OuterXml;
-            var graphic = drawing.Descendants<A.Graphic>().Single();
-            var bodyProperties = graphic.Descendants<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.TextBodyProperties>().Single();
-            bodyProperties.Rotation = 120000;
-            var bodyMetadata = bodyProperties.OuterXml;
+            string BodyMetadata(WDrawing current) => current.Descendants<A.Graphic>().Single()
+                .Descendants<DocumentFormat.OpenXml.Office2010.Word.DrawingShape.TextBodyProperties>().Single().OuterXml;
+            var bodyMetadata = BodyMetadata(drawing);
             Assert.Equal(OfficeLength.Emus(9526), shape.Width);
             Assert.Equal(OfficeLength.Emus(19051), shape.Height);
             shape.Left = null;
@@ -96,44 +103,46 @@ public partial class Word {
             if (placement == "simple") Assert.Equal(OfficeLength.Emus(13), shape.Top);
             shape.Top = null;
             Assert.Null(shape.Top);
-            Assert.Equal(!anchored, drawing.Inline != null);
-            var beforeInvalid = drawing.OuterXml;
+            Assert.Equal(!anchored, Drawing().Inline != null);
+            var beforeInvalid = Drawing().OuterXml;
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.Width = OfficeLength.Emus(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.Height = OfficeLength.Zero);
             Assert.Throws<OverflowException>(() => shape.Left = OfficeLength.Emus((long)int.MaxValue + 1));
             Assert.Throws<OverflowException>(() => shape.Top = OfficeLength.Emus((long)int.MinValue - 1));
             Assert.Throws<OverflowException>(() => shape.StrokeWeight = OfficeLength.Emus((long)int.MaxValue + 1));
-            Assert.Equal(beforeInvalid, drawing.OuterXml);
+            Assert.Equal(beforeInvalid, Drawing().OuterXml);
             shape.Width = OfficeLength.Inches(1);
             shape.Height = OfficeLength.Inches(0.25);
+            drawing = Drawing();
             Assert.Equal(!anchored, drawing.Inline != null);
             var initialFrame = drawing.Inline?.Extent ?? drawing.Anchor!.Extent;
             Assert.Equal(914400L, initialFrame!.Cx!.Value);
             Assert.Equal(228600L, initialFrame.Cy!.Value);
-            var initialTransform = graphic.Descendants<A.Transform2D>().Single();
+            var initialTransform = drawing.Descendants<A.Graphic>().Single().Descendants<A.Transform2D>().Single();
             Assert.Equal(914400L, initialTransform.Extents!.Cx!.Value);
             Assert.Equal(228600L, initialTransform.Extents.Cy!.Value);
-            var metadata = graphic.OuterXml;
+            var metadata = drawing.Descendants<A.Graphic>().Single().OuterXml;
             shape.Left = OfficeLength.Pixels(32);
             shape.Top = OfficeLength.Points(12);
-            Assert.Equal(metadata, graphic.OuterXml);
-            Assert.Equal(bodyMetadata, bodyProperties.OuterXml);
+            drawing = Drawing();
+            Assert.Equal(metadata, drawing.Descendants<A.Graphic>().Single().OuterXml);
+            Assert.Equal(bodyMetadata, BodyMetadata(drawing));
             Assert.Equal(nonVisualMetadata, drawing.Anchor!.GetFirstChild<DW.DocProperties>()!.OuterXml);
-            Assert.Same(graphic, drawing.Descendants<A.Graphic>().Single());
+            Assert.Single(drawing.Descendants<A.Graphic>());
             Assert.Null(drawing.Inline);
-            // Resize after conversion so stale references to a cloned graphic cannot pass.
+            // Resize after conversion so a stale copy of the graphic cannot pass.
             shape.Width = OfficeLength.Inches(2);
             shape.Height = OfficeLength.Inches(0.5);
             shape.StrokeWeight = null;
             Assert.Null(shape.StrokeWeight);
-            Assert.Same(outline, Assert.Single(drawing.Descendants<A.Outline>()));
-            Assert.Equal(outlineWithoutWidth.OuterXml, outline.OuterXml);
+            drawing = Drawing();
+            Assert.Equal(outlineWithoutWidth.OuterXml, Assert.Single(drawing.Descendants<A.Outline>()).OuterXml);
             Assert.Equal(OfficeColor.Parse("1F4E79"), shape.StrokeColor);
             Assert.Equal(OfficeLength.Inches(2), shape.Width);
             Assert.Equal(OfficeLength.Inches(0.5), shape.Height);
             Assert.Equal(OfficeLength.Pixels(32), shape.Left);
             Assert.Equal(OfficeLength.Points(12), shape.Top);
-            Assert.Equal(bodyMetadata, bodyProperties.OuterXml);
+            Assert.Equal(bodyMetadata, BodyMetadata(drawing));
             Assert.Equal(nonVisualMetadata, drawing.Anchor!.GetFirstChild<DW.DocProperties>()!.OuterXml);
             document.Save(output);
         }

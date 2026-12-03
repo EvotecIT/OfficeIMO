@@ -31,7 +31,7 @@ public partial class Word {
             document.AddParagraph("Duplicate paragraph style survives").SetStyleId("DuplicateParagraphStyle");
             document.AddParagraph().AddText("Duplicate character style survives").SetCharacterStyleId("DuplicateCharacterStyle");
             WordTable table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "DuplicateTableStyle" };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "DuplicateTableStyle" });
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Duplicate table style survives";
 
             WordPartXml.EditNumbering(document, numbering => numbering.Append(
@@ -58,14 +58,13 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph paragraph = document.AddParagraph("Malformed line spacing survives");
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
             var spacing = new SpacingBetweenLines();
             spacing.SetAttribute(new OpenXmlAttribute(
                 "w",
                 "beforeLines",
                 "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
                 "not-an-integer"));
-            paragraph._paragraph.ParagraphProperties.Append(spacing);
+            paragraph.Edit(paragraphXml => (paragraphXml.ParagraphProperties ??= new ParagraphProperties()).Append(spacing));
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
@@ -81,12 +80,14 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "Extreme cell indentation survives";
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.Indentation = new Indentation {
-                Left = "2147483647",
-                Right = "2147483647",
-                FirstLine = "2147483647"
-            };
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+                paragraphXml.ParagraphProperties.Indentation = new Indentation {
+                    Left = "2147483647",
+                    Right = "2147483647",
+                    FirstLine = "2147483647"
+                };
+            });
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }

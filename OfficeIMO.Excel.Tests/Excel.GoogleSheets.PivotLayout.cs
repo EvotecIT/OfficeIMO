@@ -13,25 +13,27 @@ namespace OfficeIMO.Tests
         [InlineData(true)]
         public void Test_GoogleSheetsPivot_ReportsUnsupportedMiddleValuesPlacement(bool valuesOnRows)
         {
-            using var document = ExcelDocument.Create();
-            var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Product");
-            sheet.Cell(1, 3).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("North");
-            sheet.Cell(2, 2).SetValue("A");
-            sheet.Cell(2, 3).SetValue(10d);
+            using var created = ExcelDocument.Create();
+            var authored = created.AddSheet("Data");
+            authored.Cell(1, 1).SetValue("Region");
+            authored.Cell(1, 2).SetValue("Product");
+            authored.Cell(1, 3).SetValue("Amount");
+            authored.Cell(2, 1).SetValue("North");
+            authored.Cell(2, 2).SetValue("A");
+            authored.Cell(2, 3).SetValue(10d);
             var fields = new[]
             {
                 "Region",
                 "Product"
             };
-            sheet.AddPivotTable("A1:C2", "E1", options: new ExcelPivotTableOptions { Name = "Pivot", RowFields = (valuesOnRows ? fields : Array.Empty<string>())is { } authoredRowFields1 ? System.Linq.Enumerable.ToList(authoredRowFields1) : System.Array.Empty<string>(), ColumnFields = (valuesOnRows ? Array.Empty<string>() : fields)is { } authoredColumnFields2 ? System.Linq.Enumerable.ToList(authoredColumnFields2) : System.Array.Empty<string>(), DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue"), new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Count, "Entries") }, DataOnRows = valuesOnRows });
-            var definition = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
-            var axis = valuesOnRows ? (DocumentFormat.OpenXml.OpenXmlCompositeElement)definition.RowFields! : definition.ColumnFields!;
-            axis.RemoveAllChildren();
-            axis.Append(new Field { Index = 0 }, new Field { Index = -2 }, new Field { Index = 1 });
-            CommitPivotFixture(definition);
+            authored.AddPivotTable("A1:C2", "E1", options: new ExcelPivotTableOptions { Name = "Pivot", RowFields = (valuesOnRows ? fields : Array.Empty<string>())is { } authoredRowFields1 ? System.Linq.Enumerable.ToList(authoredRowFields1) : System.Array.Empty<string>(), ColumnFields = (valuesOnRows ? Array.Empty<string>() : fields)is { } authoredColumnFields2 ? System.Linq.Enumerable.ToList(authoredColumnFields2) : System.Array.Empty<string>(), DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue"), new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Count, "Entries") }, DataOnRows = valuesOnRows });
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                var definition = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single().PivotTableDefinition!;
+                var axis = valuesOnRows ? (DocumentFormat.OpenXml.OpenXmlCompositeElement)definition.RowFields! : definition.ColumnFields!;
+                axis.RemoveAllChildren();
+                axis.Append(new Field { Index = 0 }, new Field { Index = -2 }, new Field { Index = 1 });
+            });
+            var sheet = document.Sheets.Single(candidate => candidate.Name == "Data");
             var metadata = Assert.Single(sheet.GetPivotTables());
             Assert.Equal(1, metadata.ValuesAxisPosition);
             Assert.Equal(fields, valuesOnRows ? metadata.RowSourceFields : metadata.ColumnSourceFields);

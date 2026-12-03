@@ -111,9 +111,6 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        internal static bool HasOnlyDateSystemWorkbookProperties(object properties) =>
-            HasOnlyDateSystemWorkbookProperties(OfficeXmlNode.FromSdk(properties));
-
         internal static bool HasOnlyDateSystemWorkbookProperties(OfficeXmlNode properties) =>
             properties.FirstChild.IsNone && properties.Attributes().All(attribute =>
                 attribute.LocalName == "date1904" && attribute.NamespaceUri.Length == 0);

@@ -78,15 +78,18 @@ public partial class Word {
         using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("<html><body>unsupported nested fragment</body></html>"))) {
             embeddedPart.FeedData(stream);
         }
-        nested.Rows[0].Cells[0].SdkCell().Append(new AltChunk { Id = mainPart.GetIdOfPart(embeddedPart) });
+        nested.Rows[0].Cells[0].Edit(cellXml => cellXml.Append(new AltChunk { Id = mainPart.GetIdOfPart(embeddedPart) }));
 
-        nested._table.Remove();
-        Paragraph trailingParagraph = outerCell.SdkCell().ChildElements.OfType<Paragraph>().Last();
-        outerCell.SdkCell().InsertBefore(
-            new SdtBlock(
-                new SdtProperties(new SdtAlias { Val = "Nested table host" }),
-                new SdtContentBlock(nested._table)),
-            trailingParagraph);
+        outerCell.Edit(cellXml => {
+            Table nestedXml = cellXml.Elements<Table>().Single();
+            nestedXml.Remove();
+            Paragraph trailingParagraph = cellXml.ChildElements.OfType<Paragraph>().Last();
+            cellXml.InsertBefore(
+                new SdtBlock(
+                    new SdtProperties(new SdtAlias { Val = "Nested table host" }),
+                    new SdtContentBlock(nestedXml)),
+                trailingParagraph);
+        });
         outerCell.AddParagraph("After wrapped table");
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence();
@@ -127,17 +130,20 @@ public partial class Word {
 
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);
-        nested._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+        nested.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = styleId });
         nested.ConditionalFormattingFirstRow = true;
         nested.Rows[0].Cells[0].Paragraphs[0].Text = "AB";
-        nested._table.Remove();
         WordTableCell outerCell = outer.Rows[0].Cells[0];
-        Paragraph trailingParagraph = outerCell.SdkCell().ChildElements.OfType<Paragraph>().Last();
-        outerCell.SdkCell().InsertBefore(
-            new SdtBlock(
-                new SdtProperties(new SdtAlias { Val = "Styled nested table host" }),
-                new SdtContentBlock(nested._table)),
-            trailingParagraph);
+        outerCell.Edit(cellXml => {
+            Table nestedXml = cellXml.Elements<Table>().Single();
+            nestedXml.Remove();
+            Paragraph trailingParagraph = cellXml.ChildElements.OfType<Paragraph>().Last();
+            cellXml.InsertBefore(
+                new SdtBlock(
+                    new SdtProperties(new SdtAlias { Val = "Styled nested table host" }),
+                    new SdtContentBlock(nestedXml)),
+                trailingParagraph);
+        });
 
         var configured = new PdfCreateOptions();
         configured
@@ -229,14 +235,17 @@ public partial class Word {
         nested.Rows[0].Cells[0].HorizontalMerge = WordCellMerge.Restart;
         nested.Rows[0].Cells[1].Paragraphs[0].Text = "HIDDEN-HEADER-CONTINUATION";
         nested.Rows[0].Cells[1].HorizontalMerge = WordCellMerge.Continue;
-        nested._table.Remove();
         WordTableCell outerCell = outer.Rows[0].Cells[0];
-        Paragraph trailingParagraph = outerCell.SdkCell().ChildElements.OfType<Paragraph>().Last();
-        outerCell.SdkCell().InsertBefore(
-            new SdtBlock(
-                new SdtProperties(new SdtAlias { Val = "Header nested table host" }),
-                new SdtContentBlock(nested._table)),
-            trailingParagraph);
+        outerCell.Edit(cellXml => {
+            Table nestedXml = cellXml.Elements<Table>().Single();
+            nestedXml.Remove();
+            Paragraph trailingParagraph = cellXml.ChildElements.OfType<Paragraph>().Last();
+            cellXml.InsertBefore(
+                new SdtBlock(
+                    new SdtProperties(new SdtAlias { Val = "Header nested table host" }),
+                    new SdtContentBlock(nestedXml)),
+                trailingParagraph);
+        });
         document.AddParagraph("Body evidence");
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {

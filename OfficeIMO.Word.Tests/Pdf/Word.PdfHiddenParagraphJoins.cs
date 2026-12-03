@@ -133,7 +133,7 @@ public partial class Word {
     public void SaveAsPdf_HiddenParagraphJoinReportsUnsupportedDecorationWithoutLosingText() {
         using WordDocument document = CreateJoinedParagraphDocument();
         WordParagraph alpha = document.AddParagraph("ALPHA"); HideJoinMark(alpha, true);
-        alpha._paragraph.ParagraphProperties!.AddChild(new W.Shading { Fill = "FFCC00", Val = W.ShadingPatternValues.Clear }, true);
+        alpha.Edit(p => p.ParagraphProperties!.AddChild(new W.Shading { Fill = "FFCC00", Val = W.ShadingPatternValues.Clear }, true));
         document.AddParagraph("BETA");
         var options = new WordPdfExportOptions { IncludePageNumbers = false,
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
@@ -151,7 +151,7 @@ public partial class Word {
         for (int index = 0; index < 3; index++) HideJoinMark(document.AddParagraph("P" + index), true);
         WordParagraph decorated = document.AddParagraph("DECORATED");
         HideJoinMark(decorated, true);
-        decorated._paragraph.ParagraphProperties!.AddChild(new W.Shading { Fill = "FFCC00", Val = W.ShadingPatternValues.Clear }, true);
+        decorated.Edit(p => p.ParagraphProperties!.AddChild(new W.Shading { Fill = "FFCC00", Val = W.ShadingPatternValues.Clear }, true));
         WordParagraph suffix = document.AddParagraph("SUFFIX");
         HideJoinMark(suffix, true);
         document.AddParagraph("END");
@@ -164,8 +164,10 @@ public partial class Word {
     }
 
     private static void HideJoinMark(WordParagraph paragraph, bool hidden) {
-        paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(new W.Vanish { Val = hidden });
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new W.ParagraphProperties();
+            p.ParagraphProperties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(new W.Vanish { Val = hidden });
+        });
     }
 
     [Theory]
@@ -186,13 +188,17 @@ public partial class Word {
         });
         WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("LargeContinuation"); HideJoinMark(alpha, true);
         WordParagraph beta = source.AddParagraph("BETA"); beta.SetStyleId("SmallContinuation");
-        beta._run!.Append(new W.Break(), new W.Text("TAIL"), new W.Break(), new W.Text("END"));
+        beta.EditRun(r => r.Append(new W.Break(), new W.Text("TAIL"), new W.Break(), new W.Text("END")));
         if (route == "columns") source.Sections[0].ColumnCount = 2;
         if (route == "block") {
-            alpha._paragraph.Remove(); beta._paragraph.Remove();
-            WordPartXml.EditBody(source, body => body.InsertAt(
-                new W.SdtBlock(new W.SdtProperties(new W.Tag { Val = "JoinedText" }),
-                    new W.SdtContentBlock(alpha._paragraph, beta._paragraph)), 0));
+            WordPartXml.EditBody(source, body => {
+                W.Paragraph alphaXml = body.Elements<W.Paragraph>().Single(p => p.InnerText == "ALPHA");
+                W.Paragraph betaXml = body.Elements<W.Paragraph>().Single(p => p.InnerText.StartsWith("BETA", StringComparison.Ordinal));
+                alphaXml.Remove(); betaXml.Remove();
+                body.InsertAt(
+                    new W.SdtBlock(new W.SdtProperties(new W.Tag { Val = "JoinedText" }),
+                        new W.SdtContentBlock(alphaXml, betaXml)), 0);
+            });
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);

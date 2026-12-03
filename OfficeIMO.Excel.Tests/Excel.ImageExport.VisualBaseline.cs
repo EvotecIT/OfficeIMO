@@ -1406,8 +1406,7 @@ namespace OfficeIMO.Tests
                 }
             }
 
-            AddTwoCellAnchoredImage(sheet, CreateTwoCellBannerPng());
-            return new ExcelBaselineFixture(document, sheet);
+            return ReloadBaselineWithDrawing(document, sheet.Name, part => AddTwoCellAnchoredImage(part, CreateTwoCellBannerPng()));
         }
 
         private static ExcelBaselineFixture CreateCroppedImageBaselineWorkbook() {
@@ -1441,8 +1440,7 @@ namespace OfficeIMO.Tests
                 }
             }
 
-            AddCroppedImage(sheet, CreateCroppedBandPng());
-            return new ExcelBaselineFixture(document, sheet);
+            return ReloadBaselineWithDrawing(document, sheet.Name, part => AddCroppedImage(part, CreateCroppedBandPng()));
         }
 
         private static ExcelBaselineFixture CreateRotatedImageBaselineWorkbook() {
@@ -1480,8 +1478,7 @@ namespace OfficeIMO.Tests
                 }
             }
 
-            AddRotatedImage(sheet, CreateRotatedBannerPng());
-            return new ExcelBaselineFixture(document, sheet);
+            return ReloadBaselineWithDrawing(document, sheet.Name, part => AddRotatedImage(part, CreateRotatedBannerPng()));
         }
 
         private static ExcelBaselineFixture CreateTransformedImageBaselineWorkbook() {
@@ -1516,8 +1513,7 @@ namespace OfficeIMO.Tests
                 }
             }
 
-            AddTransformedImage(sheet, CreateTransformedBannerPng());
-            return new ExcelBaselineFixture(document, sheet);
+            return ReloadBaselineWithDrawing(document, sheet.Name, part => AddTransformedImage(part, CreateTransformedBannerPng()));
         }
 
         private static ExcelBaselineFixture CreateDrawingObjectBaselineWorkbook() {
@@ -1552,8 +1548,7 @@ namespace OfficeIMO.Tests
                 }
             }
 
-            AddDrawingObjectShape(sheet);
-            return new ExcelBaselineFixture(document, sheet);
+            return ReloadBaselineWithDrawing(document, sheet.Name, AddDrawingObjectShape);
         }
 
         private static ExcelImageExportOptions CreateBaselineOptions() =>
@@ -1658,8 +1653,7 @@ namespace OfficeIMO.Tests
             return OfficePngWriter.Encode(image, OfficePngCompression.Stored);
         }
 
-        private static void AddDrawingObjectShape(ExcelSheet sheet) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddDrawingObjectShape(WorksheetPart worksheetPart) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 
@@ -1698,8 +1692,7 @@ namespace OfficeIMO.Tests
             worksheetPart.Worksheet.Save();
         }
 
-        private static void AddTwoCellAnchoredImage(ExcelSheet sheet, byte[] imageBytes) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddTwoCellAnchoredImage(WorksheetPart worksheetPart, byte[] imageBytes) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 
@@ -1738,8 +1731,7 @@ namespace OfficeIMO.Tests
             worksheetPart.Worksheet.Save();
         }
 
-        private static void AddCroppedImage(ExcelSheet sheet, byte[] imageBytes) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddCroppedImage(WorksheetPart worksheetPart, byte[] imageBytes) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 
@@ -1775,8 +1767,7 @@ namespace OfficeIMO.Tests
             worksheetPart.Worksheet.Save();
         }
 
-        private static void AddRotatedImage(ExcelSheet sheet, byte[] imageBytes) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddRotatedImage(WorksheetPart worksheetPart, byte[] imageBytes) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 
@@ -1814,8 +1805,7 @@ namespace OfficeIMO.Tests
             worksheetPart.Worksheet.Save();
         }
 
-        private static void AddTransformedImage(ExcelSheet sheet, byte[] imageBytes) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddTransformedImage(WorksheetPart worksheetPart, byte[] imageBytes) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 
@@ -1857,34 +1847,34 @@ namespace OfficeIMO.Tests
             worksheetPart.Worksheet.Save();
         }
 
+        /// <summary>
+        /// Saves the fixture workbook, adds a drawing to the named worksheet with the SDK and returns a fixture over the
+        /// reloaded workbook.
+        /// </summary>
+        private static ExcelBaselineFixture ReloadBaselineWithDrawing(ExcelDocument document, string sheetName, Action<WorksheetPart> addDrawing) {
+            ExcelDocument reloaded;
+            using (document) {
+                reloaded = SdkPackageSnapshot.EditAndLoad(document, package => {
+                    Sheet entry = package.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == sheetName);
+                    addDrawing((WorksheetPart)package.WorkbookPart.GetPartById(entry.Id!.Value!));
+                });
+            }
+
+            return new ExcelBaselineFixture(reloaded, reloaded.Sheets.Single(candidate => candidate.Name == sheetName));
+        }
+
         private static void ApplyPatternFill(ExcelSheet sheet, int row, int column, PatternValues pattern, string foregroundArgb, string backgroundArgb) {
-            WorkbookPart workbookPart = sheet.Document.OpenXmlDocument.WorkbookPart!;
-            WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
-            Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-            stylesheet.Fills ??= new Fills(
-                new Fill(new PatternFill { PatternType = PatternValues.None }),
-                new Fill(new PatternFill { PatternType = PatternValues.Gray125 }));
-            stylesheet.CellFormats ??= new CellFormats(new CellFormat());
-
-            stylesheet.Fills.Append(new Fill(new PatternFill {
-                PatternType = pattern,
-                ForegroundColor = new ForegroundColor { Rgb = foregroundArgb },
-                BackgroundColor = new BackgroundColor { Rgb = backgroundArgb }
-            }));
-            uint fillId = (uint)stylesheet.Fills.Count();
-            stylesheet.Fills.Count = fillId;
-
             ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(item => string.Equals(item.Reference, ExcelA1.CellReference(row, column), StringComparison.OrdinalIgnoreCase));
-            CellFormat baseFormat = stylesheet.CellFormats.Elements<CellFormat>().ElementAtOrDefault((int)(cell.StyleIndex ?? 0U)) ?? new CellFormat();
-            CellFormat format = (CellFormat)baseFormat.CloneNode(true);
-            format.FillId = fillId - 1U;
-            format.ApplyFill = true;
-            stylesheet.CellFormats.Append(format);
-            uint styleIndex = (uint)stylesheet.CellFormats.Count();
-            stylesheet.CellFormats.Count = styleIndex;
-            cell.StyleIndex = styleIndex - 1U;
-            stylesheet.Save();
+            uint baseStyle = cell.StyleIndex ?? 0U;
+            string patternType = new DocumentFormat.OpenXml.EnumValue<PatternValues>(pattern).InnerText!;
+            cell.StyleIndex = sheet.Document.EditCellStyles(styles => {
+                OfficeIMO.OpenXml.Internal.OfficeXmlNode fill = styles.SolidFill(new ExcelStyleColor("rgb", foregroundArgb));
+                OfficeIMO.OpenXml.Internal.OfficeXmlNode patternFill = fill.Children().First();
+                patternFill.SetAttribute("patternType", patternType);
+                patternFill.Children().Last().SetAttribute("rgb", backgroundArgb);
+                return styles.DeriveFill(baseStyle, fill);
+            });
         }
 
         private static int CountPixelsNear(OfficeRasterImage image, OfficeColor expected) {

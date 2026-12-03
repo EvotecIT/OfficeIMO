@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
                 document.Sheets[0].Cell(2, 1).SetValue(5d);
                 document.Calculate();
-                Assert.NotNull(document.OpenXmlDocument);
+                Assert.NotNull(document.SdkSnapshot());
                 using var output = new MemoryStream();
                 document.Save(output);
                 actual = output.ToArray();
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelPivotCorpus", "aggregation-conformance.xlsx");
             List<string> expected;
             using (var document = ExcelDocument.Load(path)) {
-                Assert.NotNull(document.OpenXmlDocument);
+                Assert.NotNull(document.SdkSnapshot());
                 expected = document.InspectFormulas().Formulas.Select(cell => cell.SheetName + "!" + cell.CellReference + "=" + cell.CachedValue).ToList();
             }
             using (var document = ExcelDocument.Load(path)) {
@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
 
         private static byte[] Calculate(byte[] source, bool openSdkFirst, bool edit) {
             using var document = ExcelDocument.Load(new MemoryStream(source));
-            if (openSdkFirst) Assert.NotNull(document.OpenXmlDocument);
+            if (openSdkFirst) Assert.NotNull(document.SdkSnapshot());
             if (edit) document.Sheets[0].Cell(2, 1).SetValue(5d);
             document.Calculate();
             using var output = new MemoryStream();
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
 
         private static byte[] Calculate(byte[] source, bool openSdkFirst) {
             using var document = ExcelDocument.Load(new MemoryStream(source));
-            if (openSdkFirst) Assert.NotNull(document.OpenXmlDocument);
+            if (openSdkFirst) Assert.NotNull(document.SdkSnapshot());
             document.Sheets[0].Cell(2, 1).SetValue(5d);
             document.Calculate();
             using var output = new MemoryStream();

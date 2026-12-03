@@ -68,15 +68,17 @@ namespace OfficeIMO.Tests
 
         [Fact]
         public void Test_AddQueryBackedTable_RejectsOrdinaryConnectionNameConflict() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            ConnectionsPart connectionsPart = document.WorkbookPartRoot.AddNewPart<ConnectionsPart>();
-            connectionsPart.Connections = new Connections(new Connection {
-                Id = 42U,
-                Name = "ExistingConnection",
-                Type = 1U
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                ConnectionsPart connectionsPart = package.WorkbookPart!.AddNewPart<ConnectionsPart>();
+                connectionsPart.Connections = new Connections(new Connection {
+                    Id = 42U,
+                    Name = "ExistingConnection",
+                    Type = 1U
+                });
             });
-            connectionsPart.Connections.Save();
+            ExcelSheet sheet = document["Data"];
 
             Assert.Throws<InvalidOperationException>(() => document.AddQueryBackedTable(new ExcelQueryBackedTableOptions {
                 ConnectionName = "existingconnection",
@@ -85,9 +87,10 @@ namespace OfficeIMO.Tests
                 ColumnNames = new[] { "Value" }
             }));
 
-            Assert.Empty(sheet.WorksheetPart.TableDefinitionParts);
+            using var saved = SdkPackageSnapshot.Open(document);
+            Assert.Empty(saved.Worksheet("Data").TableDefinitionParts);
             Assert.Null(sheet.Cell(1, 1).GetValue<string>());
-            Assert.Single(connectionsPart.Connections.Elements<Connection>());
+            Assert.Single(saved.WorkbookPart.ConnectionsPart!.Connections!.Elements<Connection>());
         }
 
         [Fact]
@@ -117,7 +120,7 @@ namespace OfficeIMO.Tests
                 Assert.False(creation.IsCompleted);
                 using (data.BeginNoLock())
                 {
-                    data.WorksheetPart.DeletePart(Assert.Single(data.WorksheetPart.PivotTableParts));
+                    data.WorksheetPart.DeletePart(Assert.Single(data.WorksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Pivot)));
                 }
             }
             finally
@@ -127,8 +130,8 @@ namespace OfficeIMO.Tests
 
             await Assert.ThrowsAsync<ArgumentException>(async () => await creation!);
             Assert.Empty(document.GetPivotInteractions());
-            Assert.Empty(document.WorkbookPartRoot.TimeLineCacheParts);
-            Assert.Empty(data.WorksheetPart.TimeLineParts);
+            Assert.Empty(document.SdkWorkbookPart().TimeLineCacheParts);
+            Assert.Empty(data.SdkWorksheetPart().TimeLineParts);
         }
 
         [Fact]
@@ -141,11 +144,14 @@ namespace OfficeIMO.Tests
                 TableName = "OriginalResults",
                 ColumnNames = new[] { "Value" }
             });
-            TableDefinitionPart tablePart = Assert.Single(sheet.WorksheetPart.TableDefinitionParts);
+            TableDefinitionPart tablePart = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
             QueryTablePart queryPart = Assert.Single(tablePart.QueryTableParts);
             Assert.Equal(source.TableName, queryPart.QueryTable!.Name!.Value);
 
             Assert.Equal("RenamedResults", sheet.RenameTable(source.TableName, "RenamedResults"));
+
+            tablePart = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
+            queryPart = Assert.Single(tablePart.QueryTableParts);
 
             Assert.Equal("RenamedResults", tablePart.Table!.Name!.Value);
             Assert.Equal("RenamedResults", tablePart.Table.DisplayName!.Value);

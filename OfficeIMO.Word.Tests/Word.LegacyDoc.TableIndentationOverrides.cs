@@ -31,7 +31,7 @@ public partial class Word {
         }
 
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = derivedStyle ? "ZeroTable" : "IndentedTable" };
+        table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = derivedStyle ? "ZeroTable" : "IndentedTable" });
         if (!derivedStyle) table.StyleDetails!.TableIndentation = global::OfficeIMO.OfficeLength.Points(0);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Explicit zero indentation";
 

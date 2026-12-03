@@ -136,7 +136,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(saved);
         uint styleIndex = reopened.Sheets[0].Cell(1, 1).GetStyle().StyleIndex;
-        Stylesheet styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        Stylesheet styles = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)styleIndex);
         Border border = styles.Borders!.Elements<Border>().ElementAt((int)format.BorderId!.Value);
         var errors = new OpenXmlValidator(FileFormatVersions.Office2019).Validate(border);
@@ -153,7 +153,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
     public void BranchDependentBorderEditLeavesBothViewsIntactAfterSave(bool deferred) {
         using MemoryStream input = CreateBranchDependentBorder("left");
         using ExcelDocument document = ExcelDocument.Load(input);
-        if (!deferred) _ = document.OpenXmlDocument;
+        if (!deferred) _ = document.WorkbookPartRoot;
         Assert.Equal(deferred, document.IsSdkDeferred);
         ExcelCell cell = document.Sheets[0].Cell(1, 1);
         NotSupportedException error;
@@ -176,7 +176,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
     public void InsertingBorderAtSharedAnchorPreservesTheAlternativeSides() {
         using MemoryStream input = CreateBranchDependentBorder("bottom");
         using ExcelDocument document = ExcelDocument.Load(input);
-        _ = document.OpenXmlDocument;
+        _ = document.WorkbookPartRoot;
         document.Sheets[0].Cell(1, 1).SetBorder(ExcelCellBorders.Top, ExcelBorderStyle.Thin);
 
         byte[] saved = document.ToBytes();
@@ -267,7 +267,13 @@ public sealed partial class ExcelStylesheetTransactionTests {
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(saved, options);
         uint index = reopened.Sheets[0].Cell(1, 1).GetStyle().StyleIndex;
-        CellFormats formats = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
+        // Read the saved package the way the workbook was loaded: with markup compatibility processed in every part.
+        using var processed = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(new MemoryStream(saved.ToArray(), writable: false), false,
+            new DocumentFormat.OpenXml.Packaging.OpenSettings {
+                MarkupCompatibilityProcessSettings = new DocumentFormat.OpenXml.Packaging.MarkupCompatibilityProcessSettings(
+                    DocumentFormat.OpenXml.Packaging.MarkupCompatibilityProcessMode.ProcessAllParts, FileFormatVersions.Office2007)
+            });
+        CellFormats formats = processed.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
         var alignment = Assert.Single(formats.Elements<CellFormat>().ElementAt((int)index).Elements<Alignment>());
         Assert.Equal(HorizontalAlignmentValues.Center, alignment.Horizontal!.Value);
         Assert.True(alignment.WrapText!.Value);
@@ -285,15 +291,12 @@ public sealed partial class ExcelStylesheetTransactionTests {
                 new XElement(Spreadsheet + "font", new XElement(Spreadsheet + "b"),
                     new XElement(Spreadsheet + "color", new XAttribute("rgb", "FFFF0000"))))));
             formats.SetAttributeValue("count", 1);
-        });
+        }, worksheet => worksheet.Element(Spreadsheet + "sheetData")!.AddAfterSelf(
+            new XElement(Spreadsheet + "conditionalFormatting", new XAttribute("sqref", "A1"),
+                new XElement(Spreadsheet + "cfRule", new XAttribute("type", "expression"), new XAttribute("dxfId", 0),
+                    new XAttribute("priority", 1), new XElement(Spreadsheet + "formula", "A1>0")))));
         using ExcelDocument document = OpenUnprocessed(input);
         ExcelSheet sheet = document.Sheets[0];
-        var nativeRule = new ConditionalFormattingRule(new Formula("A1>0")) {
-            Type = ConditionalFormatValues.Expression, FormatId = 0U, Priority = 1
-        };
-        sheet.WorksheetPart.Worksheet!.Append(new ConditionalFormatting(nativeRule) {
-            SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1" }
-        });
         ExcelConditionalFormattingInfo initial = Assert.Single(sheet.GetConditionalFormattingRules("A1"));
         Assert.Equal("FFFF0000", initial.DifferentialFontColorArgb);
 
@@ -312,7 +315,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
                 new XElement(Spreadsheet + "ext", new XAttribute("uri", "{B1CC0C46-2BBB-4F85-AD67-811D8088AD2C}"))));
         });
         using ExcelDocument document = OpenUnprocessed(input);
-        _ = document.OpenXmlDocument;
+        _ = document.WorkbookPartRoot;
         ExcelSheet sheet = document.Sheets[0];
         sheet.Cell(1, 1).SetWrapText();
         sheet.Batch(batch => batch.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center));
@@ -321,7 +324,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = OpenUnprocessed(saved);
         uint index = reopened.Sheets[0].Cell(1, 1).GetStyle().StyleIndex;
-        var formats = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
+        var formats = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!;
         Alignment alignment = formats.Elements<CellFormat>().ElementAt((int)index).Alignment!;
         Assert.True(alignment.WrapText!.Value);
         Assert.Equal(HorizontalAlignmentValues.Center, alignment.Horizontal!.Value);
@@ -354,26 +357,6 @@ public sealed partial class ExcelStylesheetTransactionTests {
         Assert.Equal(3U, date.StyleIndex);
         Assert.True(date.Bold);
         Assert.Equal(14U, date.NumberFormatId);
-    }
-
-    [Fact]
-    public void RedefinedNamedStyleKeepsEditsMadeThroughItsHeldHandle() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(1);
-        sheet.DefineNamedStyle("Accent", 1, 1);
-        CellStyle held = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!
-            .Elements<CellStyle>().Single(style => style.Name?.Value == "Accent");
-
-        sheet.DefineNamedStyle("Accent", 1, 1, hidden: true);
-        bool? hiddenAfterRedefinition = held.Hidden?.Value;
-        held.Hidden = false;
-
-        using var saved = new MemoryStream(document.ToBytes());
-        using ExcelDocument reopened = ExcelDocument.Load(saved);
-        ExcelNamedStyleInfo style = Assert.Single(reopened.GetNamedStyles(), item => item.Name == "Accent");
-        Assert.False(style.Hidden);
-        Assert.True(hiddenAfterRedefinition);
     }
 
     [Fact]
@@ -427,51 +410,22 @@ public sealed partial class ExcelStylesheetTransactionTests {
 #endif
 
     [Fact]
-    public void ConditionalFormatIndexReusesEntriesAndReadsLaterSdkEdits() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Batch(batch => {
-            Assert.Equal(0U, AddSolidFill(batch, "FFFF0000", 1).DifferentialFormatId);
-            Assert.Equal(1U, AddSolidFill(batch, "FF00FF00", 2).DifferentialFormatId);
-            Assert.Equal(0U, AddSolidFill(batch, "FFFF0000", 3).DifferentialFormatId);
-        });
-
-        var formats = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.DifferentialFormats!;
-        formats.Elements<DifferentialFormat>().First().Descendants<ForegroundColor>().Single().Rgb = new HexBinaryValue("FF0000FF");
-
-        ExcelConditionalFormattingInfo added = AddSolidFill(sheet, "FFFF0000", 4);
-        Assert.Equal(2U, added.DifferentialFormatId);
-        Assert.Equal("FFFF0000", added.DifferentialFillColorArgb);
-
-        using var saved = new MemoryStream(document.ToBytes());
-        using ExcelDocument reopened = OpenUnprocessed(saved);
-        var stored = reopened.Sheets[0].GetConditionalFormattingRules().OrderBy(rule => rule.Range, StringComparer.Ordinal).ToArray();
-        Assert.Equal(new[] { "FF0000FF", "FF00FF00", "FF0000FF", "FFFF0000" },
-            stored.Select(rule => rule.DifferentialFillColorArgb));
-    }
-
-    [Fact]
-    public void DifferentialStyleIndexesIncludeSelectedEntriesAndKeepHeldFonts() {
+    public void DifferentialStyleIndexesIncludeSelectedEntries() {
         using MemoryStream input = CreateWorkbook(styles => styles.Element(Spreadsheet + "dxfs")!.Add(
             Alternate(new XElement(Spreadsheet + "dxf",
                 new XElement(Spreadsheet + "fill", new XElement(Spreadsheet + "patternFill",
                     new XAttribute("patternType", "solid"), new XElement(Spreadsheet + "fgColor", new XAttribute("rgb", "FF00FF00"))))))));
         using ExcelDocument document = OpenUnprocessed(input);
-        Stylesheet attachedStylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-        Fonts fonts = attachedStylesheet.Fonts!;
 
         ExcelConditionalFormattingInfo applied = AddSolidFill(document.Sheets[0]);
         Assert.Equal(1U, applied.DifferentialFormatId);
         Assert.Equal("FFFF0000", applied.DifferentialFillColorArgb);
-        Assert.Same(fonts, attachedStylesheet.Fonts);
-        fonts.GetFirstChild<Font>()!.FontName = new FontName { Val = "Arial" };
 
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = OpenUnprocessed(saved);
         ExcelConditionalFormattingInfo rule = Assert.Single(reopened.Sheets[0].GetConditionalFormattingRules());
         Assert.Equal(1U, rule.DifferentialFormatId);
         Assert.Equal("FFFF0000", rule.DifferentialFillColorArgb);
-        Assert.Equal("Arial", reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.GetFirstChild<Font>()!.FontName!.Val!.Value);
     }
 
     [Theory]
@@ -491,13 +445,9 @@ public sealed partial class ExcelStylesheetTransactionTests {
             styles.Element(Spreadsheet + "dxfs")!.Remove();
         });
         using ExcelDocument document = OpenUnprocessed(input);
-        Stylesheet attachedStylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-        AlternateContent original = attachedStylesheet.GetFirstChild<AlternateContent>()!;
-        AlternateContentFallback fallback = original.GetFirstChild<AlternateContentFallback>()!;
-        OpenXmlElement originalCellStyles = fallback.FirstChild!;
+        string originalCellStyles = SavedFallbackFirstChild(document);
         _ = AddSolidFill(document.Sheets[0]);
-        Assert.Same(original, attachedStylesheet.GetFirstChild<AlternateContent>());
-        Assert.Same(originalCellStyles, fallback.FirstChild);
+        Assert.Equal(originalCellStyles, SavedFallbackFirstChild(document));
 
         using var saved = new MemoryStream(document.ToBytes());
         using var archive = new ZipArchive(saved);
@@ -511,6 +461,12 @@ public sealed partial class ExcelStylesheetTransactionTests {
         Assert.Single(alternate.Element(Compatibility + "Choice")!.Elements(Spreadsheet + "dxfs"));
     }
 
+    private static string SavedFallbackFirstChild(ExcelDocument document) {
+        using var snapshot = SdkPackageSnapshot.Open(document);
+        return snapshot.WorkbookPart.WorkbookStylesPart!.Stylesheet!.GetFirstChild<AlternateContent>()!
+            .GetFirstChild<AlternateContentFallback>()!.FirstChild!.OuterXml;
+    }
+
     [Fact]
     public void NamedStyleRedefinitionKeepsUnchangedDuplicateFormatAtItsOriginalIndex() {
         using MemoryStream input = CreateWorkbook(styles => {
@@ -522,16 +478,16 @@ public sealed partial class ExcelStylesheetTransactionTests {
             styles.Element(Spreadsheet + "cellXfs")!.Add(Format(1, 1), Format(2, 1), Format(2, 0));
         });
         using ExcelDocument document = OpenUnprocessed(input);
-        var workbook = document.OpenXmlDocument.WorkbookPart!;
         document.Sheets[0].SetCellStyleIndex(1, 1, 3U, save: false);
-        CellFormats formats = workbook.WorkbookStylesPart!.Stylesheet!.CellFormats!;
-        CellFormat held = formats.Elements<CellFormat>().ElementAt(2);
+        string held = document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.CellFormats!
+            .Elements<CellFormat>().ElementAt(2).OuterXml;
         document.Sheets[0].DefineNamedStyle("Accent", 1, 1);
 
-        CellFormat updated = formats.Elements<CellFormat>().ElementAt(1);
+        CellFormat[] formats = document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.CellFormats!
+            .Elements<CellFormat>().ToArray();
+        CellFormat updated = formats[1];
         Assert.Equal(2U, updated.FontId!.Value);
-        Assert.Same(held, formats.Elements<CellFormat>().ElementAt(2));
-        held.QuotePrefix = true;
+        Assert.Equal(held, formats[2].OuterXml);
         Assert.Null(updated.QuotePrefix);
 
         static XElement Format(uint font, uint? style = null) =>
@@ -559,8 +515,9 @@ public sealed partial class ExcelStylesheetTransactionTests {
             }
         });
         using ExcelDocument document = OpenUnprocessed(input);
-        Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-        string original = styles.OuterXml;
+        // Work on the opened package, as the test did when it read the stylesheet through the engine's SDK package.
+        _ = document.WorkbookPartRoot;
+        string original = document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.OuterXml;
         ExcelCell cell = document.Sheets[0].Cell(1, 1);
 
         if (layout == "different-number-format-tables") {
@@ -568,7 +525,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         } else {
             Assert.Throws<NotSupportedException>(() => cell.SetBold());
         }
-        Assert.Equal(original, styles.OuterXml);
+        Assert.Equal(original, document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.OuterXml);
         Assert.Equal(0U, cell.GetStyle().StyleIndex);
 
         static XElement Branches(XElement choice, XElement fallback) =>
@@ -579,30 +536,6 @@ public sealed partial class ExcelStylesheetTransactionTests {
         static XElement CustomNumberFormats(uint id, string code) =>
             new(Spreadsheet + "numFmts", new XElement(Spreadsheet + "numFmt",
                 new XAttribute("numFmtId", id), new XAttribute("formatCode", code)));
-    }
-
-    [Fact]
-    public void BatchKeepsBorrowedStylesCurrentAndPreservesDirectEdits() {
-        using var document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Styled");
-        var workbook = document.OpenXmlDocument.WorkbookPart!;
-        Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
-        Font normal = styles.Fonts!.Elements<Font>().First();
-
-        sheet.Batch(target => {
-            target.Cell(1, 1).SetBold();
-            uint index = target.Cell(1, 1).GetStyle().StyleIndex;
-            CellFormat styled = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)index);
-            Assert.NotNull(styles.Fonts.Elements<Font>().ElementAt((int)styled.FontId!.Value).Bold);
-            normal.FontName = new FontName { Val = "Consolas" };
-        });
-
-        using var input = new MemoryStream(document.ToBytes());
-        using ExcelDocument reopened = OpenUnprocessed(input);
-        Assert.True(reopened.Sheets[0].Cell(1, 1).GetStyle().Bold);
-        Assert.Equal("Consolas", reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!
-            .Fonts!.Elements<Font>().First().FontName!.Val!.Value);
     }
 
     [Fact]
@@ -617,7 +550,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         Assert.True(document.IsSdkDeferred);
         using ExcelDocument reopened = ExcelDocument.Load(output);
         Assert.Equal("thin", reopened.Sheets[0].Cell(1, 1).GetStyle().Border?.Left?.Style);
-        Borders borders = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Borders!;
+        Borders borders = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Borders!;
         Assert.Equal(2U, borders.Count!.Value);
         Assert.Equal(2, borders.Elements<Border>().Count());
     }

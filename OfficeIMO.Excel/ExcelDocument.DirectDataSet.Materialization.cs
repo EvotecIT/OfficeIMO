@@ -456,11 +456,11 @@ namespace OfficeIMO.Excel {
 
             OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
             if (!string.IsNullOrEmpty(metadata.SheetPropertiesXml)) {
-                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement("sheetPr", metadata.SheetPropertiesXml!), "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData");
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "sheetPr", metadata.SheetPropertiesXml!), "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData");
             }
 
             if (!string.IsNullOrEmpty(metadata.SheetViewsXml)) {
-                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement("sheetViews", metadata.SheetViewsXml!), "sheetFormatPr", "cols", "sheetData");
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "sheetViews", metadata.SheetViewsXml!), "sheetFormatPr", "cols", "sheetData");
             }
 
             if (!string.IsNullOrEmpty(metadata.SheetFormatPropertiesXml)) {
@@ -472,7 +472,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (!string.IsNullOrEmpty(metadata.AutoFilterXml)) {
-                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement("autoFilter", metadata.AutoFilterXml!), "conditionalFormatting", "dataValidations", "tableParts");
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "autoFilter", metadata.AutoFilterXml!), "conditionalFormatting", "dataValidations", "tableParts");
             }
 
             foreach (var conditionalFormattingXml in metadata.ConditionalFormattingXml) {
@@ -486,11 +486,11 @@ namespace OfficeIMO.Excel {
                 }
                 if (present) continue;
 
-                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement("conditionalFormatting", conditionalFormattingXml), false, "dataValidations", "tableParts");
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "conditionalFormatting", conditionalFormattingXml), false, "dataValidations", "tableParts");
             }
 
             if (!string.IsNullOrEmpty(metadata.DataValidationsXml)) {
-                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement("dataValidations", metadata.DataValidationsXml!), "tableParts");
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "dataValidations", metadata.DataValidationsXml!), "tableParts");
             }
 
             foreach (var xml in metadata.PostDataValidationXml) {
@@ -687,7 +687,7 @@ namespace OfficeIMO.Excel {
             string localName = GetXmlRootLocalName(xml);
             return localName switch {
                 "printOptions" or "pageMargins" or "pageSetup" => CreateElementWithAttributes(worksheet, localName, xml),
-                "headerFooter" or "rowBreaks" or "colBreaks" or "cellWatches" or "ignoredErrors" => CreateWorksheetMetadataElement(localName, xml),
+                "headerFooter" or "rowBreaks" or "colBreaks" or "cellWatches" or "ignoredErrors" => CreateWorksheetMetadataElement(worksheet, localName, xml),
                 _ => default
             };
         }

@@ -35,28 +35,37 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ValidationWritesOnlySuppliedMessagesInWorksheetOrder() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet;
-            worksheet.Append(new MergeCells(new MergeCell { Reference = "C1:D1" }), new PageMargins());
+            using ExcelDocument original = ExcelDocument.Create();
+            original.AddSheet("Data");
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(
+                    new MergeCells(new MergeCell { Reference = "C1:D1" }), new PageMargins()));
+            ExcelSheet sheet = document.Sheets.Single();
             sheet.Range("A1").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10, errorMessage: "Use 1-10");
 
-            DataValidations validations = Assert.Single(worksheet.Elements<DataValidations>());
-            Assert.IsType<MergeCells>(validations.PreviousSibling());
-            Assert.IsType<PageMargins>(validations.NextSibling());
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                DataValidations validations = Assert.Single(snapshot.Worksheet("Data").Worksheet.Elements<DataValidations>());
+                Assert.IsType<MergeCells>(validations.PreviousSibling());
+                Assert.IsType<PageMargins>(validations.NextSibling());
+            }
             Assert.Null(Assert.Single(sheet.GetDataValidations()).ErrorTitle);
 
             sheet.UpdateDataValidationMessages("A1", message => message.Prompt = "Choose a value");
-            DataValidation validation = Assert.Single(validations.Elements<DataValidation>());
-            Assert.Null(validation.PromptTitle);
-            Assert.Equal("Choose a value", validation.Prompt!.Value);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                DataValidation validation = Assert.Single(snapshot.Worksheet("Data").Worksheet.Elements<DataValidations>().Single().Elements<DataValidation>());
+                Assert.Null(validation.PromptTitle);
+                Assert.Equal("Choose a value", validation.Prompt!.Value);
+            }
             sheet.UpdateDataValidationMessages("A1", message => {
                 message.Prompt = null;
                 message.PromptTitle = string.Empty;
             });
-            Assert.Null(validation.Prompt);
-            Assert.Equal(string.Empty, validation.PromptTitle!.Value);
-            Assert.Equal("Use 1-10", validation.Error!.Value);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                DataValidation validation = Assert.Single(snapshot.Worksheet("Data").Worksheet.Elements<DataValidations>().Single().Elements<DataValidation>());
+                Assert.Null(validation.Prompt);
+                Assert.Equal(string.Empty, validation.PromptTitle!.Value);
+                Assert.Equal("Use 1-10", validation.Error!.Value);
+            }
         }
 
         [Fact]

@@ -14,18 +14,18 @@ namespace OfficeIMO.Tests {
 
             // Remove tcPr so we can detect accidental mutations caused by a read
             cell.RemoveTableCellProperties();
-            Assert.Null(cell.SdkCell().TableCellProperties);
+            Assert.Null(cell.Xml().TableCellProperties);
 
             var para = cell.Paragraphs.First();
-            string before = cell.SdkCell().OuterXml;
+            string before = cell.Xml().OuterXml;
 
             // Act: resolve parent
             var parent = (para.Parent as WordTableCell);
 
             // Assert: parent resolved, but DOM unchanged
             Assert.NotNull(parent);
-            Assert.Null(cell.SdkCell().TableCellProperties);
-            string after = cell.SdkCell().OuterXml;
+            Assert.Null(cell.Xml().TableCellProperties);
+            string after = cell.Xml().OuterXml;
             Assert.Equal(before, after);
         }
     }

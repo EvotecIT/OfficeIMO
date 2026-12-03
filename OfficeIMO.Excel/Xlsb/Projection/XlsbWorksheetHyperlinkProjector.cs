@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 OfficeXmlNode hyperlink = XlsbWorksheetMarkup.Append(hyperlinks, "hyperlink");
                 hyperlink.SetAttribute("ref", source.Range.ToA1Reference());
                 if (source.IsExternal) {
-                    var target = new Uri(source.ExternalTarget!, UriKind.RelativeOrAbsolute);
+                    var target = OfficeIMO.Excel.OpenXml.ExcelPartRef.ToUri(source.ExternalTarget!);
                     hyperlink.SetAttribute(OfficeXmlNamespaces.Relationships, "id",
                         addRelationship(target, source.RelationshipId));
                 }

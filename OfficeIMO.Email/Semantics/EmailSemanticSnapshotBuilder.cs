@@ -18,6 +18,7 @@ internal sealed partial class EmailSemanticSnapshotBuilder {
         MapiKnownProperties.PidTag.ObjectType,
         MapiKnownProperties.PidTag.EntryId,
         MapiKnownProperties.PidTag.RowId,
+        MapiKnownProperties.PidTag.LtpRowId,
         MapiKnownProperties.PidTag.SearchKey,
         MapiKnownProperties.PidTag.AttachData,
         MapiKnownProperties.PidTag.SourceKey,

@@ -12,47 +12,48 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("ThemeStyles");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("ThemeStyles");
                     sheet.Cell(1, 1).SetValue("Theme styled");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
+                    uint baseStyleIndex = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single().StyleIndex ?? 0U;
 
-                    Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                        Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        Cell cell = package.WorkbookPart.WorksheetParts.Single().Worksheet.Descendants<Cell>().Single();
+                        CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
 
-                    var themedFont = new Font(new Color { Theme = 4U, Tint = -0.4D });
-                    stylesheet.Fonts!.Append(themedFont);
-                    stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
+                        var themedFont = new Font(new Color { Theme = 4U, Tint = -0.4D });
+                        stylesheet.Fonts!.Append(themedFont);
+                        stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
 
-                    var themedFill = new Fill(new PatternFill {
-                        PatternType = PatternValues.Solid,
-                        ForegroundColor = new ForegroundColor { Theme = 1U, Tint = 0.4D },
-                        BackgroundColor = new BackgroundColor { Indexed = 64U }
+                        var themedFill = new Fill(new PatternFill {
+                            PatternType = PatternValues.Solid,
+                            ForegroundColor = new ForegroundColor { Theme = 1U, Tint = 0.4D },
+                            BackgroundColor = new BackgroundColor { Indexed = 64U }
+                        });
+                        stylesheet.Fills!.Append(themedFill);
+                        stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
+
+                        var themedBorder = new Border(
+                            new LeftBorder(),
+                            new RightBorder(),
+                            new TopBorder(new Color { Theme = 5U, Tint = 0.2D }) { Style = BorderStyleValues.Thin },
+                            new BottomBorder());
+                        stylesheet.Borders!.Append(themedBorder);
+                        stylesheet.Borders.Count = (uint)stylesheet.Borders.Count();
+
+                        var themedFormat = (CellFormat)baseFormat.CloneNode(true);
+                        themedFormat.FontId = stylesheet.Fonts.Count!.Value - 1;
+                        themedFormat.FillId = stylesheet.Fills.Count!.Value - 1;
+                        themedFormat.BorderId = stylesheet.Borders.Count!.Value - 1;
+                        themedFormat.ApplyFont = true;
+                        themedFormat.ApplyFill = true;
+                        themedFormat.ApplyBorder = true;
+                        stylesheet.CellFormats.Append(themedFormat);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
                     });
-                    stylesheet.Fills!.Append(themedFill);
-                    stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
-
-                    var themedBorder = new Border(
-                        new LeftBorder(),
-                        new RightBorder(),
-                        new TopBorder(new Color { Theme = 5U, Tint = 0.2D }) { Style = BorderStyleValues.Thin },
-                        new BottomBorder());
-                    stylesheet.Borders!.Append(themedBorder);
-                    stylesheet.Borders.Count = (uint)stylesheet.Borders.Count();
-
-                    var themedFormat = (CellFormat)baseFormat.CloneNode(true);
-                    themedFormat.FontId = stylesheet.Fonts.Count!.Value - 1;
-                    themedFormat.FillId = stylesheet.Fills.Count!.Value - 1;
-                    themedFormat.BorderId = stylesheet.Borders.Count!.Value - 1;
-                    themedFormat.ApplyFont = true;
-                    themedFormat.ApplyFill = true;
-                    themedFormat.ApplyBorder = true;
-                    stylesheet.CellFormats.Append(themedFormat);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                    stylesheet.Save();
 
                     document.Save(xlsOutputPath);
                 }

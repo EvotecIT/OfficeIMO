@@ -2,6 +2,7 @@ using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -53,19 +54,19 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralPlanning_BoundsUnloadedNativeConnectionMetadata() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            ConnectionsPart connectionsPart = document.WorkbookPartRoot.AddNewPart<ConnectionsPart>();
+            ExcelPartRef connectionsPart = document.WorkbookPartRoot.AddNewPart(ExcelPartKind.Connections);
             byte[] payload = Encoding.UTF8.GetBytes(
                 "<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 + new string('x', ExcelDocument.MaximumWorkbookConnectionMetadataCharacters)
                 + "</connections>");
             using (var stream = new MemoryStream(payload, writable: false)) {
-                connectionsPart.FeedData(stream);
+                connectionsPart.Feed(stream);
             }
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() => sheet.PlanInsertRows(1));
 
             Assert.Contains("connection metadata exceeds", exception.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.False(connectionsPart.IsRootElementLoaded);
+            Assert.False(connectionsPart.IsRootLoaded);
         }
 
         [Fact]

@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using OfficeIMO.Tool.Commands.Reader;
 using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Workflows;
@@ -8,7 +9,8 @@ internal sealed partial class OfficeImoAgentService {
     // Runs one catalog route through the shared Workflows runner, the same registration the CLI and Workflows hosts use.
     private async Task<AgentConvertResult> ConvertRouteAsync(string path, string outputPath, string format, bool overwrite,
         long maximumInputBytes, long maximumOutputBytes, OfficeConversionProfile outputProfile, CancellationToken token,
-        PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null) {
+        PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null,
+        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false) {
         string input = _pathPolicy.ResolveInput(path);
         if (Directory.Exists(input)) throw new AgentUsageException("Document conversion requires one local file; directory packages are limited to iWork sources.");
         string destination = _pathPolicy.ResolveOutput(outputPath);
@@ -34,8 +36,10 @@ internal sealed partial class OfficeImoAgentService {
         var request = new OfficeWorkflowRequest {
             InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
             ConversionRouteId = route.Id, OutputProfile = outputProfile,
-            ConversionOptions = epub != null ? new OfficeConversionOptions {
-                RegisteredSettings = new OfficeWorkflowRouteSettings { PdfEpub = epub }
+            ConversionOptions = epub != null || epubProfile.HasValue || epubGrayscale ? new OfficeConversionOptions {
+                EpubReaderProfile = epubProfile ?? EpubReaderProfile.Standard,
+                EpubGrayscale = epubGrayscale,
+                RegisteredSettings = epub != null ? new OfficeWorkflowRouteSettings { PdfEpub = epub } : null
             } : null,
             ConflictPolicy = overwrite ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
             Limits = new OfficeOperationLimits { MaximumInputBytes = maximumInputBytes, MaximumOutputBytes = maximumOutputBytes },

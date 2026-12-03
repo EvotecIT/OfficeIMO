@@ -127,7 +127,6 @@ public partial class Word {
         var paragraph = document.AddParagraph("Kept");
         WordBreak pageBreak = paragraph.AddBreak(WordBreakType.Page).Break!;
         WordTabChar tab = paragraph.AddTab().Tab!;
-        _ = document._wordprocessingDocument;
 
         equation.Text = "after";
         pageBreak.Remove();

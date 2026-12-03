@@ -35,8 +35,10 @@ public partial class Word {
             preceding.LineSpacingBefore = preceding.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren<W.Run>();
-        paragraph._paragraph.Append(TextLine("A", 12, true), TextLine("B", 12, false));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<W.Run>();
+            p.Append(TextLine("A", 12, true), TextLine("B", 12, false));
+        });
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(height));
         paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

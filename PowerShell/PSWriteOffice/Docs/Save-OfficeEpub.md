@@ -11,11 +11,13 @@ Saves a native EPUB publication, rejecting loss unless explicitly allowed.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Save-OfficeEpub [[-Path] <string>] -Document <EpubPublication> [-AllowLoss] [-RemoveInvalidatedSignatures] [-MaxOutputBytes <long>] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Save-OfficeEpub [[-Path] <string>] -Document <EpubPublication> [-AllowLoss] [-RemoveInvalidatedSignatures] [-MaxOutputBytes <long>] [-ReaderProfile <EpubReaderProfile>] [-GrayscaleImages] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
 Save replaces its destination after validation. PassThru returns the native write report.
+
+Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.
 
 ## EXAMPLES
 
@@ -56,6 +58,22 @@ Required: True
 Position: named
 Default value: None
 Accept pipeline input: True (ByValue)
+Accept wildcard characters: False
+```
+
+### -GrayscaleImages
+Convert supported raster pixels to grayscale with an e-ink EPUB profile.
+
+```yaml
+Type: SwitchParameter
+Parameter Sets: Document
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
@@ -102,6 +120,22 @@ Possible values:
 
 Required: False
 Position: 0
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ReaderProfile
+Reader profile for EPUB output. Kobo requires a .kepub.epub path.
+
+```yaml
+Type: EpubReaderProfile
+Parameter Sets: Document
+Aliases: None
+Possible values: Standard, Kobo, SendToKindle, EInkCompact, EInkLarge
+
+Required: False
+Position: named
 Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False

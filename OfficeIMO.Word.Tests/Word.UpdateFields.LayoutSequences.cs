@@ -58,34 +58,36 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AddNestedField(WordDocument document, string label, string instruction, string nestedInstruction) {
-            Paragraph xml = document.AddParagraph(label + " ")._paragraph;
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
-            xml.Append(new Run(new FieldCode(instruction) { Space = SpaceProcessingModeValues.Preserve }));
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
-            xml.Append(new Run(new FieldCode(nestedInstruction) { Space = SpaceProcessingModeValues.Preserve }));
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
-            xml.Append(new Run(new Text("1")));
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
-            xml.Append(new Run(new Text("0")));
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            document.AddParagraph(label + " ").Edit(xml => {
+                xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
+                xml.Append(new Run(new FieldCode(instruction) { Space = SpaceProcessingModeValues.Preserve }));
+                xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
+                xml.Append(new Run(new FieldCode(nestedInstruction) { Space = SpaceProcessingModeValues.Preserve }));
+                xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
+                xml.Append(new Run(new Text("1")));
+                xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
+                xml.Append(new Run(new Text("0")));
+                xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
         }
 
         private static void AddSequenceParagraph(WordDocument document, string label, string instruction, bool nestedPage = false) {
             WordParagraph paragraph = document.AddParagraph(label + " ");
-            Paragraph xml = paragraph._paragraph;
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
-            xml.Append(new Run(new FieldCode(instruction) { Space = SpaceProcessingModeValues.Preserve }));
-            if (nestedPage) {
+            paragraph.Edit(xml => {
                 xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
-                xml.Append(new Run(new FieldCode(" PAGE ") { Space = SpaceProcessingModeValues.Preserve }));
+                xml.Append(new Run(new FieldCode(instruction) { Space = SpaceProcessingModeValues.Preserve }));
+                if (nestedPage) {
+                    xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
+                    xml.Append(new Run(new FieldCode(" PAGE ") { Space = SpaceProcessingModeValues.Preserve }));
+                    xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
+                    xml.Append(new Run(new Text("1")));
+                    xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                }
                 xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
-                xml.Append(new Run(new Text("1")));
+                xml.Append(new Run(new Text("0")));
                 xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            }
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
-            xml.Append(new Run(new Text("0")));
-            xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
         }
     }
 }

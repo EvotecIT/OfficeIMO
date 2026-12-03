@@ -706,6 +706,12 @@ Attachment streams remain bounded and operation-scoped. A requested verification
 ordinals, outcomes, and difference-path tokens without subjects, addresses, message content, filenames, or store IDs.
 Use `DiscardIncompleteState` when an interrupted migration must not retain its writer-owned staging files.
 
+When converting an OST, an item explicitly marked as header-only is reported as an omission in PST, mbox,
+and Maildir output. A PST conversion with `FailOnLoss` or a mailbox conversion with `Block` refuses to publish
+that result. An item marked for download whose local completeness is unclear gets an informational diagnostic.
+Semantic verification compares the data available in the local source with the output. To include more mailbox
+content, let Outlook finish downloading it and use an updated copy of the OST.
+
 ### Converting whole mailboxes
 
 `EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file or Maildir tree into an mbox tree or a Maildir

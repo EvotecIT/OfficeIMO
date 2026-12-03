@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(page.Orientation);
             Assert.Null(page.FitToWidth);
             Assert.Equal(80U, page.Scale);
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet;
+            Worksheet worksheet = sheet.SdkWorksheetPart().Worksheet;
             Assert.Null(worksheet.GetFirstChild<SheetProperties>()?.GetFirstChild<PageSetupProperties>()?.FitToPage);
             Assert.Null(worksheet.GetFirstChild<PageSetup>()!.Orientation);
         }

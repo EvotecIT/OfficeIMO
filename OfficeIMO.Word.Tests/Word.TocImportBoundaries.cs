@@ -12,27 +12,27 @@ namespace OfficeIMO.Tests {
         public void Test_BareIndexLeavesAnUnsplitRangeInPlace(string shape) {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
-                Paragraph first = source.AddParagraph()._paragraph;
+                WordParagraph first = source.AddParagraph();
                 if (shape == "wrapped simple field") {
-                    first.Append(new AlternateContent(
+                    first.Edit(markup => markup.Append(new AlternateContent(
                         new AlternateContentChoice(new Run(new Text("Before")), new SimpleField(new Run(new Text("Old index"))) {
                             Instruction = " INDEX "
                         }, new Run(new Text("After"))) { Requires = "w14" },
-                        new AlternateContentFallback(new Run(new Text("Fallback")))));
+                        new AlternateContentFallback(new Run(new Text("Fallback"))))));
                 } else if (shape == "different field boundaries in alternate branches") {
-                    first.Append(TocImportFieldMarker(FieldCharValues.Begin), new Run(new FieldCode(" INDEX ")),
+                    first.Edit(markup => markup.Append(TocImportFieldMarker(FieldCharValues.Begin), new Run(new FieldCode(" INDEX ")),
                         TocImportFieldMarker(FieldCharValues.Separate),
                         new AlternateContent(
                             new AlternateContentChoice(new Run(new Text("Old index"))) { Requires = "w14" },
                             new AlternateContentFallback(TocImportFieldMarker(FieldCharValues.End),
                                 new Run(new Text("Keep this fallback")), TocImportFieldMarker(FieldCharValues.Begin),
                                 new Run(new FieldCode(" AUTHOR ")), TocImportFieldMarker(FieldCharValues.Separate))),
-                        TocImportFieldMarker(FieldCharValues.End));
+                        TocImportFieldMarker(FieldCharValues.End)));
                 } else {
-                    first.Append(TocImportFieldMarker(FieldCharValues.Begin), new Run(new FieldCode(" INDEX ")),
-                        TocImportFieldMarker(FieldCharValues.Separate));
+                    first.Edit(markup => markup.Append(TocImportFieldMarker(FieldCharValues.Begin), new Run(new FieldCode(" INDEX ")),
+                        TocImportFieldMarker(FieldCharValues.Separate)));
                     source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Table in the existing result";
-                    source.AddParagraph()._paragraph.Append(TocImportFieldMarker(FieldCharValues.End));
+                    source.AddParagraph().Edit(markup => markup.Append(TocImportFieldMarker(FieldCharValues.End)));
                 }
                 bytes = source.ToBytes();
             }
@@ -51,9 +51,9 @@ namespace OfficeIMO.Tests {
         public void Test_BareIndexRefreshPreservesTheFollowingBookmarkEnd() {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
-                source.AddParagraph("Bookmark start")._paragraph.PrependChild(new BookmarkStart { Id = "42", Name = "Range" });
-                source.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("Old index"))) { Instruction = " INDEX " },
-                    new BookmarkEnd { Id = "42" });
+                source.AddParagraph("Bookmark start").Edit(markup => markup.PrependChild(new BookmarkStart { Id = "42", Name = "Range" }));
+                source.AddParagraph().Edit(markup => markup.Append(new SimpleField(new Run(new Text("Old index"))) { Instruction = " INDEX " },
+                    new BookmarkEnd { Id = "42" }));
                 bytes = source.ToBytes();
             }
 
@@ -68,12 +68,12 @@ namespace OfficeIMO.Tests {
         public void Test_BareIndexRefreshSplitsAtTheOuterFieldEnd() {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
-                source.AddParagraph()._paragraph.Append(TocImportFieldMarker(FieldCharValues.Begin),
+                source.AddParagraph().Edit(markup => markup.Append(TocImportFieldMarker(FieldCharValues.Begin),
                     new Run(new FieldCode(" INDEX ")), TocImportFieldMarker(FieldCharValues.Separate),
                     TocImportFieldMarker(FieldCharValues.Begin), new Run(new FieldCode(" PAGE ")),
                     TocImportFieldMarker(FieldCharValues.Separate), new Run(new Text("Old result")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End },
-                        new FieldChar { FieldCharType = FieldCharValues.End }, new Text("After index")));
+                        new FieldChar { FieldCharType = FieldCharValues.End }, new Text("After index"))));
                 bytes = source.ToBytes();
             }
 
@@ -89,13 +89,13 @@ namespace OfficeIMO.Tests {
         public void Test_BareIndexRefreshPreservesAdjacentFieldsThatShareRuns() {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
-                source.AddParagraph()._paragraph.Append(TocImportFieldMarker(FieldCharValues.Begin),
+                source.AddParagraph().Edit(markup => markup.Append(TocImportFieldMarker(FieldCharValues.Begin),
                     new Run(new FieldCode(" AUTHOR ")), TocImportFieldMarker(FieldCharValues.Separate), new Run(new Text("Ada")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }, new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" INDEX ")), TocImportFieldMarker(FieldCharValues.Separate), new Run(new Text("Old index")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }, new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" PAGE ")), TocImportFieldMarker(FieldCharValues.Separate), new Run(new Text("1")),
-                    TocImportFieldMarker(FieldCharValues.End));
+                    TocImportFieldMarker(FieldCharValues.End)));
                 bytes = source.ToBytes();
             }
 

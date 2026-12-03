@@ -149,9 +149,9 @@ namespace OfficeIMO.Tests
                 sheet.AddPivotTable("A1:B2", "D4", pivotOptions2);
             }
 
-            string before = sheet.WorksheetPart.Worksheet.OuterXml;
+            string before = sheet.SdkWorksheetPart().Worksheet.OuterXml;
             Assert.Throws<NotSupportedException>(() => sheet.MaterializePivotTable("DatePivot"));
-            Assert.Equal(before, sheet.WorksheetPart.Worksheet.OuterXml);
+            Assert.Equal(before, sheet.SdkWorksheetPart().Worksheet.OuterXml);
         }
     }
 }

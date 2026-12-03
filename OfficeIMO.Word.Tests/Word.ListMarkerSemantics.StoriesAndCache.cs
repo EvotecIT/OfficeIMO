@@ -67,12 +67,12 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void RemovingLevelInvalidatesStyleLinkedListMembership() {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510RemovableLevel" }));
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node,
+            level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510RemovableLevel" }));
         WordParagraph item = document.AddParagraph("Linked item");
-        item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RemovableLevel" });
+        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510RemovableLevel" }));
 
         Assert.True(item.IsListItem);
         Assert.Equal("1.", WordDocumentTraversal.BuildListMarkers(document)[item].Marker);
@@ -85,12 +85,12 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void ReplacingAbstractDefinitionInvalidatesStyleLinkedListMembership() {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditStyles(document, styles => styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = "Issue2510ReplaceDefinition" }));
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-        list.Numbering.Levels[0].OpenXmlLevel().Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" });
+        WordNodeXml.Edit<Level>(document, list.Numbering.Levels[0].Node,
+            level => level.Append(new ParagraphStyleIdInLevel { Val = "Issue2510ReplaceDefinition" }));
         WordParagraph item = document.AddParagraph("Linked item");
-        item._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510ReplaceDefinition" });
+        item.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "Issue2510ReplaceDefinition" }));
 
         Assert.True(item.IsListItem);
         list.ConvertToBulleted();

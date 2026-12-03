@@ -19,31 +19,40 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Other");
             sheet.SetArrayFormula("A1:A1", "SEQUENCE(0)");
             document.Calculate();
-            var workbook = document.WorkbookPartRoot;
-            Metadata metadata = workbook.CellMetadataPart!.Metadata!;
-            ValueMetadata blocks = metadata.GetFirstChild<ValueMetadata>()!;
-            MetadataBlock template = blocks.Elements<MetadataBlock>().First();
-            for (int index = 1; index < 128; index++) blocks.Append(template.CloneNode(true));
-            blocks.Count = 128;
-            var values = workbook.RdRichValueParts.Single().RichValueData!;
-            Rich.RichValue value = values.Elements<Rich.RichValue>().First();
-            var structures = workbook.GetPartsOfType<RdRichValueStructurePart>().Single().RichValueStructures!;
-            Rich.RichValueStructure structure = structures.Elements<Rich.RichValueStructure>().First();
-            value.RemoveAllChildren();
-            structure.RemoveAllChildren();
-            for (int index = 0; index < 64; index++) {
-                structure.Append(new Rich.Key {
-                    N = index == 63 || (duplicateKey && index == 0) ? "errorType" : "key" + index,
-                    T = Rich.RichValueValueType.I
-                });
-                value.Append(new Rich.Value(index == 63 ? code : "0"));
-            }
-            ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-            cell.ValueMetadataIndex = 128;
-            var lookup = RichValueErrorLookup.FromRoots(metadata, values, structures);
+            Metadata metadata = null!;
+            Rich.RichValueData values = null!;
+            Rich.RichValueStructures structures = null!;
+            Rich.RichValue value = null!;
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                var workbook = package.WorkbookPart!;
+                metadata = workbook.CellMetadataPart!.Metadata!;
+                ValueMetadata blocks = metadata.GetFirstChild<ValueMetadata>()!;
+                MetadataBlock template = blocks.Elements<MetadataBlock>().First();
+                for (int index = 1; index < 128; index++) blocks.Append(template.CloneNode(true));
+                blocks.Count = 128;
+                values = workbook.RdRichValueParts.Single().RichValueData!;
+                value = values.Elements<Rich.RichValue>().First();
+                structures = workbook.GetPartsOfType<RdRichValueStructurePart>().Single().RichValueStructures!;
+                Rich.RichValueStructure structure = structures.Elements<Rich.RichValueStructure>().First();
+                value.RemoveAllChildren();
+                structure.RemoveAllChildren();
+                for (int index = 0; index < 64; index++) {
+                    structure.Append(new Rich.Key {
+                        N = index == 63 || (duplicateKey && index == 0) ? "errorType" : "key" + index,
+                        T = Rich.RichValueValueType.I
+                    });
+                    value.Append(new Rich.Value(index == 63 ? code : "0"));
+                }
+                Sheet entry = workbook.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == "Data");
+                Cell cell = ((WorksheetPart)workbook.GetPartById(entry.Id!.Value!)).Worksheet.Descendants<Cell>().Single();
+                cell.ValueMetaIndex = 128;
+            });
+            RichValueErrorLookup Lookup() => RichValueErrorLookup.FromRoots(
+                ExcelGridMarkup.Parse(metadata.OuterXml), ExcelGridMarkup.Parse(values.OuterXml), ExcelGridMarkup.Parse(structures.OuterXml));
+            var lookup = Lookup();
             for (uint index = 1; index <= 128; index++) Assert.Equal(expected, lookup.Resolve(index, "#VALUE!"));
-            Assert.Equal(expected, sheet.Cell(1, 1).GetValue().Value);
-            byte[] bytes = document.ToBytes();
+            Assert.Equal(expected, edited["Data"].Cell(1, 1).GetValue().Value);
+            byte[] bytes = edited.ToBytes();
             foreach (string? selection in new string?[] { null, "Data" }) {
                 using var reader = ExcelDocument.OpenReader(new MemoryStream(bytes),
                     new ExcelReaderOptions { SheetName = selection, A1Range = "A1:A1", HasHeaderRow = false });
@@ -52,7 +61,7 @@ namespace OfficeIMO.Tests {
             }
             if (!duplicateKey) {
                 value.Elements<Rich.Value>().Last().Text = "13";
-                Assert.Equal("#CALC!", RichValueErrorLookup.FromRoots(metadata, values, structures).Resolve(128, "#VALUE!"));
+                Assert.Equal("#CALC!", Lookup().Resolve(128, "#VALUE!"));
             }
         }
 
@@ -68,7 +77,7 @@ namespace OfficeIMO.Tests {
             heights[3] = 0;
             sheet.SetImportedRowLayout(heights, new[] { 2, 1001 }, CancellationToken.None);
             using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
-            var rows = reopened["Data"].WorksheetPart.Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().ToArray();
+            var rows = reopened["Data"].SdkWorksheetPart().Worksheet.GetFirstChild<SheetData>()!.Elements<Row>().ToArray();
             Assert.Equal(Enumerable.Range(1, 1002).Select(index => (uint)index), rows.Select(row => row.RowIndex!.Value));
             Assert.Equal(20.123456789d, rows[0].Height!.Value);
             Assert.Null(rows[2].Height);

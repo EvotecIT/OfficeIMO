@@ -10,6 +10,9 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Excel;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using Xunit;
 using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 using Vt = DocumentFormat.OpenXml.VariantTypes;
@@ -1290,8 +1293,6 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(memory, new ExcelCreateOptions { PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose })) {
                 var sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).SetValue("Value");
-                var worksheet = sheet.WorksheetPart.Worksheet;
-                var sheetData = worksheet.GetFirstChild<SheetData>()!;
                 var columns = new Columns(new Column {
                     Min = 1U,
                     Max = 1U,
@@ -1299,7 +1300,7 @@ namespace OfficeIMO.Tests
                     CustomWidth = true,
                     Phonetic = true
                 });
-                worksheet.InsertBefore(columns, sheetData);
+                InsertWorksheetMarkup(sheet, columns);
             }
 
             memory.Position = 0;
@@ -1501,15 +1502,14 @@ namespace OfficeIMO.Tests
             cell.ValueType = ExcelCellValueType.SharedString;
             cell.ValueText = "0";
 
-            var workbookPart = sheet.WorksheetPart.GetParentParts().OfType<WorkbookPart>().Single();
-            var sharedStringPart = workbookPart.AddNewPart<SharedStringTablePart>();
-            sharedStringPart.SharedStringTable = new SharedStringTable(
+            var sharedStringTable = new SharedStringTable(
                 new SharedStringItem(
                     new Run(new Text("Rich ")),
                     new Run(new Text("shared")))) {
                     Count = 1U,
                     UniqueCount = 1U
                 };
+            document.WorkbookPartRoot.AddNewPart(ExcelPartKind.SharedStrings).Feed(Encoding.UTF8.GetBytes(sharedStringTable.OuterXml));
 
             document.Save(memory);
 
@@ -1601,10 +1601,9 @@ namespace OfficeIMO.Tests
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Metadata");
             sheet.Cell(1, 1).SetValue("Watched");
-            var worksheet = sheet.WorksheetPart.Worksheet;
-            worksheet.Append(new SheetCalculationProperties { FullCalculationOnLoad = true });
-            worksheet.Append(new PhoneticProperties { FontId = 0U });
-            worksheet.Append(new CellWatches(new CellWatch { CellReference = "A1" }));
+            InsertWorksheetMarkup(sheet, new SheetCalculationProperties { FullCalculationOnLoad = true });
+            InsertWorksheetMarkup(sheet, new PhoneticProperties { FontId = 0U });
+            InsertWorksheetMarkup(sheet, new CellWatches(new CellWatch { CellReference = "A1" }));
 
             document.Save(memory);
 
@@ -1655,11 +1654,8 @@ namespace OfficeIMO.Tests
             var sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Value");
 
-            var workbookPart = sheet.WorksheetPart.GetParentParts().OfType<WorkbookPart>().Single();
-            var workbook = workbookPart.Workbook;
-            var sheets = workbook.GetFirstChild<Sheets>()!;
-            workbook.InsertBefore(new WorkbookProperties { Date1904 = true }, sheets);
-            workbook.InsertBefore(new BookViews(new WorkbookView { ActiveTab = 0U, FirstSheet = 0U }), sheets);
+            InsertWorkbookMarkupBeforeSheets(document, new WorkbookProperties { Date1904 = true });
+            InsertWorkbookMarkupBeforeSheets(document, new BookViews(new WorkbookView { ActiveTab = 0U, FirstSheet = 0U }));
             document.ProtectWorkbook(new ExcelWorkbookProtectionOptions {
                 ProtectStructure = true,
                 ProtectWindows = true,
@@ -4223,19 +4219,7 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
 
-                var relationship = sheet.WorksheetPart.AddHyperlinkRelationship(new Uri("https://example.org/deferred"), true);
-                var hyperlinks = sheet.WorksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
-                if (hyperlinks == null) {
-                    hyperlinks = new Hyperlinks();
-                    var tableParts = sheet.WorksheetPart.Worksheet.Elements<TableParts>().FirstOrDefault();
-                    if (tableParts == null) {
-                        sheet.WorksheetPart.Worksheet.Append(hyperlinks);
-                    } else {
-                        sheet.WorksheetPart.Worksheet.InsertBefore(hyperlinks, tableParts);
-                    }
-                }
-
-                hyperlinks.Append(new Hyperlink { Reference = "D7", Id = relationship.Id });
+                AddRawExternalHyperlink(sheet, "D7", new Uri("https://example.org/deferred"));
 
                 var chartData = new ExcelChartData(
                     rows.Select(row => row.Name),
@@ -4269,8 +4253,7 @@ namespace OfficeIMO.Tests
             {
                 var links = document.AddSheet("Links");
                 links.SetHyperlink(1, 1, "https://example.org/review", display: "Review link", style: false);
-                var customPart = document._spreadSheetDocument.AddCustomFilePropertiesPart();
-                customPart.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties(new DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty(new Vt.VTLPWSTR("preserved")) { FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}", PropertyId = 2, Name = "OfficeIMOReview" });
+                document.SetCustomDocumentProperty("OfficeIMOReview", "preserved");
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
@@ -4384,7 +4367,7 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.Cell(2, 4).SetValue("Styled side note");
 
-                uint styleIndex = AddBoldCellStyle(document._spreadSheetDocument);
+                uint styleIndex = AddBoldCellStyle(document);
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["D2"].StyleIndex = styleIndex;
 
@@ -4410,7 +4393,7 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.Cell(2, 4).SetValue("Styled side note");
 
-                uint styleIndex = AddBoldCellStyle(document._spreadSheetDocument);
+                uint styleIndex = AddBoldCellStyle(document);
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["D2"].StyleIndex = styleIndex;
 
@@ -4435,7 +4418,7 @@ namespace OfficeIMO.Tests
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.Cell(2, 4).SetValue("Styled side note");
 
-                uint styleIndex = AddBoldCellStyle(document._spreadSheetDocument);
+                uint styleIndex = AddBoldCellStyle(document);
                 var sourceCells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 sourceCells["D2"].StyleIndex = styleIndex;
 
@@ -4715,41 +4698,6 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
-        public void PerformanceReview_InsertObjects_CompactOverlayCellReferencesKeepSideColumnMutation()
-        {
-            using var memory = new MemoryStream();
-            var rows = new[]
-            {
-                new PerformanceObjectExportRow("North", 10, new DateTime(2026, 5, 19)),
-                new PerformanceObjectExportRow("South", 20, new DateTime(2026, 5, 20)),
-                new PerformanceObjectExportRow("East", 30, new DateTime(2026, 5, 21))
-            };
-            using (var document = ExcelDocument.Create(new MemoryStream()))
-            {
-                var sheet = document.AddSheet("Data");
-                sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
-                sheet.AddPivotTable("A1:C4", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
-                sheet.Cell(2, 4).SetValue("Compact side note");
-                var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-                sheetData.RemoveAllChildren<Row>();
-                sheetData.Append(new Row());
-                sheetData.Append(new Row(new Cell(), new Cell(), new Cell(), new Cell { DataType = CellValues.String, CellValue = new CellValue("Compact side note") }));
-                document.Save(memory);
-                Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
-                Assert.True(document.LastSaveDiagnostics.UsedFastPackageWriter);
-            }
-
-            memory.Position = 0;
-            using var spreadsheet = SpreadsheetDocument.Open(memory, false);
-            var worksheetPart = spreadsheet.WorkbookPart!.WorksheetParts.Single(part => part.PivotTableParts.Any());
-            var cells = worksheetPart.Worksheet.Descendants<Cell>().ToDictionary(cell => cell.CellReference!.Value!);
-            Assert.Equal("North", GetSpreadsheetCellText(spreadsheet, cells["A2"]));
-            Assert.Equal("Compact side note", GetSpreadsheetCellText(spreadsheet, cells["D2"]));
-            Assert.Empty(new OpenXmlValidator().Validate(spreadsheet).ToList());
-        }
-
-        [Fact]
         public void PerformanceReview_InsertObjects_PostFeatureInRangeMutationMaterializesSourceRows()
         {
             using var memory = new MemoryStream();
@@ -4796,27 +4744,17 @@ namespace OfficeIMO.Tests
             dataSet.Tables.Add(table);
             using (var document = ExcelDocument.Create(new MemoryStream()))
             {
-                document._spreadSheetDocument.PackageProperties.Title = "Review Metadata";
-                document._spreadSheetDocument.PackageProperties.Creator = "OfficeIMO Tests";
-                document._spreadSheetDocument.PackageProperties.LastModifiedBy = "Reviewer";
-                document._spreadSheetDocument.PackageProperties.Created = new DateTime(2026, 5, 26, 12, 0, 0, DateTimeKind.Utc);
-                document._spreadSheetDocument.PackageProperties.Modified = new DateTime(2026, 5, 26, 13, 0, 0, DateTimeKind.Utc);
-                var appPart = document._spreadSheetDocument.ExtendedFilePropertiesPart ?? document._spreadSheetDocument.AddExtendedFilePropertiesPart();
-                appPart.Properties = new DocumentFormat.OpenXml.ExtendedProperties.Properties
-                {
-                    Application = new DocumentFormat.OpenXml.ExtendedProperties.Application
-                    {
-                        Text = "OfficeIMO Review App"
-                    },
-                    Company = new DocumentFormat.OpenXml.ExtendedProperties.Company
-                    {
-                        Text = "Evotec"
-                    },
-                    Manager = new DocumentFormat.OpenXml.ExtendedProperties.Manager
-                    {
-                        Text = "OfficeIMO"
-                    }
-                };
+                // Write the property parts directly: the root parts already hold this metadata, and the
+                // public setters would mark the properties changed, which routes the save to the standard writer.
+                document.WriteMaterializedCoreText("title", "Review Metadata");
+                document.WriteMaterializedCoreText("creator", "OfficeIMO Tests");
+                document.WriteMaterializedCoreText("lastModifiedBy", "Reviewer");
+                document.WriteMaterializedCoreDate("created", new DateTime(2026, 5, 26, 12, 0, 0, DateTimeKind.Utc));
+                document.WriteMaterializedCoreDate("modified", new DateTime(2026, 5, 26, 13, 0, 0, DateTimeKind.Utc));
+                var applicationProperties = document.GetMaterializedPropertiesPart(OfficeIMO.Excel.OpenXml.ExcelPartKind.ApplicationProperties, create: true).Root;
+                ExcelApplicationProperties.SetProperty(applicationProperties, "Application", "OfficeIMO Review App");
+                ExcelApplicationProperties.SetProperty(applicationProperties, "Company", "Evotec");
+                ExcelApplicationProperties.SetProperty(applicationProperties, "Manager", "OfficeIMO");
                 var links = document.AddSheet("Links");
                 links.SetHyperlink(1, 1, "https://example.org/review", display: "Review link", style: false);
                 links.Cell(2, 1).SetValue(123.45d);
@@ -4825,9 +4763,8 @@ namespace OfficeIMO.Tests
                 var linkSourceCells = ExcelWorksheetScan.Cells(links.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 linkSourceCells["A3"].ValueType = ExcelCellValueType.Error;
                 linkSourceCells["A3"].ValueText = "#DIV/0!";
-                var customPart = document._spreadSheetDocument.AddCustomFilePropertiesPart();
-                customPart.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties(new DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty(new Vt.VTLPWSTR("preserved")) { FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}", PropertyId = 2, Name = "OfficeIMOReview" });
-                document._spreadSheetDocument.AddExternalRelationship("https://schemas.example.org/officeimo/review", new Uri("https://example.org/package-root"), "rIdCore");
+                document.SetCustomDocumentProperty("OfficeIMOReview", "preserved");
+                document.Package.AddRelationship(null, "https://schemas.example.org/officeimo/review", "https://example.org/package-root", external: true, "rIdCore");
                 document.InsertDataSet(dataSet);
                 var sheet = document.Sheets.First(item => string.Equals(item.Name, "Items", StringComparison.Ordinal));
                 sheet.AddPivotTable("A1:C601", "F20", options: new ExcelPivotTableOptions { RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
@@ -5286,12 +5223,11 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
-                var worksheet = sheet.WorksheetPart.Worksheet;
-                worksheet.InsertBefore(new SheetFormatProperties {
+                InsertWorksheetMarkup(sheet, new SheetFormatProperties {
                     DefaultRowHeight = 21D,
                     DefaultColumnWidth = 14D,
                     CustomHeight = true
-                }, worksheet.GetFirstChild<SheetData>());
+                });
 
                 sheet.Cell(5, 1).SetValue("forces materialization");
                 document.Save(memory);
@@ -5392,15 +5328,7 @@ namespace OfficeIMO.Tests
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddPivotTable("A1:C4", "E2", options: new ExcelPivotTableOptions { Name = "ScorePivot", RowFields = new[] { "Name" }, DataFields = new[] { new ExcelPivotDataField("Score", ExcelPivotDataFunction.Sum, "Total Score") } });
-                var relationship = sheet.WorksheetPart.AddHyperlinkRelationship(new Uri("https://example.org/pivot-fallback"), true);
-                var hyperlinks = sheet.WorksheetPart.Worksheet.Elements<Hyperlinks>().FirstOrDefault();
-                if (hyperlinks == null)
-                {
-                    hyperlinks = new Hyperlinks();
-                    InsertHyperlinksBeforeWorksheetTail(sheet.WorksheetPart.Worksheet, hyperlinks);
-                }
-
-                hyperlinks.Append(new Hyperlink { Reference = "D7", Id = relationship.Id });
+                AddRawExternalHyperlink(sheet, "D7", new Uri("https://example.org/pivot-fallback"));
                 document.Save(memory);
                 Assert.NotEqual(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
             }
@@ -6683,7 +6611,7 @@ namespace OfficeIMO.Tests
             var exception = Assert.Throws<InvalidOperationException>(() => sheet.InsertDataReader(reader, tableName: "ReaderTable"));
             Assert.Contains("Simulated reader failure", exception.Message);
 
-            var sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
+            var sheetData = sheet.SdkWorksheetPart().Worksheet.GetFirstChild<SheetData>()!;
             Assert.Empty(sheetData.Elements<Row>());
         }
 
@@ -6928,48 +6856,54 @@ namespace OfficeIMO.Tests
         }
 
         private static ExcelSheet CreateDeferredSheetHandle(ExcelDocument document, string sheetName) {
-            var workbookPart = document._spreadSheetDocument.WorkbookPart ?? throw new InvalidOperationException("WorkbookPart is null.");
-            var worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
-            worksheetPart.Worksheet = new Worksheet(new SheetData());
-            string relationshipId = workbookPart.GetIdOfPart(worksheetPart);
-            return new ExcelSheet(
-                document,
-                document._spreadSheetDocument,
-                new Sheet { Name = sheetName, Id = relationshipId, SheetId = 9999U });
+            ExcelPartRef workbookPart = document.WorkbookPartRoot;
+            ExcelPartRef worksheetPart = workbookPart.AddNewPart(ExcelPartKind.Worksheet);
+            worksheetPart.Feed(Encoding.UTF8.GetBytes(new Worksheet(new SheetData()).OuterXml));
+            string relationshipId = workbookPart.GetIdOfPart(worksheetPart)!;
+            OfficeXmlNode sheet = ExcelGridMarkup.Parse(new Sheet { Name = sheetName, Id = relationshipId, SheetId = 9999U }.OuterXml);
+            return new ExcelSheet(document, workbookPart, sheet);
         }
 
-        private static uint AddBoldCellStyle(SpreadsheetDocument document) {
-            var stylesPart = document.WorkbookPart!.WorkbookStylesPart ?? document.WorkbookPart.AddNewPart<WorkbookStylesPart>();
-            stylesPart.Stylesheet ??= new Stylesheet(
-                new Fonts(new Font()),
-                new Fills(
-                    new Fill(new PatternFill { PatternType = PatternValues.None }),
-                    new Fill(new PatternFill { PatternType = PatternValues.Gray125 })),
-                new Borders(new Border()),
-                new CellFormats(new CellFormat()));
+        /// <summary>Adds a bold cell format to the workbook's own stylesheet and returns its index.</summary>
+        private static uint AddBoldCellStyle(ExcelDocument document) =>
+            document.EditCellStyles(styles => styles.DeriveFont(0U, font =>
+                font.InsertBefore(font.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "b"), font.FirstChild)));
 
-            var stylesheet = stylesPart.Stylesheet;
-            stylesheet.Fonts ??= new Fonts(new Font());
-            stylesheet.Fills ??= new Fills(
-                new Fill(new PatternFill { PatternType = PatternValues.None }),
-                new Fill(new PatternFill { PatternType = PatternValues.Gray125 }));
-            stylesheet.Borders ??= new Borders(new Border());
-            stylesheet.CellFormats ??= new CellFormats(new CellFormat());
+        /// <summary>Inserts SpreadsheetML markup into the worksheet's own metadata in schema order.</summary>
+        private static OfficeXmlNode InsertWorksheetMarkup(ExcelSheet sheet, OpenXmlElement element) {
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+            OfficeXmlNode slot = ExcelSheet.InsertWorksheetElement(worksheet, element.LocalName);
+            byte[] markup = Encoding.UTF8.GetBytes(element.OuterXml);
+            OfficeXmlNode inserted = worksheet.InsertFragment(OfficeXmlTree.Parse(markup, markup.Length, worksheet.Tree!.Namespaces), slot, default);
+            slot.Remove();
+            return inserted;
+        }
 
-            uint fontId = (uint)stylesheet.Fonts.Elements<Font>().Count();
-            stylesheet.Fonts.Append(new Font(new Bold()));
-            stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Elements<Font>().Count();
+        /// <summary>Appends SpreadsheetML markup as the last child of <paramref name="parent"/>.</summary>
+        private static OfficeXmlNode AppendRawMarkup(OfficeXmlNode parent, OpenXmlElement element) {
+            byte[] markup = Encoding.UTF8.GetBytes(element.OuterXml);
+            return parent.InsertFragment(OfficeXmlTree.Parse(markup, markup.Length, parent.Tree!.Namespaces), default, parent.LastChild);
+        }
 
-            uint styleIndex = (uint)stylesheet.CellFormats.Elements<CellFormat>().Count();
-            stylesheet.CellFormats.Append(new CellFormat {
-                FontId = fontId,
-                FillId = 0U,
-                BorderId = 0U,
-                ApplyFont = true
-            });
-            stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Elements<CellFormat>().Count();
-            stylesheet.Save();
-            return styleIndex;
+        /// <summary>Inserts SpreadsheetML markup into the workbook's own root, directly before its sheets.</summary>
+        private static void InsertWorkbookMarkupBeforeSheets(ExcelDocument document, OpenXmlElement element) {
+            OfficeXmlNode workbook = document.WorkbookRoot;
+            byte[] markup = Encoding.UTF8.GetBytes(element.OuterXml);
+            workbook.InsertFragment(OfficeXmlTree.Parse(markup, markup.Length, workbook.Tree!.Namespaces), workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "sheets"), default);
+        }
+
+        /// <summary>Adds an external hyperlink at <paramref name="reference"/> through the worksheet's own markup and relationships.</summary>
+        private static void AddRawExternalHyperlink(ExcelSheet sheet, string reference, Uri target) {
+            // The worksheet part after pending cell edits are applied, as the hyperlink relationship is added on it.
+            string relationshipId = sheet.WorksheetPart.AddExternalHyperlink(target);
+            OfficeXmlNode hyperlinks = sheet.WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "hyperlinks");
+            var hyperlink = new Hyperlink { Reference = reference, Id = relationshipId };
+            if (hyperlinks.IsNone) {
+                InsertWorksheetMarkup(sheet, new Hyperlinks(hyperlink));
+                return;
+            }
+            byte[] markup = Encoding.UTF8.GetBytes(hyperlink.OuterXml);
+            hyperlinks.InsertFragment(OfficeXmlTree.Parse(markup, markup.Length, hyperlinks.Tree!.Namespaces), default, hyperlinks.LastChild);
         }
 
         private static void AssertRichOverlayStylePersisted(MemoryStream memory) {
@@ -6988,26 +6922,6 @@ namespace OfficeIMO.Tests
             var font = stylesheet.Fonts!.Elements<Font>().ElementAt((int)cellFormat.FontId.Value);
             Assert.NotNull(font.Bold);
             Assert.Empty(new OpenXmlValidator().Validate(spreadsheet).ToList());
-        }
-
-        private static void InsertHyperlinksBeforeWorksheetTail(Worksheet worksheet, Hyperlinks hyperlinks) {
-            OpenXmlElement? insertBefore =
-                worksheet.Elements<PrintOptions>().Cast<OpenXmlElement>()
-                    .Concat(worksheet.Elements<PageMargins>())
-                    .Concat(worksheet.Elements<PageSetup>())
-                    .Concat(worksheet.Elements<HeaderFooter>())
-                    .Concat(worksheet.Elements<RowBreaks>())
-                    .Concat(worksheet.Elements<ColumnBreaks>())
-                    .Concat(worksheet.Elements<DocumentFormat.OpenXml.Spreadsheet.Drawing>())
-                    .Concat(worksheet.Elements<LegacyDrawing>())
-                    .Concat(worksheet.Elements<TableParts>())
-                    .FirstOrDefault();
-
-            if (insertBefore == null) {
-                worksheet.Append(hyperlinks);
-            } else {
-                worksheet.InsertBefore(hyperlinks, insertBefore);
-            }
         }
 
         private static string? GetCellNumberFormatCode(SpreadsheetDocument spreadsheet, Cell cell) {

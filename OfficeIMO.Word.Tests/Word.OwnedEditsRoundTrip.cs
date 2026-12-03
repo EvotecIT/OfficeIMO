@@ -54,10 +54,11 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         WordParagraph host = fixture.AddParagraph();
         host.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        Paragraph paragraph = host._paragraph;
-        Run picture = Assert.Single(paragraph.Elements<Run>(), run => run.Descendants<A.Blip>().Any());
-        picture.Remove();
-        paragraph.Append(new Run(new Text("Before")), new InsertedRun(picture) { Id = "1", Author = "Editor" }, new Run(new Text("After")));
+        host.Edit(paragraph => {
+            Run picture = Assert.Single(paragraph.Elements<Run>(), run => run.Descendants<A.Blip>().Any());
+            picture.Remove();
+            paragraph.Append(new Run(new Text("Before")), new InsertedRun(picture) { Id = "1", Author = "Editor" }, new Run(new Text("After")));
+        });
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         Assert.Single(document.Images).Paragraph.Remove();
@@ -212,11 +213,10 @@ public partial class Word {
 
     private static byte[] TextBoxTableFixture() {
         using var source = WordDocument.Create();
-        _ = source._wordprocessingDocument;
         WordTextBox box = source.AddTextBox("Box text");
-        box.SdkTextBoxContent().Append(new Table(new TableProperties(),
+        WordNodeXml.Edit<TextBoxContent>(source, box.BoxContentNode, content => content.Append(new Table(new TableProperties(),
             new TableGrid(new GridColumn { Width = "1600" }),
-            new TableRow(new TableCell(new Paragraph(new Run(new Text("Original")))))));
+            new TableRow(new TableCell(new Paragraph(new Run(new Text("Original"))))))));
         return source.ToBytes();
     }
 

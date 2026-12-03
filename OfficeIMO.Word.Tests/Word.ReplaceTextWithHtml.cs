@@ -119,9 +119,11 @@ namespace OfficeIMO.Tests {
                 paragraph.Bold = true;
                 paragraph.AddHyperLink("KEN linked TOKEN rest", new System.Uri("https://example.com"));
                 paragraph.AddText(" after").Italic = true;
-                paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-                paragraph._paragraph.ParagraphProperties.SectionProperties =
-                    new SectionProperties(new SectionType { Val = SectionMarkValues.Continuous });
+                paragraph.Edit(p => {
+                    p.ParagraphProperties ??= new ParagraphProperties();
+                    p.ParagraphProperties.SectionProperties =
+                        new SectionProperties(new SectionType { Val = SectionMarkValues.Continuous });
+                });
                 document.AddParagraph("next section");
 
                 Assert.Equal(2, document.ReplaceTextWithHtmlFragment("TOKEN", "<p>Injected</p>"));
@@ -226,12 +228,12 @@ namespace OfficeIMO.Tests {
             WordParagraph plain = document.AddParagraph("before TOKEN after");
             WordParagraph field = document.AddParagraph();
             var marker = new SimpleField(new Run(new Text("TOKEN"))) { Instruction = "PAGE" };
-            field._paragraph.Append(marker);
+            field.Edit(p => p.Append(marker));
 
             Assert.Throws<System.NotSupportedException>(() => document.ReplaceTextWithHtmlFragment("TOKEN", "<p>Injected</p>"));
 
             Assert.Equal("before TOKEN after", plain.Text);
-            Assert.Equal("TOKEN", marker.InnerText);
+            Assert.Equal("TOKEN", field.Xml().GetFirstChild<SimpleField>()!.InnerText);
             Assert.Empty(document.EmbeddedDocuments);
             Assert.Empty(WordPartXml.MainPart(document).Parts(OfficeIMO.Word.OpenXml.WordPackageView.AlternativeFormatRelationshipType));
         }
@@ -245,18 +247,18 @@ namespace OfficeIMO.Tests {
             if (revisionOnEmptyMiddleParagraph) {
                 document.AddParagraph("later TO");
                 WordParagraph revised = document.AddParagraph();
-                revised._paragraph.ParagraphProperties = new ParagraphProperties(
+                revised.Edit(p => p.ParagraphProperties = new ParagraphProperties(
                     new ParagraphMarkRunProperties(
                         new ParagraphMarkRunPropertiesChange(new PreviousParagraphMarkRunProperties(new Bold())) {
                             Author = "Reviewer", Id = "1"
-                        }));
+                        })));
                 document.AddParagraph("KEN after");
             } else {
                 WordParagraph revised = document.AddParagraph("later TOKEN after");
-                revised._paragraph.ParagraphProperties = new ParagraphProperties(
+                revised.Edit(p => p.ParagraphProperties = new ParagraphProperties(
                     new ParagraphPropertiesChange(new PreviousParagraphProperties()) {
                         Author = "Reviewer", Id = "1"
-                    });
+                    }));
             }
             string originalBody = WordPartXml.Body(document).OuterXml;
 

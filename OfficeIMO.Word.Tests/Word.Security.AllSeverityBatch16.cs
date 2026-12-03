@@ -13,9 +13,9 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         using WordDocument document = WordDocument.Create();
         WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
         cell.AddTableCellProperties();
-        cell.SdkCell().TableCellProperties!.TableCellMargin = new TableCellMargin(
+        cell.Edit(c => c.TableCellProperties!.TableCellMargin = new TableCellMargin(
             new TopMargin { Width = "not-a-number" },
-            new BottomMargin { Width = "999999999999" });
+            new BottomMargin { Width = "999999999999" }));
 
         Assert.Null(checked((short?)(cell.MarginTop?.ToTwips())));
         Assert.Null(checked((short?)(cell.MarginBottom?.ToTwips())));
@@ -29,7 +29,7 @@ public sealed class WordAllSeverityBatch16SecurityTests {
         WordPartXml.EditStyles(document, styles => styles.Append(
             new Style { Type = StyleValues.Paragraph, StyleId = "DuplicateStyle" },
             new Style { Type = StyleValues.Paragraph, StyleId = "duplicatestyle" }));
-        document.AddParagraph("Reference: ")._paragraph.Append(BuildSimpleField(" REF Target \\n ", "stale"));
+        document.AddParagraph("Reference: ").Edit(p => p.Append(BuildSimpleField(" REF Target \\n ", "stale")));
 
         Exception? exception = Record.Exception(() => document.UpdateFieldsAndGetReport());
 
@@ -47,7 +47,7 @@ public sealed class WordAllSeverityBatch16SecurityTests {
             original.Append(new Level { LevelIndex = 0 });
             numbering.Append(new AbstractNum(new Level { LevelIndex = 0 }) { AbstractNumberId = abstractId });
         });
-        document.AddParagraph("Reference: ")._paragraph.Append(BuildSimpleField(" REF Target \\n ", "stale"));
+        document.AddParagraph("Reference: ").Edit(p => p.Append(BuildSimpleField(" REF Target \\n ", "stale")));
 
         Exception? exception = Record.Exception(() => document.UpdateFieldsAndGetReport());
 

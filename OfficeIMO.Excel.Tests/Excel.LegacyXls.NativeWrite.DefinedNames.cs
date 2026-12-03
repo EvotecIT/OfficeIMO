@@ -78,13 +78,15 @@ namespace OfficeIMO.Tests {
                     ExcelSheet data = document.AddSheet("Data");
                     data.Cell(1, 1).SetValue(41d);
 
-                    document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName {
-                        Name = "FormulaAnswer",
-                        Text = "'Data'!$A$1+1"
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
+                        names.Append(new DefinedName {
+                            Name = "FormulaAnswer",
+                            Text = "'Data'!$A$1+1"
+                        });
                     });
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -113,17 +115,19 @@ namespace OfficeIMO.Tests {
                     data.Cell(2, 1).SetValue(43d);
                     data.Cell(2, 1).SetFormula("AdjustedAnswer+1");
 
-                    document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName {
-                        Name = "AdjustedAnswer",
-                        Text = "BaseAnswer+1"
-                    });
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName {
-                        Name = "BaseAnswer",
-                        Text = "'Data'!$A$1"
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
+                        names.Append(new DefinedName {
+                            Name = "AdjustedAnswer",
+                            Text = "BaseAnswer+1"
+                        });
+                        names.Append(new DefinedName {
+                            Name = "BaseAnswer",
+                            Text = "'Data'!$A$1"
+                        });
                     });
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -173,13 +177,15 @@ namespace OfficeIMO.Tests {
                     summary.Cell(1, 1).SetValue(100d);
                     summary.Cell(1, 1).SetFormula("RegionTotal");
 
-                    document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName {
-                        Name = "RegionTotal",
-                        Text = "SUM('Region 1:Region 2'!$A$1:$A$2)"
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
+                        names.Append(new DefinedName {
+                            Name = "RegionTotal",
+                            Text = "SUM('Region 1:Region 2'!$A$1:$A$2)"
+                        });
                     });
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -215,13 +221,15 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Names");
                     sheet.Cell(1, 1).SetValue("External workbook");
-                    document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName {
-                        Name = "ExternalWorkbookCell",
-                        Text = "'[Budget.xls]Data'!$A$1"
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
+                        names.Append(new DefinedName {
+                            Name = "ExternalWorkbookCell",
+                            Text = "'[Budget.xls]Data'!$A$1"
+                        });
                     });
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(
@@ -256,13 +264,15 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Names");
                     sheet.Cell(1, 1).SetValue("External name");
-                    document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName {
-                        Name = "ExternalNameFormula",
-                        Text = "[Budget.xls]SalesTotal"
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
+                        names.Append(new DefinedName {
+                            Name = "ExternalNameFormula",
+                            Text = "[Budget.xls]SalesTotal"
+                        });
                     });
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(
@@ -336,13 +346,15 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Names");
                     sheet.Cell(1, 1).SetValue("Scoped external name");
-                    document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                    document.WorkbookRoot.DefinedNames.Append(new DefinedName {
-                        Name = "ScopedExternalNameFormula",
-                        Text = "'[Budget.xls]Feb'!SalesTotal"
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
+                        names.Append(new DefinedName {
+                            Name = "ScopedExternalNameFormula",
+                            Text = "'[Budget.xls]Feb'!SalesTotal"
+                        });
                     });
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(
@@ -374,17 +386,18 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedDefinedNameFormulaPayloadsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("defined-name formula payload lengths outside BIFF8 limits", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Oversized defined-name formula");
-                string longLiteral = "\"" + new string('A', 255) + "\"";
-                string formula = string.Join("&", Enumerable.Repeat(longLiteral, 260));
-
-                document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-                document.WorkbookRoot.DefinedNames.Append(new DefinedName {
-                    Name = "TooLongFormula",
-                    Text = formula
+            string longLiteral = "\"" + new string('A', 255) + "\"";
+            string formula = string.Join("&", Enumerable.Repeat(longLiteral, 260));
+            AssertNativeXlsSaveNotSupportedAfterSheetEdit("defined-name formula payload lengths outside BIFF8 limits",
+                sheet => sheet.Cell(1, 1).SetValue("Oversized defined-name formula"),
+                worksheetPart => {
+                    DocumentFormat.OpenXml.Packaging.WorkbookPart workbookPart = ((DocumentFormat.OpenXml.Packaging.SpreadsheetDocument)worksheetPart.OpenXmlPackage).WorkbookPart!;
+                    DefinedNames names = workbookPart.Workbook.DefinedNames ??= new DefinedNames();
+                    names.Append(new DefinedName {
+                        Name = "TooLongFormula",
+                        Text = formula
+                    });
                 });
-            });
         }
 
         private static void AssertNamedFormula(LegacyXlsWorksheet worksheet, int row, double expectedValue) {

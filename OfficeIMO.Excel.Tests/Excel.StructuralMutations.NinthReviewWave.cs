@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).SetValue(2);
             switch (kind) {
                 case "validation":
-                    sheet.WorksheetPart.Worksheet.Append(new DataValidations(
+                    InsertWorksheetMarkup(sheet, new DataValidations(
                         new DataValidation {
                             Type = DataValidationValues.Whole,
                             SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:B1" }
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             ExcelThreadedCommentInfo threaded = Assert.Single(sheet.GetThreadedComments());
             Assert.Equal("F1", threaded.CellReference);
             Assert.Equal("Keep threaded", threaded.Text);
-            Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
+            Assert.Single(sheet.SdkWorksheetPart().VmlDrawingParts);
             Assert.Empty(document.ValidateDocument());
         }
 
@@ -72,71 +72,79 @@ namespace OfficeIMO.Tests {
         public void Test_MutationSnapshot_RestoresNamedSheetViews() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            AddNamedSheetViewFilter(sheet, "A1:B2");
-            NamedSheetViewsPart part = Assert.Single(sheet.WorksheetPart.NamedSheetViewsParts);
+            SetRawNamedSheetViewFilter(sheet, "A1:B2");
             using var cancellation = new CancellationTokenSource();
 
             Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {
-                part.NamedSheetViews!.Descendants()
-                    .Single(element => element.LocalName == "nsvFilter")
-                    .SetAttribute(new OpenXmlAttribute("ref", string.Empty, "C1:D2"));
-                part.NamedSheetViews.Save();
+                SetRawNamedSheetViewFilter(sheet, "C1:D2");
                 cancellation.Cancel();
             }, 0, new ExcelMutationPlanOptions(), cancellation.Token));
 
-            OpenXmlElement restored = Assert.Single(sheet.WorksheetPart.NamedSheetViewsParts)
-                .NamedSheetViews!.Descendants()
-                .Single(element => element.LocalName == "nsvFilter");
-            Assert.Equal("A1:B2", restored.GetAttribute("ref", string.Empty).Value);
+            Assert.Equal("A1:B2", SavedNamedSheetViewFilterRange(sheet));
         }
 
         [Fact]
         public void Test_ColumnAndCellEdits_HonorDrawingPlacementModes() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet absoluteSheet = CreateDrawingSheet(document);
-            Xdr.TwoCellAnchor absolute = ReplaceWithTwoCellAnchor(
-                absoluteSheet,
-                fromRow: 4,
-                toRow: 7,
-                toRowOffset: "0",
-                Xdr.EditAsValues.Absolute);
-            absolute.FromMarker!.ColumnId!.Text = (ExcelA1.MaxColumns - 1).ToString();
-            absolute.ToMarker!.ColumnId!.Text = (ExcelA1.MaxColumns - 1).ToString();
+            string lastColumn = (ExcelA1.MaxColumns - 1).ToString();
+            using (ExcelDocument document = LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues.Absolute, lastColumn, lastColumn)) {
+                ExcelSheet absoluteSheet = document["Data"];
 
-            absoluteSheet.InsertColumnsTransactional(1);
+                absoluteSheet.InsertColumnsTransactional(1);
 
-            Assert.Equal((ExcelA1.MaxColumns - 1).ToString(), absolute.FromMarker.ColumnId.Text);
-            Assert.Equal((ExcelA1.MaxColumns - 1).ToString(), absolute.ToMarker.ColumnId!.Text);
+                Assert.Equal((lastColumn, lastColumn), SavedTwoCellAnchorColumns(absoluteSheet));
+            }
 
-            ExcelSheet columnMoveOnlySheet = CreateDrawingSheet(document);
-            Xdr.TwoCellAnchor columnMoveOnly = ReplaceWithTwoCellAnchor(
-                columnMoveOnlySheet,
-                fromRow: 4,
-                toRow: 7,
-                toRowOffset: "0",
-                Xdr.EditAsValues.OneCell);
-            columnMoveOnly.FromMarker!.ColumnId!.Text = "3";
-            columnMoveOnly.ToMarker!.ColumnId!.Text = "8";
+            using (ExcelDocument document = LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues.OneCell, "3", "8")) {
+                ExcelSheet columnMoveOnlySheet = document["Data"];
 
-            columnMoveOnlySheet.InsertColumnsTransactional(4);
+                columnMoveOnlySheet.InsertColumnsTransactional(4);
 
-            Assert.Equal("4", columnMoveOnly.FromMarker.ColumnId.Text);
-            Assert.Equal("9", columnMoveOnly.ToMarker.ColumnId!.Text);
+                Assert.Equal(("4", "9"), SavedTwoCellAnchorColumns(columnMoveOnlySheet));
+            }
 
-            ExcelSheet cellMoveOnlySheet = CreateDrawingSheet(document);
-            Xdr.TwoCellAnchor cellMoveOnly = ReplaceWithTwoCellAnchor(
-                cellMoveOnlySheet,
-                fromRow: 4,
-                toRow: 7,
-                toRowOffset: "0",
-                Xdr.EditAsValues.OneCell);
-            cellMoveOnly.FromMarker!.ColumnId!.Text = "3";
-            cellMoveOnly.ToMarker!.ColumnId!.Text = "8";
+            using (ExcelDocument document = LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues.OneCell, "3", "8")) {
+                ExcelSheet cellMoveOnlySheet = document["Data"];
 
-            cellMoveOnlySheet.InsertCells("D5", ExcelCellShiftDirection.Right);
+                cellMoveOnlySheet.InsertCells("D5", ExcelCellShiftDirection.Right);
 
-            Assert.Equal("4", cellMoveOnly.FromMarker.ColumnId.Text);
-            Assert.Equal("9", cellMoveOnly.ToMarker.ColumnId!.Text);
+                Assert.Equal(("4", "9"), SavedTwoCellAnchorColumns(cellMoveOnlySheet));
+            }
+        }
+
+        private static ExcelDocument LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues editAs, string fromColumn, string toColumn) {
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.Cell(1, 1).SetValue("Category");
+            sheet.Cell(1, 2).SetValue("Value");
+            sheet.Cell(2, 1).SetValue("One");
+            sheet.Cell(2, 2).SetValue(1);
+            sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
+            return SdkPackageSnapshot.EditAndLoad(created, package => {
+                Xdr.WorksheetDrawing drawing = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing!;
+                Xdr.OneCellAnchor oneCellAnchor = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
+                var anchor = new Xdr.TwoCellAnchor(
+                    new Xdr.FromMarker(
+                        new Xdr.ColumnId(fromColumn),
+                        new Xdr.ColumnOffset("0"),
+                        new Xdr.RowId("4"),
+                        new Xdr.RowOffset("0")),
+                    new Xdr.ToMarker(
+                        new Xdr.ColumnId(toColumn),
+                        new Xdr.ColumnOffset("0"),
+                        new Xdr.RowId("7"),
+                        new Xdr.RowOffset("0")),
+                    oneCellAnchor.GetFirstChild<Xdr.GraphicFrame>()!.CloneNode(true),
+                    new Xdr.ClientData()) {
+                    EditAs = editAs
+                };
+                oneCellAnchor.Remove();
+                drawing.Append(anchor);
+            });
+        }
+
+        private static (string From, string To) SavedTwoCellAnchorColumns(ExcelSheet sheet) {
+            Xdr.TwoCellAnchor anchor = Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!.Elements<Xdr.TwoCellAnchor>());
+            return (anchor.FromMarker!.ColumnId!.Text, anchor.ToMarker!.ColumnId!.Text);
         }
 
         [Fact]
@@ -184,8 +192,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Range("A1:B2").AutoFilter();
-            AutoFilter filter = sheet.WorksheetPart.Worksheet.GetFirstChild<AutoFilter>()!;
-            filter.Append(new FilterColumn(new Top10 { Val = 5D }) { ColumnId = 0U });
+            var worksheet = sheet.WorksheetMetadataRoot;
+            AppendRawMarkup(worksheet.Child(worksheet.NamespaceId, "autoFilter"), new FilterColumn(new Top10 { Val = 5D }) { ColumnId = 0U });
 
             ExcelAutoFilterColumnInfo state = Assert.Single(Assert.Single(sheet.GetAutoFilters()).Columns);
 

@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel.Utilities {
     internal static partial class ExcelWorksheetHyperlinkResolver {
-        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(object worksheetPart, string? boundsRangeA1) {
+        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(ExcelPartRef worksheetPart, string? boundsRangeA1) {
             if (!string.IsNullOrWhiteSpace(boundsRangeA1) &&
                 ExcelA1.TryParseRange(boundsRangeA1!, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                 return BuildMap(worksheetPart, firstRow, firstColumn, lastRow, lastColumn);
@@ -12,13 +12,7 @@ namespace OfficeIMO.Excel.Utilities {
             return BuildMap(worksheetPart, 1, 1, ExcelA1.MaxRows, ExcelA1.MaxColumns);
         }
 
-        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(object worksheetPart,
-            int firstBoundRow, int firstBoundColumn, int lastBoundRow, int lastBoundColumn) {
-            ArgumentNullException.ThrowIfNull(worksheetPart);
-            return BuildMap(ExcelPartRef.FromSdk(worksheetPart), firstBoundRow, firstBoundColumn, lastBoundRow, lastBoundColumn);
-        }
-
-        private static Dictionary<string, ExcelHyperlinkInfo> BuildMap(ExcelPartRef part,
+        internal static Dictionary<string, ExcelHyperlinkInfo> BuildMap(ExcelPartRef part,
             int firstBoundRow, int firstBoundColumn, int lastBoundRow, int lastBoundColumn) {
             OfficeXmlNode worksheet = part.Root;
             if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");

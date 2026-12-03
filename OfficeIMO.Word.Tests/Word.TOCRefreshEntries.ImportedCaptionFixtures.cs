@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                 footer = Assert.Single(WordPartXml.Footers(document));
                 Assert.Contains(header.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
                 Assert.Contains(footer.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
-                Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
                 Assert.Contains("Figure 2 Header architecture map", TocText(list));
                 Assert.Contains("Figure 3 Footer recovery map", TocText(list));
-                Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 3 Endnote recovery map", TocText(list));
                 Assert.Contains(footnote.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
                 Assert.Contains(endnote.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
-                Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
                 Assert.Contains("Figure 2 Footnote architecture map", TocText(list));
                 Assert.Contains("Figure 3 Endnote recovery map", TocText(list));
-                Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
     }

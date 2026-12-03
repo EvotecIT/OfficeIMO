@@ -22,7 +22,7 @@ public partial class Excel {
 
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(implicitSource, writable: false));
         SheetFormatProperties projected = Assert.IsType<SheetFormatProperties>(
-            document.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<SheetFormatProperties>());
+            document.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<SheetFormatProperties>());
 
         Assert.Null(projected.DefaultColumnWidth);
         Assert.Equal(baseWidth, projected.BaseColumnWidth?.Value);
@@ -36,9 +36,10 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Geometry");
         sheet.Cell(1, 1).SetValue("Retained");
         sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
-        sheet.WorksheetPart.Worksheet.GetFirstChild<SheetFormatProperties>()!.BaseColumnWidth = baseWidth;
+        using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, source =>
+            source.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetFormatProperties>()!.BaseColumnWidth = baseWidth);
 
-        byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        byte[] package = edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var stream = new MemoryStream(ReadZipEntry(package, "xl/worksheets/sheet1.bin"));
         XlsbRecord format = Assert.Single(XlsbRecordReader.ReadAll(stream), record => record.Type == 485);
 
@@ -57,9 +58,10 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Geometry");
         sheet.Cell(1, 1).SetValue("Retained");
         sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
-        sheet.WorksheetPart.Worksheet.GetFirstChild<SheetFormatProperties>()!.DefaultColumnWidth = width;
+        using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, source =>
+            source.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetFormatProperties>()!.DefaultColumnWidth = width);
 
-        byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
+        byte[] package = edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var stream = new MemoryStream(ReadZipEntry(package, "xl/worksheets/sheet1.bin"));
         XlsbRecord format = Assert.Single(XlsbRecordReader.ReadAll(stream), record => record.Type == 485);
         uint expected = checked((uint)Math.Floor(width * 256D));
@@ -82,7 +84,7 @@ public partial class Excel {
 
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(package, writable: false));
         SheetFormatProperties projected = Assert.IsType<SheetFormatProperties>(
-            document.Sheets[0].WorksheetPart.Worksheet.GetFirstChild<SheetFormatProperties>());
+            document.Sheets[0].SdkWorksheetPart().Worksheet.GetFirstChild<SheetFormatProperties>());
 
         Assert.Equal(9.25D, projected.DefaultColumnWidth?.Value);
         Assert.Null(projected.BaseColumnWidth);

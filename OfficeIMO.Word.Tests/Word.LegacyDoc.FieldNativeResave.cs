@@ -16,7 +16,7 @@ public partial class Word {
     }
 
     private static bool HasCachedPageField(WordParagraph paragraph, string cache = "[Document Page]", bool bold = false) =>
-        paragraph._paragraph.Descendants<W.SimpleField>()
+        paragraph.Xml().Descendants<W.SimpleField>()
             .Any(field => IsFieldInstruction(field, "PAGE") && field.InnerText == cache && field.Descendants<W.Run>()
                 .All(run => run.RunProperties?.NoProof is { } noProof && (noProof.Val?.Value ?? true)
                     && (run.RunProperties?.Bold is { } value && (value.Val?.Value ?? true)) == bold));
@@ -75,10 +75,11 @@ public partial class Word {
     [InlineData("NUMPAGES \\* ARABIC", true)]
     public void LegacyDoc_FieldCountCaches_RetainNativeTextAndInteriorBookmarkOffsets(string instruction, bool complex) {
         using WordDocument source = WordDocument.Create();
-        W.Paragraph[] paragraphs = CreateFieldFormattingStories(source);
+        WordParagraph[] paragraphs = CreateFieldFormattingStoryParagraphs(source);
         for (int index = 0; index < paragraphs.Length; index++) {
             string name = "CountCache" + index;
-            AppendCountCache(paragraphs[index], (200 + index).ToString(), name, instruction, complex);
+            string cache = (200 + index).ToString();
+            paragraphs[index].Edit(paragraphXml => AppendCountCache(paragraphXml, cache, name, instruction, complex));
         }
         string first = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
         string second = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");

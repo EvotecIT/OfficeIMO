@@ -429,10 +429,12 @@ namespace OfficeIMO.Tests {
                 var paragraph = document.AddParagraph();
                 paragraph.AddField(WordFieldType.Author);
 
-                var simpleField = paragraph._paragraph.Elements<SimpleField>().Single();
-                simpleField.RemoveAllChildren<Run>();
-                simpleField.Append(new Run(new Text("Alpha")));
-                simpleField.Append(new Run(new Text("Beta")));
+                paragraph.Edit(paragraphXml => {
+                    var simpleField = paragraphXml.Elements<SimpleField>().Single();
+                    simpleField.RemoveAllChildren<Run>();
+                    simpleField.Append(new Run(new Text("Alpha")));
+                    simpleField.Append(new Run(new Text("Beta")));
+                });
 
                 document.Save();
             }
@@ -455,9 +457,11 @@ namespace OfficeIMO.Tests {
                 var paragraph = document.AddParagraph();
                 paragraph.AddField(WordFieldType.Author, advanced: true);
 
-                var resultRun = paragraph._paragraph.Elements<Run>().Single(run => run.Elements<Text>().Any());
-                resultRun.GetFirstChild<Text>()!.Text = "Alpha";
-                resultRun.InsertAfterSelf(new Run(new Text("Beta")));
+                paragraph.Edit(paragraphXml => {
+                    var resultRun = paragraphXml.Elements<Run>().Single(run => run.Elements<Text>().Any());
+                    resultRun.GetFirstChild<Text>()!.Text = "Alpha";
+                    resultRun.InsertAfterSelf(new Run(new Text("Beta")));
+                });
 
                 document.Save();
             }

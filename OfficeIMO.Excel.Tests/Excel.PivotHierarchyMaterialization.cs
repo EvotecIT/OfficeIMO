@@ -88,13 +88,19 @@ namespace OfficeIMO.Tests
             }
 
             sheet.AddPivotTable("A1:F101", "I1", options: new ExcelPivotTableOptions { Name = "Pivot", RowFields = new[] { "Region", "City" }, ColumnFields = new[] { "Product", "Channel" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue"), new ExcelPivotDataField("Units", ExcelPivotDataFunction.Average, "AverageUnits"), new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Count, "Entries") } });
-            var part = sheet.WorksheetPart.PivotTableParts.Single();
-            string definition = part.PivotTableDefinition!.OuterXml;
-            string cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
+            string definition, cache;
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                var part = SdkMarkupEdits.PivotPart(snapshot, sheet.Name);
+                definition = part.PivotTableDefinition!.OuterXml;
+                cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
+            }
             var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 700 }));
             Assert.Contains("measure input visits", error.Message);
-            Assert.Equal(definition, part.PivotTableDefinition.OuterXml);
-            Assert.Equal(cache, part.PivotTableCacheDefinitionPart.PivotCacheDefinition.OuterXml);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                var part = SdkMarkupEdits.PivotPart(snapshot, sheet.Name);
+                Assert.Equal(definition, part.PivotTableDefinition!.OuterXml);
+                Assert.Equal(cache, part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
+            }
             var result = sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 1200 });
             Assert.Equal("I1:S7", result.OutputRange);
             Assert.Equal(100d, sheet.GetPivotData("Pivot", "Revenue").Value);
@@ -121,18 +127,26 @@ namespace OfficeIMO.Tests
             }
 
             sheet.AddPivotTable("A1:G101", "I1", options: new ExcelPivotTableOptions { Name = "Pivot", RowFields = (headers.Take(6).ToArray())is { } authoredRowFields1 ? System.Linq.Enumerable.ToList(authoredRowFields1) : System.Array.Empty<string>(), DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue") } });
-            var part = sheet.WorksheetPart.PivotTableParts.Single();
-            var definition = part.PivotTableDefinition!;
-            foreach (var field in definition.PivotFields!.Elements<PivotField>())
-                field.DefaultSubtotal = false;
-            definition.ColumnGrandTotals = false;
-            CommitPivotFixture(definition);
-            string before = definition.OuterXml;
-            string cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
+            using var edited = SdkMarkupEdits.EditPivotAndLoad(document, "Source", part => {
+                var definition = part.PivotTableDefinition!;
+                foreach (var field in definition.PivotFields!.Elements<PivotField>())
+                    field.DefaultSubtotal = false;
+                definition.ColumnGrandTotals = false;
+            });
+            sheet = edited.GetSheet("Source");
+            string before, cache;
+            using (var snapshot = SdkPackageSnapshot.Open(edited)) {
+                var part = SdkMarkupEdits.PivotPart(snapshot, "Source");
+                before = part.PivotTableDefinition!.OuterXml;
+                cache = part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml;
+            }
             var error = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 1000 }));
             Assert.Contains("criteria index", error.Message);
-            Assert.Equal(before, part.PivotTableDefinition.OuterXml);
-            Assert.Equal(cache, part.PivotTableCacheDefinitionPart.PivotCacheDefinition.OuterXml);
+            using (var snapshot = SdkPackageSnapshot.Open(edited)) {
+                var part = SdkMarkupEdits.PivotPart(snapshot, "Source");
+                Assert.Equal(before, part.PivotTableDefinition!.OuterXml);
+                Assert.Equal(cache, part.PivotTableCacheDefinitionPart!.PivotCacheDefinition!.OuterXml);
+            }
             Assert.Equal("I1:O101", sheet.MaterializePivotTable("Pivot", new ExcelMutationPlanOptions { MaximumAffectedCells = 1200 }).OutputRange);
             var criteria = headers.Take(6).ToDictionary(field => field, _ => (object? )"Item101");
             Assert.Equal(1d, sheet.GetPivotData("Pivot", "Revenue", criteria).Value);
@@ -140,15 +154,16 @@ namespace OfficeIMO.Tests
 
         [Fact]
         public void Test_PivotHierarchyMaterialization_RejectsDuplicatedRealAxisField() {
-            using var document = ExcelDocument.Load(PivotHierarchyOraclePath);
+            using var source = ExcelDocument.Load(PivotHierarchyOraclePath);
+            using var document = SdkMarkupEdits.EditPivotAndLoad(source, "Both2",
+                part => part.PivotTableDefinition!.ColumnFields!.Elements<Field>().Last().Index = 1);
             var sheet = document.GetSheet("Both2");
-            var part = sheet.WorksheetPart.PivotTableParts.Single();
-            var definition = part.PivotTableDefinition!;
-            definition.ColumnFields!.Elements<Field>().Last().Index = 1;
-            CommitPivotFixture(definition);
-            byte[] before = ReadPivotFixtureBytes(part);
+            byte[] before;
+            using (var snapshot = SdkPackageSnapshot.Open(document))
+                before = SdkMarkupEdits.PartBytes(SdkMarkupEdits.PivotPart(snapshot, "Both2"));
             Assert.Throws<NotSupportedException>(() => sheet.MaterializePivotTable("PivotBoth2"));
-            Assert.Equal(before, ReadPivotFixtureBytes(part));
+            using (var snapshot = SdkPackageSnapshot.Open(document))
+                Assert.Equal(before, SdkMarkupEdits.PartBytes(SdkMarkupEdits.PivotPart(snapshot, "Both2")));
         }
     }
 }

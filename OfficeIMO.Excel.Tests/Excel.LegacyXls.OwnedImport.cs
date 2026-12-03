@@ -73,8 +73,8 @@ public partial class Excel {
         Assert.Empty(document.OpenXmlSdkFallbacks);
         document.Sheets[0].Cell(1, 1).SetValue(73);
 
-        // Force worksheet binding before the native save needs its preservation baseline.
-        Assert.NotNull(document.OpenXmlDocument);
+        // Write the workbook once before the native save needs its preservation baseline.
+        Assert.NotEmpty(document.ToBytes());
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, AllowLoss = true });
         using var reopened = ExcelDocument.Load(new MemoryStream(saved));
         Assert.True(reopened.Sheets[0].TryGetCellText(1, 1, out string? text));

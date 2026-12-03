@@ -22,7 +22,7 @@ public partial class Word {
         WordTable table = CreateAutomaticWidthControl(document, 3000, 3000);
         table.AddRow();
         table.LayoutMode = layout;
-        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" });
         for (int row = 0; row < 2; row++) {
             for (int column = 0; column < 2; column++) {
                 WordTableCell cell = table.Rows[row].Cells[column];
@@ -31,10 +31,10 @@ public partial class Word {
                 cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(5.4D); cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
                 cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
                 bool percentage = (row == column) == percentageFirst;
-                cell.SdkCell().TableCellProperties!.TableCellWidth = new W.TableCellWidth {
+                cell.Edit(markup => markup.TableCellProperties!.TableCellWidth = new W.TableCellWidth {
                     Type = percentage ? W.TableWidthUnitValues.Pct : W.TableWidthUnitValues.Dxa,
                     Width = percentage ? "2500" : (absolutePoints * 20).ToString()
-                };
+                });
             }
         }
         var fonts = new OfficeIMO.Pdf.PdfCreateOptions();
@@ -65,7 +65,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateAutomaticWidthControl(document, 3000, 3000);
         table.LayoutMode = WordTableLayoutMode.Fixed;
-        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" });
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? "A" : "B";
@@ -89,10 +89,10 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 1, 3, 120);
         table.LayoutMode = WordTableLayoutMode.Fixed;
-        table._table.TableProperties!.TableWidth = new W.TableWidth {
+        table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth {
             Type = explicitFrame ? W.TableWidthUnitValues.Dxa : W.TableWidthUnitValues.Auto,
             Width = explicitFrame ? "6000" : "0"
-        };
+        });
         table.GridColumnWidth = new List<int> { 2000, 2000, 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         for (int column = 0; column < 3; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
@@ -111,8 +111,10 @@ public partial class Word {
     public void SaveAsPdf_ZeroSpacingPercentageAutoFitReservesFullBorderPaintInIntrinsicWidths() {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 1, 2, 0);
-        table._table.TableProperties!.TableCellSpacing = new W.TableCellSpacing { Type = W.TableWidthUnitValues.Dxa, Width = "0" };
-        table._table.TableProperties.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table.Edit(t => {
+            t.TableProperties!.TableCellSpacing = new W.TableCellSpacing { Type = W.TableWidthUnitValues.Dxa, Width = "0" };
+            t.TableProperties.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        });
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Paragraphs[0].Text = column == 0 ? "SA" : "SB";
@@ -142,7 +144,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 2, 1, 120);
         table.LayoutMode = WordTableLayoutMode.Fixed;
-        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" });
         table.GridColumnWidth = new List<int> { 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         for (int row = 0; row < 2; row++) {
             WordTableCell cell = table.Rows[row].Cells[0];

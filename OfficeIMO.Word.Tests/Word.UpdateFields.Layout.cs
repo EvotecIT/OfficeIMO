@@ -39,10 +39,11 @@ namespace OfficeIMO.Tests {
             document.AddTableOfContent();
             document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
-            SdtBlock block = document.TableOfContent!.SdtBlock;
-            block.Descendants<FieldChar>().First(x => x.FieldCharType?.Value == FieldCharValues.Begin).FieldLock = true;
-            var titleField = new SimpleField(new Run(new Text("old"))) { Instruction = "DATE" };
-            block.GetFirstChild<SdtContentBlock>()!.PrependChild(new Paragraph(titleField));
+            document.TableOfContent!.Edit(block => {
+                block.Descendants<FieldChar>().First(x => x.FieldCharType?.Value == FieldCharValues.Begin).FieldLock = true;
+                var titleField = new SimpleField(new Run(new Text("old"))) { Instruction = "DATE" };
+                block.GetFirstChild<SdtContentBlock>()!.PrependChild(new Paragraph(titleField));
+            });
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
                 UpdateTablesOfContents = regenerate, CurrentDateTime = new DateTime(2020, 2, 3)
             });
@@ -51,6 +52,8 @@ namespace OfficeIMO.Tests {
             var pageReferences = report.Results.Where(x => x.FieldType == WordFieldType.PageRef).ToList();
             Assert.NotEmpty(pageReferences);
             Assert.All(pageReferences, x => Assert.Equal(WordFieldUpdateStatus.Skipped, x.Status));
+            SimpleField titleField = document.TableOfContent!.Xml().Descendants<SimpleField>()
+                .Single(field => field.Instruction?.Value?.Contains("DATE") == true);
             Assert.NotEqual("old", titleField.InnerText);
         }
 
@@ -117,16 +120,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_LockedTocKeepsNestedFieldInSameRunAsEnd() {
             using WordDocument document = WordDocument.Create();
-            Paragraph paragraph = document.AddParagraph()._paragraph;
-            paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin, FieldLock = true },
-                new FieldCode(" TOC "), new FieldChar { FieldCharType = FieldCharValues.Separate }));
-            paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }, new FieldCode(" DATE "),
-                new FieldChar { FieldCharType = FieldCharValues.Separate }, new Text("old"),
-                new FieldChar { FieldCharType = FieldCharValues.End }, new FieldChar { FieldCharType = FieldCharValues.End }));
-            string before = paragraph.OuterXml;
+            WordParagraph paragraph = document.AddParagraph();
+            paragraph.Edit(p => {
+                p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin, FieldLock = true },
+                    new FieldCode(" TOC "), new FieldChar { FieldCharType = FieldCharValues.Separate }));
+                p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }, new FieldCode(" DATE "),
+                    new FieldChar { FieldCharType = FieldCharValues.Separate }, new Text("old"),
+                    new FieldChar { FieldCharType = FieldCharValues.End }, new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
+            string before = paragraph.Xml().OuterXml;
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions { CurrentDateTime = new DateTime(2020, 2, 3) });
             Assert.Equal(WordFieldUpdateStatus.Skipped, report.Results.Single(x => x.FieldType == WordFieldType.Date).Status);
-            Assert.Equal(before, paragraph.OuterXml);
+            Assert.Equal(before, paragraph.Xml().OuterXml);
         }
 
         [Fact]
@@ -148,15 +153,16 @@ namespace OfficeIMO.Tests {
             document.AddTableOfContent();
             document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });
-            SdtBlock block = document.TableOfContent!.SdtBlock;
-            FieldChar begin = block.Descendants<FieldChar>().First(x => x.FieldCharType?.Value == FieldCharValues.Begin);
-            begin.FieldLock = true;
-            string before = block.OuterXml;
+            document.TableOfContent!.Edit(block => {
+                FieldChar begin = block.Descendants<FieldChar>().First(x => x.FieldCharType?.Value == FieldCharValues.Begin);
+                begin.FieldLock = true;
+            });
+            string before = document.TableOfContent!.Xml().OuterXml;
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
                 UpdateTablesOfContents = !tablesOfContentsOnly,
                 TablesOfContentsOnly = tablesOfContentsOnly
             });
-            Assert.Equal(before, block.OuterXml);
+            Assert.Equal(before, document.TableOfContent!.Xml().OuterXml);
             Assert.Equal(WordFieldUpdateStatus.Skipped, report.Results.Single(x => x.FieldType == WordFieldType.TOC).Status);
         }
 
@@ -195,7 +201,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                SdtBlock block = document.TableOfContent!.SdtBlock;
+                SdtBlock block = document.TableOfContent!.Xml();
                 Dictionary<string, int> pages = ReadTocEntryPages(block);
 
                 Assert.Equal(new[] { "Layout Overview", "Layout Details", "Layout Appendix" }, pages.Keys.ToArray());
@@ -213,7 +219,7 @@ namespace OfficeIMO.Tests {
 
                 // Updating again rebuilds the same entries from the regenerated field.
                 document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true, UseLayoutPagination = true }.WithPdfLayoutPagination());
-                Assert.Equal(pages, ReadTocEntryPages(document.TableOfContent!.SdtBlock));
+                Assert.Equal(pages, ReadTocEntryPages(document.TableOfContent!.Xml()));
             }
         }
 
@@ -230,7 +236,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Dictionary<string, int> pages = ReadTocEntryPages(document.TableOfContent!.SdtBlock);
+                Dictionary<string, int> pages = ReadTocEntryPages(document.TableOfContent!.Xml());
                 Assert.NotEmpty(pages);
                 Assert.All(pages.Values, _ => Assert.True(_ >= 1));
                 Assert.Equal(pages.Values.OrderBy(_ => _).ToArray(), pages.Values.ToArray());

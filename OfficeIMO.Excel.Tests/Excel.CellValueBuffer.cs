@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             }, options: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            var stylesheet = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            var stylesheet = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Assert.Contains(stylesheet.Fonts!.Elements<Font>(), font => font.Bold != null);
             Assert.Empty(reopened.ValidateOpenXml());
         }
@@ -141,11 +141,11 @@ namespace OfficeIMO.Tests {
             ExcelSheet saved = reopened.Sheets[0];
             Assert.Single(saved.GetMergedRanges());
             Assert.Single(saved.GetComments());
-            var part = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
+            var part = reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single();
             Assert.Equal("https://example.org", part.HyperlinkRelationships.Single().Uri.OriginalString);
             Assert.Equal(30D, part.Worksheet!.Descendants<Column>().Single().Width!.Value);
             ExcelGridCell link = saved.TryGetExistingCell(90, 1)!;
-            var styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            var styles = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             uint fontId = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)link.StyleIndex!.Value).FontId!.Value;
             Assert.Equal("FF0563C1", styles.Fonts!.Elements<Font>().ElementAt((int)fontId).Color!.Rgb!.Value);
         }
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reopened = ExcelDocument.Load(output);
             Assert.Empty(reopened.ValidateOpenXml());
             ExcelGridCell text = reopened.Sheets[0].TryGetExistingCell(101, 1)!;
-            CellFormat format = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!
+            CellFormat format = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!
                 .Elements<CellFormat>().ElementAt((int)text.StyleIndex!.Value);
             Assert.True(format.Alignment!.WrapText!.Value);
         }
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
                 document.Save(output);
                 output.Position = 0;
                 using ExcelDocument reopened = ExcelDocument.Load(output);
-                return reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Column>()
+                return reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Column>()
                     .Select(column => column.Width!.Value)
                     .ToArray();
             }
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static CellFormat FormatOf(ExcelDocument document, string reference) {
-            var workbookPart = document.OpenXmlDocument.WorkbookPart!;
+            var workbookPart = document.SdkSnapshot().WorkbookPart!;
             ExcelGridCell cell = ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData())
                 .Single(candidate => candidate.Reference == reference);
             return workbookPart.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>()
@@ -223,7 +223,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
             Assert.Empty(reopened.ValidateOpenXml());
-            var styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            var styles = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Assert.NotNull(styles.Fonts!.Elements<Font>().ElementAt((int)FormatOf(reopened, "A1").FontId!.Value).Bold);
             Assert.NotNull(styles.Fonts!.Elements<Font>().ElementAt((int)FormatOf(reopened, "A160").FontId!.Value).Bold);
             CellFormat dated = FormatOf(reopened, "C150");
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
             Assert.Equal((uint)reopened.Sheets[0].EnumerateCells().Count(), (uint)(rows * 3 + 1));
-            Assert.Equal("0.000", reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!
+            Assert.Equal("0.000", reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats!
                 .Elements<NumberingFormat>().Single(format => format.NumberFormatId!.Value == FormatOf(reopened, "B" + (rows + 1)).NumberFormatId!.Value).FormatCode!.Value);
         }
 
@@ -263,8 +263,8 @@ namespace OfficeIMO.Tests {
             }, options: null);
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            var stylesheet = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-            var cells = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>().ToArray();
+            var stylesheet = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            var cells = reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Cell>().ToArray();
             CellFormat[] cellFormats = stylesheet.CellFormats!.Elements<CellFormat>().ToArray();
             var codes = stylesheet.NumberingFormats!.Elements<NumberingFormat>().ToDictionary(format => format.NumberFormatId!.Value, format => format.FormatCode!.Value);
             Assert.Equal(formats, cells.Length);
@@ -297,14 +297,14 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reopened = ExcelDocument.Load(output);
             Assert.Empty(reopened.ValidateOpenXml());
             Assert.Equal("Sales report", reopened.Properties.Title);
-            var part = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
+            var part = reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single();
             Assert.Equal("Sales", part.TableDefinitionParts.Single().Table!.Name!.Value);
             Assert.Single(part.DrawingsPart!.ChartParts);
             var rows = reopened.Sheets[0].GetOrCreateSheetData().Rows;
             Assert.True(rows.Single(row => row.RowIndex == 150U).CustomHeight);
             Assert.True(rows.Single(row => row.RowIndex == 151U).Hidden);
             ConditionalFormattingRule rule = part.Worksheet.Descendants<ConditionalFormattingRule>().Single();
-            Assert.NotNull(reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.DifferentialFormats!
+            Assert.NotNull(reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.DifferentialFormats!
                 .Elements<DifferentialFormat>().ElementAt((int)rule.FormatId!.Value));
         }
 
@@ -322,7 +322,7 @@ namespace OfficeIMO.Tests {
             output.Position = 0;
 
             using ExcelDocument reopened = ExcelDocument.Load(output);
-            var worksheet = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+            var worksheet = reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet!;
             Assert.Equal(1D, worksheet.Descendants<Pane>().Single().VerticalSplit!.Value);
             Assert.Equal("A1:C100", worksheet.GetFirstChild<AutoFilter>()!.Reference!.Value);
         }
@@ -357,9 +357,9 @@ namespace OfficeIMO.Tests {
             ExcelSheet saved = reopened.Sheets[0];
             Assert.Single(saved.GetMergedRanges());
             Assert.Single(saved.GetComments());
-            var worksheet = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet!;
+            var worksheet = reopened.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet!;
             Cell date = worksheet.Descendants<Cell>().Single(cell => cell.CellReference?.Value == "C1");
-            var styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            var styles = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             CellFormat format = styles.CellFormats!.Elements<CellFormat>().ElementAt((int)date.StyleIndex!.Value);
             Assert.Equal(14U, format.NumberFormatId!.Value);
         }

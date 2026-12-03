@@ -18,14 +18,14 @@ public partial class Word {
         cell.Paragraphs[0].Text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         cell.Paragraphs[0].FontFamily = "Arial";
         cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        table._table.TableProperties!.TableLayout = null;
+        table.Edit(t => t.TableProperties!.TableLayout = null);
         string sourceXml = WordPartXml.Document(source).OuterXml;
         double originalWidth = TableLayoutContractPdfWidth(source);
         Assert.Equal(sourceXml, WordPartXml.Document(source).OuterXml);
         using WordDocument native = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Assert.Equal(WordTableLayoutMode.AutoFit, native.Tables[0].LayoutMode);
         Assert.Equal(originalWidth, TableLayoutContractPdfWidth(native), 2);
-        table._table.TableProperties.TableLayout = new W.TableLayout { Type = W.TableLayoutValues.Autofit };
+        table.Edit(t => t.TableProperties.TableLayout = new W.TableLayout { Type = W.TableLayoutValues.Autofit });
         Assert.Equal(originalWidth, TableLayoutContractPdfWidth(source), 2);
     }
 

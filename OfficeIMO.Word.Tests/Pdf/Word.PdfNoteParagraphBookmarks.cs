@@ -20,10 +20,13 @@ public partial class Word {
         WordParagraph target = numbered
             ? source.AddList(WordListStyle.Numbered).AddItem("NOTETARGET")
             : source.AddParagraph("NOTETARGET");
-        target._paragraph.Remove();
-        note.Append(target._paragraph);
         target.AddBookmark("LoadedNoteTarget");
-        source.AddParagraph(" ")._paragraph.Append(new W.Hyperlink(RichNoteRun("OPENBOOKMARK")) { Anchor = "LoadedNoteTarget" });
+        WordPartXml.EditBody(source, body => {
+            W.Paragraph paragraphXml = body.Elements<W.Paragraph>().Single(paragraph => paragraph.InnerText == "NOTETARGET");
+            paragraphXml.Remove();
+            note.Append(paragraphXml);
+        });
+        source.AddParagraph(" ").Edit(paragraphXml => paragraphXml.Append(new W.Hyperlink(RichNoteRun("OPENBOOKMARK")) { Anchor = "LoadedNoteTarget" }));
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

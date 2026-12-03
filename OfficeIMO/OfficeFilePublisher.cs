@@ -38,8 +38,14 @@ internal static class OfficeFilePublisher {
                 throw new ArgumentOutOfRangeException(nameof(policy), policy, "Unsupported conflict policy.");
         }
     }
-    private static string AddSuffix(string path, int suffix) => Path.Combine(Path.GetDirectoryName(path)!,
-        Path.GetFileNameWithoutExtension(path) + " (" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")" + Path.GetExtension(path));
+    internal static string AddSuffix(string path, int suffix) {
+        string name = Path.GetFileName(path);
+        string extension = name.EndsWith(Epub.EpubSaveOptions.KoboExtension, StringComparison.OrdinalIgnoreCase)
+            ? name.Substring(name.Length - Epub.EpubSaveOptions.KoboExtension.Length) : Path.GetExtension(name);
+        string stem = name.Substring(0, name.Length - extension.Length);
+        return Path.Combine(Path.GetDirectoryName(path)!,
+            stem + " (" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + ")" + extension);
+    }
 
     private static async Task<bool> CanPublishAsync(
         IOfficePublicationGuard? guard, string path, bool isDirectory, CancellationToken cancellationToken) {

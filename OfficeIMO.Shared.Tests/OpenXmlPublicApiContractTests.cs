@@ -147,22 +147,29 @@ public class OpenXmlPublicApiContractTests {
         }
         testedEnums.Add(typeof(WordBibliographySourceType).FullName!);
 
+        // Excel reads and writes its tokens directly in its own package, without SDK value types.
+        testedEnums.AddRange(AssertTokenMappingsRoundTrip("OfficeIMO.Excel", "OfficeIMO.Excel.ExcelOpenXmlValueTypeExtensions"));
+
         Assert.True(testedEnums.Count >= 68,
             $"Expected the generated and manual Word and Excel token mappings; found {testedEnums.Count}.");
     }
 
     [Fact]
-    public void PowerPointEnumsRoundTripEverySerializedToken() {
-        Assembly assembly = Assembly.Load(new AssemblyName("OfficeIMO.PowerPoint"));
-        Type mappings = assembly.GetType("OfficeIMO.PowerPoint.PowerPointOpenXmlValueTypeExtensions", throwOnError: true)!;
+    public void PowerPointEnumsRoundTripEverySerializedToken() =>
+        Assert.NotEmpty(AssertTokenMappingsRoundTrip("OfficeIMO.PowerPoint", "OfficeIMO.PowerPoint.PowerPointOpenXmlValueTypeExtensions"));
+
+    /// <summary>Round-trips every enum value through the owned token writer and parser of a mapping class.</summary>
+    private static List<string> AssertTokenMappingsRoundTrip(string assemblyName, string mappingType) {
+        Assembly assembly = Assembly.Load(new AssemblyName(assemblyName));
+        Type mappings = assembly.GetType(mappingType, throwOnError: true)!;
         MethodInfo[] methods = mappings.GetMethods(BindingFlags.Static | BindingFlags.NonPublic);
         MethodInfo[] writers = methods.Where(method => {
             ParameterInfo[] parameters = method.GetParameters();
             return method.Name == "ToOpenXmlToken" && method.ReturnType == typeof(string) &&
                 parameters.Length == 1 && parameters[0].ParameterType.IsEnum;
         }).ToArray();
-        Assert.NotEmpty(writers);
 
+        var tested = new List<string>();
         foreach (MethodInfo write in writers) {
             Type enumType = write.GetParameters()[0].ParameterType;
             MethodInfo parse = Assert.Single(methods, method => {
@@ -179,7 +186,9 @@ public class OpenXmlPublicApiContractTests {
                 Assert.True(Assert.IsType<bool>(parse.Invoke(null, arguments)));
                 Assert.Equal(value, arguments[1]);
             }
+            tested.Add($"{assemblyName}.{enumType.Name}");
         }
+        return tested;
     }
 
     private static void InspectParameters(IEnumerable<ParameterInfo> parameters, string member, ICollection<string> leaks) {

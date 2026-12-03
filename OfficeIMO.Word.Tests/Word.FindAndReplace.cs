@@ -126,8 +126,8 @@ namespace OfficeIMO.Tests {
             var shared = source.AddSection();
             source.Sections[0].PageSetup.Header.AddParagraph("Unrelated first header");
             later.PageSetup.Header.AddParagraph("TOKEN later header");
-            later.PageSetup.Header._header!.Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
-                new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN header table")))))));
+            later.PageSetup.Header.Edit(source, header => header.Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
+                new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN header table"))))))));
             later.PageSetup.Footer.AddParagraph("TO").AddText("KEN later footer").SetBold();
             // A second explicit reference to the same part must not count as a second story.
             HeaderReference laterHeader = WordPartXml.SectionProperties(later).Elements<HeaderReference>().Single();
@@ -218,10 +218,10 @@ namespace OfficeIMO.Tests {
             inner.Rows[0].Cells[0].Paragraphs[0].Text = "TOKEN inner";
             inner.Rows[0].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "TOKEN deepest";
             // A nested table can also sit inside a block content control in the cell.
-            outer.Rows[0].Cells[0].SdkCell().Append(new SdtBlock(new SdtContentBlock(
+            outer.Rows[0].Cells[0].Edit(cellXml => cellXml.Append(new SdtBlock(new SdtContentBlock(
                 new Table(new TableGrid(new GridColumn()),
                     new TableRow(new TableCell(new Paragraph(
-                        new Run(new Text("TOKEN wrapped")))))))));
+                        new Run(new Text("TOKEN wrapped"))))))))));
             WordTable headerTable = document.Sections[0].PageSetup.Header.AddTable(1, 1);
             headerTable.Rows[0].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "TOKEN header inner";
 
@@ -275,8 +275,8 @@ namespace OfficeIMO.Tests {
             int replaced = document.ReplaceAll("KEY", "VALUE", new OfficeTextSearchOptions { MatchCase = true });
 
             Assert.Equal(1, replaced);
-            Assert.Equal("Before VALUE after", string.Concat(paragraph._paragraph.Descendants<Text>().Select(text => text.Text)));
-            var runs = paragraph._paragraph.Elements<Run>().ToList();
+            Assert.Equal("Before VALUE after", string.Concat(paragraph.Xml().Descendants<Text>().Select(text => text.Text)));
+            var runs = paragraph.Xml().Elements<Run>().ToList();
             Assert.Equal(3, runs.Count);
             Assert.NotNull(runs[1].RunProperties?.Bold);
         }

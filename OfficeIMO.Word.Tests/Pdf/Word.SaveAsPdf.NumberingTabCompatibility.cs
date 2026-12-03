@@ -20,7 +20,6 @@ public sealed class PdfNumberingTabCompatibilityTests {
     public void NumberingTabsRespectLegacyCompatibilityWithoutMovingContinuationIndent(
         WordCompatibilityMode mode, bool ignoreIndent, bool table, bool inline, double bodyOffset) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.CompatibilitySettings.CompatibilityMode = mode;
         document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = ignoreIndent;
         WordList list = document.AddCustomList();
@@ -28,17 +27,19 @@ public sealed class PdfNumberingTabCompatibilityTests {
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
-        level.OpenXmlLevel().PreviousParagraphProperties!.InsertAt(new Tabs(
-            new TabStop { Val = TabStopValues.Number, Position = 3000 }), 0);
-        level.OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" });
+        WordNodeXml.Edit<Level>(document, level.Node, xml => {
+            xml.PreviousParagraphProperties!.InsertAt(new Tabs(
+                new TabStop { Val = TabStopValues.Number, Position = 3000 }), 0);
+            xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+                new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" });
+        });
         WordParagraph paragraph = table ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : list.AddItem("BODY\nNEXT");
         paragraph.Text = "BODY\nNEXT";
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (inline) paragraph.CharacterScale = 95;
-        if (table) paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+        if (table) paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
+            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, FontFamily = "Courier"
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

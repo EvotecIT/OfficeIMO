@@ -2,6 +2,7 @@ using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -10,18 +11,18 @@ namespace OfficeIMO.Tests {
         public void Test_QueryInspection_BoundsUnloadedNativeConnectionMetadata() {
             using var document = ExcelDocument.Create(new MemoryStream());
             document.AddSheet("Data");
-            ConnectionsPart connectionsPart = document.WorkbookPartRoot.AddNewPart<ConnectionsPart>();
+            ExcelPartRef connectionsPart = document.WorkbookPartRoot.AddNewPart(ExcelPartKind.Connections);
             byte[] payload = Encoding.UTF8.GetBytes(
                 "<connections xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 + new string('x', ExcelDocument.MaximumWorkbookConnectionMetadataCharacters)
                 + "</connections>");
             using (var stream = new MemoryStream(payload, writable: false)) {
-                connectionsPart.FeedData(stream);
+                connectionsPart.Feed(stream);
             }
 
-            Assert.False(connectionsPart.IsRootElementLoaded);
+            Assert.False(connectionsPart.IsRootLoaded);
             Assert.Empty(document.GetQueryBackedTables());
-            Assert.False(connectionsPart.IsRootElementLoaded);
+            Assert.False(connectionsPart.IsRootLoaded);
         }
 
         [Theory]
@@ -57,13 +58,12 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue("Original");
             sheet.Cell(2, 1).SetValue("Keep");
             sheet.AddTable("A1:A2", true, "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-            string originalXml = table.OuterXml;
+            string originalXml = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!.OuterXml;
 
             ArgumentException tableException = Assert.Throws<ArgumentException>(() =>
                 sheet.SetTableSchema("DataTable", new[] { "Bad\u0001Header" }));
             Assert.Equal("columnNames", tableException.ParamName);
-            Assert.Equal(originalXml, table.OuterXml);
+            Assert.Equal(originalXml, Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!.OuterXml);
             Assert.Equal("Original", sheet.Cell(1, 1).GetValue<string>());
             Assert.Equal("Keep", sheet.Cell(2, 1).GetValue<string>());
 
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
                 }));
             Assert.Equal("columnNames", queryException.ParamName);
             Assert.Equal(partCount, document.WorkbookPartRoot.Parts.Count());
-            Assert.Single(sheet.WorksheetPart.TableDefinitionParts);
+            Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
         }
     }
 }

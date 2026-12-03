@@ -45,9 +45,11 @@ public partial class Word {
         WordParagraph outside = list.AddItem("outside-list-item");
         WordSection targetSection = document.AddSection();
         WordParagraph target = targetSection.AddParagraph("target-list-item");
-        target._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        target._paragraph.ParagraphProperties.NumberingProperties =
-            (NumberingProperties)outside._paragraph.ParagraphProperties!.NumberingProperties!.CloneNode(true);
+        var numberingProperties = (NumberingProperties)outside.Xml().ParagraphProperties!.NumberingProperties!.CloneNode(true);
+        target.Edit(paragraphXml => {
+            paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+            paragraphXml.ParagraphProperties.NumberingProperties = numberingProperties;
+        });
 
         Assert.NotEmpty(targetSection.Lists);
         targetSection.RemoveSection();

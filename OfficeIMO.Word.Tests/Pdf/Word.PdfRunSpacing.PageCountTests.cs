@@ -32,12 +32,12 @@ public partial class Word {
         static void AddCounts(WordParagraph paragraph) {
             paragraph.Text = "Count";
             foreach (string instruction in new[] { "PAGE", "SECTIONPAGES", "NUMPAGES" }) {
-                if (instruction != "PAGE") paragraph._paragraph.Append(new Run(new Text("/")));
-                paragraph._paragraph.Append(new SimpleField(new Run(new RunProperties(
+                if (instruction != "PAGE") paragraph.Edit(paragraphXml => paragraphXml.Append(new Run(new Text("/"))));
+                paragraph.Edit(paragraphXml => paragraphXml.Append(new SimpleField(new Run(new RunProperties(
                     new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new Spacing { Val = 20 },
                     new CharacterScale { Val = 150 }, new FontSize { Val = "24" }), new Text("999"))) {
                     Instruction = " " + instruction + " "
-                });
+                }));
             }
         }
     }

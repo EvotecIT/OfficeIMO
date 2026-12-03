@@ -461,7 +461,6 @@ namespace OfficeIMO.Excel {
 
         private void ApplyWrapText(ExcelGridCell cell, bool wrapText = true) {
             ApplyOwnedStyle(cell, ExcelStyleOperation.Flagged(ExcelStyleOperationKind.WrapText, wrapText));
-            RequestWrapStyleBatchSave(_excelDocument);
         }
 
         /// <summary>

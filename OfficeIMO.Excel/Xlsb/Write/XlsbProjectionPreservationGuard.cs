@@ -63,9 +63,11 @@ internal sealed class XlsbProjectionPreservationGuard {
             ExcelPartRef part = queue.Dequeue();
             if (!visited.Add(part)) continue;
             foreach (var pair in part.Parts) queue.Enqueue(pair.Part);
-            // Document properties are edited through the workbook API and rewritten from the model.
+            // Document properties are edited through the workbook API and rewritten from the model. A save also stamps
+            // the core modified time, so a copy saved in between must not count as an edit to a retained part.
             string? type = part.RelationshipType;
-            if (type is XlsbDocumentPropertyParts.ExtendedRelationshipType or XlsbDocumentPropertyParts.CustomRelationshipType) continue;
+            if (type is XlsbDocumentPropertyParts.CoreRelationshipType or XlsbDocumentPropertyParts.ExtendedRelationshipType
+                or XlsbDocumentPropertyParts.CustomRelationshipType) continue;
             // Parts that the native writers compare directly to their source.
             bool worksheetOwned = part.Kind is ExcelPartKind.Worksheet or ExcelPartKind.Table
                 || type is XlsbCommentRelationships.Comments or XlsbCommentRelationships.VmlDrawing;

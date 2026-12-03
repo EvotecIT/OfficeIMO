@@ -765,8 +765,8 @@ public partial class Word {
         for (int index = 0; index < 70; index++) {
             WordParagraph paragraph = document.AddParagraph("BodyMarker");
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-            paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new SpacingBetweenLines {
-                Before = "0", After = "0", Line = "280", LineRule = LineSpacingRuleValues.Exact });
+            paragraph.Edit(paragraphXml => paragraphXml.ParagraphProperties = new ParagraphProperties(new SpacingBetweenLines {
+                Before = "0", After = "0", Line = "280", LineRule = LineSpacingRuleValues.Exact }));
         }
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.True(pdf.NumberOfPages > 1);

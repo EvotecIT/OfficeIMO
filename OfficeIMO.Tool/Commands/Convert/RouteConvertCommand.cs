@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
@@ -97,6 +98,8 @@ internal static class RouteConvertCommand {
         var openSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = arguments.MaxCharactersInPart };
         return new OfficeConversionOptions {
             RouteId = arguments.RouteId,
+            EpubReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard,
+            EpubGrayscale = arguments.EpubGrayscale,
             OutputProfile = arguments.TextOnly ? OfficeConversionProfile.TextOnly : OfficeConversionProfile.Faithful,
             FileConflictPolicy = arguments.Force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
             FailOnLoss = arguments.FailOnLoss,

@@ -155,8 +155,10 @@ namespace OfficeIMO.Tests {
                 GetWorkbookOverrideContentType(destinationPath));
 
             using (var document = ExcelDocument.Load(destinationPath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                var worksheetPart = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.Single();
-                Assert.Equal("Value", GetCellValue(document._spreadSheetDocument, worksheetPart, "A1"));
+                using (SpreadsheetDocument package = SpreadsheetDocument.Open(destinationPath, false)) {
+                    var worksheetPart = package.WorkbookPart!.WorksheetParts.Single();
+                    Assert.Equal("Value", GetCellValue(package, worksheetPart, "A1"));
+                }
 
                 ExcelWorkbookInfo snapshot = document.Inspect();
                 Assert.Equal(1, snapshot.SlicerPartCount);
@@ -266,7 +268,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(filePath)) {
                 ExcelPackagePartInfo part = document.AddWorkbookConnectionMetadata(connectionXml);
                 Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.connections+xml", part.ContentType);
-                Assert.IsType<ConnectionsPart>(document.WorkbookPartRoot.GetPartById(part.RelationshipId));
+                Assert.Equal(part.ContentType, document.WorkbookPartRoot.GetPartById(part.RelationshipId).ContentType);
                 document.Save();
             }
 

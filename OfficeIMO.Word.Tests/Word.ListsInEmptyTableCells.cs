@@ -36,8 +36,8 @@ public partial class Word {
         second.Style = WordParagraphStyles.Heading2;
 
         Assert.Equal(new[] { "Existing", "First", "Second" }, cell.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
-        Assert.Same(cell.SdkCell(), first._paragraph.Parent);
-        Assert.Same(cell.SdkCell(), second._paragraph.Parent);
+        Assert.Equal(cell.CellNode, first.ParagraphNode.Parent);
+        Assert.Equal(cell.CellNode, second.ParagraphNode.Parent);
         Assert.DoesNotContain(document.Sections[0].Paragraphs, paragraph => paragraph.Text == "First" || paragraph.Text == "Second");
 
         using MemoryStream stream = new System.IO.MemoryStream(document.ToBytes());
@@ -59,7 +59,7 @@ public partial class Word {
         WordParagraph nested = list.AddItem("Nested", 1);
 
         Assert.Equal(new[] { "First", "Nested" }, cell.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
-        Assert.All(cell.Paragraphs, paragraph => Assert.Same(cell.SdkCell(), paragraph._paragraph.Parent));
+        Assert.All(cell.Paragraphs, paragraph => Assert.Equal(cell.CellNode, paragraph.ParagraphNode.Parent));
         Assert.Equal(WordNumberFormat.Bullet, WordDocumentTraversal.GetListInfo(first)!.Value.NumberFormat);
         Assert.Equal(1, WordDocumentTraversal.GetListInfo(nested)!.Value.Level);
 

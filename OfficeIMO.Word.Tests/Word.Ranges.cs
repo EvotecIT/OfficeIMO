@@ -53,9 +53,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Empty(document.ValidateDocument());
                 Assert.Equal("Order 34/12 shipped", WordPartXml.Body(document).Elements<Paragraph>().First().InnerText);
-                Assert.Equal("Cell 78/56", document.Tables[0].Rows[0].Cells[0].Paragraphs[0]._paragraph.InnerText);
-                Assert.Contains("Header 12/90", document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.Paragraphs.Select(p => p._paragraph.InnerText));
-                Assert.Contains("Note 22/11", document.FootNotes.Select(note => string.Concat(note.Paragraphs!.Select(p => p._paragraph.InnerText).Distinct())));
+                Assert.Equal("Cell 78/56", document.Tables[0].Rows[0].Cells[0].Paragraphs[0].Xml().InnerText);
+                Assert.Contains("Header 12/90", document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.Paragraphs.Select(p => p.Xml().InnerText));
+                Assert.Contains("Note 22/11", document.FootNotes.Select(note => string.Concat(note.Paragraphs!.Select(p => p.Xml().InnerText).Distinct())));
             }
         }
 
@@ -297,27 +297,25 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_Range_FieldResultSpanningParagraphsIsNotEditable() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.Body!;
-            document.AddParagraph("Contents ")._paragraph.Append(
+            document.AddParagraph("Contents ").Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" TOC \\o \"1-3\" ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("Entry one")));
-            document.AddParagraph("Entry two");
-            document.AddParagraph("Entry three")._paragraph.Append(
+                new Run(new Text("Entry one"))));
+            WordParagraph middle = document.AddParagraph("Entry two");
+            document.AddParagraph("Entry three").Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }),
-                new Run(new Text(" after") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
-            string before = body.InnerText;
+                new Run(new Text(" after") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })));
+            string before = WordPartXml.Body(document).InnerText;
 
             // The middle paragraph has no field markers of its own; its text is still the field result.
             Assert.Throws<InvalidOperationException>(() => document.Find("Entry two").Ranges.Single().Replace("x"));
-            Paragraph middle = body.Elements<Paragraph>().ElementAt(1);
-            Assert.Throws<InvalidOperationException>(() => new WordParagraph(document, middle).GetRange().Replace("x"));
-            Assert.Equal(before, body.InnerText);
+            Assert.Throws<InvalidOperationException>(() => middle.GetRange().Replace("x"));
+            Assert.Equal(before, WordPartXml.Body(document).InnerText);
 
             // Text after the field end stays editable.
             document.Find(" after").Ranges.Single().Replace(" later");
-            Assert.EndsWith("Entry three later", body.Elements<Paragraph>().Last().InnerText, StringComparison.Ordinal);
+            Assert.EndsWith("Entry three later", WordPartXml.Body(document).Elements<Paragraph>().Last().InnerText, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -346,8 +344,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Create()) {
-                Paragraph tracked = document.AddParagraph("Kept ")._paragraph;
-                tracked.Append(new InsertedRun(new Run(new Text("inserted"))) { Id = "1", Author = "A" });
+                document.AddParagraph("Kept ").Edit(tracked => tracked.Append(new InsertedRun(new Run(new Text("inserted"))) { Id = "1", Author = "A" }));
                 WordParagraph control = document.AddParagraph("Before ");
                 control.AddStructuredDocumentTag("inside", tag: "cc");
 

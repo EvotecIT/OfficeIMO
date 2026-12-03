@@ -33,7 +33,7 @@ public sealed class WordPdfInvalidTabStopTests {
             Type = W.StyleValues.Paragraph, StyleId = "Tabbed"
         }));
         WordParagraph paragraph = document.AddParagraph("FIRST");
-        paragraph._paragraph.Append(new W.Run(new W.TabChar(), new W.Text("SECOND")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.TabChar(), new W.Text("SECOND"))));
         var stops = new List<W.TabStop> {
             new() { Val = W.TabStopValues.Clear, Position = 1440 },
             new() { Val = W.TabStopValues.Right, Position = 6000 }
@@ -49,7 +49,7 @@ public sealed class WordPdfInvalidTabStopTests {
         } else {
             stops.Add(new W.TabStop { Position = 8000 });
         }
-        paragraph._paragraph.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphStyleId { Val = "Tabbed" }, new W.Tabs(stops));
+        paragraph.Edit(p => p.ParagraphProperties = new W.ParagraphProperties(new W.ParagraphStyleId { Val = "Tabbed" }, new W.Tabs(stops)));
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()

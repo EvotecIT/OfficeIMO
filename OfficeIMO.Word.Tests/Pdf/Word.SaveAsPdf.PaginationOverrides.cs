@@ -74,9 +74,11 @@ public partial class Word {
         string path = Path.Combine(_directoryWithFiles, "LoadedPaginationOff.docx");
         using (WordDocument document = WordDocument.Create(path)) {
             WordParagraph paragraph = document.AddParagraph("Toggle pagination");
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            if (keepNext) paragraph._paragraph.ParagraphProperties.KeepNext = new KeepNext { Val = false };
-            else paragraph._paragraph.ParagraphProperties.KeepLines = new KeepLines { Val = false };
+            paragraph.Edit(p => {
+                p.ParagraphProperties ??= new ParagraphProperties();
+                if (keepNext) p.ParagraphProperties.KeepNext = new KeepNext { Val = false };
+                else p.ParagraphProperties.KeepLines = new KeepLines { Val = false };
+            });
             document.Save();
         }
 

@@ -87,22 +87,24 @@ namespace OfficeIMO.Tests {
         public void SetCellTextClearsTheSelectedCompatibilityBranchAndKeepsOpaqueContent() {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
-            _ = table._table; // Open the SDK package for the typed fixture setup below.
             OfficeXmlNode paragraph = table.FirstRow.Cells[0].CellNode.WChild("p");
             var choice = new AlternateContentChoice(new SdkWord.Run(new SdkWord.Text("Selected old text"))) { Requires = "w14" };
             choice.AddNamespaceDeclaration("w14", W14);
             var fallback = new AlternateContentFallback(new SdkWord.Run(new SdkWord.Text("Inactive text")));
             var opaqueExtension = new OpenXmlUnknownElement("w", "extLst", paragraph.NamespaceUri);
             opaqueExtension.Append(new SdkWord.Run(new SdkWord.Text("Extension text")));
-            ((SdkWord.Paragraph)paragraph.SdkElement!).Append(new AlternateContent(choice, fallback), opaqueExtension);
+            WordNodeXml.Edit<SdkWord.Paragraph>(document, paragraph, xml => xml.Append(new AlternateContent(choice, fallback), opaqueExtension));
+            OfficeXmlNode extension = paragraph.LastChild;
 
             table.SetCellText(0, 0, "New text");
 
-            Assert.Equal(string.Empty, choice.InnerText);
-            Assert.Equal("Inactive text", fallback.InnerText);
+            SdkWord.Paragraph edited = WordNodeXml.Read<SdkWord.Paragraph>(paragraph);
+            AlternateContent alternate = edited.Elements<AlternateContent>().Single();
+            Assert.Equal(string.Empty, alternate.GetFirstChild<AlternateContentChoice>()!.InnerText);
+            Assert.Equal("Inactive text", alternate.GetFirstChild<AlternateContentFallback>()!.InnerText);
             Assert.Equal("New text", Assert.Single(paragraph.WElements("r")).InnerText);
-            Assert.Same(opaqueExtension, paragraph.LastChild.SdkElement);
-            Assert.Equal("Extension text", opaqueExtension.InnerText);
+            Assert.Equal(extension, paragraph.LastChild);
+            Assert.Equal("Extension text", paragraph.LastChild.InnerText);
         }
 
         [Fact]

@@ -77,7 +77,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(Workbook()));
         OfficeDocumentReadResult result = document.ReadDocument("source.xlsx", formatOptions: new ReaderExcelOptions { HeadersInFirstRow = false });
         Assert.Contains(result.Chunks, chunk => chunk.Text!.Contains("first", StringComparison.Ordinal));
-        Assert.NotNull(document.OpenXmlDocument.WorkbookPart); Assert.Equal(2, document.Sheets.Count);
+        Assert.NotEmpty(document.ToBytes()); Assert.Equal(2, document.Sheets.Count);
     }
 
     [Theory]
@@ -134,7 +134,7 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         Assert.Throws<ReaderResourceLimitException>(() => document.ReadDocument("source.xlsx",
             new ReaderOptions { Projection = ReaderProjection.TextAndMetadata },
             new ReaderExcelOptions { HeadersInFirstRow = false, ReadOptions = Configure(nameof(ExcelReaderOptions.MaxSharedStringItems), 1) }));
-        Assert.Equal(2, document.Sheets.Count); Assert.NotNull(document.OpenXmlDocument.WorkbookPart);
+        Assert.Equal(2, document.Sheets.Count); Assert.NotEmpty(document.ToBytes());
         OfficeDocumentReadResult recovered = document.ReadDocument("source.xlsx", formatOptions: new ReaderExcelOptions { HeadersInFirstRow = false });
         Assert.Contains(recovered.Chunks, chunk => chunk.Text.Contains("second", StringComparison.Ordinal));
     }

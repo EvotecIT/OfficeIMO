@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
 
                 // Bookmarks and drawings written directly are seen once the document has been saved.
                 Paragraph raw = main.Document.Body!.AppendChild(new Paragraph(new BookmarkStart { Id = "3", Name = "Raw" }, new BookmarkEnd { Id = "3" }));
-                Paragraph imageParagraph = document.Paragraphs.First(p => p.IsImage)._paragraph;
+                Paragraph imageParagraph = document.Paragraphs.First(p => p.IsImage).Xml();
                 Paragraph rawImage = (Paragraph)imageParagraph.CloneNode(true);
                 rawImage.Descendants<DW.DocProperties>().Single().Id = 5U;
                 raw.InsertAfterSelf(rawImage);

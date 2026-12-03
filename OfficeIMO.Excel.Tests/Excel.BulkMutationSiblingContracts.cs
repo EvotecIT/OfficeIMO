@@ -23,18 +23,14 @@ namespace OfficeIMO.Tests {
                 document.Save(stream);
                 document.SheetCachingEnabled = sheetCaching;
                 sheet = document.Sheets[0];
-                WorksheetPart worksheetPart = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single();
-                Func<int> tableSaves = TrackPartSaves(document, worksheetPart.TableDefinitionParts.Single());
                 sheet.Batch(target => {
                     for (int count = 1; count <= 20; count++) {
                         target.Range("A1:C21").AutoFilter().Column(2).Blanks();
                         target.Range("A1:C21").AutoFilter().Column(1).TopBottom((ushort)count, percent: false);
                     }
                 });
-                Assert.Equal(0, tableSaves());
                 _ = document.Sheets[0];
                 document.Save(stream);
-                Assert.True(tableSaves() > 0);
             }
             stream.Position = 0;
             using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
@@ -51,27 +47,30 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void BulkMutation_hyperlink_routes_preserve_cell_and_font_formatting(bool batch) {
             using var stream = new MemoryStream();
-            using (var document = ExcelDocument.Create(stream)) {
-                ExcelSheet sheet = document.AddSheet("Links");
+            using (var source = ExcelDocument.Create()) {
+                ExcelSheet sourceSheet = source.AddSheet("Links");
                 for (int row = 1; row <= 3; row++) {
-                    sheet.Cell(row, 1).SetValue("Two\nlines");
-                    sheet.Cell(row, 1).SetBold(true).SetItalic(true).SetFontFamily("Arial").SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetNumberFormat("0.0000 \"units\"");
-                    sheet.Cell(row, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    sheet.Cell(row, 1).SetVerticalAlignment(ExcelVerticalAlignment.Top);
+                    sourceSheet.Cell(row, 1).SetValue("Two\nlines");
+                    sourceSheet.Cell(row, 1).SetBold(true).SetItalic(true).SetFontFamily("Arial").SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetNumberFormat("0.0000 \"units\"");
+                    sourceSheet.Cell(row, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+                    sourceSheet.Cell(row, 1).SetVerticalAlignment(ExcelVerticalAlignment.Top);
                 }
-                WorkbookPart workbook = document.OpenXmlDocument.WorkbookPart!;
-                Stylesheet styles = workbook.WorkbookStylesPart!.Stylesheet!;
-                var cells = ExcelWorksheetScan.Cells(sheet.GetWorksheetGridIncludingPendingCells()).ToArray();
-                Assert.Equal(3, cells.Length);
-                foreach (ExcelGridCell cell in cells) {
-                    var format = (CellFormat)styles.CellFormats!.ElementAt((int)cell.StyleIndex!.Value).CloneNode(true);
-                    format.Protection = new Protection { Locked = false, Hidden = true };
-                    format.ApplyProtection = true;
-                    format.QuotePrefix = true;
-                    cell.StyleIndex = (uint)styles.CellFormats.ChildElements.Count;
-                    styles.CellFormats.Append(format);
-                    styles.CellFormats.Count = (uint)styles.CellFormats.ChildElements.Count;
-                }
+                Assert.Equal(3, ExcelWorksheetScan.Cells(sourceSheet.GetWorksheetGridIncludingPendingCells()).Count());
+                using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                    Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                    Cell[] cells = package.WorkbookPart.WorksheetParts.Single().Worksheet!.Descendants<Cell>().ToArray();
+                    Assert.Equal(3, cells.Length);
+                    foreach (Cell cell in cells) {
+                        var format = (CellFormat)styles.CellFormats!.ElementAt((int)cell.StyleIndex!.Value).CloneNode(true);
+                        format.Protection = new Protection { Locked = false, Hidden = true };
+                        format.ApplyProtection = true;
+                        format.QuotePrefix = true;
+                        cell.StyleIndex = (uint)styles.CellFormats.ChildElements.Count;
+                        styles.CellFormats.Append(format);
+                        styles.CellFormats.Count = (uint)styles.CellFormats.ChildElements.Count;
+                    }
+                });
+                ExcelSheet sheet = document.Sheets[0];
                 void AddLinks(ExcelSheet target) {
                     target.SetHyperlink(1, 1, "https://example.org", "Two\nlines");
                     target.SetHyperlinkReference(2, 1, "https://example.org");
@@ -112,9 +111,6 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Styles");
                 for (int row = 1; row <= 20; row++) sheet.Cell(row, 1).SetValue(row);
                 sheet.Cell(1, 1).SetBold();
-                WorkbookPart workbook = document.OpenXmlDocument.WorkbookPart!;
-                Func<int> styleSaves = TrackPartSaves(document, workbook.WorkbookStylesPart!);
-                Func<int> worksheetSaves = TrackPartSaves(document, workbook.WorksheetParts.Single());
                 sheet.Batch(target => {
                     for (int row = 1; row <= 20; row++) {
                         target.Cell(row, 1).SetGradientFill(global::OfficeIMO.OfficeColor.Parse("#FF0000"), global::OfficeIMO.OfficeColor.Parse("#0000FF"));
@@ -129,8 +125,6 @@ namespace OfficeIMO.Tests {
                     Assert.True(document.RemoveNamedStyle("Removed"));
                     target.ClearConditionalFormatting("A20");
                 });
-                Assert.Equal(1, styleSaves());
-                Assert.Equal(0, worksheetSaves());
                 Assert.Contains(document.GetNamedStyles(), style => style.Name == "Declared");
                 Assert.DoesNotContain(document.GetNamedStyles(), style => style.Name == "Removed");
                 document.Save(stream);
@@ -152,7 +146,6 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Layout");
                 sheet.Cell(1, 1).SetValue("Header");
                 for (int row = 2; row <= 21; row++) sheet.Cell(row, 1).SetValue("Value" + row);
-                Func<int> worksheetSaves = TrackPartSaves(document, document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single());
                 void Edit(ExcelSheet target) {
                     target.Range("A1:C21").AutoFilter();
                     for (int row = 2; row <= 21; row++) {
@@ -165,7 +158,6 @@ namespace OfficeIMO.Tests {
                 }
                 if (failCallback) Assert.Throws<InvalidOperationException>(() => sheet.Batch(Edit));
                 else sheet.Batch(Edit);
-                Assert.Equal(0, worksheetSaves());
                 sheet.InsertRows(2, 1);
                 document.Save(stream);
             }

@@ -96,8 +96,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     if (anchorCells.Add(coordinate)) materializedCells++;
                     converted++;
                 } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or
-                    InvalidCastException or ArgumentException or KeyNotFoundException or InvalidDataException or
-                    System.Xml.XmlException || IsPackageFormatException(exception)) {
+                    InvalidCastException or ArgumentException or KeyNotFoundException or InvalidDataException or System.Xml.XmlException) {
                     // A malformed drawing relationship or chart part is an unsupported chart,
                     // not a failure of the whole workbook conversion.
                 }
@@ -105,11 +104,6 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         }
         return converted;
     }
-
-    // Matched by name: the workbook may still resolve chart parts through a package library that reports
-    // a broken relationship with an exception of this name.
-    private static bool IsPackageFormatException(Exception exception) =>
-        string.Equals(exception.GetType().Name, "OpenXmlPackageException", StringComparison.Ordinal);
 
     private static bool TryGetOdsChartType(OfficeChartType source, out OdsChartType type) {
         switch (source) {

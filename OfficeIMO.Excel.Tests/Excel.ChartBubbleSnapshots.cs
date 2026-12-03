@@ -44,8 +44,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     [InlineData(false)]
     [InlineData(true)]
     public void BubbleSnapshot_LiteralAndCacheSourcesPreservePointIndices(bool cached) {
-        using ExcelDocument document = ExcelDocument.Create();
-        CreateLiteralChart(document, cached);
+        using ExcelDocument document = CreateLiteralChart(cached);
         using var stream = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(stream);
         ExcelChart chart = reopened.Sheets.Single().Charts.Single();
@@ -65,21 +64,21 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
 
     [Fact]
     public void BubbleSnapshot_SeriesOrderKeepsCoordinatesSizesAndStylesTogether() {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelChart chart = CreateLiteralChart(document, false);
-        C.BubbleChart native = GetNativeBubble(document);
-        C.BubbleChartSeries first = native.Elements<C.BubbleChartSeries>().Single();
-        first.GetFirstChild<C.Order>()!.Val = 1U;
-        first.InsertAfter(new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })),
-            first.GetFirstChild<C.SeriesText>()!);
-        var second = (C.BubbleChartSeries)first.CloneNode(true);
-        second.GetFirstChild<C.Index>()!.Val = 1U;
-        second.GetFirstChild<C.Order>()!.Val = 0U;
-        second.GetFirstChild<C.SeriesText>()!.GetFirstChild<C.NumericValue>()!.Text = "Draw first";
-        second.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.GetFirstChild<A.RgbColorModelHex>()!.Val = "0000FF";
-        second.GetFirstChild<C.XValues>()!.Descendants<C.NumericPoint>().Single(p => p.Index!.Value == 0).NumericValue!.Text = "-7";
-        second.GetFirstChild<C.BubbleSize>()!.Descendants<C.NumericPoint>().Single(p => p.Index!.Value == 0).NumericValue!.Text = "25";
-        native.InsertBefore(second, first);
+        using ExcelDocument document = CreateLiteralChart(false, native => {
+            C.BubbleChartSeries first = native.Elements<C.BubbleChartSeries>().Single();
+            first.GetFirstChild<C.Order>()!.Val = 1U;
+            first.InsertAfter(new C.ChartShapeProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })),
+                first.GetFirstChild<C.SeriesText>()!);
+            var second = (C.BubbleChartSeries)first.CloneNode(true);
+            second.GetFirstChild<C.Index>()!.Val = 1U;
+            second.GetFirstChild<C.Order>()!.Val = 0U;
+            second.GetFirstChild<C.SeriesText>()!.GetFirstChild<C.NumericValue>()!.Text = "Draw first";
+            second.GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>()!.GetFirstChild<A.RgbColorModelHex>()!.Val = "0000FF";
+            second.GetFirstChild<C.XValues>()!.Descendants<C.NumericPoint>().Single(p => p.Index!.Value == 0).NumericValue!.Text = "-7";
+            second.GetFirstChild<C.BubbleSize>()!.Descendants<C.NumericPoint>().Single(p => p.Index!.Value == 0).NumericValue!.Text = "25";
+            native.InsertBefore(second, first);
+        });
+        ExcelChart chart = LiteralChart(document);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal("Draw first", snapshot.Data.Series[0].Name);
@@ -98,32 +97,43 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     [InlineData("excessive-count")]
     [InlineData("mixed-chart")]
     public void BubbleSnapshot_InvalidTriplesFailWithoutPartialSnapshot(string defect) {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelChart chart = CreateLiteralChart(document, false);
-        C.BubbleChartSeries series = GetNativeBubble(document).Elements<C.BubbleChartSeries>().Single();
-        C.NumberLiteral sizes = series.GetFirstChild<C.BubbleSize>()!.GetFirstChild<C.NumberLiteral>()!;
-        switch (defect) {
-            case "missing-size": series.RemoveAllChildren<C.BubbleSize>(); break;
-            case "mismatched-size":
-                sizes.Elements<C.NumericPoint>().First().Remove();
-                sizes.GetFirstChild<C.PointCount>()!.Val = 1U;
-                sizes.Elements<C.NumericPoint>().Single().Index = 0U;
-                break;
-            case "duplicate-index": sizes.Elements<C.NumericPoint>().First().Index = 0U; break;
-            case "sparse-index": sizes.GetFirstChild<C.PointCount>()!.Val = 3U; break;
-            case "nonfinite-x": series.GetFirstChild<C.XValues>()!.Descendants<C.NumericValue>().First().Text = "NaN"; break;
-            case "excessive-count": sizes.GetFirstChild<C.PointCount>()!.Val = 1_000_001U; break;
-            case "mixed-chart": GetNativeBubble(document).Parent!.AppendChild(new C.LineChart()); break;
-        }
+        using ExcelDocument document = CreateLiteralChart(false, native => {
+            C.BubbleChartSeries series = native.Elements<C.BubbleChartSeries>().Single();
+            C.NumberLiteral sizes = series.GetFirstChild<C.BubbleSize>()!.GetFirstChild<C.NumberLiteral>()!;
+            switch (defect) {
+                case "missing-size": series.RemoveAllChildren<C.BubbleSize>(); break;
+                case "mismatched-size":
+                    sizes.Elements<C.NumericPoint>().First().Remove();
+                    sizes.GetFirstChild<C.PointCount>()!.Val = 1U;
+                    sizes.Elements<C.NumericPoint>().Single().Index = 0U;
+                    break;
+                case "duplicate-index": sizes.Elements<C.NumericPoint>().First().Index = 0U; break;
+                case "sparse-index": sizes.GetFirstChild<C.PointCount>()!.Val = 3U; break;
+                case "nonfinite-x": series.GetFirstChild<C.XValues>()!.Descendants<C.NumericValue>().First().Text = "NaN"; break;
+                case "excessive-count": sizes.GetFirstChild<C.PointCount>()!.Val = 1_000_001U; break;
+                case "mixed-chart": native.Parent!.AppendChild(new C.LineChart()); break;
+            }
+        });
+        ExcelChart chart = LiteralChart(document);
         Assert.False(chart.TryGetSnapshot(out _));
     }
 
-    private static ExcelChart CreateLiteralChart(ExcelDocument document, bool cached) {
-        ExcelSheet sheet = document.AddSheet("Bubble data");
-        ExcelChart chart = sheet.AddBubbleChartFromRanges(new[] {
+    private static ExcelChart LiteralChart(ExcelDocument document) => document["Bubble data"].Charts.Single();
+
+    private static ExcelDocument CreateLiteralChart(bool cached, Action<C.BubbleChart>? edit = null) {
+        using ExcelDocument source = ExcelDocument.Create();
+        source.AddSheet("Bubble data").AddBubbleChartFromRanges(new[] {
             new ExcelChartSeriesRange("Unused", "A2:A3", "B2:B3", "C2:C3")
         }, 8, 4, OfficeLength.Pixels(480), OfficeLength.Pixels(320), "Bubble snapshot");
-        C.BubbleChart native = GetNativeBubble(document);
+        return SdkPackageSnapshot.EditAndLoad(source, package => {
+            C.BubbleChart native = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single()
+                .ChartSpace.Descendants<C.BubbleChart>().Single();
+            SetLiteralSeries(native, cached);
+            edit?.Invoke(native);
+        });
+    }
+
+    private static void SetLiteralSeries(C.BubbleChart native, bool cached) {
         C.BubbleChartSeries series = native.Elements<C.BubbleChartSeries>().Single();
         series.RemoveAllChildren<C.SeriesText>();
         series.InsertAfter(cached
@@ -137,7 +147,6 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         series.Append(new C.XValues(Numbers(cached, 2, 8)),
             new C.YValues(Numbers(cached, 11, 17)),
             new C.BubbleSize(Numbers(cached, 4, 16)));
-        return chart;
     }
 
     private static OpenXmlCompositeElement Numbers(bool cached, params double[] values) {
@@ -147,8 +156,4 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
             points.Append(new C.NumericPoint(new C.NumericValue(values[index].ToString(CultureInfo.InvariantCulture))) { Index = (uint)index });
         return cached ? new C.NumberReference(new C.Formula("'Missing sheet'!$A$2:$A$3"), points) : points;
     }
-
-    private static C.BubbleChart GetNativeBubble(ExcelDocument document) =>
-        document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.ChartParts.Single()
-            .ChartSpace.Descendants<C.BubbleChart>().Single();
 }

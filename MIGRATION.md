@@ -9650,11 +9650,21 @@ Excel package-metadata creation methods return `ExcelPackagePartInfo`. Use its
 `RelationshipId`, `Uri`, `ContentType`, and `RelationshipType` properties to
 identify the part.
 
-`ExcelDocument.OpenXmlDocument` is internal in OfficeIMO 4.0. Use
+`OfficeIMO.Excel` no longer depends on `DocumentFormat.OpenXml`, and
+`ExcelDocument` has no Open XML SDK package behind it. Use
 `ExcelDocument.Sheets` to edit worksheets and `ExcelDocument.Inspect()` to
 read workbook metadata. Use `AddWorkbookMetadataPart` or
 `AddWorksheetMetadataPart` to attach custom XML. For other low-level edits,
-save the workbook first and open the saved package separately.
+save the workbook with `ToBytes()`, open those bytes with the package library of
+your choice, and load the edited result as a new `ExcelDocument`. Projects that
+used SDK types through the OfficeIMO.Excel package reference
+`DocumentFormat.OpenXml` directly.
+
+`ExcelDocumentReader` reports a corrupted package container with
+`InvalidDataException` where it used to throw `System.IO.FileFormatException`.
+`ExcelDocument.Load` of a ZIP that has no `[Content_Types].xml` throws the
+same `IOException` as `ExcelDocumentReader` instead of
+`InvalidOperationException`.
 
 `ExcelSheet.BeginNoLock()` is no longer public. Use `ExcelSheet.Batch(...)` to
 group worksheet mutations under one write lock.

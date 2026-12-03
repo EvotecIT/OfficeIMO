@@ -39,7 +39,7 @@ public partial class Word {
                 new W.TableStyleProperties(new W.TableStyleConditionalFormattingTableCellProperties(new W.TableCellBorders(
                     new W.BottomBorder { Val = W.BorderValues.Single, Color = "FF0000", Size = 8U }))) { Type = W.TableStyleOverrideValues.FirstRow })
                 { Type = W.StyleValues.Table, StyleId = id }));
-            table._table.TableProperties!.TableStyle = new W.TableStyle { Val = id };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new W.TableStyle { Val = id });
             table.ConditionalFormattingFirstRow = true;
         } else {
             table.ConditionalFormattingFirstRow = false;

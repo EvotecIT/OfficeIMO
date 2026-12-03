@@ -18,9 +18,14 @@ public sealed class ExcelXlsbStructureEditingTests {
         if (encryptedSource) seed.SaveEncrypted(encrypted, "test-password", ExcelFileFormat.Xlsb);
         using var document = encryptedSource ? ExcelDocument.LoadEncrypted(encrypted, "test-password") : ExcelDocument.Load(new MemoryStream(original));
         string removedName = document.Sheets[1].Name;
-        string? removedCodeName = document.Sheets[1].WorksheetPart.Worksheet!.SheetProperties?.CodeName?.Value;
+        string? removedCodeName;
+        // Read the code name from a separate XLSX copy so the edited workbook itself is never saved before its XLSB write.
+        using (var probe = ExcelDocument.Load(new MemoryStream(original)))
+        using (var snapshot = SdkPackageSnapshot.Open(probe.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }))) {
+            removedCodeName = snapshot.Worksheet(removedName).Worksheet!.SheetProperties?.CodeName?.Value;
+        }
         var retained = document.Sheets[0]; retained.Name = "Sales Łódź"; retained.Cell(1, 1).SetValue(42D);
-        document.ReorderWorksheet(retained, document.WorkbookRoot.Sheets!.Elements<Sheet>().Count() - 1);
+        document.ReorderWorksheet(retained, document.Sheets.Count - 1);
         document.RemoveWorksheet(removedName);
         var added = document.AddSheet("Added data");
         added.Cell(1, 1).SetValue("New worksheet host");
@@ -28,10 +33,16 @@ public sealed class ExcelXlsbStructureEditingTests {
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
         Assert.Equal(document.Sheets.Select(sheet => sheet.Name), loaded.Sheets.Select(sheet => sheet.Name));
-        Assert.Equal(4, loaded.WorkbookPartRoot.ChartsheetParts.Count());
+        // Inspect an XLSX copy: an unchanged XLSB copy of this macro workbook is not written natively.
+        using (var snapshot = SdkPackageSnapshot.Open(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }))) {
+            Assert.Equal(4, snapshot.WorkbookPart.ChartsheetParts.Count());
+        }
         Assert.Equal(42D, loaded.GetSheet("Sales Łódź").Cell(1, 1).GetValue<double>());
         Assert.Equal(43D, loaded.GetSheet("Added data").Cell(2, 1).GetValue<double>());
-        string? addedCodeName = loaded.GetSheet("Added data").WorksheetPart.Worksheet!.SheetProperties?.CodeName?.Value;
+        string? addedCodeName;
+        using (var snapshot = SdkPackageSnapshot.Open(loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }))) {
+            addedCodeName = snapshot.Worksheet("Added data").Worksheet!.SheetProperties?.CodeName?.Value;
+        }
         Assert.False(string.IsNullOrEmpty(addedCodeName));
         var beforeProject = seed.ReadVbaProject()!; var afterProject = loaded.ReadVbaProject()!;
         Assert.Equal(bytes, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
@@ -61,11 +72,13 @@ public sealed class ExcelXlsbStructureEditingTests {
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
         Assert.Equal(new[] { "Second", "Third" }, loaded.Sheets.Select(sheet => sheet.Name));
-        Assert.DoesNotContain(loaded.WorkbookRoot.DefinedNames!.Elements<DefinedName>(), name => name.Name == "FirstLocal");
-        Assert.Equal(0U, loaded.WorkbookRoot.DefinedNames.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
+        using var snapshot = SdkPackageSnapshot.Open(loaded);
+        DefinedNames definedNames = snapshot.WorkbookPart.Workbook.DefinedNames!;
+        Assert.DoesNotContain(definedNames.Elements<DefinedName>(), name => name.Name == "FirstLocal");
+        Assert.Equal(0U, definedNames.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
         Assert.Equal("GlobalThird+1", loaded.GetSheet("Third").TryGetExistingCell(2, 1)?.CellFormula?.Text);
         Assert.Equal(31D, loaded.GetSheet("Third").Cell(2, 1).GetValue<double>());
-        Assert.Equal("#REF!", loaded.WorkbookRoot.DefinedNames.Elements<DefinedName>().Single(name => name.Name == "DeletedTarget").Text);
+        Assert.Equal("#REF!", definedNames.Elements<DefinedName>().Single(name => name.Name == "DeletedTarget").Text);
         document.GetSheet("Third").Cell(3, 1).SetValue("second save");
         using var secondSave = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         Assert.Equal("second save", secondSave.GetSheet("Third").Cell(3, 1).GetValue<string>());

@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal(2, document.FootNotes.Count);
-                Assert.Null(document.Sections[1].FootnoteProperties?.NumberingRestart);
+                Assert.Null(WordPartXml.SectionProperties(document.Sections[1]).GetFirstChild<FootnoteProperties>()?.NumberingRestart);
             }
         }
     }

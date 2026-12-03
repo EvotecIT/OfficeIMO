@@ -84,8 +84,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 foreach (XlsbPackageRelationship relationship in _workbook.RelatedParts[owner.Source].Relationships.Values) {
                     _cancellationToken.ThrowIfCancellationRequested();
                     if (relationship.IsExternal) {
-                        var uri = new Uri(relationship.Target, UriKind.RelativeOrAbsolute);
-                        _package.AddRelationship(owner.Target, relationship.Type, uri.OriginalString, external: true, id: relationship.Id);
+                        _package.AddRelationship(owner.Target, relationship.Type, relationship.Target, external: true, id: relationship.Id);
                     } else {
                         string source = XlsbPackagePartReader.ResolveTarget(owner.Source, relationship.Target);
                         string target = CopyPart(source, relationship.Type, pending);

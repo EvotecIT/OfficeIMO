@@ -122,11 +122,18 @@ public sealed class ReaderLoadedNativeProjectionTests {
             return new Fixture(document, (options, token) => document.ReadDocument("archive!/current-model", options, cancellationToken: token), () => document.InspectEmbeddedPayloads());
         }
         if (format == "excel") {
-            ExcelDocument document = ExcelDocument.Create();
-            var sheet = document.AddSheet("Evidence");
-            sheet.Cell(1, 1).SetValue("Header"); sheet.Cell(2, 1).SetValue("Current model evidence");
-            sheet.AddImage(1, 1, Pixel, new OfficeIMO.Excel.ExcelImageOptions { Width = OfficeIMO.OfficeLength.Pixels(1), Height = OfficeIMO.OfficeLength.Pixels(1) });
-            AddPayload(document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single());
+            using var workbook = new MemoryStream();
+            using (ExcelDocument created = ExcelDocument.Create()) {
+                var sheet = created.AddSheet("Evidence");
+                sheet.Cell(1, 1).SetValue("Header"); sheet.Cell(2, 1).SetValue("Current model evidence");
+                sheet.AddImage(1, 1, Pixel, new OfficeIMO.Excel.ExcelImageOptions { Width = OfficeIMO.OfficeLength.Pixels(1), Height = OfficeIMO.OfficeLength.Pixels(1) });
+                byte[] saved = created.ToBytes();
+                workbook.Write(saved, 0, saved.Length);
+            }
+            workbook.Position = 0;
+            using (var package = SpreadsheetDocument.Open(workbook, true))
+                AddPayload(package.WorkbookPart!.WorksheetParts.Single());
+            ExcelDocument document = ExcelDocument.Load(new MemoryStream(workbook.ToArray()));
             return new Fixture(document, (options, token) => document.ReadDocument("archive!/current-model", options, cancellationToken: token), () => document.InspectEmbeddedPayloads());
         }
         using var seed = PowerPointDocument.Create();
