@@ -34,4 +34,20 @@ public partial class Word {
 
         Assert.Equal(new[] { "start", "left", "end", "right" }, margins.Elements().Select(margin => margin.LocalName));
     }
+
+    [Fact]
+    public void CellPropertiesKeepHeadersBeforeCellRevisionMarks() {
+        using WordDocument document = WordDocument.Create();
+        WordTableCell cell = document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0];
+        OfficeXmlNode properties = cell.CellNode.GetOrPrependChild(WordXml.W, "tcPr");
+        properties.Append(properties.CreateElement(WordXml.W, "headers"));
+        OfficeXmlNode inserted = properties.Append(properties.CreateElement(WordXml.W, "cellIns"));
+        inserted.SetAttribute(WordXml.W, "id", "1");
+        inserted.SetAttribute(WordXml.W, "author", "Reviewer");
+
+        cell.MarginTop = OfficeLength.Points(5);
+
+        List<string> names = properties.Elements().Select(child => child.LocalName).ToList();
+        Assert.True(names.IndexOf("headers") < names.IndexOf("cellIns"), string.Join(", ", names));
+    }
 }
