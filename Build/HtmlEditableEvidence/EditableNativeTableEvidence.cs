@@ -33,7 +33,7 @@ internal static class EditableNativeTableEvidence {
     internal static IReadOnlyList<NativeTableEvidence> FromPowerPoint(PowerPointDocument document) =>
         document.Slides.SelectMany((slide, slideIndex) => slide.Tables.Select((table, tableIndex) =>
             Snapshot($"slide-{slideIndex + 1}/table-{tableIndex + 1}", "powerpoint-table",
-                Enumerable.Range(0, table.Rows).Select(row => Enumerable.Range(0, table.Columns)
+                Enumerable.Range(0, table.RowCount).Select(row => Enumerable.Range(0, table.ColumnCount)
                     .Select(column => table.GetCell(row, column).Text))))).ToArray();
 
     internal static IReadOnlyList<NativeTableEvidence> FromOneNote(OneNoteSection document) =>
