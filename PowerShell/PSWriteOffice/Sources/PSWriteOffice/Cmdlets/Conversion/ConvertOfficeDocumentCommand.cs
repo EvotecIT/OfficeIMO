@@ -82,7 +82,7 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Document")]
     public object[]? Options { get; set; }
 
-    /// <summary>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</summary>
+    /// <summary>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [Parameter(ParameterSetName = "PathFile")]

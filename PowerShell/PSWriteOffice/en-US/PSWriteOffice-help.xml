@@ -66231,7 +66231,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EpubReaderProfile</maml:name>
           <maml:description>
-            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+            <maml:para>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
           <command:parameterValueGroup>
@@ -66882,7 +66882,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EpubReaderProfile</maml:name>
           <maml:description>
-            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+            <maml:para>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
           <command:parameterValueGroup>
@@ -67400,7 +67400,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EpubReaderProfile</maml:name>
           <maml:description>
-            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+            <maml:para>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
           <command:parameterValueGroup>
@@ -67774,7 +67774,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EpubReaderProfile</maml:name>
           <maml:description>
-            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+            <maml:para>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
           <command:parameterValueGroup>
@@ -68148,7 +68148,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EpubReaderProfile</maml:name>
           <maml:description>
-            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+            <maml:para>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
           <command:parameterValueGroup>
@@ -68474,7 +68474,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>EpubReaderProfile</maml:name>
           <maml:description>
-            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+            <maml:para>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
           <command:parameterValueGroup>
@@ -68884,7 +68884,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>EpubReaderProfile</maml:name>
         <maml:description>
-          <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          <maml:para>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
         <command:parameterValueGroup>
