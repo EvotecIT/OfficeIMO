@@ -64,6 +64,20 @@ public partial class Word {
         }
     }
 
+    [Theory]
+    [InlineData("header")]
+    [InlineData("rowBreak")]
+    public void TableRowFlagsIgnoreAValueThatIsNotOnOff(string setting) {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
+        WordTableRow row = table.Rows[0];
+        OfficeXmlNode properties = row.AddTableRowProperties();
+        OfficeXmlNode flag = properties.Append(properties.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, setting == "header" ? "tblHeader" : "cantSplit"));
+        flag.SetAttribute(OfficeIMO.Word.OpenXml.WordXml.W, "val", "yes");
+
+        Assert.Equal(setting == "rowBreak", ReadTableBoolean(table, setting));
+    }
+
     private static T WithValue<T>(T element, string? value) where T : OpenXmlElement {
         if (value != null) element.SetAttribute(new OpenXmlAttribute("w", "val", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", value));
         return element;
