@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// A new workbook starts as a package OfficeIMO writes itself: the workbook part, the default theme and stylesheet,
     /// and the application properties, as a creation through the model writes them. It then works like a loaded workbook
-    /// that has not opened its SDK package; the bridge opens the SDK over these bytes when something needs the model.
+    /// that has not opened its package; the bridge opens the package over these bytes when something needs the model.
     /// </summary>
     public partial class ExcelDocument {
         private const string CreatedWorkbookPartName = "/xl/workbook.xml";
@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel {
             return CreateOwnedDocument(resolved, resolved.DocumentType, filePath: null, stream);
         }
 
-        // Set for a workbook created through the owned package, so the model treats it as new when the SDK opens.
+        // Set for a workbook created through the owned package, so the model treats it as new when the package opens.
         private bool _deferredCreated;
 
         /// <summary>The main content type of a new workbook of <paramref name="type"/>, or null for one the model creates.</summary>

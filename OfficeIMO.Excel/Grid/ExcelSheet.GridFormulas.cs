@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
         private ExcelGridCell GridCell(ExcelFormulaCell handle) {
             if (handle.Record is GridFormulaCellRecord record) return record.Cell;
             if (!handle.Record!.TryGetPosition(out int row, out int column)) throw new InvalidOperationException("The formula cell has no position.");
-            _excelDocument.OpenDeferredSdk("Rich formula error on worksheet '" + Name + "'");
+            _excelDocument.OpenDeferredPackage("Rich formula error on worksheet '" + Name + "'");
             ExcelSheet sheet = _excelDocument.FindSheetForFormulas(Name) ?? this;
             return sheet.GetCell(row, column);
         }

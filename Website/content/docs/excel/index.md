@@ -5,7 +5,7 @@ order: 20
 verified: 2026-11-14
 ---
 
-The `OfficeIMO.Excel` package provides a higher-level API for creating, reading, and modifying Excel workbooks (`.xlsx`) without requiring Microsoft Office. It uses the Open XML SDK, an editable object model, a report builder, and a streaming writer for large exports.
+The `OfficeIMO.Excel` package provides a higher-level API for creating, reading, and modifying Excel workbooks (`.xlsx`) without requiring Microsoft Office. It provides an editable object model over its own package layer, a report builder, and a streaming writer for large exports.
 
 ## Key Classes
 

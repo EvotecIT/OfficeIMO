@@ -150,7 +150,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeTheme? theme = applyTheme ? options.Theme ?? OfficeTheme.Default : null;
             bool themeApplied = ReferenceEquals(theme, OfficeTheme.Default);
             byte[] packageBytes = themeApplied ? DefaultThemedPackage.Value : DefaultPackage.Value;
-            PowerPointDocument presentation = TryCreateWithoutSdk(packageBytes, filePath, sourceStream, options,
+            PowerPointDocument presentation = TryCreateFromStockPackage(packageBytes, filePath, sourceStream, options,
                 themeApplied ? theme : null) ?? throw new InvalidDataException("The stock presentation package is incomplete.");
             if (theme == null || themeApplied) return presentation;
             try {

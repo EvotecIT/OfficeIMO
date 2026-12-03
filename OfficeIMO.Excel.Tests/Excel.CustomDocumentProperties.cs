@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(17, copy.CustomProperties["BinaryPayload"].Binary![0]);
                 document["Data"].Cell(1, 1).SetValue("Changed cell");
                 document.Save(output);
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
             }
             using (var package = SpreadsheetDocument.Open(new MemoryStream(output.ToArray()), false)) {
                 var binary = package.CustomFilePropertiesPart!.Properties!.Elements<CustomDocumentProperty>()

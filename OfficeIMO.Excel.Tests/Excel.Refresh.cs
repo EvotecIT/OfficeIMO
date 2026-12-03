@@ -38,10 +38,10 @@ namespace OfficeIMO.Tests
                 System.Text.Encoding.UTF8.GetBytes(relationships.ToString(SaveOptions.DisableFormatting)), ignoreCase: true));
 
             using (var document = ExcelDocument.Load(path)) {
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
                 var result = document.SetRefreshOnOpen(connections: false, savePivotSourceData: false);
                 Assert.Equal(1, result.PivotCacheCount);
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
                 document.Save();
             }
 
@@ -111,11 +111,11 @@ namespace OfficeIMO.Tests
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
                 document["Data"].Cell(7, 3).SetValue("Pending");
                 ExcelRefreshOnOpenResult refresh = document.SetRefreshOnOpen(pivotTables: false, connections: true);
                 Assert.Equal(2, refresh.ConnectionCount);
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
 
                 ExcelPowerQueryMetadataResult metadata = document.AddPowerQueryMetadata(new ExcelPowerQueryMetadataOptions {
                     Name = "AddedQuery",

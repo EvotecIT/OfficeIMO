@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
         /// <summary>The open workbook package, opened from the deferred bytes on first use.</summary>
         internal ExcelPackage Package {
             get {
-                if (_deferredWorkbook != null || _deferredSdkOpening) OpenDeferredSdk(null);
+                if (_deferredWorkbook != null || _deferredPackageOpening) OpenDeferredPackage(null);
                 FlushPendingPackageEditsIfAny();
                 return _packageValue ?? throw new ObjectDisposedException(nameof(ExcelDocument));
             }
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
                 } catch { }
             }
 
-            if (IsSdkDeferred && !RequiresDeferredMaterialization
+            if (IsPackageDeferred && !RequiresDeferredMaterialization
                 && WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(includePendingCustomProperties: true)) is { } bytes)
                 return new MemoryStream(bytes, writable: false);
 

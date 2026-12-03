@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal ExcelDocumentReader CreateReader(ExcelReaderOptions? options = null) {
             ExcelReaderOptions resolved = options ?? new ExcelReaderOptions();
-            if (IsSdkDeferred && AcquireReadSnapshot() is { } snapshot) {
+            if (IsPackageDeferred && AcquireReadSnapshot() is { } snapshot) {
                 return ExcelDocumentReader.Wrap(snapshot, resolved, readOnlySnapshot: FileOpenAccess == FileAccess.Read);
             }
             MaterializeDeferredDataSetImport();

@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             Create(stylesheet.IsNone ? ExcelStylesheet.Parse(Encoding.UTF8.GetBytes(ExcelDocument.CreatedStylesXml(null))).Root : stylesheet,
                 out cellFormatCount, maximumBytes, additionalFonts);
 
-        /// <summary>Encodes a generated SpreadsheetML stylesheet without loading the SDK model.</summary>
+        /// <summary>Encodes a generated SpreadsheetML stylesheet without loading the model.</summary>
         internal static byte[] CreateFromMarkup(string stylesheetXml) {
             byte[] bytes = Encoding.UTF8.GetBytes(stylesheetXml);
             OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table());

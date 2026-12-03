@@ -1,6 +1,6 @@
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// The models formulas calculate over. A workbook that has not opened its SDK package calculates over its own
+    /// The models formulas calculate over. A workbook that has not opened its package calculates over its own
     /// worksheet XML, with the recorded changes applied; its results are recorded for the owned save. A workbook with
     /// cell metadata (dynamic arrays and rich values), or one whose markup the owned reader leaves to the model, opens
     /// the SDK package and calculates over it.
@@ -15,7 +15,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Whether the workbook has a cell metadata part, which dynamic arrays and rich values need.</summary>
         internal bool HasCellMetadataPart => FormulaWorkbookModel.HasCellMetadata;
 
-        /// <summary>The workbook read from its own XML, or null when it calculates over the SDK model.</summary>
+        /// <summary>The workbook read from its own XML, or null when it calculates over the model.</summary>
         private ExcelXmlFormulaWorkbookModel? TryGetXmlFormulaWorkbook() {
             ExcelDeferredWorkbook? workbook = _deferredWorkbook;
             byte[]? bytes = _deferredPackageBytes;
@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel {
                     }
                     entry.FormulaModel = null;
                 }
-                OpenDeferredSdk("Formulas on worksheet '" + entry.Name + "' need the model");
+                OpenDeferredPackage("Formulas on worksheet '" + entry.Name + "' need the model");
             }
             return sheet.GridFormulaModel;
         }
@@ -58,7 +58,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Records a calculated result for the owned save; false when the workbook has opened its SDK package and the
+        /// Records a calculated result for the owned save; false when the workbook has opened its package and the
         /// result goes to the model instead. Consecutive results for one cell keep the latest.
         /// </summary>
         internal bool RecordDeferredFormulaResult(ExcelSheet sheet, ExcelDeferredSheet entry, ExcelXmlFormulaCellRecord cell,

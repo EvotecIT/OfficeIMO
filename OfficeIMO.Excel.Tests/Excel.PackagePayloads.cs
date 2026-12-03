@@ -47,8 +47,8 @@ namespace OfficeIMO.Tests {
                     Assert.Throws<InvalidDataException>(() => document.ExtractMacros(ownedInfo.Length - 1));
                     document.SaveMacros(extractedMacroPath, ownedInfo.Length);
                     Assert.Equal(vbaProject, File.ReadAllBytes(extractedMacroPath));
-                    Assert.True(document.IsSdkDeferred);
-                    Assert.Empty(document.OpenXmlSdkFallbacks);
+                    Assert.True(document.IsPackageDeferred);
+                    Assert.Empty(document.DeferredPackageOpenings);
                     document.SaveCopy(macroCopyPath);
                     Assert.Throws<InvalidOperationException>(() => document.SaveCopy(rejectedCopyPath));
                     Assert.False(File.Exists(rejectedCopyPath));

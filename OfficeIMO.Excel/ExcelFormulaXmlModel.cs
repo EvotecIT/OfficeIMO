@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
 
     /// <summary>
     /// A cell read from the worksheet XML the workbook loaded, with the changes recorded since applied. Its writes are
-    /// recorded as changes too, so the owned save writes them and a later SDK opening replays them.
+    /// recorded as changes too, so the owned save writes them and a later package opening replays them.
     /// </summary>
     internal sealed class ExcelXmlFormulaCellRecord : ExcelFormulaCellRecord {
         private readonly ExcelXmlFormulaSheetModel _model;
@@ -134,7 +134,7 @@ namespace OfficeIMO.Excel {
             PartUri = new Uri(entry.PartName, UriKind.Relative);
         }
 
-        /// <summary>The package bytes the sheet was read from; a save or an SDK opening replaces them.</summary>
+        /// <summary>The package bytes the sheet was read from; a save or a package opening replaces them.</summary>
         internal byte[] PackageBytes { get; }
 
         internal override Uri PartUri { get; }
@@ -242,7 +242,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The same cell in the model the workbook opens for a change its XML cannot record.</summary>
         internal ExcelFormulaCellRecord InModel(ExcelXmlFormulaCellRecord cell, string? reason) {
-            if (reason != null) _document.OpenDeferredSdk(reason + " on worksheet '" + _entry.Name + "'");
+            if (reason != null) _document.OpenDeferredPackage(reason + " on worksheet '" + _entry.Name + "'");
             ExcelSheet sheet = _document.FindSheetForFormulas(_entry.Name)
                 ?? throw new InvalidOperationException("The worksheet '" + _entry.Name + "' is no longer part of the workbook.");
             return sheet.FormulaModel.GetOrCreate(cell.Row, cell.Column);

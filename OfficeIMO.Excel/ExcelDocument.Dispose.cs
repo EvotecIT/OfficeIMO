@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
 
             try {
                 ReleaseReadSnapshot();
-                // A workbook that never opened its SDK package has none to close.
+                // A workbook that never opened its package has none to close.
                 if (_deferredWorkbook != null || HasMaterializedWorkbook()) {
                     try {
                         if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose) {
@@ -106,7 +106,7 @@ namespace OfficeIMO.Excel {
 
             try {
                 ReleaseReadSnapshot();
-                // A workbook that never opened its SDK package has none to close.
+                // A workbook that never opened its package has none to close.
                 if (_deferredWorkbook != null || HasMaterializedWorkbook()) {
                     try {
                         if (_persistenceMode == DocumentPersistenceMode.SaveOnDispose) {

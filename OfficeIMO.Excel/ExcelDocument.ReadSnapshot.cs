@@ -15,8 +15,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal ExcelDocumentReader CreateCellEnumerationReader(ExcelSheet sheet, ExcelReaderOptions options) {
             if (AcquireUnsavedCellsSnapshot(sheet, options) is { } unsaved) return ExcelDocumentReader.Wrap(unsaved, options);
-            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
-            // A snapshot reads the bytes the document holds, so a workbook that has not opened its SDK package keeps it closed.
+            if (!IsPackageDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
+            // A snapshot reads the bytes the document holds, so a workbook that has not opened its package keeps it closed.
             FlushPendingPackageEditsIfAny();
             ExcelPackageReadSnapshot? snapshot = AcquireReadSnapshot();
             if (snapshot != null) return ExcelDocumentReader.Wrap(snapshot, options);
@@ -45,9 +45,9 @@ namespace OfficeIMO.Excel {
                 return ExcelDocumentReader.Wrap(unsaved, options, tabular: true);
             }
 
-            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
+            if (!IsPackageDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport();
             FlushPendingPackageEditsIfAny();
-            ExcelPackageReadSnapshot? snapshot = IsSdkDeferred || options.CellValueConverter == null ? AcquireReadSnapshot() : null;
+            ExcelPackageReadSnapshot? snapshot = IsPackageDeferred || options.CellValueConverter == null ? AcquireReadSnapshot() : null;
             if (snapshot != null) {
                 return ExcelDocumentReader.Wrap(snapshot, options, tabular: true, readOnlySnapshot: FileOpenAccess == FileAccess.Read);
             }
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel {
 
         internal OfficeXmlNode ReadDisplayStyles(CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!IsSdkDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport(cancellationToken);
+            if (!IsPackageDeferred || RequiresDeferredMaterialization) MaterializeDeferredDataSetImport(cancellationToken);
             ExcelPackageReadSnapshot? snapshot = AcquireReadSnapshot();
             if (snapshot == null) return ExcelDocument.ReadWorkbookStyles(ExcelPartRef.Workbook(this));
             try {

@@ -5,7 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         internal void CleanupWorkbookViewArtifacts(bool save = true) {
-            if (IsSdkDeferred) {
+            if (IsPackageDeferred) {
                 TryEditOwnedPackage((package, workbookPartName) => {
                     var views = _deferredWorkbook!.Sheets.Where(sheet => sheet.IsWorksheet)
                         .Select(sheet => ReadPartRoot(package, sheet.PartName)).ToArray();

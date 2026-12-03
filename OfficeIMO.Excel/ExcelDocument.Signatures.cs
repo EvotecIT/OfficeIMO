@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Inspects package-level digital-signature metadata without validating cryptographic trust.</summary>
         public ExcelSignatureInfo InspectSignatures() {
             var options = new OfficePackageSignatureInspectionOptions { VerifyDigests = false };
-            if (IsSdkDeferred && !RequiresDeferredMaterialization
+            if (IsPackageDeferred && !RequiresDeferredMaterialization
                 && WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(includePendingCustomProperties: true)) is { } owned) {
                 OfficePackageSignatureInfo ownedInfo = OfficePackageSignatureService.Inspect(owned, options);
                 return new ExcelSignatureInfo(ownedInfo.HasDigitalSignatureOriginPart,

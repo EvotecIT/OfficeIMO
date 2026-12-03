@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel {
             }
 
             Locking.ExecuteWrite(EnsureLock(), () => {
-                if (!IsSdkDeferred) MaterializeDeferredDataSetImport();
+                if (!IsPackageDeferred) MaterializeDeferredDataSetImport();
                 if (sheet.DeferredEntry is { } entry && TryEditOwnedPackage((package, workbookPartName) => {
                     ApplyActiveWorksheet(ReadPartRoot(package, workbookPartName),
                         tab => tab.Attribute(OfficeXmlNamespaces.Relationships, "id") == entry.RelationshipId

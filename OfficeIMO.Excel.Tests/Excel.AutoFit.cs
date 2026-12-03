@@ -612,7 +612,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.Sheets.First();
                 sheet.AutoFitColumns();
                 document.Save();
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
             }
 
             Assert.DoesNotContain(timings, operation => operation.StartsWith("AutoFitColumns.", StringComparison.Ordinal));

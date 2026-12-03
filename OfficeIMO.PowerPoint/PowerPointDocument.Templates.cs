@@ -181,7 +181,7 @@ namespace OfficeIMO.PowerPoint {
                 for (int slideIndex = originalCount - 1; slideIndex >= 0; slideIndex--) {
                     if (options.SourceSlideIndexes.Contains(slideIndex)) continue;
                     if (ownedOnly) {
-                        if (!TryRemoveSlideWithoutSdk(slideIndex)) return false;
+                        if (!TryRemovePackageSlide(slideIndex)) return false;
                     } else {
                         RemoveSlide(slideIndex);
                     }

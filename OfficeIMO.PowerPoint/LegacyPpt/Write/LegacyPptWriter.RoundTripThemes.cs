@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (!theme.IsNone) {
                 records.Add(BuildRecord(version: 0, instance: 0,
                     RecordRoundTripTheme12AtomForWrite,
-                    BuildRoundTripThemePackage(SerializeLikeSdk(theme),
+                    BuildRoundTripThemePackage(SerializeWithoutFormatting(theme),
                         isOverride)));
             }
             if (!colorMap.IsNone) {
@@ -35,9 +35,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             return records;
         }
 
-        // The theme markup as the SDK's OuterXml wrote it (an XmlWriter: "<a:x />" for empty elements, whitespace
+        // The theme markup without formatting, as earlier releases wrote it (an XmlWriter: "<a:x />" for empty elements, whitespace
         // between elements dropped), so the embedded theme package keeps the same bytes.
-        private static string SerializeLikeSdk(OfficeXmlNode element) =>
+        private static string SerializeWithoutFormatting(OfficeXmlNode element) =>
             XElement.Parse(OuterXmlText(element), LoadOptions.None)
                 .ToString(SaveOptions.DisableFormatting);
 

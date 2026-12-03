@@ -62,13 +62,13 @@ namespace OfficeIMO.Excel {
         }
 
         private bool CanCopyUnchangedXlsb(ExcelSaveOptions? options) {
-            if (IsSdkDeferred && _xlsbDeferredBaseline != null) {
+            if (IsPackageDeferred && _xlsbDeferredBaseline != null) {
                 if (ReferenceEquals(_deferredPackageBytes, _xlsbDeferredBaseline)
                     && !_packageDirty && !_packagePropertiesDirty && !_customDocumentPropertiesDirty
                     && _xlsbOriginalPackageBytes != null && !HasXlsbTransformSaveWork(options) && !HasCalculationSaveWork(options)) {
                     return true;
                 }
-                OpenDeferredSdk("Save: rewriting an edited XLSB workbook");
+                OpenDeferredPackage("Save: rewriting an edited XLSB workbook");
             }
             ValidateNativeXlsbProjection();
             return SourceFormat == ExcelFileFormat.Xlsb
@@ -109,7 +109,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = existingSource
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
                 : GenerateNativeXlsb(options, CancellationToken.None, out directWrite, out generatedWorkbook);
-            bool adopt = ownedEdit == null && (!unchanged || !IsSdkDeferred);
+            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
             CommitPreparedPackageToFile(path, bytes);
             FilePath = path;
             _xlsbSourcePath = path;
@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = existingSource
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
                 : GenerateNativeXlsb(options, cancellationToken, out directWrite, out generatedWorkbook);
-            bool adopt = ownedEdit == null && (!unchanged || !IsSdkDeferred);
+            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
             await CommitPreparedPackageToFileAsync(path, bytes, cancellationToken).ConfigureAwait(false);
             FilePath = path;
             _xlsbSourcePath = path;
@@ -190,8 +190,8 @@ namespace OfficeIMO.Excel {
             }
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
-            // Destination callbacks may open the SDK and edit the workbook after these bytes were prepared.
-            bool refresh = ownedEdit == null && (!unchanged || !IsSdkDeferred);
+            // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
+            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
             PrepareDestinationStreamForWrite(destination);
             destination.Write(bytes, 0, bytes.Length);
             try { destination.Flush(); } catch (NotSupportedException) { }
@@ -240,8 +240,8 @@ namespace OfficeIMO.Excel {
             }
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
-            // Destination callbacks may open the SDK and edit the workbook after these bytes were prepared.
-            bool refresh = ownedEdit == null && (!unchanged || !IsSdkDeferred);
+            // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
+            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
             cancellationToken.ThrowIfCancellationRequested();
             PrepareDestinationStreamForWrite(destination);
             await destination.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);

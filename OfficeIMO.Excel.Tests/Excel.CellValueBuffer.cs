@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
         // A new workbook records plain values without the model until its SDK opens; the cell buffer serves the model.
         private static ExcelDocument CreateBufferedWorkbook() {
             ExcelDocument document = ExcelDocument.Create();
-            document.OpenDeferredSdk("cell buffer test");
+            document.OpenDeferredPackage("cell buffer test");
             return document;
         }
 

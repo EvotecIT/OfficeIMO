@@ -239,7 +239,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void DisqualifyDirectDataSetFastSaveState() {
-            if (IsSdkDeferred && _directDataSetSaveCandidate == null && _materializedDirectDataSetFastSaveModel == null) return;
+            if (IsPackageDeferred && _directDataSetSaveCandidate == null && _materializedDirectDataSetFastSaveModel == null) return;
             MaterializeDeferredDataSetImport();
             ClearDirectDataSetSaveCandidate();
             _materializedDirectDataSetFastSaveModel = null;

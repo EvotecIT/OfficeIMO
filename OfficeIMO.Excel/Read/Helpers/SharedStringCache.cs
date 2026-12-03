@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel {
         internal static SharedStringCache Build(Func<Stream> openPartStream, ExcelReaderOptions options) =>
             new(openPartStream, options);
 
-        /// <summary>Builds the table from the part's bytes with the text the SDK model gives an editable document.</summary>
+        /// <summary>Builds the table from the part's bytes with the text the model gives an editable document.</summary>
         internal static SharedStringCache BuildKeepingUnmarkedWhitespace(Func<Stream> openPartStream, ExcelReaderOptions options) =>
             new(openPartStream, options, keepUnmarkedWhitespace: true);
 

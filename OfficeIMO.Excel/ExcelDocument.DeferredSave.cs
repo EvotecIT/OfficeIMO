@@ -5,10 +5,10 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Saving a workbook whose SDK package was never opened writes the loaded package again through OfficeIMO's own
+    /// Saving a workbook whose package was never opened writes the loaded package again through OfficeIMO's own
     /// Open XML layer: parts nothing changed are copied as stored, edited worksheets are merged with their new values,
     /// the shared strings and styles gain what the values need, and docProps/core.xml gets the modification time a
-    /// save through the model gives it. Anything this path does not cover opens the SDK and saves as before.
+    /// save through the model gives it. Anything this path does not cover opens the package and saves as before.
     /// </summary>
     /// <remarks>
     /// The model's save can also run a whole-workbook preflight that repairs damaged references and adds default views
@@ -42,11 +42,11 @@ namespace OfficeIMO.Excel {
                 if (IsTableHeaderCell(entry, edit.Row, edit.Column)) {
                     // Text renames the column, which the owned path applies unless formulas or fields follow the name.
                     if (edit.Kind == ExcelDeferredCellKind.Text && TryRecordDeferredTableHeader(sheet, entry, edit)) return true;
-                    OpenDeferredSdk("Cell value in a table header row on worksheet '" + entry.Name + "'");
+                    OpenDeferredPackage("Cell value in a table header row on worksheet '" + entry.Name + "'");
                     return false;
                 }
                 if (WorkbookHasCellMetadata(workbook)) {
-                    OpenDeferredSdk("Cell value in a workbook with cell metadata (dynamic arrays or rich values)");
+                    OpenDeferredPackage("Cell value in a workbook with cell metadata (dynamic arrays or rich values)");
                     return false;
                 }
             }
@@ -134,7 +134,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Writes the recorded values through the model once the SDK package is open, in their original order.</summary>
+        /// <summary>Writes the recorded values through the model once the package is open, in their original order.</summary>
         private void ReplayDeferredCellEdits() {
             ExcelSheet[] sheets;
             lock (_deferredEditsGate) {
@@ -173,12 +173,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Reads and edits through the model see recorded changes once the SDK has replayed them, so it opens before they
+        /// Reads and edits through the model see recorded changes once the model has replayed them, so it opens before they
         /// look for unsaved cells or move buffered ones into the worksheet: the replay can leave values in the cell buffer.
         /// </summary>
-        internal void OpenDeferredSdkBeforeReadingRecordedChanges() {
+        internal void OpenDeferredPackageBeforeReadingRecordedChanges() {
             if (_deferredWorkbook == null) return;
-            if (HasRecordedDeferredCellEdits()) OpenDeferredSdk("Read after recorded changes");
+            if (HasRecordedDeferredCellEdits()) OpenDeferredPackage("Read after recorded changes");
         }
 
         private bool HasRecordedDeferredCellEdits() {
@@ -186,12 +186,12 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// A binary save opens the SDK before the writers read recorded edits. An XLSB imported into the owned package
-        /// can copy its untouched source first. A rewrite opens the SDK when the XLSB writer needs those edits.
+        /// A binary save opens the package before the writers read recorded edits. An XLSB imported into the owned package
+        /// can copy its untouched source first. A rewrite opens the package when the XLSB writer needs those edits.
         /// </summary>
-        private void OpenDeferredSdkForBinaryTarget(bool binaryTarget, bool nativeXlsbTarget) {
+        private void OpenDeferredPackageForBinaryTarget(bool binaryTarget, bool nativeXlsbTarget) {
             if (binaryTarget && _deferredWorkbook != null && !(nativeXlsbTarget && _xlsbDeferredBaseline != null)) {
-                OpenDeferredSdk("Save: the target is a binary workbook");
+                OpenDeferredPackage("Save: the target is a binary workbook");
             }
         }
 
@@ -297,8 +297,8 @@ namespace OfficeIMO.Excel {
             });
             bytes = built;
             save = completedSave;
-            // The SDK opens outside the gate, taking the document lock first as every opener does.
-            if (declined != null) OpenDeferredSdk("Save: " + declined);
+            // The package opens outside the gate, taking the document lock first as every opener does.
+            if (declined != null) OpenDeferredPackage("Save: " + declined);
             return prepared;
         }
 

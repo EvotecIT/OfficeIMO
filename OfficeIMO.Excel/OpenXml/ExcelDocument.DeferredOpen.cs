@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel {
         private OfficeOpenXmlLoadSettings? _loadSettings;
         private readonly object _deferredOpenGate = new();
         // Set while one thread opens the package, so the package getters on other threads wait for it to finish.
-        private volatile bool _deferredSdkOpening;
+        private volatile bool _deferredPackageOpening;
 
         // Set when the deferred bytes are a package OfficeIMO wrote (a new workbook, an added sheet, a theme change or an
         // owned save) rather than the file that was loaded.
@@ -18,13 +18,13 @@ namespace OfficeIMO.Excel {
         /// Opens the package of a deferred load over the bytes the load read, with its settings, and binds the worksheets
         /// the document has handed out. Does nothing when the package is already open.
         /// </summary>
-        internal void OpenDeferredSdk(string? reason) {
-            if (_deferredWorkbook == null && !_deferredSdkOpening) {
+        internal void OpenDeferredPackage(string? reason) {
+            if (_deferredWorkbook == null && !_deferredPackageOpening) {
                 if (_disposed && _packageValue == null) throw new ObjectDisposedException(nameof(ExcelDocument));
                 return;
             }
             WithDeferredOpenGate(() => {
-                OpenDeferredSdkGated(reason);
+                OpenDeferredPackageGated(reason);
                 return true;
             });
         }
@@ -44,24 +44,24 @@ namespace OfficeIMO.Excel {
             lock (_deferredOpenGate) return action();
         }
 
-        private void OpenDeferredSdkGated(string? reason) {
+        private void OpenDeferredPackageGated(string? reason) {
             // One thread opens the package; others wait on the gate until its recorded changes are in the model. The
             // opening thread finds the workbook already taken when binding and replay come back through the getters.
             ExcelDeferredWorkbook? deferred = _deferredWorkbook;
-            if (_deferredSdkOpening) return;
+            if (_deferredPackageOpening) return;
             if (deferred == null) {
                 if (_disposed && _packageValue == null) throw new ObjectDisposedException(nameof(ExcelDocument));
                 return;
             }
-            _deferredSdkOpening = true;
+            _deferredPackageOpening = true;
             try {
-                OpenDeferredSdkLocked(deferred, reason);
+                OpenDeferredPackageLocked(deferred, reason);
             } finally {
-                _deferredSdkOpening = false;
+                _deferredPackageOpening = false;
             }
         }
 
-        private void OpenDeferredSdkLocked(ExcelDeferredWorkbook deferred, string? reason) {
+        private void OpenDeferredPackageLocked(ExcelDeferredWorkbook deferred, string? reason) {
             byte[] bytes = _deferredPackageBytes!;
             Stream stream = OfficePackageLoadSource.CreatePackageStream(bytes, DocumentAccessMode.ReadWrite);
             ExcelPackage package;
@@ -94,7 +94,7 @@ namespace OfficeIMO.Excel {
                 BindDeferredSheets(deferred);
                 // A new workbook keeps the save preparation the model gives one it creates, before replay buffers any value.
                 if (_deferredCreated) MarkRequiresSavePreflight();
-                RecordOpenedDeferredPackage(reason ?? DescribeSdkCaller(), bytes);
+                RecordOpenedDeferredPackage(reason ?? DescribePackageCaller(), bytes);
                 // Values written before the package opened go through the model now, in the order they were written.
                 ReplayDeferredCellEdits();
             }

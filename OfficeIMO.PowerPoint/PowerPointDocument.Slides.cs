@@ -19,7 +19,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Slides.Count);
             EnsureWritableForSave();
             if (EditablePackage == null) throw new InvalidOperationException("The presentation does not have an editable package.");
-            if (!TryRemoveSlideWithoutSdk(index))
+            if (!TryRemovePackageSlide(index))
                 throw new InvalidDataException("The slide or its related parts could not be removed safely.");
         }
 

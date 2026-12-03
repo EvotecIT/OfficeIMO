@@ -15,12 +15,12 @@ namespace OfficeIMO.Excel {
             return part;
         });
 
-        /// <summary>Encodes plain worksheet values from a new workbook's deferred store before opening the SDK.</summary>
+        /// <summary>Encodes plain worksheet values from a new workbook's deferred store before opening the package.</summary>
         private bool TryPrepareOwnedXlsbCreation(Stream destination, ExcelSaveOptions? options,
             CancellationToken cancellationToken, out ArraySegment<byte> package) {
             package = default;
             if (destination.GetType() != typeof(MemoryStream) || destination.Length != 0 || destination.Position != 0
-                || !IsSdkDeferred || !_deferredCreated || options?.DisableFastPackageWriter == true) return false;
+                || !IsPackageDeferred || !_deferredCreated || options?.DisableFastPackageWriter == true) return false;
 
             ArraySegment<byte> output = WithDeferredOpenGate(() => {
                 if (_deferredWorkbook is not { Sheets.Count: 1 } workbook || !_deferredCreated

@@ -1,7 +1,7 @@
 using System.Globalization;
 
 namespace OfficeIMO.Excel {
-    /// <summary>The changes a workbook that has not opened its SDK package records without it.</summary>
+    /// <summary>The changes a workbook that has not opened its package records without it.</summary>
     internal enum ExcelDeferredCellKind : byte {
         /// <summary>Text that becomes a shared string, or cell text past the shared-string promotion limit.</summary>
         Text,
@@ -197,8 +197,8 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>
-    /// Plain cell values and styles written to a worksheet whose workbook has not opened its SDK package are recorded
-    /// here and written by the owned save. Anything the recorder does not cover opens the SDK, which first applies the
+    /// Plain cell values and styles written to a worksheet whose workbook has not opened its package are recorded
+    /// here and written by the owned save. Anything the recorder does not cover opens the package, which first applies the
     /// recorded changes through the model in the order they were made.
     /// </summary>
     public partial class ExcelSheet {
@@ -208,7 +208,7 @@ namespace OfficeIMO.Excel {
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveOptimization)]
 #endif
         private bool CanDeferCellValue(int row, int column) =>
-            _worksheetPartValue.IsNone && _deferredEntry != null && _excelDocument.IsSdkDeferred
+            _worksheetPartValue.IsNone && _deferredEntry != null && _excelDocument.IsPackageDeferred
             && row >= 1 && row <= ExcelA1.MaxRows && column >= 1 && column <= ExcelA1.MaxColumns
             && _excelDocument.FileOpenAccess != FileAccess.Read;
 

@@ -54,7 +54,7 @@ public partial class Excel {
         var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
         using var first = new MemoryStream();
         document.Save(first, options);
-        if (!standardWriter) Assert.Empty(document.OpenXmlSdkFallbacks);
+        if (!standardWriter) Assert.Empty(document.DeferredPackageOpenings);
         Assert.Same(text, document.CustomProperties["LegacyText"]);
         Assert.Same(opaque, document.CustomProperties["Opaque"]);
 

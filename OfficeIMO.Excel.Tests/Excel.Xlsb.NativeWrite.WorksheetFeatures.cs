@@ -45,9 +45,9 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         byte[] native = seed.ToBytes(ExcelFileFormat.Xlsb);
 
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(native));
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
         Assert.Equal(native, document.ToBytes(ExcelFileFormat.Xlsb));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
         Assert.Equal(text, document.Sheets[0].Cell(1, 1).GetValue<string>());
         Assert.Equal(17, document.Sheets[0].Cell(1, 2).GetValue<int>());
     }
@@ -239,7 +239,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         Assert.True(unrestricted.ToBytes().Length > expected.Length);
 
         using ExcelDocument bounded = ExcelDocument.Load(new MemoryStream(source));
-        Assert.True(bounded.IsSdkDeferred);
+        Assert.True(bounded.IsPackageDeferred);
         bounded["Data"].Cell(1, 1).SetValue(2);
         options.MaxInMemoryPackageBytes = expected.Length;
         Assert.Equal(expected, bounded.ToBytes(options));

@@ -70,7 +70,7 @@ public sealed class ExcelXlsbDrawingTests {
         }
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(modified.ToArray()));
-        Assert.True(reloaded.IsSdkDeferred);
+        Assert.True(reloaded.IsPackageDeferred);
         Assert.Equal(42, reloaded["Other"].Cell(1, 1).GetValue<int>());
         Assert.Equal(png, Assert.Single(reloaded["Images"].Images).ToBytes());
     }

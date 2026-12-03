@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, edited["Data"].SetSparklineType("D1", ExcelSparklineType.Column));
             using var saved = new MemoryStream();
             edited.Save(saved);
-            Assert.Empty(edited.OpenXmlSdkFallbacks);
+            Assert.Empty(edited.DeferredPackageOpenings);
             saved.Position = 0;
             using var output = new ZipArchive(saved, ZipArchiveMode.Read, leaveOpen: true);
             using Stream worksheet = output.GetEntry(worksheetPart)!.Open();
@@ -55,13 +55,13 @@ namespace OfficeIMO.Tests {
 
             source.Position = 0;
             using var edited = ExcelDocument.Load(source);
-            Assert.True(edited.IsSdkDeferred);
+            Assert.True(edited.IsPackageDeferred);
             ExcelSheet sheet = edited["Data"];
             Assert.Equal(1, sheet.SetSparklineType("D1", ExcelSparklineType.Column));
             sheet.View.ShowGridlines = false;
             using var saved = new MemoryStream();
             edited.Save(saved);
-            Assert.Empty(edited.OpenXmlSdkFallbacks);
+            Assert.Empty(edited.DeferredPackageOpenings);
 
             saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);

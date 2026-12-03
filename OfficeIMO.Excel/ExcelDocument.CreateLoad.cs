@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Creates a new workbook over a package OfficeIMO writes itself; the SDK opens over it when something needs the model.
+        /// Creates a new workbook over a package OfficeIMO writes itself; the package opens over it when something needs the model.
         /// </summary>
         private static ExcelDocument CreateOwnedDocument(ExcelCreateOptions options, ExcelDocumentType type, string? filePath, Stream? sourceStream) {
             string mainContentType = CreatedMainContentType(type) ?? throw new ArgumentOutOfRangeException(nameof(options), type, "Unknown workbook type.");
@@ -81,7 +81,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>Creates a document over a loaded package whose SDK opens on first use; see <see cref="OpenDeferredSdk"/>.</summary>
+        /// <summary>Creates a document over a loaded package that opens on first use; see <see cref="OpenDeferredPackage"/>.</summary>
         private static ExcelDocument CreateDeferredDocument(
             ExcelDeferredWorkbook deferred,
             byte[]? packageBytes,
@@ -196,7 +196,7 @@ namespace OfficeIMO.Excel {
                     unchangedPackageBytes = normalizedBytes;
                 } else {
                     // A package copied back on dispose is read and written over the loaded array, which it copies only
-                    // when it first writes. Like NonDisposingMemoryStream, the stream keeps its bytes after the SDK
+                    // when it first writes. Like NonDisposingMemoryStream, the stream keeps its bytes after the package
                     // closes it, until DisposeStream releases it.
                     Stream packageStream = shouldRetainPackageStream
                         ? new OfficeCopyOnWriteStream(bytes, survivesDispose: true)

@@ -49,7 +49,7 @@
           { "value": "portable", "label": "Reproducible", "hint": "The same file every time.", "advanced": true }
         ] }
       ],
-      "engine": { "kind": "convert", "target": "xlsx-pdf", "action": "convert", "assemblies": ["OfficeIMO.Excel.wasm", "DocumentFormat.OpenXml.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.Excel.Pdf.wasm"] },
+      "engine": { "kind": "convert", "target": "xlsx-pdf", "action": "convert", "assemblies": ["OfficeIMO.Excel.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.Excel.Pdf.wasm"] },
       "run": { "label": "Convert to PDF", "busy": ["Reading the workbook", "Laying out sheets", "Writing the PDF"] },
       "expect": "Very large or image-heavy workbooks are better converted with Quick preview here, or with the .NET library on a server.",
       "next": ["compress-pdf", "protect-pdf", "inspect-pdf"],
@@ -206,7 +206,7 @@
       "seoDescription": "Extract tables from a PDF into an Excel workbook in your browser. Review the detected rows and columns, then download the workbook without uploads.",
       "input": { "kind": "file", "accept": ".pdf", "label": "PDF", "sample": "samples/showcase-dashboard.pdf", "sampleName": "OfficeIMO-Showcase.pdf" },
       "options": [],
-      "engine": { "kind": "convert", "target": "pdf-xlsx", "action": "convert", "assemblies": ["OfficeIMO.Excel.wasm", "DocumentFormat.OpenXml.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.Web.Fonts.Fallback.wasm", "OfficeIMO.Pdf.Excel.wasm"] },
+      "engine": { "kind": "convert", "target": "pdf-xlsx", "action": "convert", "assemblies": ["OfficeIMO.Excel.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.Web.Fonts.Fallback.wasm", "OfficeIMO.Pdf.Excel.wasm"] },
       "run": { "label": "Find tables", "busy": ["Reading the PDF", "Detecting tables", "Writing the workbook"] },
       "expect": "Only detected tables are copied, not the rest of the page. Scanned pages need OCR.",
       "next": [],

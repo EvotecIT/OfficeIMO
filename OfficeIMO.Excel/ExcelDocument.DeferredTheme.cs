@@ -2,7 +2,7 @@ using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Excel {
-    /// <summary>Theme and document-type changes to a workbook that has not opened its SDK package.</summary>
+    /// <summary>Theme and document-type changes to a workbook that has not opened its package.</summary>
     public partial class ExcelDocument {
         private const string ThemeRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
         private const string VbaProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
             package.AddRelationship(workbook, relationshipType, relative);
         }
 
-        /// <summary>The theme part of a workbook that has not opened its SDK package, or null when it has none.</summary>
+        /// <summary>The theme part of a workbook that has not opened its package, or null when it has none.</summary>
         private bool TryReadDeferredThemeXml(out string? themeXml) => TryReadOwnedPackage((package, workbook) => {
             string? themePart = package.GetRelatedPartName(workbook.WorkbookPartName, ThemeRelationshipType);
             if (themePart == null || !package.PartExists(themePart)) return null;

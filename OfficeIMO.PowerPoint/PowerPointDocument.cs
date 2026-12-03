@@ -131,7 +131,7 @@ namespace OfficeIMO.PowerPoint {
             ThrowIfDisposed();
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
 
-            if (TryReplaceAllWithoutSdk(text, replacement, options, out int count)) return count;
+            if (TryReplaceAllInPackage(text, replacement, options, out int count)) return count;
             foreach (PowerPointSlide slide in Slides) {
                 count += slide.ReplaceAll(text, replacement, options);
             }

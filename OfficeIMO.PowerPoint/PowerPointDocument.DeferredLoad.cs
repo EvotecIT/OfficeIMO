@@ -21,10 +21,10 @@ namespace OfficeIMO.PowerPoint {
 
 
         /// <summary>
-        /// A new presentation over the default package bytes that works without the SDK: its creation and modification
-        /// dates are set in the package, as the SDK sets them; null when the package doesn't have them to set.
+        /// A new presentation over the stock package bytes: its creation and modification dates are set in the package;
+        /// null when the package doesn't have them to set.
         /// </summary>
-        private static PowerPointDocument? TryCreateWithoutSdk(byte[] packageBytes, string? filePath, Stream? sourceStream,
+        private static PowerPointDocument? TryCreateFromStockPackage(byte[] packageBytes, string? filePath, Stream? sourceStream,
             PowerPointCreateOptions options, OfficeTheme? theme) {
             var packageStream = new MemoryStream(packageBytes.Length + StreamBufferSize);
             packageStream.Write(packageBytes, 0, packageBytes.Length);
@@ -255,7 +255,7 @@ namespace OfficeIMO.PowerPoint {
         /// model to extract them. The chunks are read in full first, so a package the reader declines partway through
         /// goes to the model with nothing returned.
         /// </summary>
-        internal List<PowerPointExtractChunk>? TryExtractChunksWithoutSdk(PowerPointExtractionExtensions.PowerPointExtractOptions extract,
+        internal List<PowerPointExtractChunk>? TryExtractChunksStreamed(PowerPointExtractionExtensions.PowerPointExtractOptions extract,
             int maxChars, string? sourcePath, CancellationToken cancellationToken) {
             if (_disposed || ProcessesMarkupCompatibility) return null;
             // The package the load opened still reads the bytes as they are, so the reader shares it.

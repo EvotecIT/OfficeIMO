@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
 
             source.Position = 0;
             using var document = ExcelDocument.Load(source);
-            Assert.True(document.IsSdkDeferred);
+            Assert.True(document.IsPackageDeferred);
             ExcelSheet sheet = document["Data"];
             switch (edit) {
                 case "freeze": sheet.View.Freeze(1, 1); break;
@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
 
             using var saved = new MemoryStream();
             document.Save(saved);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
             saved.Position = 0;
             using var reopened = SpreadsheetDocument.Open(saved, false);
             Assert.Empty(new OpenXmlValidator().Validate(reopened));
@@ -103,22 +103,22 @@ namespace OfficeIMO.Tests {
 
             var loadOptions = new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly };
             using (var document = ExcelDocument.Load(path, loadOptions)) {
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
                 ExcelSheetView view = document["Data"].View;
                 ExcelWorksheetViewInfo inspected = view.Inspect();
                 Assert.False(inspected.HasPane);
                 Assert.True(view.ShowGridlines);
                 Assert.Null(view.ZoomScale);
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
             }
 
             using (var document = ExcelDocument.Load(path)) {
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
                 ExcelSheetView view = document["Data"].View;
                 view.ShowGridlines = false;
                 view.Freeze(1, 1);
                 document.Save();
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
             }
 
             using var edited = ZipFile.OpenRead(path);
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
                 data.PageSetup.Orientation = OfficePageOrientation.Portrait;
                 data.PageSetup.Header.Left.Text = "Visible";
                 data.AddSparklines("A1", "D1", ExcelSparklineType.Line);
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
                 document.Save(edited);
             }
 
@@ -322,7 +322,7 @@ namespace OfficeIMO.Tests {
 
             using var retry = new MemoryStream();
             reopened.Save(retry);
-            Assert.Empty(reopened.OpenXmlSdkFallbacks);
+            Assert.Empty(reopened.DeferredPackageOpenings);
 
             retry.Position = 0;
             using var saved = ExcelDocument.Load(retry);

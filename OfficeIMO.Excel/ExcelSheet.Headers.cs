@@ -156,7 +156,7 @@ namespace OfficeIMO.Excel {
 
             try {
                 // A loaded root can have edits made through another worksheet wrapper.
-                using var rdr = _excelDocument.IsSdkDeferred
+                using var rdr = _excelDocument.IsPackageDeferred
                     ? _excelDocument.CreateTabularReader(this, opt)
                     : _excelDocument.CreateReader(opt);
                 var sh = rdr.GetSheet(this.Name);

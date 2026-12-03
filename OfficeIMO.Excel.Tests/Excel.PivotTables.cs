@@ -35,10 +35,10 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Load(filePath))
             {
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
                 var pivots = document.GetPivotTables();
-                Assert.True(document.IsSdkDeferred);
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.True(document.IsPackageDeferred);
+                Assert.Empty(document.DeferredPackageOpenings);
                 Assert.Single(pivots);
                 var pivot = pivots[0];
                 Assert.Equal("SalesPivot", pivot.Name);

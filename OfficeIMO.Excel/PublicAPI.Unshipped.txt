@@ -613,6 +613,16 @@ OfficeIMO.Excel.ExcelDataColumns<T>.Add(string! header, System.Func<T, char?>! s
 OfficeIMO.Excel.ExcelDataColumns<T>.Add(string! header, System.Func<T, decimal?>! selector) -> OfficeIMO.Excel.ExcelDataColumns<T>!
 OfficeIMO.Excel.ExcelDataColumns<T>.Add(string! header, System.Func<T, float?>! selector) -> OfficeIMO.Excel.ExcelDataColumns<T>!
 OfficeIMO.Excel.ExcelDataColumns<T>.Add(string! header, System.Func<T, ulong?>! selector) -> OfficeIMO.Excel.ExcelDataColumns<T>!
-OfficeIMO.Excel.ExcelDocument.OpenXmlSdkFallbacks.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Excel.ExcelDocument.DeferredPackageOpenings.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Excel.ExcelReaderOptions.SkipEmptyMappedRows.get -> bool
 OfficeIMO.Excel.ExcelReaderOptions.SkipEmptyMappedRows.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityFinding
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityFinding.Address.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityFinding.Category.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityFinding.Message.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityFinding.Severity.get -> OfficeIMO.Excel.ExcelFindingSeverity
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityFinding.SheetName.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityReport
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelAccessibilityFinding!>!
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityReport.HasWarnings.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AnalyzeAccessibility() -> OfficeIMO.Excel.ExcelAccessibilityReport!

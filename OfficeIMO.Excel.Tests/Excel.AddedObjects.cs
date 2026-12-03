@@ -77,10 +77,10 @@ public partial class Excel {
         document.SheetCachingEnabled = false;
         ExcelSheet sheet = document.AddSheet("Data");
         ExcelPageBreak original = sheet.AddManualRowPageBreak(10);
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
 
         sheet.SetComment(1, 1, "Note");
-        Assert.False(document.IsSdkDeferred);
+        Assert.False(document.IsPackageDeferred);
         ExcelSheet alias = document["Data"];
         Assert.NotSame(sheet, alias);
         alias.InsertRows(2);
@@ -96,7 +96,7 @@ public partial class Excel {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "BasicExcel.xlsx");
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
         ExcelSheet sheet = document.Sheets[1];
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
         sheet.Cell(2, 2).SetValue("Pending");
         ExcelPageBreak first = sheet.AddManualRowPageBreak(10, save: false);
         ExcelPageBreak duplicate = sheet.AddManualRowPageBreak(10, save: false);
@@ -107,7 +107,7 @@ public partial class Excel {
         Assert.Throws<InvalidOperationException>(() => duplicate.Remove());
         Assert.Throws<InvalidOperationException>(() => first.Index);
         Assert.Equal(10, replacement.Index);
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
 
         using var reread = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(new[] { 10 }, reread.Sheets[1].GetManualRowPageBreaks());
@@ -141,7 +141,7 @@ public partial class Excel {
         }
 
         using var document = ExcelDocument.Load(new MemoryStream(source.ToArray()));
-        Assert.True(document.IsSdkDeferred);
+        Assert.True(document.IsPackageDeferred);
         document.Sheets[1].AddManualRowPageBreak(10, save: false);
         byte[] saved = document.ToBytes();
         using var workbook = ExcelDocument.Load(new MemoryStream(saved));

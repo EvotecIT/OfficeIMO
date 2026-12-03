@@ -182,7 +182,7 @@ namespace OfficeIMO.Excel {
         /// With no hidden tab specified, applies to every view on a hidden tab. The caller holds the document write lock.
         /// </summary>
         internal bool MoveActiveTabsOffHiddenSheetsCore(int? hiddenTab = null) {
-            if (IsSdkDeferred) {
+            if (IsPackageDeferred) {
                 return TryEditOwnedPackage((package, workbookPartName) =>
                     MoveOwnedActiveTabsOffHiddenSheets(package, workbookPartName, ReadPartRoot(package, workbookPartName), hiddenTab),
                     preserveCalculationChain: true);

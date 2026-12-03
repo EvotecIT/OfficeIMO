@@ -50,7 +50,7 @@ public static class PowerPointExtractionExtensions {
     // Stream the package when possible and use the slide model for presentations with pending edits.
     private static IEnumerable<PowerPointExtractChunk> ExtractDocumentChunks(PowerPointDocument presentation,
         PowerPointExtractOptions extract, int maxChars, string? sourcePath, CancellationToken cancellationToken) {
-        List<PowerPointExtractChunk>? streamed = presentation.TryExtractChunksWithoutSdk(extract, maxChars, sourcePath, cancellationToken);
+        List<PowerPointExtractChunk>? streamed = presentation.TryExtractChunksStreamed(extract, maxChars, sourcePath, cancellationToken);
         IEnumerable<PowerPointExtractChunk> chunks = streamed
             ?? ExtractModelChunks(presentation, extract, maxChars, sourcePath, cancellationToken);
         foreach (PowerPointExtractChunk chunk in chunks) {

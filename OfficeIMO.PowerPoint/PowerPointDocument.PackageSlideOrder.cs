@@ -143,8 +143,8 @@ namespace OfficeIMO.PowerPoint {
             MarkPackageEdited();
         }
 
-        /// <summary>Removes a slide without the SDK, or returns false, having changed nothing, for the model to remove it.</summary>
-        private bool TryRemoveSlideWithoutSdk(int index) {
+        /// <summary>Removes a slide from the package, or returns false, having changed nothing, for the model to remove it.</summary>
+        private bool TryRemovePackageSlide(int index) {
             if (GetPackage(edit: true) is not { } package) return false;
             try {
                 PackageSlideList? slides = PackageSlideList.Read(package, requireConsistentNamespaces: true);

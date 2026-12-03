@@ -8,6 +8,10 @@
 - **`WordDocument.DocumentValidationErrors`.** Enumerate the schema errors from that test or build validator.
 - **`WordDocument.DocumentIsValid`.** Check that the schema validator returns no errors in your test or build. To check a document generated at runtime, pass the saved package to a separate schema validation tool. Word schema checks report that they are unavailable. For package admission, use `OfficeDocument.Validate(path, new[] { OfficeDocumentCheck.Security })` or `Test-OfficeDocument -Path $path -Check Security`.
 
+- **PowerPoint package access.** `OfficeIMO.PowerPoint` no longer depends on `DocumentFormat.OpenXml`, and `PowerPointDocument.OpenXmlDocument` is removed. Edit presentations through `PowerPointDocument.Slides` and the rest of the object model. For other low-level edits, save with `presentation.ToBytes()`, open those bytes with the package library of your choice, and load the edited result as a new `PowerPointDocument`. Projects that used SDK types through the OfficeIMO.PowerPoint package reference `DocumentFormat.OpenXml` directly.
+- **`ExcelDocument.OpenXmlSdkFallbacks`.** Read `ExcelDocument.DeferredPackageOpenings` instead. It lists the same reasons, one per time the workbook opened its full package after a deferred load.
+- **`ExcelDocument.AnalyzeAccessibility()`.** Call `InspectAccessibility(ExcelAccessibilityOptions?)` and read each finding's `Code`, `Severity` and `Location`. `ExcelAccessibilityReport` and `ExcelAccessibilityFinding` are removed with it.
+
 - **PST writer checkpoints.** If `EmailStorePstWriter.Resume` reports that a legacy checkpoint uses Free Map or Free Page Map space, finish the previous job with the OfficeIMO.Email version that created the checkpoint or restart the export from the source with a new checkpoint. Start a fresh export to apply the updated writer to messages already staged by an older version.
 
 ## ChartForgeX 5 in Office visual adapters

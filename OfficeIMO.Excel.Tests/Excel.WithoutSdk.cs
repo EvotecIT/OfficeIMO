@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             document.Save(output);
 
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
         }
 
         [Fact]
@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             data.Cell(1, 1).SetValue("earlier");
             using var output = new MemoryStream();
             document.Save(output);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
             Assert.False(document.TryEditOwnedPackage((package, workbook) => {
                 Assert.Same(owner, package);
                 OfficeXmlTree tree = package.GetXml(workbook);
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
             XElement xml = XDocument.Load(new MemoryStream(result.Value)).Root!;
             XElement first = xml.Elements(spreadsheet + "Worksheet").First();
             Assert.Equal("visible", Assert.Single(first.Descendants(spreadsheet + "Data")).Value);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
         }
 
         [Fact]
@@ -146,7 +146,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Selected", document.ActiveWorksheet?.Name);
             using var output = new MemoryStream();
             document.Save(output);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
 
             output.Position = 0;
             using var written = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true);
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(PackageEntries.ReadBytes(source, "xl/calcChain.xml"), PackageEntries.ReadBytes(output.ToArray(), "xl/calcChain.xml"));
             using var saved = ExcelDocument.Load(output);
             Assert.Equal("Edited title", saved.Properties.Title);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
         }
 
         [Theory]
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).SetValue("Later edit");
 
                 Assert.Equal(originalDate, document.Properties.Modified);
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
                 using var copy = ExcelDocument.Load(path);
                 Assert.Equal("Pending for copy", copy.Sheets[0].Cell(2, 1).GetValue().Value);
             } finally {
@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
                 ApplyEdits(document);
                 document.Sheets[0].Cell(6, 6).SetFormula("=1+1");
-                Assert.Single(document.OpenXmlSdkFallbacks);
+                Assert.Single(document.DeferredPackageOpenings);
                 using var output = new MemoryStream();
                 document.Save(output);
                 actual = output.ToArray();
@@ -339,7 +339,7 @@ namespace OfficeIMO.Tests {
                     added.Cell(1, 1).SetValue(100);
                     Assert.True(document.HasWorksheets);
                     document.Save(output);
-                    Assert.Empty(document.OpenXmlSdkFallbacks);
+                    Assert.Empty(document.DeferredPackageOpenings);
                 }
 
                 using var reread = ExcelDocument.Load(output);
@@ -369,7 +369,7 @@ namespace OfficeIMO.Tests {
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\" "
                 + "xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"><DigSig><vt:blob>AA==</vt:blob></DigSig></Properties>");
             using var document = ExcelDocument.Load(new MemoryStream(source));
-            Assert.False(document.IsSdkDeferred);
+            Assert.False(document.IsPackageDeferred);
         }
 
         [Fact]
@@ -379,7 +379,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             document.Save(output, new ExcelSaveOptions { DisableFastPackageWriter = true });
 
-            Assert.Single(document.OpenXmlSdkFallbacks);
+            Assert.Single(document.DeferredPackageOpenings);
         }
 
         [Fact]
@@ -389,7 +389,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             await document.SaveAsync(output);
 
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
             using var reread = ExcelDocument.Load(new MemoryStream(output.ToArray()));
             Assert.Equal("Changed", reread.Sheets[0].Cell(2, 1).GetValue().Value);
         }
@@ -479,9 +479,9 @@ namespace OfficeIMO.Tests {
             Assert.Throws<InvalidDataException>(() => document.Save(output, new ExcelSaveOptions { MaxInMemoryPackageBytes = 1024 }));
 
             Assert.Equal(0, output.Length);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
             document.Save(output);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
             using var reread = ExcelDocument.Load(new MemoryStream(output.ToArray()));
             Assert.Equal("Changed", reread.Sheets[0].Cell(2, 1).GetValue().Value);
         }
@@ -583,7 +583,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(before + 300, sheet.EnumerateCells().Count());
             sheet.Cell(110, 1).SetValue("Name 110");
             Assert.Equal("Name 110", Assert.Single(sheet.EnumerateCells(), cell => cell.Row == 110 && cell.Column == 1).Value);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
             Assert.Equal("A109", sheet.FindFirst("Name 109"));
         }
 
@@ -594,7 +594,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(output, new ExcelCreateOptions { Theme = theme })) {
                 document.AddSheet("Data").Cell(1, 1).SetValue("Themed");
                 document.Save();
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
             }
 
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -632,7 +632,7 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<string> fallbacks;
             using (ExcelDocument document = toFile ? ExcelDocument.Create(path, options) : ExcelDocument.Create(destination, options)) {
                 document.AddSheet("Data").Cell(1, 1).SetValue("Saved on dispose");
-                fallbacks = document.OpenXmlSdkFallbacks;
+                fallbacks = document.DeferredPackageOpenings;
                 Assert.Empty(fallbacks);
             }
 
@@ -649,10 +649,10 @@ namespace OfficeIMO.Tests {
         public void AWorkbookCreatedFromATemplateWithAThemeStaysOffTheSdk() {
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Create(output, new ExcelCreateOptions { TemplateStream = new MemoryStream(CreateWorkbook()), Theme = OfficeTheme.Dark })) {
-                Assert.True(document.IsSdkDeferred);
+                Assert.True(document.IsPackageDeferred);
                 document.Sheets[0].Cell(10, 1).SetValue("From template");
                 document.Save();
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
             }
 
             XElement themeRoot = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(output.ToArray(), "xl/theme/theme1.xml"))).Root!;
@@ -673,7 +673,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Data");
                     for (int row = 1; row <= 200; row++) sheet.Cell(row, 1).SetValue(row);
                     document.Save();
-                    Assert.Empty(document.OpenXmlSdkFallbacks);
+                    Assert.Empty(document.DeferredPackageOpenings);
                 }
                 XElement types = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(File.ReadAllBytes(path), "[Content_Types].xml"))).Root!;
                 XNamespace ct = "http://schemas.openxmlformats.org/package/2006/content-types";
@@ -689,7 +689,7 @@ namespace OfficeIMO.Tests {
             static byte[] Build(bool throughSdk) {
                 using var output = new MemoryStream();
                 using (var document = ExcelDocument.Create(output)) {
-                    if (throughSdk) document.OpenDeferredSdk("test");
+                    if (throughSdk) document.OpenDeferredPackage("test");
                     foreach (string name in new[] { "First", "Second" }) {
                         ExcelSheet sheet = document.AddSheet(name);
                         sheet.Cell(1, 1).SetValue("Header");
@@ -716,7 +716,7 @@ namespace OfficeIMO.Tests {
             static byte[] Build(bool throughSdk) {
                 using var output = new MemoryStream();
                 using (var document = ExcelDocument.Create(output)) {
-                    if (throughSdk) document.OpenDeferredSdk("test");
+                    if (throughSdk) document.OpenDeferredPackage("test");
                     ExcelSheet sheet = document.AddSheet("Data");
                     for (int row = 1; row <= 200; row++) {
                         sheet.Cell(row, 1).SetValue("Item " + row);
@@ -726,7 +726,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(3, 2).SetValue("Replaced");
                     sheet.Cell(201, 1).SetValue(new DateTime(2024, 5, 6));
                     document.Save();
-                    if (!throughSdk) Assert.Empty(document.OpenXmlSdkFallbacks);
+                    if (!throughSdk) Assert.Empty(document.DeferredPackageOpenings);
                 }
                 return output.ToArray();
             }
@@ -801,8 +801,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet copied = document.CopyWorksheet("Data", "Copy");
             using var saved = new MemoryStream();
             document.Save(saved);
-            Assert.True(document.IsSdkDeferred);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.True(document.IsPackageDeferred);
+            Assert.Empty(document.DeferredPackageOpenings);
 
             using var savedStringsStream = new MemoryStream(PackageEntries.ReadBytes(saved.ToArray(), stringsPath));
             XElement savedStrings = XDocument.Load(savedStringsStream).Root!;
@@ -826,7 +826,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(row, 2).SetValue("Name " + row);
                 }
                 document.Save();
-                Assert.Empty(document.OpenXmlSdkFallbacks);
+                Assert.Empty(document.DeferredPackageOpenings);
                 Assert.Equal(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
                 // The package the tabular writer produced is the workbook's state, so later edits and saves work on it.
                 sheet.Cell(201, 1).SetValue("After");
@@ -861,7 +861,7 @@ namespace OfficeIMO.Tests {
             var output = new CallbackStream { RejectSynchronousWrites = true };
             await document.SaveAsync(output);
 
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
             using var reread = ExcelDocument.Load(new MemoryStream(output.Inner.ToArray()));
             Assert.Equal("Changed", reread.Sheets[0].Cell(2, 1).GetValue().Value);
         }
@@ -873,7 +873,7 @@ namespace OfficeIMO.Tests {
             object? seen = null;
             var output = new CallbackStream {
                 OnWrite = () => {
-                    document.OpenDeferredSdk("test");
+                    document.OpenDeferredPackage("test");
                     seen = document.Sheets[0].Cell(2, 1).GetValue().Value;
                 }
             };
@@ -923,7 +923,7 @@ namespace OfficeIMO.Tests {
             document.Sheets[0].Cell(3, 2).SetValue("second");
             using var second = new MemoryStream();
             document.Save(second);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
 
             using var reread = ExcelDocument.Load(new MemoryStream(second.ToArray()));
             Assert.Equal("first", reread.Sheets[0].Cell(2, 2).GetValue().Value);
@@ -964,7 +964,7 @@ namespace OfficeIMO.Tests {
             compared = false;
             try {
                 using var probe = ExcelDocument.Load(new MemoryStream(source));
-                if (!probe.IsSdkDeferred || probe.Sheets.Count == 0) return null;
+                if (!probe.IsPackageDeferred || probe.Sheets.Count == 0) return null;
             } catch (Exception) {
                 return null;
             }
@@ -1060,13 +1060,13 @@ namespace OfficeIMO.Tests {
             edit(document);
             using var output = new MemoryStream();
             document.Save(output);
-            owned = document.OpenXmlSdkFallbacks.Count == 0;
+            owned = document.DeferredPackageOpenings.Count == 0;
             return output.ToArray();
         }
 
         private static byte[] SaveThroughSdk(byte[] source, Action<ExcelDocument> edit) {
             using var document = ExcelDocument.Load(new MemoryStream(source));
-            document.OpenDeferredSdk("test");
+            document.OpenDeferredPackage("test");
             edit(document);
             using var output = new MemoryStream();
             document.Save(output);
@@ -1096,7 +1096,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(1, Assert.Single(sheet.GetRowDefinitions()).Index);
             Assert.Equal("A5:B5", Assert.Single(sheet.GetMergedRanges(1)).A1Range);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
+            Assert.Empty(document.DeferredPackageOpenings);
         }
 
         [Theory]

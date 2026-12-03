@@ -12,19 +12,19 @@ public partial class Excel {
         using var document = ExcelDocument.Load(stream);
 
         Assert.Equal(ExcelFileFormat.Xls, document.SourceFormat);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
         ExcelSheet sheet = Assert.Single(document.Sheets);
         Assert.True(sheet.TryGetCellText(1, 1, out string? text));
         Assert.Equal("Name", text);
         Assert.True(sheet.TryGetCellText(2, 2, out string? number));
         Assert.Equal("42", number);
         Assert.False(sheet.TryGetCellText(1, (1 << 15) + 1, out _));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
 
         using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx })));
         Assert.True(reopened.Sheets[0].TryGetCellText(2, 2, out string? saved));
         Assert.Equal(number, saved);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public partial class Excel {
         XNamespace spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         XElement cell = Assert.Single(XDocument.Load(part).Descendants(spreadsheet + "c"), cell => (string?)cell.Attribute("r") == "B2");
         Assert.Equal("0", (string?)cell.Element(spreadsheet + "v"));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
     }
 
     [Theory]
@@ -57,7 +57,7 @@ public partial class Excel {
         Assert.True(document.Sheets[0].TryGetCellText(1, 1, out string? text));
         Assert.Equal(value, text);
         using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx })));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
         Assert.True(reopened.Sheets[0].TryGetCellText(1, 1, out string? saved));
         Assert.Equal(value, saved);
         Assert.Equal(wrap, reopened.Sheets[0].Cell(1, 1).GetStyle().WrapText);
@@ -70,7 +70,7 @@ public partial class Excel {
         byte[] workbook = LegacyXlsTestWorkbookBuilder.CreateWorkbookWithBrokenBoundSheet(invalidName, includeValue: true);
         using var stream = new MemoryStream(LegacyXlsCompoundTestBuilder.CreateMiniStreamWorkbookCompoundFile(workbook));
         using var document = ExcelDocument.Load(stream);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
+        Assert.Empty(document.DeferredPackageOpenings);
         document.Sheets[0].Cell(1, 1).SetValue(73);
 
         // Write the workbook once before the native save needs its preservation baseline.

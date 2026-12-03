@@ -577,6 +577,13 @@ public sealed class PackageDependencyGuardrailTests {
         }
     }
 
+    [Fact]
+    public void SharedSdkElementBridge_DoesNotGrow() {
+        const int baseline = 377;
+        int lines = File.ReadLines(GetRepositoryPath("OfficeIMO.SharedSource/OpenXmlSdk/OfficeSdkXml.cs")).Count();
+        Assert.True(lines <= baseline, $"The shared SDK element bridge grew from {baseline} to {lines} lines.");
+    }
+
     [Theory]
     [InlineData("OfficeIMO.CSV/OfficeIMO.CSV.csproj")]
     [InlineData("OfficeIMO.Email/OfficeIMO.Email.csproj")]

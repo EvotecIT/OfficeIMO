@@ -150,7 +150,7 @@ The [package catalog](Docs/officeimo.package-catalog.md) lists every package, fr
 
 Every library targets `netstandard2.0`, `net8.0` and `net10.0`; Windows builds also target `net472`, so .NET Framework applications get the same routes. A few packages that need a modern runtime, such as `OfficeIMO.Tool`, `OfficeIMO.AI` and `OfficeIMO.Odbc`, target modern .NET only, and their READMEs say so. A handful of results come from the runtime and can differ between .NET Framework and modern .NET; [platform differences](Docs/officeimo.platform-differences.md) lists them.
 
-Word, Excel and PowerPoint use the [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) for package mechanics, and HTML uses [AngleSharp](https://github.com/AngleSharp/AngleSharp) for parsing. The PDF, Markdown, RTF, OpenDocument, OneNote, email and other engines are OfficeIMO's own code.
+Word uses the [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) for package mechanics, and HTML uses [AngleSharp](https://github.com/AngleSharp/AngleSharp) for parsing. Excel, PowerPoint, PDF, Markdown, RTF, OpenDocument, OneNote, email and the other engines are OfficeIMO's own code, including their package and XML layers.
 
 Keep every OfficeIMO package in an application on the same version.
 

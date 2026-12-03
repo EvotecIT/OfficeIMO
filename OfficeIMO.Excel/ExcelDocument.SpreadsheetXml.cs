@@ -43,7 +43,7 @@ public partial class ExcelDocument {
         var resolved = (options ?? new ExcelSpreadsheetXmlOptions()).Snapshot();
         resolved.CancellationToken.ThrowIfCancellationRequested();
         EnsureLegacyXlsSaveDoesNotDropImportedContent(options: null);
-        if (IsSdkDeferred && !RequiresDeferredMaterialization) {
+        if (IsPackageDeferred && !RequiresDeferredMaterialization) {
             byte[]? owned = WithDeferredOpenGate(() => SnapshotIncludingRecordedCells(resolved.MaxInputBytes, includePendingCustomProperties: true));
             if (owned != null) return SpreadsheetXmlWriter.Write(owned, resolved, _sourceMaxCharactersInPart);
         }

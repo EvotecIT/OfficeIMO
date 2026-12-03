@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
         /// Removes workbook write-reservation metadata.
         /// </summary>
         public void ClearWriteReservation() {
-            if (IsSdkDeferred && _deferredReadOnly && !GetWriteReservation().Exists) return;
+            if (IsPackageDeferred && _deferredReadOnly && !GetWriteReservation().Exists) return;
             EditWorkbookMarkup(workbook => {
                 OfficeXmlNode sharing = workbook.Child(OfficeXmlNamespaces.SpreadsheetML, "fileSharing");
                 if (sharing.IsNone) return false;
