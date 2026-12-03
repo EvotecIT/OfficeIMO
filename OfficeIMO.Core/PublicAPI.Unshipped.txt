@@ -1209,3 +1209,4 @@ OfficeIMO.Provenance.OfficeProvenanceCarrierKind.AiGeneratorMetadata = 3 -> Offi
 const OfficeIMO.OfficeDiagnosticCodes.EmbeddedObjectsOmitted = "embedded-objects-omitted" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.FormControlsOmitted = "form-controls-omitted" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.SparklinesOmitted = "sparklines-omitted" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.MediaOmitted = "media-omitted" -> string!

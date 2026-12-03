@@ -11413,6 +11413,14 @@
       "origins": [
         "OfficeIMO.Excel.Pdf/ExcelPdfConverterExtensions.ContentOmissions.cs"
       ]
+    },
+    {
+      "oldCode": "media-omitted",
+      "catalogCode": "media-omitted",
+      "member": "MediaOmitted",
+      "origins": [
+        "OfficeIMO.PowerPoint.Pdf/PowerPointPdfConverterExtensions.Diagnostics.cs"
+      ]
     }
   ],
   "dynamicPatterns": [

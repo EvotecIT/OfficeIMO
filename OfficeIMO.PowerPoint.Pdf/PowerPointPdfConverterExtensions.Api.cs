@@ -21,6 +21,7 @@ public static partial class PowerPointPdfConverterExtensions {
         options.NativeTextDefaultFontFamily = ResolveNativeTextDefaultFontFamily(options, pdfOptions);
         PdfCore.PdfDocument pdf = PdfCore.PdfDocument.CreateForImportedLayout(pdfOptions);
         ReportOmittedSpeakerNotes(presentation, options);
+        ReportOmittedSlideContent(presentation, options);
 
         IReadOnlyList<PptCore.PowerPointSlide> slides = presentation.Slides;
         for (int slideIndex = 0; slideIndex < slides.Count; slideIndex++) {

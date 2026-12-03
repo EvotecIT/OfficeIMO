@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
@@ -15,6 +16,44 @@ public static partial class PowerPointPdfConverterExtensions {
             AddWarning(options, index + 1, "speaker-notes-omitted",
                 "Speaker notes are omitted by the selected PDF page layout or IncludeSpeakerNotes setting.",
                 lossKind: OfficeConversionLossKind.Omission);
+        }
+    }
+
+    /// <summary>
+    /// Reports slide content the PDF never draws: review comments, the audio or video behind a media
+    /// poster, and markup-compatibility shapes (equations, ink and newer object kinds) that the shape
+    /// model does not load.
+    /// </summary>
+    private static void ReportOmittedSlideContent(PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions options) {
+        var commentsBySlide = presentation.InspectReviewComments(options.CancellationToken).Comments
+            .GroupBy(comment => comment.SlideNumber)
+            .ToDictionary(group => group.Key, group => group.Count());
+        for (int index = 0; index < presentation.Slides.Count; index++) {
+            options.CancellationToken.ThrowIfCancellationRequested();
+            PptCore.PowerPointSlide slide = presentation.Slides[index];
+            if (!options.IncludesSlide(slide)) continue;
+            int slideNumber = index + 1;
+
+            if (commentsBySlide.TryGetValue(slideNumber, out int comments)) {
+                AddWarning(options, slideNumber, OfficeDiagnosticCodes.CommentsOmitted,
+                    comments.ToString(CultureInfo.InvariantCulture) + " comment(s), replies included, are not shown in the PDF.",
+                    lossKind: OfficeConversionLossKind.Omission);
+            }
+
+            int media = slide.Media.Count();
+            if (media > 0) {
+                AddWarning(options, slideNumber, OfficeDiagnosticCodes.MediaOmitted,
+                    media.ToString(CultureInfo.InvariantCulture) + " audio or video clip(s) are not embedded in the PDF; only their poster frames are drawn.",
+                    lossKind: OfficeConversionLossKind.Omission);
+            }
+
+            (int shapes, int equations) = slide.CountAlternateContentShapes();
+            if (shapes > 0) {
+                string message = shapes.ToString(CultureInfo.InvariantCulture) +
+                    " shape(s) stored as markup-compatibility content are not drawn in the PDF";
+                if (equations > 0) message += ", including " + equations.ToString(CultureInfo.InvariantCulture) + " with equations";
+                AddWarning(options, slideNumber, "unsupported-shape", message + ".", lossKind: OfficeConversionLossKind.Omission);
+            }
         }
     }
 
