@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using Xunit;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -56,10 +57,8 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(filePath);
-            ExtendedFilePropertiesPart part = document._wordprocessingDocument.ExtendedFilePropertiesPart!;
-            using var contents = new MemoryStream(Encoding.UTF8.GetBytes(
+            WordPackageXml.Replace(WordPackageXml.ExtendedProperties(document)!, Encoding.UTF8.GetBytes(
                 "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><DigSig /></Properties>"));
-            part.FeedData(contents);
 
             WordSignatureValidationReport report = document.ValidateSignatures(SecurityProvider,
                 new WordSignatureValidationOptions { MaxPartBytes = 4096 });
@@ -72,11 +71,9 @@ namespace OfficeIMO.Tests {
         public void Test_DigitalSignature_RejectsOversizedPendingApplicationProperties() {
             using WordDocument document = WordDocument.Create();
             document.ApplicationProperties.HasDigitalSignatureMetadata = true;
-            ExtendedFilePropertiesPart part = document._wordprocessingDocument.ExtendedFilePropertiesPart!;
-            using var contents = new MemoryStream(Encoding.UTF8.GetBytes(
+            WordPackageXml.Replace(WordPackageXml.ExtendedProperties(document)!, Encoding.UTF8.GetBytes(
                 "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>" +
                 new string('x', 8192) + "</Application><DigSig /></Properties>"));
-            part.FeedData(contents);
 
             WordSignatureValidationReport report = document.ValidateSignatures(SecurityProvider,
                 new WordSignatureValidationOptions { MaxPartBytes = 4096 });

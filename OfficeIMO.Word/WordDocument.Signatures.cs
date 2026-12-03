@@ -188,7 +188,7 @@ namespace OfficeIMO.Word {
             long pendingBytes = 0;
             foreach (string part in model.Package.PartNames) {
                 EnsureSignatureSnapshotPartCount(++count, 0, options.MaxPackageParts);
-                using var pending = new SignatureValidationPartWriteStream(Stream.Null, options.MaxPartBytes);
+                using var pending = new SignatureValidationPartWriteStream(Stream.Null, options.MaxPartBytes, part);
                 if (model.Package.TryWritePendingPart(part, pending))
                     ReserveSignatureSnapshotPayload(ref pendingBytes, pending.Length, options.MaxTotalDigestBytes, new Uri(part, UriKind.Relative));
             }
@@ -205,10 +205,10 @@ namespace OfficeIMO.Word {
             return snapshot.ToArray();
         }
 
-        private static bool ReadCurrentApplicationSignatureMetadata(OfficeXmlTree properties, long maxPartBytes) {
+        private bool ReadCurrentApplicationSignatureMetadata(OfficeXmlTree properties, long maxPartBytes) {
             try {
                 // Check the size of the live part as it would be saved without buffering the serialized XML.
-                using var output = new SignatureValidationPartWriteStream(Stream.Null, maxPartBytes);
+                using var output = new SignatureValidationPartWriteStream(Stream.Null, maxPartBytes, _ownedModel?.ApplicationPropertiesPartName);
                 var writer = new OfficeXmlUtf8Writer { Target = output };
                 properties.WriteTo(writer);
                 writer.Flush();
