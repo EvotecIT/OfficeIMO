@@ -36,11 +36,11 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        // The failures that mean the workbook can't be read as a package, as the SDK-based check treats them.
+        // The failures that mean the workbook can't be read as a package.
         private static bool IsUnreadableChartWorkbook(Exception exception) {
             if (exception is InvalidDataException or IOException) return true;
             for (Type? type = exception.GetType(); type != null; type = type.BaseType) {
-                if (type.FullName == "System.IO.FileFormatException" || type.Name == "OpenXmlPackageException") return true;
+                if (type.FullName == "System.IO.FileFormatException") return true;
             }
             return false;
         }

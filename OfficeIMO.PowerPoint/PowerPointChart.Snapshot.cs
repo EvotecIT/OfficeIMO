@@ -84,9 +84,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Exceptions that describe document content the snapshot cannot project.</summary>
         private static bool IsExpectedSnapshotFailure(Exception exception) =>
             exception is NotSupportedException or InvalidDataException or ArgumentException or FormatException or
-                OverflowException or InvalidOperationException or KeyNotFoundException or System.Xml.XmlException ||
-            // A package the SDK holds reports damaged parts with its own exception type.
-            exception.GetType().Name == "OpenXmlPackageException";
+                OverflowException or InvalidOperationException or KeyNotFoundException or System.Xml.XmlException;
 
         private static string DescribeSnapshotFailure(Exception exception) =>
             exception is NotSupportedException or InvalidDataException
