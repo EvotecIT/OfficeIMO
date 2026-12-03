@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 string xml;
                 using (var reader = new StreamReader(styles.Open(), Encoding.UTF8)) xml = reader.ReadToEnd();
                 styles.Delete();
-                xml = xml.Replace("encoding=\"UTF-8\"", "encoding=\"UTF-16\"", StringComparison.OrdinalIgnoreCase);
+                xml = xml.Replace("encoding=\"UTF-8\"", "encoding=\"UTF-16\"").Replace("encoding=\"utf-8\"", "encoding=\"UTF-16\"");
                 if (!xml.StartsWith("<?xml", StringComparison.Ordinal)) xml = "<?xml version=\"1.0\" encoding=\"UTF-16\"?>" + xml;
                 using var writer = new StreamWriter(archive.CreateEntry("xl/styles.xml").Open(), new UnicodeEncoding(false, true));
                 writer.Write(xml);
