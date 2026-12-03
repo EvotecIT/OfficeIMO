@@ -5,6 +5,7 @@ using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using WP14 = DocumentFormat.OpenXml.Office2010.Word.Drawing;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {

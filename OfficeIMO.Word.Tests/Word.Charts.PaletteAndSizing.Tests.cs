@@ -3,6 +3,7 @@ using OfficeIMO.Word;
 using DocumentFormat.OpenXml.Wordprocessing;
 using DocumentFormat.OpenXml.Drawing.Charts;
 using Color = OfficeIMO.OfficeColor;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {

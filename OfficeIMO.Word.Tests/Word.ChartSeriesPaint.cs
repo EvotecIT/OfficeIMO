@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests;
 
