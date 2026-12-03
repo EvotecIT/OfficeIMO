@@ -1,7 +1,10 @@
+using OfficeIMO.Epub;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Pdf;
+using OfficeIMO.Ocr;
+using OfficeIMO.Tool.Commands.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Word;
@@ -95,6 +98,8 @@ internal static class RouteConvertCommand {
         var openSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = arguments.MaxCharactersInPart };
         return new OfficeConversionOptions {
             RouteId = arguments.RouteId,
+            EpubReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard,
+            EpubGrayscale = arguments.EpubGrayscale,
             OutputProfile = arguments.TextOnly ? OfficeConversionProfile.TextOnly : OfficeConversionProfile.Faithful,
             FileConflictPolicy = arguments.Force ? OfficePublicationPolicy.Replace : OfficePublicationPolicy.Fail,
             FailOnLoss = arguments.FailOnLoss,
@@ -117,13 +122,28 @@ internal static class RouteConvertCommand {
             Data = arguments.IsDataRoute ? CreateDataOptions(arguments) : null,
             PlainText = new PdfTextImportOptions { EncodingName = arguments.TextEncoding, TabSize = arguments.TabSize },
             RegisteredSettings = new OfficeWorkflowRouteSettings {
-                PdfEpub = arguments.EpubLayout is { } layout ? new PdfEpubOptions { Layout = layout } : null,
+                PdfEpub = CreatePdfEpubOptions(arguments),
                 DjVu = arguments.IsDjVuInput ? new OfficeIMO.DjVu.Pdf.DjVuPdfExportOptions() : null,
                 Draw = arguments.IsDrawInput ? new OfficeIMO.OpenDocument.Odg.Pdf.OdgPdfExportOptions {
                     ForPrint = arguments.DiagramForPrint, LossPolicy = OfficeIMO.OpenDocument.OdfConversionLossPolicy.ReportOnly
                 } : null
             }
         };
+    }
+
+    private static PdfEpubOptions? CreatePdfEpubOptions(RouteConvertArguments arguments) {
+        if (!arguments.UseEpubOcr)
+            return arguments.EpubLayout is { } layout ? new PdfEpubOptions { Layout = layout } : null;
+
+        var catalog = new OcrEngineCatalog();
+        try {
+            PdfOcrProviderLoader.LoadExplicitAssemblies(catalog, arguments.OcrProviderAssemblies);
+            return PdfEpubOcr.CreateOptions(catalog, null, arguments.EpubLayout, arguments.OcrLanguage, arguments.OcrPages);
+        } catch (KeyNotFoundException) {
+            throw new RouteConvertUsageException("PDF EPUB OCR requires the optional OfficeIMO.Ocr.Tesseract provider. Pass its path with --ocr-provider-assembly.");
+        } catch (Exception error) when (error is FileNotFoundException or ArgumentException or PlatformNotSupportedException) {
+            throw new RouteConvertUsageException(error.Message);
+        }
     }
 
     private static OfficeIMO.Data.Conversions.DataConversionOptions CreateDataOptions(RouteConvertArguments arguments) {

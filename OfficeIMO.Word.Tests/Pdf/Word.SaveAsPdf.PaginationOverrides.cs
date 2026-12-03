@@ -14,7 +14,7 @@ public partial class Word {
     public void SaveAsPdf_PageBreakOffAfterCoverRetainsTheCoverBoundary(string separator) {
         string path = Path.Combine(_directoryWithFiles, "CoverPageBreakOff-" + separator + ".docx");
         using (WordDocument document = WordDocument.Create(path)) {
-            document._document.Body!.Append(CreateNativeCoverPageBlock("OverrideCoverMarker"));
+            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock("OverrideCoverMarker")));
             if (separator == "empty") document.AddParagraph().PageBreakBeforeOverride = false;
             if (separator == "manual") document.AddPageBreak();
             document.AddParagraph("AfterCoverMarker").PageBreakBeforeOverride = false;
@@ -39,12 +39,12 @@ public partial class Word {
         string path = Path.Combine(_directoryWithFiles, "PageBreakOff.docx");
         using (WordDocument document = WordDocument.Create(path)) {
             const string styleId = "BreakBeforeStyle";
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(new StyleName { Val = styleId },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new PageBreakBefore())) {
                     Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true
-                });
+                }));
             if (columns) document.Sections[0].ColumnCount = 2;
             document.AddParagraph("BeforeOverride");
             WordParagraph target = list
@@ -74,9 +74,11 @@ public partial class Word {
         string path = Path.Combine(_directoryWithFiles, "LoadedPaginationOff.docx");
         using (WordDocument document = WordDocument.Create(path)) {
             WordParagraph paragraph = document.AddParagraph("Toggle pagination");
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            if (keepNext) paragraph._paragraph.ParagraphProperties.KeepNext = new KeepNext { Val = false };
-            else paragraph._paragraph.ParagraphProperties.KeepLines = new KeepLines { Val = false };
+            paragraph.Edit(p => {
+                p.ParagraphProperties ??= new ParagraphProperties();
+                if (keepNext) p.ParagraphProperties.KeepNext = new KeepNext { Val = false };
+                else p.ParagraphProperties.KeepLines = new KeepLines { Val = false };
+            });
             document.Save();
         }
 

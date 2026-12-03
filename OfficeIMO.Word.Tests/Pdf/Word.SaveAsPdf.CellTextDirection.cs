@@ -21,7 +21,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 1, 1, 0);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
-        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" };
+        table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" });
         table.GridColumnWidth = new List<int> { 0 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
         WordTableCell cell = table.Rows[0].Cells[0];
@@ -29,11 +29,11 @@ public partial class Word {
         cell.TextDirection = direction;
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        paragraph._paragraph.ParagraphProperties!.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
-            new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) });
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        paragraph.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
+            new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }));
+        string xml = WordPartXml.Document(document).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
         var page = Assert.Single(pdf.GetPages());
         var frame = Assert.Single(page.Paths.Where(path => path.IsStroked)
             .Select(path => path.GetBoundingRectangle()).Where(bounds => bounds.HasValue)
@@ -55,9 +55,9 @@ public partial class Word {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "ABCD";
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(direction, imported.Tables[0].Rows[0].Cells[0].TextDirection);
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var page = Assert.Single(pdf.GetPages());
         Assert.Equal("ABCD", string.Concat(page.Letters.Select(letter => letter.Value)));
         foreach (var letter in page.Letters) {
@@ -135,8 +135,8 @@ public partial class Word {
         table.Rows[0].Cells[0].TextDirection = WordTextDirection.TopToBottomRightToLeft;
         paragraph.Text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(runSize);
-        paragraph._paragraph.ParagraphProperties!.ParagraphMarkRunProperties =
-            new W.ParagraphMarkRunProperties(new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) });
+        paragraph.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties =
+            new W.ParagraphMarkRunProperties(new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }));
         WordParagraph after = document.AddParagraph("After");
         after.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         after.LineSpacingBefore = after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
@@ -157,9 +157,9 @@ public partial class Word {
         using var imageStream = new MemoryStream(Convert.FromBase64String(CellDirectionImagePng));
         paragraph.AddImage(imageStream, "direction.png", OfficeIMO.OfficeLength.Pixels(40D * 4D / 3D), OfficeIMO.OfficeLength.Pixels(20D * 4D / 3D), options: new OfficeIMO.Word.WordImageOptions { AltText = "Red left half and blue right half" });
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        string xml = imported._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(xml, imported._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(imported).OuterXml);
         var image = Assert.Single(Assert.Single(pdf.GetPages()).GetImages());
         return (image.BoundingBox.Width, image.BoundingBox.Height, image.BoundingBox.Top);
     }

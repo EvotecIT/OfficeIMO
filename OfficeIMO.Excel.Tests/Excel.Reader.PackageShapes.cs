@@ -95,10 +95,8 @@ namespace OfficeIMO.Tests {
                 <row r="1"><c r="A1"><extLst><ext uri="urn:cell"><v>999</v></ext></extLst><v>7</v></c></row>
                 """, workbookMarkup: workbook);
 
-            using var stream = new MemoryStream(package);
-            using var live = wrapLiveWorkbook ? DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(stream, true,
-                new DocumentFormat.OpenXml.Packaging.OpenSettings { AutoSave = false }) : null;
-            using var reader = live == null ? ExcelDocumentReader.Open(package) : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(live));
+            using var loaded = wrapLiveWorkbook ? ExcelDocument.Load(new MemoryStream(package)) : null;
+            using var reader = loaded == null ? ExcelDocumentReader.Open(package) : ExcelDocumentReader.Wrap(ExcelPartRef.Workbook(loaded));
             Assert.Equal(new[] { "Data" }, reader.GetValidatedWorksheetNames());
             Assert.Equal("Data", reader.GetSheet(1).Name);
             Assert.Equal(7d, Assert.Single(reader.GetSheet("Data").EnumerateCells()).Value);

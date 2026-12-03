@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -70,11 +71,11 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_HiddenEarlierRunningBoxDoesNotConstrainVisiblePaintOrder() {
         using WordDocument document = CreateRunningStoryPaintOrderControl(10U, 1U);
-        _ = document._wordprocessingDocument;
-        DW.Anchor hidden = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.First().SdkTextBoxAnchor();
-        W.Run host = hidden.Ancestors<W.Run>().Single();
-        host.RunProperties ??= new W.RunProperties();
-        host.RunProperties.Vanish = new W.Vanish();
+        WordTextBox hidden = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.First();
+        WordNodeXml.Edit<W.Run>(document, hidden.AnchorNode.AncestorOrSelf(WordXml.W, "r"), host => {
+            host.RunProperties ??= new W.RunProperties();
+            host.RunProperties.Vanish = new W.Vanish();
+        });
         string[] before = AnchoredRunningStoryXml(document);
 
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
@@ -89,31 +90,38 @@ public partial class Word {
     private static WordDocument CreateRunningStoryPaintOrderControl(uint firstDepth, uint secondDepth,
         bool sameParagraph = false, bool footer = false) {
         WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        W.Header header = document.Sections[1].PageSetup.FirstPageHeader._header!;
-        W.Paragraph first = header.Elements<W.Paragraph>().Single();
-        first.Descendants<W.TextBoxContent>().Single().Descendants<W.Text>().Single().Text = "FIRSTBOX";
-        W.Paragraph second = CloneRunningAnchorParagraph(first, "NEXT", "SECONDBOX", "END");
-        first.Descendants<DW.Anchor>().Single().RelativeHeight = firstDepth;
-        second.Descendants<DW.Anchor>().Single().RelativeHeight = secondDepth;
-        if (sameParagraph) {
-            var drawing = second.Descendants<DW.Anchor>().Single().Ancestors<DocumentFormat.OpenXml.AlternateContent>().Single();
-            drawing.Remove();
-            first.Descendants<DW.Anchor>().Single().Ancestors<W.Run>().Single().Append(drawing);
-        } else header.Append(second);
-        if (footer) {
-            WordHeaderFooter footerStory = document.Sections[1].PageSetup.FirstPageFooter;
-            W.Footer target = footerStory._footer!;
-            foreach (var child in target.ChildElements.ToArray()) child.Remove();
+        var moved = new List<W.Paragraph>();
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, header => {
+            W.Paragraph first = header.Elements<W.Paragraph>().Single();
+            first.Descendants<W.TextBoxContent>().Single().Descendants<W.Text>().Single().Text = "FIRSTBOX";
+            W.Paragraph second = CloneRunningAnchorParagraph(first, "NEXT", "SECONDBOX", "END");
+            first.Descendants<DW.Anchor>().Single().RelativeHeight = firstDepth;
+            second.Descendants<DW.Anchor>().Single().RelativeHeight = secondDepth;
+            if (sameParagraph) {
+                var drawing = second.Descendants<DW.Anchor>().Single().Ancestors<DocumentFormat.OpenXml.AlternateContent>().Single();
+                drawing.Remove();
+                first.Descendants<DW.Anchor>().Single().Ancestors<W.Run>().Single().Append(drawing);
+            } else header.Append(second);
+            if (!footer) return;
             foreach (W.Paragraph source in header.Elements<W.Paragraph>().ToArray()) {
                 source.Remove();
-                foreach (DW.Anchor anchor in source.Descendants<DW.Anchor>()) {
-                    anchor.VerticalPosition!.PositionOffset!.Text = "9271000"; // 730pt on the authored page.
-                    anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
-                    // This case isolates box stacking, not foreground body overlap.
-                    anchor.BehindDoc = true;
-                }
-                target.Append(source);
+                moved.Add(source);
             }
+        });
+        if (footer) {
+            WordFooter footerStory = document.Sections[1].PageSetup.FirstPageFooter;
+            footerStory.Edit(document, target => {
+                foreach (var child in target.ChildElements.ToArray()) child.Remove();
+                foreach (W.Paragraph source in moved) {
+                    foreach (DW.Anchor anchor in source.Descendants<DW.Anchor>()) {
+                        anchor.VerticalPosition!.PositionOffset!.Text = "9271000"; // 730pt on the authored page.
+                        anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
+                        // This case isolates box stacking, not foreground body overlap.
+                        anchor.BehindDoc = true;
+                    }
+                    target.Append(source);
+                }
+            });
             // SECTIONPAGES requires the rich running-story route whose paragraph
             // canvases and story-peer admission are under test. A plain text-box
             // footer intentionally uses a different projection.

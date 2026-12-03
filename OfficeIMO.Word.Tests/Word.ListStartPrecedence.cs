@@ -15,9 +15,8 @@ public partial class Word {
         list.AddItem("First"); list.AddItem("Second");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordParagraph first = loaded.Paragraphs.First(paragraph => paragraph.Text == "First");
-        var main = loaded._wordprocessingDocument.MainDocumentPart!;
-        int numberId = first._paragraph.ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
-        var numbering = main.NumberingDefinitionsPart!.Numbering!;
+        int numberId = first.Xml().ParagraphProperties!.NumberingProperties!.NumberingId!.Val!.Value;
+        var numbering = WordPartXml.Numbering(loaded)!;
         NumberingInstance instance = numbering.Elements<NumberingInstance>().Single(item => item.NumberID!.Value == numberId);
         AbstractNum definition = numbering.Elements<AbstractNum>().Single(item => item.AbstractNumberId!.Value == instance.AbstractNumId!.Val!.Value);
         int savedStart = instance.Elements<LevelOverride>().FirstOrDefault(item => item.LevelIndex!.Value == 0)?.StartOverrideNumberingValue?.Val?.Value
@@ -35,16 +34,17 @@ public partial class Word {
         WordList list = document.AddList(WordListStyle.Numbered);
         list.Numbering.Levels[0].StartNumberingValue = 12;
         list.AddItem("First"); list.AddItem("Second");
-        var numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        NumberingInstance instance = numbering.Elements<NumberingInstance>().Single();
-        instance.RemoveAllChildren<LevelOverride>();
-        for (int level = 0; level < overrideCount; level++)
-            instance.Append(new LevelOverride(new StartOverrideNumberingValue { Val = 1 }) { LevelIndex = level });
+        WordPartXml.EditNumbering(document, numbering => {
+            NumberingInstance instance = numbering.Elements<NumberingInstance>().Single();
+            instance.RemoveAllChildren<LevelOverride>();
+            for (int level = 0; level < overrideCount; level++)
+                instance.Append(new LevelOverride(new StartOverrideNumberingValue { Val = 1 }) { LevelIndex = level });
+        });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        string before = loaded._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.OuterXml;
+        string before = WordPartXml.Numbering(loaded)!.OuterXml;
         AssertListMarkers(loaded, "1.", "2.");
         Assert.Equal(1, WordDocumentTraversal.GetListInfo(loaded.Paragraphs.First(paragraph => paragraph.Text == "First"))!.Value.Start);
-        Assert.Equal(before, loaded._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!.OuterXml);
+        Assert.Equal(before, WordPartXml.Numbering(loaded)!.OuterXml);
         Assert.Empty(loaded.ValidateDocument());
     }
 

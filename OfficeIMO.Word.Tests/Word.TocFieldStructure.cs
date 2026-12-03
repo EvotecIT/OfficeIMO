@@ -18,8 +18,8 @@ namespace OfficeIMO.Tests {
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
 
-            AssertFieldCharactersNested(document._document.Body!);
-            SdtContentBlock content = document.TableOfContent!.SdtBlock.SdtContentBlock!;
+            AssertFieldCharactersNested(WordPartXml.Body(document));
+            SdtContentBlock content = document.TableOfContent!.Xml().SdtContentBlock!;
             // Word's ToC begins with its first entry (or the content control's title); there is no empty line above it.
             Paragraph first = content.Elements<Paragraph>().First(paragraph => !IsTocHeadingParagraph(paragraph));
             Assert.Contains(first.Descendants<FieldCode>(), code => code.Text.TrimStart().StartsWith("TOC", StringComparison.Ordinal));
@@ -34,48 +34,52 @@ namespace OfficeIMO.Tests {
             using WordDocument document = LoadTocFixture(TocFieldEndParagraphFixture);
             if (splitTocKeyword) {
                 // Word can split an instruction across runs, even inside the TOC keyword.
-                FieldCode code = document.TableOfContent!.SdtBlock.Descendants<FieldCode>()
-                    .First(code => code.Text.TrimStart().StartsWith("TOC", StringComparison.Ordinal));
-                int keyword = code.Text.IndexOf("TOC", StringComparison.Ordinal);
-                code.Parent!.InsertAfterSelf(new Run(new FieldCode(code.Text.Substring(keyword + 1)) { Space = SpaceProcessingModeValues.Preserve }));
-                code.Text = code.Text.Substring(0, keyword + 1);
-                code.Space = SpaceProcessingModeValues.Preserve;
+                document.TableOfContent!.Edit(block => {
+                    FieldCode code = block.Descendants<FieldCode>()
+                        .First(code => code.Text.TrimStart().StartsWith("TOC", StringComparison.Ordinal));
+                    int keyword = code.Text.IndexOf("TOC", StringComparison.Ordinal);
+                    code.Parent!.InsertAfterSelf(new Run(new FieldCode(code.Text.Substring(keyword + 1)) { Space = SpaceProcessingModeValues.Preserve }));
+                    code.Text = code.Text.Substring(0, keyword + 1);
+                    code.Space = SpaceProcessingModeValues.Preserve;
+                });
             }
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
 
-            Paragraph first = document.TableOfContent!.SdtBlock.SdtContentBlock!.Elements<Paragraph>().First();
+            SdtBlock regenerated = document.TableOfContent!.Xml();
+            Paragraph first = regenerated.SdtContentBlock!.Elements<Paragraph>().First();
             Assert.StartsWith("Topic 1", string.Concat(first.Descendants<Text>().Select(text => text.Text)), StringComparison.Ordinal);
-            Assert.Equal(30, document.TableOfContent.SdtBlock.Descendants<Hyperlink>().Count());
+            Assert.Equal(30, regenerated.Descendants<Hyperlink>().Count());
         }
 
         [Fact]
         public void Test_TocTitleWithItsOwnFieldIsKeptWhenRegenerated() {
             using WordDocument document = LoadTocFixture(TocFieldEndParagraphFixture);
-            SdtContentBlock content = document.TableOfContent!.SdtBlock.SdtContentBlock!;
-            content.InsertAt(new Paragraph(
+            document.TableOfContent!.Edit(block => block.SdtContentBlock!.InsertAt(new Paragraph(
                 new ParagraphProperties(new ParagraphStyleId { Val = "TOCHeading" }),
                 new Run(new Text("Contents of ") { Space = SpaceProcessingModeValues.Preserve }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" DOCPROPERTY Title ") { Space = SpaceProcessingModeValues.Preserve }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("Report")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End })), 0);
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })), 0));
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
 
-            Paragraph first = document.TableOfContent!.SdtBlock.SdtContentBlock!.Elements<Paragraph>().First();
+            SdtBlock regenerated = document.TableOfContent!.Xml();
+            Paragraph first = regenerated.SdtContentBlock!.Elements<Paragraph>().First();
             Assert.StartsWith("Contents of ", string.Concat(first.Descendants<Text>().Select(text => text.Text)), StringComparison.Ordinal);
             Assert.Contains(first.Descendants<FieldCode>(), code => code.Text.Contains("DOCPROPERTY", StringComparison.Ordinal));
-            Assert.Equal(30, document.TableOfContent.SdtBlock.Descendants<Hyperlink>().Count());
-            AssertFieldCharactersNested(document._document.Body!);
+            Assert.Equal(30, regenerated.Descendants<Hyperlink>().Count());
+            AssertFieldCharactersNested(WordPartXml.Body(document));
         }
 
         [Fact]
         public void Test_TocWithoutTitleIsDrawnWithoutTitleInPdf() {
             using WordDocument document = CreateLeveledHeadings();
-            SdtContentBlock content = document.TableOfContent!.SdtBlock.SdtContentBlock!;
-            foreach (Paragraph title in content.Elements<Paragraph>().Where(IsTocHeadingParagraph).ToList()) title.Remove();
+            document.TableOfContent!.Edit(block => {
+                foreach (Paragraph title in block.SdtContentBlock!.Elements<Paragraph>().Where(IsTocHeadingParagraph).ToList()) title.Remove();
+            });
             Assert.Null(document.TableOfContent.TitleParagraph);
 
             using var stream = new MemoryStream();
@@ -91,11 +95,12 @@ namespace OfficeIMO.Tests {
             using WordDocument generated = CreateLeveledHeadings();
             using WordDocument stored = CreateLeveledHeadings();
             foreach (WordDocument document in new[] { generated, stored }) {
-                Style entryStyle = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                    .Elements<Style>().Single(style => style.StyleId?.Value == "TOC2");
-                StyleParagraphProperties properties = entryStyle.StyleParagraphProperties ??= new StyleParagraphProperties();
-                properties.SpacingBetweenLines = new SpacingBetweenLines { Before = "120", After = "360" };
-                properties.ContextualSpacing = new ContextualSpacing();
+                WordPartXml.EditStyles(document, styles => {
+                    Style entryStyle = styles.Elements<Style>().Single(style => style.StyleId?.Value == "TOC2");
+                    StyleParagraphProperties properties = entryStyle.StyleParagraphProperties ??= new StyleParagraphProperties();
+                    properties.SpacingBetweenLines = new SpacingBetweenLines { Before = "120", After = "360" };
+                    properties.ContextualSpacing = new ContextualSpacing();
+                });
                 foreach (WordParagraph paragraph in document.Paragraphs.Where(paragraph => paragraph.Style == WordParagraphStyles.Heading3)) {
                     paragraph.Style = WordParagraphStyles.Heading2;
                 }
@@ -118,17 +123,18 @@ namespace OfficeIMO.Tests {
         public void Test_BareIndexWrapsAndRefreshesWithTheOwnedPackage(bool compatibilitySuffix) {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
-                Paragraph paragraph = source.AddParagraph("Text before index")._paragraph;
-                paragraph.Append(new SimpleField(new Run(new Text("Stale index"))) { Instruction = " INDEX " });
-                var suffix = new Run(new Text("Text after index"));
-                if (compatibilitySuffix) {
-                    paragraph.Append(new AlternateContent(
-                        new AlternateContentChoice(new Run()) { Requires = "w14" },
-                        new AlternateContentFallback(suffix)));
-                } else {
-                    paragraph.Append(suffix);
-                }
-                source.AddParagraph("Indexed text")._paragraph.Append(new SimpleField() { Instruction = " XE Known " });
+                source.AddParagraph("Text before index").Edit(paragraph => {
+                    paragraph.Append(new SimpleField(new Run(new Text("Stale index"))) { Instruction = " INDEX " });
+                    var suffix = new Run(new Text("Text after index"));
+                    if (compatibilitySuffix) {
+                        paragraph.Append(new AlternateContent(
+                            new AlternateContentChoice(new Run()) { Requires = "w14" },
+                            new AlternateContentFallback(suffix)));
+                    } else {
+                        paragraph.Append(suffix);
+                    }
+                });
+                source.AddParagraph("Indexed text").Edit(paragraph => paragraph.Append(new SimpleField() { Instruction = " XE Known " }));
                 bytes = source.ToBytes();
             }
 
@@ -139,7 +145,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
 #endif
 
-            var body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+            var body = WordPartXml.Body(document);
             Paragraph[] paragraphs = body.Elements<Paragraph>().ToArray();
             Assert.Equal(3, paragraphs.Length);
             Assert.Equal("Text before index", paragraphs[0].InnerText);
@@ -163,11 +169,11 @@ namespace OfficeIMO.Tests {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
                 source.AddTableOfContent();
-                source.AddParagraph("Visible source")._paragraph.Append(
-                    new SimpleField(new Run(new Text("1"))) { Instruction = instruction });
+                source.AddParagraph("Visible source").Edit(paragraph => paragraph.Append(
+                    new SimpleField(new Run(new Text("1"))) { Instruction = instruction }));
                 var extension = new OpenXmlUnknownElement("w", "extLst", w);
                 extension.Append(new SimpleField(new Run(new Text("99"))) { Instruction = hiddenInstruction });
-                source.AddParagraph("Extension source")._paragraph.Append(extension);
+                source.AddParagraph("Extension source").Edit(paragraph => paragraph.Append(extension));
                 bytes = source.ToBytes();
             }
 
@@ -193,7 +199,7 @@ namespace OfficeIMO.Tests {
             if (kind == "figures") table.RefreshListOfFigures();
             else table.RefreshIndex();
 
-            AssertFieldCharactersNested(document._document.Body!);
+            AssertFieldCharactersNested(WordPartXml.Body(document));
             var errors = document.ValidateDocument();
             Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }

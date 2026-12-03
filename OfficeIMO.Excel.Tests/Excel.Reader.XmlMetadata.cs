@@ -10,34 +10,24 @@ public partial class Excel {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void StylesValidationObservesCancellation(bool loadedSdk) {
+    public void StylesValidationObservesCancellation(bool loadedPackage) {
         string styles = "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
             + "<cellXfs count=\"1\"><xf numFmtId=\"0\"/></cellXfs><cellStyles>"
             + string.Concat(Enumerable.Repeat("<cellStyle name=\"Default\" xfId=\"0\"/>", 1000))
             + "</cellStyles></styleSheet>";
         using var cancellation = new System.Threading.CancellationTokenSource();
-        if (loadedSdk) {
+        if (loadedPackage) {
             string path = CreateCompactFastPathWorkbook();
             try {
                 ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
-                using var document = SpreadsheetDocument.Open(path, false, new OpenSettings {
-                    MarkupCompatibilityProcessSettings = new MarkupCompatibilityProcessSettings(
-                        MarkupCompatibilityProcessMode.ProcessLoadedPartsOnly, DocumentFormat.OpenXml.FileFormatVersions.Office2010)
-                });
-                var part = document.WorkbookPart!.WorkbookStylesPart!;
-                document.AddPartRootEventsFeature();
-                bool loaded = false;
-                document.Features.Get<IPartRootEventsFeature>()!.Change += change => {
-                    if (change.Type == EventType.Created && ReferenceEquals(change.Argument, part)) loaded = true;
-                };
-                Assert.Equal(1, new StylesCacheProvider(document).GetValue(cancellation.Token).CellFormatCount);
-                Assert.False(loaded);
+                using var document = ExcelDocument.Load(path);
+                var workbook = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document);
+                Assert.Equal(1, new StylesCacheProvider(workbook).GetValue(cancellation.Token).CellFormatCount);
 
                 cancellation.Cancel();
-                var provider = new StylesCacheProvider(document);
+                var provider = new StylesCacheProvider(workbook);
                 var cancelled = Assert.Throws<OperationCanceledException>(() => provider.GetValue(cancellation.Token));
                 Assert.Equal(cancellation.Token, cancelled.CancellationToken);
-                Assert.False(loaded);
             } finally { File.Delete(path); }
             return;
         }
@@ -78,8 +68,8 @@ public partial class Excel {
             ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
             AssertCompactNumericRows(path);
             if (damage == "sdk-trailing-markup") {
-                using var validDocument = OpenSdkStylesDocument();
-                Assert.Equal(1, new StylesCacheProvider(validDocument).GetValue(default).CellFormatCount);
+                using var validDocument = ExcelDocument.Load(path);
+                Assert.Equal(1, new StylesCacheProvider(OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(validDocument)).GetValue(default).CellFormatCount);
             }
 
             string malformed = damage switch {
@@ -93,19 +83,14 @@ public partial class Excel {
             ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(malformed));
             Assert.Throws<System.Xml.XmlException>(() => {
                 if (damage == "sdk-trailing-markup") {
-                    using var document = OpenSdkStylesDocument();
-                    _ = new StylesCacheProvider(document).GetValue(default);
+                    using var document = ExcelDocument.Load(path);
+                    _ = new StylesCacheProvider(OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document)).GetValue(default);
                     return;
                 }
                 using var reader = ExcelDocument.OpenReader(path);
                 _ = reader.FieldCount;
             });
         } finally { File.Delete(path); }
-
-        SpreadsheetDocument OpenSdkStylesDocument() => SpreadsheetDocument.Open(path, false, new OpenSettings {
-            MarkupCompatibilityProcessSettings = new MarkupCompatibilityProcessSettings(
-                MarkupCompatibilityProcessMode.ProcessLoadedPartsOnly, DocumentFormat.OpenXml.FileFormatVersions.Office2010)
-        });
     }
 
     [Theory]

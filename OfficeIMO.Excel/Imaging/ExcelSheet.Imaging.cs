@@ -305,7 +305,7 @@ namespace OfficeIMO.Excel {
         private T ReadImagingMarkup<T>(Func<OfficeXmlNode, T> read) =>
             _excelDocument.TryReadOwnedWorksheet(DeferredEntry, read, out T value)
                 ? value
-                : read(OfficeXmlNode.FromSdk(WorksheetRoot));
+                : read(WorksheetMetadataRoot);
 
         internal ExcelWorksheetGeometryIndex ReadImagingGeometry(OfficeFontFaceCollection? fonts) {
             OfficeXmlNode stylesheet = _excelDocument.ReadDisplayStyles(CancellationToken.None);

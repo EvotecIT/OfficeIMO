@@ -2,7 +2,6 @@ using OfficeIMO.Excel;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Drawing;
 using System.Globalization;
-using DocumentFormat.OpenXml.Packaging;
 
 namespace OfficeIMO.Excel.OpenDocument;
 
@@ -97,8 +96,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                     if (anchorCells.Add(coordinate)) materializedCells++;
                     converted++;
                 } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or
-                    InvalidCastException or ArgumentException or KeyNotFoundException or InvalidDataException or
-                    OpenXmlPackageException or System.Xml.XmlException) {
+                    InvalidCastException or ArgumentException or KeyNotFoundException or InvalidDataException or System.Xml.XmlException) {
                     // A malformed drawing relationship or chart part is an unsupported chart,
                     // not a failure of the whole workbook conversion.
                 }

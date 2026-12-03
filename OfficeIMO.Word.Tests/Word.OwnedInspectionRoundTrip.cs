@@ -97,7 +97,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         string[] contents = orphan.TextParagraphs!.ToArray();
         Assert.NotEmpty(contents);
         Assert.Empty(orphanDocument.OpenXmlSdkFallbacks);
-        _ = orphanDocument._wordprocessingDocument;
         Assert.Equal(1L, orphan.ReferenceId);
         Assert.Equal(contents, orphan.TextParagraphs);
     }

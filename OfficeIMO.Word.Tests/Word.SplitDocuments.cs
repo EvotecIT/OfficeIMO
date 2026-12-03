@@ -84,9 +84,9 @@ namespace OfficeIMO.Tests {
             try {
                 Assert.Equal(3, pieces.Count);
 
-                MainDocumentPart cover = Reload(pieces[0], out WordDocument coverDocument);
-                MainDocumentPart findings = Reload(pieces[1], out WordDocument findingsDocument);
-                MainDocumentPart appendix = Reload(pieces[2], out WordDocument appendixDocument);
+                WordPartView cover = Reload(pieces[0], out WordDocument coverDocument);
+                WordPartView findings = Reload(pieces[1], out WordDocument findingsDocument);
+                WordPartView appendix = Reload(pieces[2], out WordDocument appendixDocument);
                 using (coverDocument)
                 using (findingsDocument)
                 using (appendixDocument) {
@@ -102,18 +102,18 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(OfficePageOrientation.Landscape, findingsDocument.Sections[0].PageSetup.Size.Orientation);
 
                     // Each piece carries only the parts, notes, comments and lists its own content uses.
-                    Assert.Single(cover.ImageParts);
-                    Assert.Empty(findings.ImageParts);
-                    Assert.Empty(appendix.ImageParts);
-                    Assert.Single(cover.HeaderParts);
-                    Assert.Single(UserNotes(cover.FootnotesPart?.Footnotes));
-                    Assert.Empty(UserNotes(appendix.FootnotesPart?.Footnotes));
-                    Assert.Single(UserNotes(appendix.EndnotesPart?.Endnotes));
-                    Assert.Empty(UserNotes(cover.EndnotesPart?.Endnotes));
-                    Assert.Equal("Check findings", Assert.Single(findings.WordprocessingCommentsPart!.Comments!.Elements<Comment>()).InnerText);
-                    Assert.Empty(cover.WordprocessingCommentsPart?.Comments?.Elements<Comment>() ?? Enumerable.Empty<Comment>());
-                    Assert.Single(findings.NumberingDefinitionsPart!.Numbering!.Elements<NumberingInstance>());
-                    Assert.Empty(cover.NumberingDefinitionsPart?.Numbering?.Elements<NumberingInstance>() ?? Enumerable.Empty<NumberingInstance>());
+                    Assert.Single(cover.Parts(WordPackageView.ImageRelationshipType));
+                    Assert.Empty(findings.Parts(WordPackageView.ImageRelationshipType));
+                    Assert.Empty(appendix.Parts(WordPackageView.ImageRelationshipType));
+                    Assert.Single(cover.Parts(WordPackageView.HeaderRelationshipType));
+                    Assert.Single(UserNotes(WordPartXml.Footnotes(coverDocument)));
+                    Assert.Empty(UserNotes(WordPartXml.Footnotes(appendixDocument)));
+                    Assert.Single(UserNotes(WordPartXml.Endnotes(appendixDocument)));
+                    Assert.Empty(UserNotes(WordPartXml.Endnotes(coverDocument)));
+                    Assert.Equal("Check findings", Assert.Single(WordPartXml.Comments(findingsDocument)!.Elements<Comment>()).InnerText);
+                    Assert.Empty(WordPartXml.Comments(coverDocument)?.Elements<Comment>() ?? Enumerable.Empty<Comment>());
+                    Assert.Single(WordPartXml.Numbering(findingsDocument)!.Elements<NumberingInstance>());
+                    Assert.Empty(WordPartXml.Numbering(coverDocument)?.Elements<NumberingInstance>() ?? Enumerable.Empty<NumberingInstance>());
 
                     AssertMergedDocumentIsValid(coverDocument);
                     AssertMergedDocumentIsValid(findingsDocument);
@@ -135,15 +135,17 @@ namespace OfficeIMO.Tests {
             WordParagraph closing = source.AddParagraph("Closing text");
 
             // A bookmark and a complex field that start in chapter A and end in chapter B.
-            Paragraph openingParagraph = Body(source).Elements<Paragraph>().Single(paragraph => paragraph.InnerText == opening.Text);
-            Paragraph closingParagraph = Body(source).Elements<Paragraph>().Single(paragraph => paragraph.InnerText == closing.Text);
-            openingParagraph.InsertAfter(new BookmarkStart { Id = "7", Name = "Span" }, openingParagraph.ParagraphProperties);
-            openingParagraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" QUOTE \"spanning\" ")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
-            closingParagraph.InsertAfter(new Run(new FieldChar { FieldCharType = FieldCharValues.End }), closingParagraph.ParagraphProperties);
-            closingParagraph.Append(new BookmarkEnd { Id = "7" });
+            WordPartXml.EditBody(source, body => {
+                Paragraph openingParagraph = body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == opening.Text);
+                Paragraph closingParagraph = body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == closing.Text);
+                openingParagraph.InsertAfter(new BookmarkStart { Id = "7", Name = "Span" }, openingParagraph.ParagraphProperties);
+                openingParagraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" QUOTE \"spanning\" ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }));
+                closingParagraph.InsertAfter(new Run(new FieldChar { FieldCharType = FieldCharValues.End }), closingParagraph.ParagraphProperties);
+                closingParagraph.Append(new BookmarkEnd { Id = "7" });
+            });
 
             IReadOnlyList<WordDocument> chapters = source.SplitByHeading();
             IReadOnlyList<WordDocument> sections = source.SplitByHeading(2);
@@ -164,7 +166,7 @@ namespace OfficeIMO.Tests {
                     AssertMergedDocumentIsValid(piece);
                 }
 
-                Styles chapterStyles = chapters[2]._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
+                Styles chapterStyles = WordPartXml.Styles(chapters[2]);
                 Assert.Contains(chapterStyles.Elements<Style>(), style => style.StyleId == "Heading1");
                 Assert.DoesNotContain(chapterStyles.Elements<Style>(), style => style.StyleId == "Heading2");
             } finally {
@@ -179,10 +181,9 @@ namespace OfficeIMO.Tests {
             const string password = "split-fixture";
             byte[] package;
             using (WordDocument document = WordDocument.Create()) {
-                MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
-                AlternativeFormatImportPart chunk = main.AddAlternativeFormatImportPart(AlternativeFormatImportPartType.Html);
-                using (var html = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("<html><body><p>Imported</p></body></html>"))) chunk.FeedData(html);
-                Body(document).PrependChild(new AltChunk { Id = main.GetIdOfPart(chunk) });
+                string chunkId = WordPartXml.MainPart(document).AddAlternativeFormatPart(WordAlternativeFormatImportPartType.Html,
+                    System.Text.Encoding.UTF8.GetBytes("<html><body><p>Imported</p></body></html>"));
+                WordPartXml.EditBody(document, body => body.PrependChild(new AltChunk { Id = chunkId }));
                 document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
                 package = document.ToBytes(encrypted ? new WordSaveOptions { Password = password } : null);
             }
@@ -198,10 +199,10 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Chapter" }, Texts(Assert.Single(sections)));
                 Assert.Single(Body(sections[0]).Elements<AltChunk>());
                 Assert.Equal(2, pieces.Count);
-                MainDocumentPart preamble = pieces[0]._wordprocessingDocument.MainDocumentPart!;
+                WordPartView preamble = WordPartXml.MainPart(pieces[0]);
                 AltChunk kept = Assert.Single(Body(pieces[0]).Elements<AltChunk>());
-                Assert.IsType<AlternativeFormatImportPart>(preamble.GetPartById(kept.Id!.Value!));
-                Assert.Empty(pieces[1]._wordprocessingDocument.MainDocumentPart!.AlternativeFormatImportParts);
+                Assert.Equal(WordPackageView.AlternativeFormatRelationshipType, preamble.PartRelationshipType(kept.Id!.Value!));
+                Assert.Empty(WordPartXml.MainPart(pieces[1]).Parts(WordPackageView.AlternativeFormatRelationshipType));
                 // The pieces are plain packages that save and reopen without the source password.
                 using var reopened = WordDocument.Load(new MemoryStream(pieces[1].ToBytes(), writable: false));
                 Assert.Equal(new[] { "Chapter" }, Texts(reopened));
@@ -253,25 +254,30 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<WordDocument> pieces = source.SplitBySection();
             try {
                 Assert.Equal(2, pieces.Count);
-                MainDocumentPart first = pieces[0]._wordprocessingDocument.MainDocumentPart!;
-                MainDocumentPart second = pieces[1]._wordprocessingDocument.MainDocumentPart!;
 
                 // The first link's target is in the first piece, so the second keeps its text without the link; the second
                 // link's target is in a footnote the second piece keeps.
                 Assert.Equal("InNote", Assert.Single(Body(pieces[1]).Descendants<Hyperlink>()).Anchor!.Value);
                 Assert.Contains("Back to one", Body(pieces[1]).InnerText);
-                Assert.Contains("<!--keep link comment-->", Body(pieces[1]).OuterXml, StringComparison.Ordinal);
-                Assert.Contains("<?keep link?>", Body(pieces[1]).OuterXml, StringComparison.Ordinal);
+                // The owned package's element reads don't carry comments or processing instructions, so these read the part's text.
+                string mainXml = WordPackageXml.Text(WordPackageXml.Main(pieces[1]));
+                int bodyStart = mainXml.IndexOf("<w:body", StringComparison.Ordinal);
+                string linkBodyXml = mainXml.Substring(bodyStart, mainXml.IndexOf("</w:body>", bodyStart, StringComparison.Ordinal) - bodyStart);
+                Assert.Contains("<!--keep link comment-->", linkBodyXml, StringComparison.Ordinal);
+                Assert.Contains("<?keep link?>", linkBodyXml, StringComparison.Ordinal);
 
                 // Each piece names only the reviewer whose comment it kept.
-                string Authors(MainDocumentPart main) => string.Join(",", main.WordprocessingPeoplePart!.People!
-                    .Elements<DocumentFormat.OpenXml.Office2013.Word.Person>().Select(person => person.Author!.Value));
-                Assert.Equal("Alice", Authors(first));
-                Assert.Equal("Bob", Authors(second));
+                string Authors(WordDocument piece) {
+                    string peopleId = WordPartXml.MainPart(piece).Relationships.Single(relationship => relationship.Type == WordPackageView.PeopleRelationshipType).Id;
+                    return string.Join(",", WordPartXml.PartById(piece, peopleId, xml => new DocumentFormat.OpenXml.Office2013.Word.People(xml))!
+                        .Elements<DocumentFormat.OpenXml.Office2013.Word.Person>().Select(person => person.Author!.Value));
+                }
+                Assert.Equal("Alice", Authors(pieces[0]));
+                Assert.Equal("Bob", Authors(pieces[1]));
 
                 // A style named only by a list's level override stays with the list.
-                Assert.Contains(second.StyleDefinitionsPart!.Styles!.Elements<Style>(), style => style.StyleId == "OverrideLevel");
-                Assert.DoesNotContain(first.StyleDefinitionsPart!.Styles!.Elements<Style>(), style => style.StyleId == "OverrideLevel");
+                Assert.Contains(WordPartXml.Styles(pieces[1]).Elements<Style>(), style => style.StyleId == "OverrideLevel");
+                Assert.DoesNotContain(WordPartXml.Styles(pieces[0]).Elements<Style>(), style => style.StyleId == "OverrideLevel");
 
                 AssertMergedDocumentIsValid(pieces[0]);
                 AssertMergedDocumentIsValid(pieces[1]);
@@ -280,13 +286,13 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static MainDocumentPart Reload(WordDocument piece, out WordDocument reloaded) {
+        private static WordPartView Reload(WordDocument piece, out WordDocument reloaded) {
             using var stream = new MemoryStream(piece.ToBytes(), writable: false);
             reloaded = WordDocument.Load(stream);
-            return reloaded._wordprocessingDocument.MainDocumentPart!;
+            return WordPartXml.MainPart(reloaded);
         }
 
-        private static Body Body(WordDocument document) => document._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+        private static Body Body(WordDocument document) => WordPartXml.Body(document);
 
         private static string[] Texts(WordDocument document) =>
             document.Paragraphs.Select(paragraph => paragraph.Text).Where(text => !string.IsNullOrEmpty(text)).ToArray();

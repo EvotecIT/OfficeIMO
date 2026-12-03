@@ -18,9 +18,9 @@ namespace OfficeIMO.Word {
         /// <param name="drawing">Existing <c>w:drawing</c> element with chart data.</param>
         internal WordChart(WordDocument document, WordParagraph paragraph, OfficeXmlNode drawing) {
             _document = document;
-            _drawing = drawing;
+            DrawingNode = drawing;
             _paragraph = paragraph;
-            _chart = ChartSpaceNode.IsNone ? default : ChartSpaceNode.Child(NsC, "chart");
+            ChartNode = ChartSpaceNode.IsNone ? default : ChartSpaceNode.Child(NsC, "chart");
         }
 
         /// <summary>
@@ -46,7 +46,7 @@ namespace OfficeIMO.Word {
         /// <summary>The next series index: one past the highest <c>c:idx</c> in the plot area.</summary>
         private uint _index {
             get {
-                OfficeXmlNode plotArea = PlotAreaOf(_chart);
+                OfficeXmlNode plotArea = PlotAreaOf(ChartNode);
                 if (plotArea.IsNone) return 0U;
                 bool any = false;
                 uint max = 0U;
@@ -161,7 +161,8 @@ namespace OfficeIMO.Word {
             OfficeXmlNode drawing = CreateChartDrawing(run, id, width, height);
             run.Append(drawing);
             run = paragraphNode.Append(run);
-            _drawing = run.Child(OfficeXmlNamespaces.WordprocessingML, "drawing");
+            paragraph.MarkInlineEdit(run);
+            DrawingNode = run.Child(OfficeXmlNamespaces.WordprocessingML, "drawing");
         }
 
         // New charts have no chart-area frame or fill. Without c:spPr, Word and Excel draw a
@@ -212,7 +213,7 @@ namespace OfficeIMO.Word {
         /// <summary>Appends a newly built chart to the chart space and makes it this instance's chart.</summary>
         private void AttachNewChart(OfficeXmlNode chart) {
             OfficeXmlNode space = ChartSpaceNode;
-            _chart = space.IsNone ? chart : space.Append(chart);
+            ChartNode = space.IsNone ? chart : space.Append(chart);
         }
 
         /// <summary>
@@ -230,18 +231,18 @@ namespace OfficeIMO.Word {
         /// Update the title of the chart
         /// </summary>
         internal void UpdateTitle() {
-            if (string.IsNullOrEmpty(PrivateTitle) || _chart.IsNone) return;
-            OfficeXmlNode title = _chart.Child(NsC, "title");
+            if (string.IsNullOrEmpty(PrivateTitle) || ChartNode.IsNone) return;
+            OfficeXmlNode title = ChartNode.Child(NsC, "title");
             if (title.IsNone) {
                 // Insert title at the beginning (before AutoTitleDeleted) to maintain schema order
-                OfficeXmlNode newTitle = AddTitle(_chart, PrivateTitle);
-                OfficeXmlNode autoTitleDeleted = _chart.Child(NsC, "autoTitleDeleted");
+                OfficeXmlNode newTitle = AddTitle(ChartNode, PrivateTitle);
+                OfficeXmlNode autoTitleDeleted = ChartNode.Child(NsC, "autoTitleDeleted");
                 if (!autoTitleDeleted.IsNone) {
                     autoTitleDeleted.SetAttribute("val", OfficeChartXml.Text(false));
-                    _chart.InsertBefore(newTitle, autoTitleDeleted);
+                    ChartNode.InsertBefore(newTitle, autoTitleDeleted);
                 } else {
                     // If no AutoTitleDeleted found, insert at the beginning
-                    _chart.InsertBefore(newTitle, _chart.FirstChild);
+                    ChartNode.InsertBefore(newTitle, ChartNode.FirstChild);
                 }
             } else {
                 ReplaceTitleText(title, PrivateTitle);
@@ -323,7 +324,7 @@ namespace OfficeIMO.Word {
         /// <summary>Applies the axis titles set on this instance without discarding titles it has not set.</summary>
         /// <param name="restyleExisting">Applies the current axis-title font, size and color to saved titles in place.</param>
         internal void UpdateAxisTitles(bool restyleExisting = false) {
-            OfficeXmlNode plot = PlotAreaOf(_chart);
+            OfficeXmlNode plot = PlotAreaOf(ChartNode);
             if (plot.IsNone) return;
             OfficeXmlNode categoryAxis = plot.Child(NsC, "catAx");
             if (!categoryAxis.IsNone) UpdateAxisTitle(categoryAxis, _xAxisTitle, restyleExisting, CCatAxView.Order);

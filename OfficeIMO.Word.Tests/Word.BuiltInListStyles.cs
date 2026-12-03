@@ -36,7 +36,7 @@ public partial class Word {
             document.AddList(style).AddItem(style + " item");
         }
 
-        Numbering numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
+        Numbering numbering = WordPartXml.Numbering(document)!;
         AbstractNum[] definitions = numbering.Elements<AbstractNum>().ToArray();
         Assert.Equal(5, definitions.Length);
 
@@ -49,11 +49,15 @@ public partial class Word {
         Assert.NotEqual(customCodes[0], customCodes[1]);
         Assert.All(customCodes, code => Assert.False(WordListStyles.IsPlaceholderTemplateCode(code)));
 
-        Indentation[] indentations = numbering.Descendants<Indentation>().ToArray();
+        // Indentation is checked on the part's markup: an SDK element parsed from markup reports w:left as w:start.
+        System.Xml.Linq.XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+        System.Xml.Linq.XElement[] indentations = WordPackageXml.XDocument(
+            Assert.Single(WordPackageXml.Parts(document, OfficeIMO.Word.OpenXml.WordPackageView.NumberingRelationshipType)))
+            .Descendants(w + "ind").ToArray();
         Assert.NotEmpty(indentations);
         Assert.All(indentations, indentation => {
-            Assert.NotNull(indentation.Left);
-            Assert.Null(indentation.Start);
+            Assert.NotNull(indentation.Attribute(w + "left"));
+            Assert.Null(indentation.Attribute(w + "start"));
         });
     }
 
@@ -100,24 +104,36 @@ public partial class Word {
     [Fact]
     public void LevelSettingsInsideExtensionMarkupAreNotTheLevels() {
         using var document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = document.AddCustomList();
         WordListLevel level = list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
-        Level sdkLevel = level.OpenXmlLevel();
-        sdkLevel.GetFirstChild<StartNumberingValue>()!.Remove();
         const string WordNamespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-        var extension = new OpenXmlUnknownElement("x", "levelExtension", "urn:officeimo:test");
-        extension.InnerXml = $"<w:start xmlns:w=\"{WordNamespace}\" w:val=\"9\"/><w:pPr xmlns:w=\"{WordNamespace}\"><w:ind w:left=\"99\"/></w:pPr>";
-        sdkLevel.AppendChild(extension);
-        string extensionMarkup = extension.OuterXml;
+        string extensionMarkup = string.Empty;
+        WordNodeXml.Edit<Level>(document, level.Node, sdkLevel => {
+            sdkLevel.GetFirstChild<StartNumberingValue>()!.Remove();
+            var extension = new OpenXmlUnknownElement("x", "levelExtension", "urn:officeimo:test");
+            extension.InnerXml = $"<w:start xmlns:w=\"{WordNamespace}\" w:val=\"9\"/><w:pPr xmlns:w=\"{WordNamespace}\"><w:ind w:left=\"99\"/></w:pPr>";
+            sdkLevel.AppendChild(extension);
+            extensionMarkup = CanonicalLevelExtensionXml(extension.OuterXml);
+        });
 
         // The level reads and edits its own w:start and w:pPr/w:ind, which it adds, and leaves the extension alone.
         Assert.Equal(1, level.StartNumberingValue);
         Assert.Equal(0, level.IndentationLeft.ToTwips());
         level.StartNumberingValue = 3;
         level.IndentationLeft = OfficeIMO.OfficeLength.Points(36);
-        Assert.Equal("3", sdkLevel.GetFirstChild<StartNumberingValue>()!.Val!.InnerText);
-        Assert.Equal("720", sdkLevel.PreviousParagraphProperties!.Indentation!.Left!.Value);
-        Assert.Equal(extensionMarkup, extension.OuterXml);
+        Level edited = WordNodeXml.Read<Level>(level.Node);
+        Assert.Equal("3", edited.GetFirstChild<StartNumberingValue>()!.Val!.InnerText);
+        Indentation indentation = edited.PreviousParagraphProperties!.Indentation!;
+        Assert.Equal("720", indentation.Left?.Value ?? indentation.Start?.Value);
+        OpenXmlUnknownElement extension = edited.Elements<OpenXmlUnknownElement>().Single(element => element.LocalName == "levelExtension");
+        Assert.Equal(extensionMarkup, CanonicalLevelExtensionXml(extension.OuterXml));
+    }
+
+    // A detached copy and a live element declare namespaces in different places; compare the markup without them.
+    private static string CanonicalLevelExtensionXml(string xml) {
+        System.Xml.Linq.XElement element = System.Xml.Linq.XElement.Parse(xml);
+        foreach (System.Xml.Linq.XElement node in element.DescendantsAndSelf())
+            System.Xml.Linq.Extensions.Remove(node.Attributes().Where(attribute => attribute.IsNamespaceDeclaration));
+        return element.ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
     }
 }

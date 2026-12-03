@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel {
                         ResetMutationCaches(drawingHandles);
                         foreach (var entry in sparklineHandles) {
                             entry.Sheet.PublishSparklineHandlePositions(entry.Positions);
-                            entry.Sheet.BindSparklineHandlesToSdk();
+                            entry.Sheet.BindSparklineHandlesToNodes();
                         }
                         RestoreDynamicSpillMutationState(dynamicSpillState);
                         _excelDocument.RestoreDefaultWidthColumns(defaultWidthColumns);
@@ -369,9 +369,18 @@ namespace OfficeIMO.Excel {
                     ExcelSheet owner = document.GetWorksheetForPart(worksheetPart);
                     ExcelWorksheetGrid grid = owner.GetOrCreateSheetData();
                     long available = maximumCharacters - characters;
-                    long limit = available >= int.MaxValue / 4 ? int.MaxValue : Math.Max(available * 4, 1);
+                    if (available < 1) {
+                        throw new InvalidOperationException($"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).");
+                    }
+                    long limit = available >= int.MaxValue / 4 ? int.MaxValue : available * 4;
                     using var worksheetSnapshot = new OfficeBoundedMemoryStream(limit);
-                    ExcelSheet.WriteWorksheet(grid, worksheetSnapshot);
+                    try {
+                        ExcelSheet.WriteWorksheet(grid, worksheetSnapshot);
+                    } catch (InvalidDataException exception) when (OfficeOutputLimit.Is(exception)) {
+                        // The byte cap only bounds the copy; running past it means the character budget is spent.
+                        throw new InvalidOperationException(
+                            $"Transactional snapshot exceeds MaximumSnapshotCharacters ({maximumCharacters}).", exception);
+                    }
                     byte[] worksheetBytes = worksheetSnapshot.ToArray();
                     characters = checked(characters + Encoding.UTF8.GetCharCount(worksheetBytes));
                     if (characters > maximumCharacters) {

@@ -20,25 +20,28 @@ public sealed class WordPdfJustificationPolicyTests {
     [InlineData("true", "footnote", false)]
     public void SaveAsPdf_JustifiedSoftBreakRespectsSourceExpansionSetting(string sourceValue, string container, bool expands) {
         using WordDocument document = WordDocument.Create();
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Compatibility compatibility = main.DocumentSettingsPart!.Settings!.GetFirstChild<W.Compatibility>()!;
         if (sourceValue != "absent") {
             W.DoNotExpandShiftReturn suppression = new();
             if (sourceValue != "implicit")
                 suppression.Val = new OnOffValue(sourceValue == "true");
-            compatibility.PrependChild(suppression);
+            WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(suppression));
         }
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Both);
         if (container == "footnote") {
             document.AddParagraph("Reference").AddFootNote("Temporary");
-            W.Footnote note = main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()
-                .Single(item => item.Type == null && item.Id?.Value > 0);
-            note.RemoveAllChildren<W.Paragraph>();
-            note.Append(paragraph);
+            WordPartXml.EditFootnotes(document, footnotes => {
+                W.Footnote note = footnotes.Elements<W.Footnote>()
+                    .Single(item => item.Type == null && item.Id?.Value > 0);
+                note.RemoveAllChildren<W.Paragraph>();
+                note.Append(paragraph);
+            });
         } else {
-            WordParagraph target = document.AddParagraph();
-            target._paragraph.InsertAfterSelf(paragraph);
-            target._paragraph.Remove();
+            document.AddParagraph();
+            WordPartXml.EditBody(document, body => {
+                W.Paragraph target = body.Elements<W.Paragraph>().Last();
+                target.InsertAfterSelf(paragraph);
+                target.Remove();
+            });
         }
 
         using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
@@ -58,12 +61,15 @@ public sealed class WordPdfJustificationPolicyTests {
     public void SaveAsPdf_DistributedParagraphExpandsWithinWordsOnExplicitAndFinalLines(bool suppressShiftReturn) {
         using WordDocument document = WordDocument.Create();
         if (suppressShiftReturn)
-            document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!
-                .GetFirstChild<W.Compatibility>()!.PrependChild(new W.DoNotExpandShiftReturn { Val = true });
-        WordParagraph target = document.AddParagraph();
+            WordPartXml.EditSettings(document, settings =>
+                settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.DoNotExpandShiftReturn { Val = true }));
+        document.AddParagraph();
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Distribute);
-        target._paragraph.InsertAfterSelf(paragraph);
-        target._paragraph.Remove();
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph target = body.Elements<W.Paragraph>().Last();
+            target.InsertAfterSelf(paragraph);
+            target.Remove();
+        });
 
         using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
         foreach (string text in new[] { "Alphabetagamma", "Shortfinalwords" }) {
@@ -79,18 +85,20 @@ public sealed class WordPdfJustificationPolicyTests {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         table.LayoutMode = WordTableLayoutMode.Fixed;
-        table._table.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = "4800" };
+        table.Edit(xml => xml.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = "4800" });
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4800) * 635)));
-        W.Paragraph original = cell.Paragraphs[0]._paragraph;
         W.Paragraph paragraph = CreateJustificationPolicyParagraph(W.JustificationValues.Both);
-        original.InsertAfterSelf(paragraph);
-        original.Remove();
         W.Paragraph edge = CreateJustificationPolicyParagraph(W.JustificationValues.Right);
         edge.RemoveAllChildren<W.Run>();
         edge.Append(new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Helvetica", HighAnsi = "Helvetica" },
             new W.FontSize { Val = "24" }), new W.Text("RIGHTEDGE")));
-        paragraph.InsertAfterSelf(edge);
+        cell.Edit(xml => {
+            W.Paragraph original = xml.Elements<W.Paragraph>().First();
+            original.InsertAfterSelf(paragraph);
+            original.Remove();
+            paragraph.InsertAfterSelf(edge);
+        });
 
         using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
         List<Letter> first = JustificationPolicyLine(pdf, "Alphabetagamma");
@@ -118,20 +126,19 @@ public sealed class WordPdfJustificationPolicyTests {
     }
 
     private static byte[] ConvertJustificationPolicyDocument(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         Assert.Empty(document.ValidateDocument());
-        string body = main.Document.OuterXml;
-        string settings = main.DocumentSettingsPart!.Settings!.OuterXml;
-        string? notes = main.FootnotesPart?.Footnotes?.OuterXml;
+        string body = WordPartXml.Document(document).OuterXml;
+        string settings = WordPartXml.Settings(document)!.OuterXml;
+        string? notes = WordPartXml.Footnotes(document)?.OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(320)),
             Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
             FontFamily = "Helvetica"
         }).ToBytes();
-        Assert.Equal(body, main.Document.OuterXml);
-        Assert.Equal(settings, main.DocumentSettingsPart.Settings.OuterXml);
-        Assert.Equal(notes, main.FootnotesPart?.Footnotes?.OuterXml);
+        Assert.Equal(body, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(settings, WordPartXml.Settings(document)!.OuterXml);
+        Assert.Equal(notes, WordPartXml.Footnotes(document)?.OuterXml);
         Assert.Empty(document.ValidateDocument());
         return bytes;
     }

@@ -85,8 +85,7 @@ namespace OfficeIMO.Tests {
         public void Test_MailMerge_ComplexSplitRunFieldsPreserveResultFormattingWhenKeepingFields() {
             string filePath = Path.Combine(_directoryWithFiles, "MailMergeFormattingSplitComplexFields.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                Body body = document._document.MainDocumentPart!.Document.Body!;
-                body.Append(new Paragraph(
+                WordPartXml.EditBody(document, target => target.Append(new Paragraph(
                     new Run(new Text("Client: ")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" MERGE")),
@@ -98,7 +97,7 @@ namespace OfficeIMO.Tests {
                     new Run(
                         new RunProperties(new Italic(), new Color { Val = "008000" }),
                         new Text("holder")),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
                 WordMailMerge.Execute(
                     document,
@@ -128,14 +127,13 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_KeepingFieldsCreatesMissingSimpleAndComplexResultRuns() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(
+            WordPartXml.EditBody(document, target => target.Append(
                 new Paragraph(new SimpleField { Instruction = " MERGEFIELD SimpleName " }),
                 new Paragraph(
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" MERGEFIELD ComplexName ")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -147,6 +145,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(report.IsComplete);
             Assert.Equal(2, report.MergedCount);
+            Body body = WordPartXml.Body(document);
             Assert.Contains("Simple value", body.InnerText);
             Assert.Contains("Complex value", body.InnerText);
             Assert.Contains("MERGEFIELD SimpleName", body.InnerXml);
@@ -156,15 +155,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ReportsAndUpdatesComplexFieldInsideInlineContentControl() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(new SdtRun(
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(new SdtRun(
                 new SdtProperties(new Tag { Val = "ClientName" }),
                 new SdtContentRun(
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" MERGEFIELD ClientName ")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("stale")),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.End })))));
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }))))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -173,6 +171,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(report.IsComplete);
             Assert.Equal(1, report.MergedCount);
+            Body body = WordPartXml.Body(document);
             Assert.Contains("Northwind", body.InnerText);
             Assert.DoesNotContain("stale", body.InnerText);
             Assert.Contains("MERGEFIELD ClientName", body.InnerXml);
@@ -184,18 +183,18 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("{{#each Projects}}");
                 WordTable table = document.AddTable(1, 2);
-                ReplaceCellContentForFormattingTest(
-                    table.Rows[0].Cells[0].SdkCell(),
+                table.Rows[0].Cells[0].Edit(cell => ReplaceCellContentForFormattingTest(
+                    cell,
                     new Paragraph(
                         new Run(new Text("Project: ")),
-                        CreateSimpleMergeFieldForFormattingTest("ProjectName", new RunProperties(new Bold(), new Color { Val = "1F4E79" }))));
-                ReplaceCellContentForFormattingTest(
-                    table.Rows[0].Cells[1].SdkCell(),
+                        CreateSimpleMergeFieldForFormattingTest("ProjectName", new RunProperties(new Bold(), new Color { Val = "1F4E79" })))));
+                table.Rows[0].Cells[1].Edit(cell => ReplaceCellContentForFormattingTest(
+                    cell,
                     new Paragraph(new Run(new Text("{{#each Tasks}}"))),
                     new Paragraph(
                         new Run(new Text("Task: ")),
                         CreateSimpleMergeFieldForFormattingTest("TaskName", new RunProperties(new Italic(), new Color { Val = "008000" }))),
-                    new Paragraph(new Run(new Text("{{/each Tasks}}"))));
+                    new Paragraph(new Run(new Text("{{/each Tasks}}")))));
                 document.AddParagraph("{{/each Projects}}");
 
                 int generated = WordMailMerge.ExecuteRepeatingBlockRegions(
@@ -285,12 +284,11 @@ namespace OfficeIMO.Tests {
         public void Test_MailMerge_ExecutionReportFormatsSupportedPicturesAndReportsMissingValues() {
             string filePath = Path.Combine(_directoryWithFiles, "MailMergeExecutionReport.docx");
             using WordDocument document = WordDocument.Create(filePath);
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(
+            WordPartXml.EditBody(document, target => target.Append(
                 new Paragraph(new SimpleField(new Run(new Text("name"))) { Instruction = @" MERGEFIELD Name \* Upper " }),
                 new Paragraph(new SimpleField(new Run(new Text("amount"))) { Instruction = " MERGEFIELD Amount \\# \"#,##0.00\" " }),
                 new Paragraph(new SimpleField(new Run(new Text("date"))) { Instruction = " MERGEFIELD DueDate \\@ \"yyyy-MM-dd\" " }),
-                new Paragraph(new SimpleField(new Run(new Text("missing"))) { Instruction = " MERGEFIELD Missing " }));
+                new Paragraph(new SimpleField(new Run(new Text("missing"))) { Instruction = " MERGEFIELD Missing " })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -307,6 +305,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(report.Fields, result => result.Name == "Amount" && result.Value == "1,234.50");
             Assert.Contains(report.Fields, result => result.Name == "DueDate" && result.Value == "2026-07-31");
             Assert.Throws<System.InvalidOperationException>(() => report.EnsureComplete());
+            Body body = WordPartXml.Body(document);
             Assert.Contains("NORTHWIND TRADERS", body.InnerText, System.StringComparison.Ordinal);
             Assert.Contains("1,234.50", body.InnerText, System.StringComparison.Ordinal);
             Assert.Contains("2026-07-31", body.InnerText, System.StringComparison.Ordinal);
@@ -316,10 +315,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_DatePicturePreservesExplicitOffsetWallClock() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(new SimpleField(new Run(new Text("date"))) {
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(new SimpleField(new Run(new Text("date"))) {
                 Instruction = " MERGEFIELD EventTime \\@ \"yyyy-MM-dd HH:mm zzz\" "
-            }));
+            })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -330,16 +328,16 @@ namespace OfficeIMO.Tests {
             WordMailMergeFieldResult result = Assert.Single(report.Fields);
             Assert.Equal(WordMailMergeFieldStatus.Merged, result.Status);
             Assert.Equal("2026-07-31 10:00 +02:00", result.Value);
+            Body body = WordPartXml.Body(document);
             Assert.Contains("2026-07-31 10:00 +02:00", body.InnerText, System.StringComparison.Ordinal);
         }
 
         [Fact]
         public void Test_MailMerge_DatePictureSupportsAbbreviatedMeridiem() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(new SimpleField(new Run(new Text("date"))) {
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(new SimpleField(new Run(new Text("date"))) {
                 Instruction = " MERGEFIELD EventTime \\@ \"h:mm A/P\" "
-            }));
+            })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -350,20 +348,20 @@ namespace OfficeIMO.Tests {
             WordMailMergeFieldResult result = Assert.Single(report.Fields);
             Assert.Equal(WordMailMergeFieldStatus.Merged, result.Status);
             Assert.Equal("10:00 P", result.Value);
+            Body body = WordPartXml.Body(document);
             Assert.Contains("10:00 P", body.InnerText, System.StringComparison.Ordinal);
         }
 
         [Fact]
         public void Test_MailMerge_DatePicturePreservesQuotedAndEscapedMeridiemLiterals() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(
+            WordPartXml.EditBody(document, target => target.Append(
                 new Paragraph(new SimpleField(new Run(new Text("quoted"))) {
                     Instruction = " MERGEFIELD Quoted \\@ \"h:mm 'A/P' A/P\" "
                 }),
                 new Paragraph(new SimpleField(new Run(new Text("escaped"))) {
                     Instruction = " MERGEFIELD Escaped \\@ \"h:mm \\A\\/P A/P\" "
-                }));
+                })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -381,8 +379,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ExecutionReportIgnoresOrdinaryWordFields() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(
+            WordPartXml.EditBody(document, target => target.Append(
                 new Paragraph(new SimpleField(new Run(new Text("1"))) { Instruction = " PAGE " }),
                 new Paragraph(
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
@@ -390,7 +387,7 @@ namespace OfficeIMO.Tests {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("Table of contents")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })),
-                new Paragraph(new SimpleField(new Run(new Text("name"))) { Instruction = " MERGEFIELD Name " }));
+                new Paragraph(new SimpleField(new Run(new Text("name"))) { Instruction = " MERGEFIELD Name " })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -399,6 +396,7 @@ namespace OfficeIMO.Tests {
             Assert.True(report.IsComplete);
             Assert.Equal("Name", Assert.Single(report.Fields).Name);
             report.EnsureComplete();
+            Body body = WordPartXml.Body(document);
             Assert.Contains("PAGE", body.InnerXml, System.StringComparison.Ordinal);
             Assert.Contains("TOC", body.InnerXml, System.StringComparison.Ordinal);
         }
@@ -406,12 +404,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ExecutionReportIncludesMalformedSimpleAndComplexFields() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(
+            WordPartXml.EditBody(document, target => target.Append(
                 new Paragraph(new SimpleField(new Run(new Text("malformed"))) { Instruction = " MERGEFIELD " }),
                 new Paragraph(
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                    new Run(new FieldCode(" MERGEFIELD "))));
+                    new Run(new FieldCode(" MERGEFIELD ")))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -425,8 +422,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_RejectsExtraPositionalInstructionsAsMalformed() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(
                 new SimpleField(new Run(new Text("simple placeholder"))) {
                     Instruction = " MERGEFIELD Simple Extra "
                 },
@@ -434,7 +430,7 @@ namespace OfficeIMO.Tests {
                 new Run(new FieldCode(" MERGEFIELD Complex Extra ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("complex placeholder")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
@@ -452,6 +448,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, execution.Fields.Count(result =>
                 result.Status == WordMailMergeFieldStatus.MalformedField));
             Assert.Equal(0, execution.MergedCount);
+            Body body = WordPartXml.Body(document);
             Assert.Contains("simple placeholder", body.InnerText, StringComparison.Ordinal);
             Assert.Contains("complex placeholder", body.InnerText, StringComparison.Ordinal);
         }
@@ -459,10 +456,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_UnsupportedSwitchLeavesFieldInPlaceAndReportsIt() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(new SimpleField(new Run(new Text("placeholder"))) {
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(new SimpleField(new Run(new Text("placeholder"))) {
                 Instruction = " MERGEFIELD Name \\b \"Dear \" "
-            }));
+            })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -471,6 +467,7 @@ namespace OfficeIMO.Tests {
             WordMailMergeFieldResult result = Assert.Single(report.Fields);
             Assert.Equal(WordMailMergeFieldStatus.UnsupportedFormatting, result.Status);
             Assert.Contains("\\b", result.Message, System.StringComparison.Ordinal);
+            Body body = WordPartXml.Body(document);
             Assert.Single(body.Descendants<SimpleField>());
             Assert.Contains("placeholder", body.InnerText, System.StringComparison.Ordinal);
             Assert.DoesNotContain("Ada", body.InnerText, System.StringComparison.Ordinal);
@@ -479,15 +476,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ExecutionReportPreservesSimpleAndComplexOccurrenceOrder() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD First ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("first placeholder")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }),
                 new Run(new Text(" / ")),
-                new SimpleField(new Run(new Text("second placeholder"))) { Instruction = " MERGEFIELD Second " }));
+                new SimpleField(new Run(new Text("second placeholder"))) { Instruction = " MERGEFIELD Second " })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -501,8 +497,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ExecutionReportDoesNotLoseOuterMergeFieldWhenFieldsAreNested() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Outer ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
@@ -510,7 +505,7 @@ namespace OfficeIMO.Tests {
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("inner")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.End }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -524,13 +519,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ExecutionReportPreservesOuterComplexFieldContainingNestedSimpleField() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Outer ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new SimpleField(new Run(new Text("inner placeholder"))) { Instruction = " MERGEFIELD Inner " },
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -545,6 +539,7 @@ namespace OfficeIMO.Tests {
                 result.Name == "Inner" &&
                 result.Status == WordMailMergeFieldStatus.Merged &&
                 result.Value == "inner value");
+            Body body = WordPartXml.Body(document);
             Assert.DoesNotContain("outer value", body.InnerText, System.StringComparison.Ordinal);
             Assert.Contains("inner value", body.InnerText, System.StringComparison.Ordinal);
         }
@@ -552,13 +547,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_ExecutionReportRejectsOuterSimpleFieldContainingNestedSimpleField() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(
                 new SimpleField(
                     new Run(new Text("outer placeholder")),
                     new SimpleField(new Run(new Text("inner placeholder"))) { Instruction = " MERGEFIELD Inner " }) {
                     Instruction = " MERGEFIELD Outer "
-                }));
+                })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -572,6 +566,7 @@ namespace OfficeIMO.Tests {
                 result.Name == "Inner" &&
                 result.Status == WordMailMergeFieldStatus.Merged &&
                 result.Value == "inner value");
+            Body body = WordPartXml.Body(document);
             Assert.DoesNotContain("outer value", body.InnerText, System.StringComparison.Ordinal);
             Assert.Contains("inner value", body.InnerText, System.StringComparison.Ordinal);
         }
@@ -579,8 +574,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_RejectsOuterSimpleFieldContainingNestedComplexField() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(
                 new SimpleField(
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" MERGEFIELD Inner ")),
@@ -588,7 +582,7 @@ namespace OfficeIMO.Tests {
                     new Run(new Text("inner placeholder")),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })) {
                     Instruction = " MERGEFIELD Outer "
-                }));
+                })));
 
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
@@ -605,6 +599,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(execution.Fields, result =>
                 result.Instruction.Contains("Outer", System.StringComparison.Ordinal) &&
                 result.Status == WordMailMergeFieldStatus.MalformedField);
+            Body body = WordPartXml.Body(document);
             Assert.DoesNotContain("outer value", body.InnerText, System.StringComparison.Ordinal);
             Assert.Single(body.Descendants<SimpleField>());
         }
@@ -612,12 +607,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_UpdatesSimpleFieldResultInsideInlineWrapper() {
             using WordDocument document = WordDocument.Create();
-            Body body = document._document.MainDocumentPart!.Document.Body!;
-            body.Append(new Paragraph(
+            WordPartXml.EditBody(document, target => target.Append(new Paragraph(
                 new SimpleField(
                     new Hyperlink(new Run(new Text("stale result"))) { Id = "rIdMissing" }) {
                     Instruction = " MERGEFIELD Name "
-                }));
+                })));
 
             WordMailMergeExecutionReport report = WordMailMerge.ExecuteWithReport(
                 document,
@@ -626,6 +620,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(report.IsComplete);
             Assert.Equal("Ada", Assert.Single(report.Fields).Value);
+            Body body = WordPartXml.Body(document);
             Assert.DoesNotContain("stale result", body.InnerText, System.StringComparison.Ordinal);
             Assert.Equal("Ada", body.InnerText);
             Assert.Single(body.Descendants<SimpleField>());

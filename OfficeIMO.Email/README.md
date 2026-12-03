@@ -706,6 +706,12 @@ Attachment streams remain bounded and operation-scoped. A requested verification
 ordinals, outcomes, and difference-path tokens without subjects, addresses, message content, filenames, or store IDs.
 Use `DiscardIncompleteState` when an interrupted migration must not retain its writer-owned staging files.
 
+When converting an OST, an item explicitly marked as header-only is reported as an omission in PST, mbox,
+and Maildir output. A PST conversion with `FailOnLoss` or a mailbox conversion with `Block` refuses to publish
+that result. An item marked for download whose local completeness is unclear gets an informational diagnostic.
+Semantic verification compares the data available in the local source with the output. To include more mailbox
+content, let Outlook finish downloading it and use an updated copy of the OST.
+
 ### Converting whole mailboxes
 
 `EmailStoreConverter.ConvertMailbox` turns a PST, OST, mbox file or Maildir tree into an mbox tree or a Maildir
@@ -731,6 +737,13 @@ the messages. With `EmailConversionLossPolicy.Block`, messages that would lose c
 loss discards the staged output; `Warn` and `Allow` commit what the destination can hold and list every loss in the
 report. Messages are regenerated, so DKIM and ARC signatures they carry are removed and reported rather than left
 invalid.
+
+### Verified migration to Thunderbird
+
+The [Outlook PST to Thunderbird workflow](Store/README.md#migrate-an-outlook-pst-to-thunderbird)
+creates a Thunderbird Local Folders archive with source-bound checkpoints, a
+loss policy, and a verification manifest. The same workflow is available in
+the .NET API, the OfficeIMO CLI, and PSWriteOffice.
 
 ### Thunderbird summaries
 

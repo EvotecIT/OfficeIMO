@@ -85,9 +85,9 @@ public sealed class PdfAnchoredImagePaginationTests {
         }
         var anchor = kind == "list" ? word.AddList(WordListStyle.Bulleted).AddItem(string.Empty) : word.AddParagraph();
         anchor.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        anchor._paragraph!.ParagraphProperties ??= new ParagraphProperties();
-        if (kind != "split") anchor._paragraph.ParagraphProperties.KeepLines = new KeepLines();
-        if (kind == "keepnext") anchor._paragraph.ParagraphProperties.KeepNext = new KeepNext();
+        anchor.Edit(p => p.ParagraphProperties ??= new ParagraphProperties());
+        if (kind != "split") anchor.Edit(p => p.ParagraphProperties.KeepLines = new KeepLines());
+        if (kind == "keepnext") anchor.Edit(p => p.ParagraphProperties.KeepNext = new KeepNext());
         if (kind == "heading") anchor.SetStyle(WordParagraphStyles.Heading1);
         if (kind == "panel") anchor.ShadingFillColor = OfficeColor.Parse("E6F2FF");
         byte[] bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(

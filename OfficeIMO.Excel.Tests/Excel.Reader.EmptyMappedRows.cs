@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Data;
 using OfficeIMO.Excel.OpenXml;
 using Xunit;
@@ -87,8 +86,8 @@ public partial class Excel {
             }
 
             if (readPath.StartsWith("Dom", StringComparison.Ordinal)) {
-                using var package = SpreadsheetDocument.Open(path, isEditable: true);
-                using var dom = ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(package.WorkbookPart!), options);
+                using var package = ExcelDocument.Load(path);
+                using var dom = ExcelDocumentReader.Wrap(package.WorkbookPartRoot, options);
                 var domSheet = dom.GetSheet("Data");
                 return readPath == "DomMaterialized"
                     ? domSheet.ReadObjects<EmptyMappedRow>(range, ExcelExecutionMode.Sequential).ToArray()

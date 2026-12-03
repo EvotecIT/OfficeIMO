@@ -12,19 +12,22 @@ public partial class Word {
     public void LegacyDoc_TableSpacing_DocumentGridConditionalDefinitionIsInherited(bool derived) {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style grid = styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid");
-        grid.Append(new TableStyleProperties(new TableStyleConditionalFormattingTableCellProperties(
-            new Shading { Val = ShadingPatternValues.Clear, Fill = "FFFF00" })) {
-            Type = TableStyleOverrideValues.FirstRow
+        WordPartXml.EditStyles(document, styles => {
+            Style grid = styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid");
+            grid.Append(new TableStyleProperties(new TableStyleConditionalFormattingTableCellProperties(
+                new Shading { Val = ShadingPatternValues.Clear, Fill = "FFFF00" })) {
+                Type = TableStyleOverrideValues.FirstRow
+            });
+            if (derived) {
+                styles.Append(new Style(new StyleName { Val = "Conditional Grid Child" }, new BasedOn { Val = "TableGrid" }) {
+                    Type = StyleValues.Table, StyleId = "ConditionalGridChild", CustomStyle = true
+                });
+            }
         });
         if (derived) {
-            styles.Append(new Style(new StyleName { Val = "Conditional Grid Child" }, new BasedOn { Val = "TableGrid" }) {
-                Type = StyleValues.Table, StyleId = "ConditionalGridChild", CustomStyle = true
-            });
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ConditionalGridChild" };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "ConditionalGridChild" });
         }
-        table._table.TableProperties!.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true };
+        table.Edit(tableXml => tableXml.TableProperties!.TableLook = new TableLook { FirstRow = true, NoHorizontalBand = true, NoVerticalBand = true });
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Header";
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Body";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -39,13 +42,16 @@ public partial class Word {
     public void LegacyDoc_TableSpacing_MissingGridDefinitionUsesLibraryFallback(bool derived) {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid").Remove();
+        WordPartXml.EditStyles(document, styles => {
+            styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid").Remove();
+            if (derived) {
+                styles.Append(new Style(new StyleName { Val = "Missing Grid Child" }, new BasedOn { Val = "TableGrid" }) {
+                    Type = StyleValues.Table, StyleId = "MissingGridChild", CustomStyle = true
+                });
+            }
+        });
         if (derived) {
-            styles.Append(new Style(new StyleName { Val = "Missing Grid Child" }, new BasedOn { Val = "TableGrid" }) {
-                Type = StyleValues.Table, StyleId = "MissingGridChild", CustomStyle = true
-            });
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "MissingGridChild" };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "MissingGridChild" });
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Fallback";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -61,20 +67,23 @@ public partial class Word {
     public void LegacyDoc_TableSpacing_UsesDocumentTableGridDefinition(bool derived) {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style grid = styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid");
-        grid.StyleParagraphProperties = new StyleParagraphProperties(
-            new SpacingBetweenLines { After = "180", Line = "360", LineRule = LineSpacingRuleValues.Auto });
-        grid.StyleRunProperties = new StyleRunProperties(new Bold());
-        grid.GetFirstChild<StyleTableProperties>()!.TableBorders!.TopBorder =
-            new TopBorder { Val = BorderValues.Double, Size = 12, Color = "FF0000" };
-        grid.GetFirstChild<StyleTableProperties>()!.Shading =
-            new Shading { Val = ShadingPatternValues.Clear, Fill = "00FF00" };
+        WordPartXml.EditStyles(document, styles => {
+            Style grid = styles.Elements<Style>().Single(s => s.StyleId?.Value == "TableGrid");
+            grid.StyleParagraphProperties = new StyleParagraphProperties(
+                new SpacingBetweenLines { After = "180", Line = "360", LineRule = LineSpacingRuleValues.Auto });
+            grid.StyleRunProperties = new StyleRunProperties(new Bold());
+            grid.GetFirstChild<StyleTableProperties>()!.TableBorders!.TopBorder =
+                new TopBorder { Val = BorderValues.Double, Size = 12, Color = "FF0000" };
+            grid.GetFirstChild<StyleTableProperties>()!.Shading =
+                new Shading { Val = ShadingPatternValues.Clear, Fill = "00FF00" };
+            if (derived) {
+                styles.Append(new Style(new StyleName { Val = "Modified Grid Child" }, new BasedOn { Val = "TableGrid" }) {
+                    Type = StyleValues.Table, StyleId = "ModifiedGridChild", CustomStyle = true
+                });
+            }
+        });
         if (derived) {
-            styles.Append(new Style(new StyleName { Val = "Modified Grid Child" }, new BasedOn { Val = "TableGrid" }) {
-                Type = StyleValues.Table, StyleId = "ModifiedGridChild", CustomStyle = true
-            });
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ModifiedGridChild" };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "ModifiedGridChild" });
         }
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Source grid";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -98,22 +107,24 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable first = document.AddTable(1, 1, WordTableStyle.TableGrid);
         first.Rows[0].Cells[0].Paragraphs[0].Text = "First";
-        first._table.Append(new BookmarkStart { Id = "71", Name = "TrailingPoint" });
+        first.Edit(tableXml => tableXml.Append(new BookmarkStart { Id = "71", Name = "TrailingPoint" }));
         if (authoredBlank) document.AddParagraph();
         WordTable second = document.AddTable(1, 1, WordTableStyle.TableGrid);
         second.Rows[0].Cells[0].Paragraphs[0].Text = "Second";
-        Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-        body.InsertBefore(new BookmarkStart { Id = "72", Name = "Second" }, second._table);
-        body.InsertBefore(new BookmarkEnd { Id = "71" }, second._table);
-        body.InsertAfter(new BookmarkEnd { Id = "72" }, second._table);
-        for (int depth = 0; depth < controlDepth; depth++) {
-            var content = new SdtContentBlock();
-            foreach (var child in body.ChildElements.Where(e => e is not SectionProperties).ToArray()) {
-                child.Remove();
-                content.Append(child);
+        WordPartXml.EditBody(document, body => {
+            Table secondTable = body.Elements<Table>().Last();
+            body.InsertBefore(new BookmarkStart { Id = "72", Name = "Second" }, secondTable);
+            body.InsertBefore(new BookmarkEnd { Id = "71" }, secondTable);
+            body.InsertAfter(new BookmarkEnd { Id = "72" }, secondTable);
+            for (int depth = 0; depth < controlDepth; depth++) {
+                var content = new SdtContentBlock();
+                foreach (var child in body.ChildElements.Where(e => e is not SectionProperties).ToArray()) {
+                    child.Remove();
+                    content.Append(child);
+                }
+                body.PrependChild(new SdtBlock(new SdtProperties(new SdtAlias { Val = "Boundary tables" }), content));
             }
-            body.PrependChild(new SdtBlock(new SdtProperties(new SdtAlias { Val = "Boundary tables" }), content));
-        }
+        });
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         LegacyDocDocument model = LegacyDocDocument.Load(bytes);
         var point = Assert.Single(model.Bookmarks, b => b.Name == "TrailingPoint");

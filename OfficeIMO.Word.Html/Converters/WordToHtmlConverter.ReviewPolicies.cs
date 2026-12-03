@@ -41,6 +41,30 @@ namespace OfficeIMO.Word.Html {
             return () => RestoreProjectedRoots(restore);
         }
 
+        /// <summary>
+        /// A copy of a document read without the SDK with the tracked-change policy applied to the stories the export
+        /// reads, or null when the document has no revisions or the SDK holds it.
+        /// </summary>
+        private static WordDocument? CreateTrackedChangeProjection(WordDocument document, WordHtmlExportOptions options, bool hasRevisions) {
+            if (!hasRevisions || !document.IsSdkDeferred) return null;
+            WordDocument snapshot = document.CreateWritableSnapshot();
+            try {
+                snapshot.FilePath = document.FilePath;
+                var roots = new List<OfficeXmlNode> { snapshot.BodyNode() };
+                if (options.ExportHeadersAndFooters) roots.AddRange(snapshot.HeaderFooterRootNodes());
+                if (options.ExportFootnotes) roots.Add(snapshot.FootnotesNode());
+                if (options.ExportEndnotes) roots.Add(snapshot.EndnotesNode());
+                if (options.ExportComments) roots.Add(snapshot.CommentsNode());
+                foreach (OfficeXmlNode root in roots) {
+                    if (root.Exists) ApplyTrackedChangePolicy(root, options.TrackedChangePolicy);
+                }
+                return snapshot;
+            } catch {
+                snapshot.Dispose();
+                throw;
+            }
+        }
+
         private static void ProjectPartRoot(OfficeXmlNode root, WordTrackedChangeExportPolicy policy, List<Action> restore) {
             if (root.IsNone) return;
             OfficeXmlNode projected = root.Clone();

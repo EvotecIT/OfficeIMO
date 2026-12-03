@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(new[] { "Overview", "Details" }, report.Entries.Select(entry => entry.Text).ToArray());
             Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.Level).ToArray());
-            Assert.Contains(toc.SdtBlock.Descendants<ParagraphStyleId>(), style => style.Val == toc1);
+            Assert.Contains(toc.Xml().Descendants<ParagraphStyleId>(), style => style.Val == toc1);
             foreach (string name in new[] { "heading 1", "heading 2", "Title", "Quote", "toc 1" }) {
                 Assert.Equal(1, StylesNamed(document, name));
             }
@@ -100,14 +100,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LocalizedNormalStyleKeepsTheDocumentDefaultBodyFontInHtml() {
             using WordDocument document = WordDocument.Create();
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
-            normal.StyleId = "Standard";
-            normal.StyleRunProperties?.RemoveAllChildren<RunFonts>();
-            foreach (Style basedOnNormal in styles.Elements<Style>().Where(style => style.BasedOn?.Val == "Normal")) basedOnNormal.BasedOn!.Val = "Standard";
-            RunPropertiesBaseStyle defaults = styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
-            defaults.RemoveAllChildren<RunFonts>();
-            defaults.PrependChild(new RunFonts { Ascii = "Garamond", HighAnsi = "Garamond" });
+            WordPartXml.EditStyles(document, styles => {
+                Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
+                normal.StyleId = "Standard";
+                normal.StyleRunProperties?.RemoveAllChildren<RunFonts>();
+                foreach (Style basedOnNormal in styles.Elements<Style>().Where(style => style.BasedOn?.Val == "Normal")) basedOnNormal.BasedOn!.Val = "Standard";
+                RunPropertiesBaseStyle defaults = styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+                defaults.RemoveAllChildren<RunFonts>();
+                defaults.PrependChild(new RunFonts { Ascii = "Garamond", HighAnsi = "Garamond" });
+            });
             document.InvalidateBuiltInStyleIndex();
             document.AddParagraph("Body").SetStyleId("Standard");
 
@@ -239,15 +240,14 @@ namespace OfficeIMO.Tests {
                     source.Styles.Remove("Heading2");
                     // A malformed file: styles of another type share names, and identifiers, with the paragraph styles,
                     // and a paragraph style has no identifier.
-                    Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                    styles.Append(
+                    WordPartXml.EditStyles(source, styles => styles.Append(
                         new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Table, StyleId = "HeadingTable" },
                         new Style(new StyleName { Val = "Body note" }) { Type = StyleValues.Character, StyleId = "BodyNoteRun" },
                         new Style(new StyleName { Val = "Body note" }) { Type = StyleValues.Paragraph },
                         new Style(new StyleName { Val = "heading 1" }) { Type = StyleValues.Paragraph, StyleId = "Titre1" },
                         new Style(new StyleName { Val = "Body note" }) { Type = StyleValues.Paragraph, StyleId = "BodyNote" },
                         new Style(new StyleName { Val = "heading 2" }) { Type = StyleValues.Table, StyleId = "Titre2" },
-                        new Style(new StyleName { Val = "heading 2" }) { Type = StyleValues.Paragraph, StyleId = "Titre2" });
+                        new Style(new StyleName { Val = "heading 2" }) { Type = StyleValues.Paragraph, StyleId = "Titre2" }));
                     source.AddParagraph("Overview").SetStyleId("Titre1");
                     source.Save();
                 }
@@ -273,15 +273,17 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
                 toc.RefreshEntries();
                 document.Styles.AddParagraphStyle("TOC1_0", "toc 1_0");
-                foreach (ParagraphStyleId entryStyle in toc.SdtBlock.Descendants<ParagraphStyleId>().Where(style => style.Val == "TOC1")) {
-                    entryStyle.Val = "TOC1_0";
-                }
+                toc.Edit(block => {
+                    foreach (ParagraphStyleId entryStyle in block.Descendants<ParagraphStyleId>().Where(style => style.Val == "TOC1")) {
+                        entryStyle.Val = "TOC1_0";
+                    }
+                });
                 document.Save();
             }
             stream.Position = 0;
             using WordDocument reloaded = WordDocument.Load(stream);
 
-            Assert.Contains(reloaded.TableOfContent!.SdtBlock.Descendants<ParagraphStyleId>(), style => style.Val == "TOC1_0");
+            Assert.Contains(reloaded.TableOfContent!.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "TOC1_0");
         }
 
         [Fact]

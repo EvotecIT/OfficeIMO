@@ -17,28 +17,28 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Links");
                     sheet.Cell(1, 1).SetValue("External link metadata");
 
-                    ExternalWorkbookPart externalWorkbookPart = document.WorkbookPartRoot.AddNewPart<ExternalWorkbookPart>();
-                    ExternalRelationship relationship = externalWorkbookPart.AddExternalRelationship(
-                        ExternalLinkPathRelationshipType,
-                        new Uri("Budget.xls", UriKind.Relative));
-                    externalWorkbookPart.ExternalLink = new ExternalLink(new ExternalBook {
-                        Id = relationship.Id,
-                        SheetNames = new SheetNames(
-                            new SheetName { Val = "Jan" },
-                            new SheetName { Val = "Feb" }),
-                        ExternalDefinedNames = new ExternalDefinedNames(
-                            new ExternalDefinedName { Name = "TaxRate" },
-                            new ExternalDefinedName { Name = "FebTaxRate", SheetId = 1U })
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => {
+                        WorkbookPart workbookPart = package.WorkbookPart!;
+                        ExternalWorkbookPart externalWorkbookPart = workbookPart.AddNewPart<ExternalWorkbookPart>();
+                        ExternalRelationship relationship = externalWorkbookPart.AddExternalRelationship(
+                            ExternalLinkPathRelationshipType,
+                            new Uri("Budget.xls", UriKind.Relative));
+                        externalWorkbookPart.ExternalLink = new ExternalLink(new ExternalBook {
+                            Id = relationship.Id,
+                            SheetNames = new SheetNames(
+                                new SheetName { Val = "Jan" },
+                                new SheetName { Val = "Feb" }),
+                            ExternalDefinedNames = new ExternalDefinedNames(
+                                new ExternalDefinedName { Name = "TaxRate" },
+                                new ExternalDefinedName { Name = "FebTaxRate", SheetId = 1U })
+                        });
+                        externalWorkbookPart.ExternalLink.Save();
+
+                        workbookPart.Workbook.Append(new ExternalReferences(
+                            new ExternalReference {
+                                Id = workbookPart.GetIdOfPart(externalWorkbookPart)
+                            }));
                     });
-                    externalWorkbookPart.ExternalLink.Save();
-
-                    document.WorkbookRoot.Append(new ExternalReferences(
-                        new ExternalReference {
-                            Id = document.WorkbookPartRoot.GetIdOfPart(externalWorkbookPart)
-                        }));
-                    document.WorkbookRoot.Save();
-
-                    document.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -65,10 +65,11 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedExternalWorkbookLinkRelationshipTypesBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("external workbook links", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("external workbook links", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Unsupported external link relationship");
-
-                ExternalWorkbookPart externalWorkbookPart = document.WorkbookPartRoot.AddNewPart<ExternalWorkbookPart>();
+            }, (package, worksheetPart) => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                ExternalWorkbookPart externalWorkbookPart = workbookPart.AddNewPart<ExternalWorkbookPart>();
                 ExternalRelationship relationship = externalWorkbookPart.AddExternalRelationship(
                     "http://example.com/notExternalLinkPath",
                     new Uri("Budget.xls", UriKind.Relative));
@@ -78,11 +79,10 @@ namespace OfficeIMO.Tests {
                 });
                 externalWorkbookPart.ExternalLink.Save();
 
-                document.WorkbookRoot.Append(new ExternalReferences(
+                workbookPart.Workbook.Append(new ExternalReferences(
                     new ExternalReference {
-                        Id = document.WorkbookPartRoot.GetIdOfPart(externalWorkbookPart)
+                        Id = workbookPart.GetIdOfPart(externalWorkbookPart)
                     }));
-                document.WorkbookRoot.Save();
             });
         }
     }

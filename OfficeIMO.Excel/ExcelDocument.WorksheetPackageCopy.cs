@@ -1,7 +1,4 @@
-using OfficeIMO.OpenXml.Internal;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
@@ -18,10 +15,10 @@ namespace OfficeIMO.Excel {
             }
 
             ExcelSheet targetSheet = AddSheet(newSheetName, validationMode);
-            if (IsHiddenSheet(sourceSheet.SheetElement)) {
+            if (IsHiddenSheet(sourceSheet.SheetEntryMarkup)) {
                 Locking.ExecuteWrite(EnsureLock(), () => {
-                    CopyWorksheetVisibility(sourceSheet.SheetElement, targetSheet.SheetElement);
-                    WorkbookRoot.Save();
+                    CopyWorksheetVisibility(sourceSheet.SheetEntryMarkup, targetSheet.SheetEntryMarkup);
+                    ExcelPartRef.Workbook(this).SaveRoot();
                 });
             }
             for (int rowOffset = 0; rowOffset < values.GetLength(0); rowOffset++) {
@@ -34,11 +31,11 @@ namespace OfficeIMO.Excel {
 
             WorksheetStyleCopyMap styleMap = CopyWorksheetLayoutForValuesCopy(sourceDocument, sourceSheet, targetSheet);
             Dictionary<string, string> tableNameMap = CopyWorksheetTables(
-                sourceSheet.WorksheetPart,
-                targetSheet.WorksheetPart,
+                ExcelPartRef.Worksheet(sourceSheet),
+                ExcelPartRef.Worksheet(targetSheet),
                 preserveTableFormulas: false,
                 differentialFormatMap: styleMap.DifferentialFormats);
-            targetSheet.WorksheetRoot.Save();
+            targetSheet.SaveWorksheetMetadata();
             return new WorksheetPackageCopyResult(targetSheet, tableNameMap);
         }
 
@@ -88,42 +85,44 @@ namespace OfficeIMO.Excel {
             sourceDocument.MaterializeDeferredDataSetImport();
             ExcelSheet sourceSheet = sourceDocument.GetSheet(sourceSheetName);
             if (!copyExternalWorkbookReferences
-                && sourceDocument.WorkbookRoot.ExternalReferences?.Elements<ExternalReference>().Any() == true) {
+                && ExcelPartRef.Workbook(sourceDocument).Root
+                    .Child(OfficeXmlNamespaces.SpreadsheetML, "externalReferences")
+                    .Child(OfficeXmlNamespaces.SpreadsheetML, "externalReference").Exists) {
                 throw new InvalidOperationException(
                     "Package-mode worksheet copy refuses external-workbook references unless CopyExternalWorkbookReferences is enabled explicitly.");
             }
 
             return Locking.ExecuteWrite(EnsureLock(), () => {
                 string validatedName = ValidateOrSanitizeSheetName(newSheetName, validationMode, currentSheetName: null);
-                WorksheetPart sourcePart = sourceSheet.WorksheetPart;
+                ExcelPartRef sourcePart = ExcelPartRef.Worksheet(sourceSheet);
                 if (TryCopyWorksheetPartGraphToEmptyWorkbook(sourceDocument, sourceSheet, validatedName, out WorksheetPackageCopyResult? directCopy)) {
                     return directCopy!;
                 }
 
                 bool adoptedSourceIndexes = CanAdoptSourceWorkbookIndexParts(sourceDocument);
                 if (adoptedSourceIndexes) {
-                    AdoptSourceWorkbookIndexParts(sourceDocument);
+                    AdoptSourceWorkbookIndexParts(sourceDocument, new RelatedPartCloner());
                 }
 
-                WorksheetPart copiedPart = WorkbookPartRoot.AddNewPart<WorksheetPart>();
-                copiedPart.Worksheet = (Worksheet)sourceSheet.WorksheetRoot.CloneNode(true);
+                ExcelPartRef copiedPart = AddWorksheetPartCopy(sourceSheet);
+                OfficeXmlNode copiedWorksheet = copiedPart.Root;
                 ExcelWorksheetGrid copiedGrid = sourceSheet.GetOrCreateSheetData().Clone();
-                CarryDefaultWidthColumns(sourceDocument, sourcePart.Worksheet, copiedPart.Worksheet);
-                BindCopiedSheetViewsToWorkbookViews(copiedPart.Worksheet);
-                RewriteSharedStringCellsToInlineStrings(copiedGrid, sourceDocument.WorkbookPartRoot.SharedStringTablePart);
+                CarryDefaultWidthColumns(sourceDocument, sourcePart.Root, copiedWorksheet);
+                BindCopiedSheetViewsToWorkbookViews(copiedWorksheet);
+                RewriteSharedStringCellsToInlineStrings(copiedGrid, ExcelPartRef.Workbook(sourceDocument).WorkbookSharedStrings);
                 WorksheetStyleCopyMap styleMap = WorksheetStyleCopyMap.Empty;
                 if (!adoptedSourceIndexes) {
                     var styles = PrepareCopiedWorksheetStyles(sourceDocument, mergeStyles: true);
                     styleMap = styles.Map;
-                    BindCopiedWorksheetColors(copiedPart.Worksheet, styles.SourceColors, styles.TargetColors);
-                    RemapCopiedWorksheetStyles(OfficeXmlNode.FromSdk(copiedPart.Worksheet), copiedGrid, styleMap);
-                    RemapCopiedWorksheetDifferentialFormats(copiedPart.Worksheet, styleMap.DifferentialFormats);
-                    ConvertCopiedWorksheetDateSerials(copiedPart.Worksheet, copiedGrid, sourceDocument.DateSystem, DateSystem);
+                    BindCopiedWorksheetColors(copiedWorksheet, styles.SourceColors, styles.TargetColors);
+                    RemapCopiedWorksheetStyles(copiedWorksheet, copiedGrid, styleMap);
+                    RemapCopiedWorksheetDifferentialFormats(copiedWorksheet, styleMap.DifferentialFormats);
+                    ConvertCopiedWorksheetDateSerials(copiedWorksheet, copiedGrid, sourceDocument.DateSystem, DateSystem);
                 }
 
                 StripCopiedCellMetadataReferences(copiedGrid);
                 CopyRelationshipBackedWorksheetFeatures(sourceDocument, sourceSheet, copiedPart);
-                RemoveUnsupportedRelationshipBackedWorksheetFeatures(copiedPart.Worksheet);
+                RemoveUnsupportedRelationshipBackedWorksheetFeatures(copiedPart.Root);
                 IReadOnlyDictionary<int, int> externalReferenceMap = copyExternalWorkbookReferences
                     ? CopyExternalWorkbookReferencesFromSource(sourceDocument)
                     : new Dictionary<int, int>();
@@ -134,9 +133,9 @@ namespace OfficeIMO.Excel {
                 bool copiedFormulas = ExcelWorksheetScan.CellFormulas(copiedGrid)
                     .Any(formula => !string.IsNullOrWhiteSpace(formula.Text));
 
-                Sheet sheet = AppendWorksheetElement(copiedPart, validatedName);
-                CopyWorksheetVisibility(sourceSheet.SheetElement, sheet);
-                var targetSheet = new ExcelSheet(this, _spreadSheetDocument, sheet);
+                OfficeXmlNode sheet = AppendWorksheetElement(copiedPart, validatedName);
+                CopyWorksheetVisibility(sourceSheet.SheetEntryMarkup, sheet);
+                var targetSheet = new ExcelSheet(this, ExcelPartRef.Workbook(this), sheet);
                 targetSheet.AttachWorksheetGrid(copiedGrid);
                 MarkSheetCacheDirty();
                 var sheetNameMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
@@ -167,7 +166,7 @@ namespace OfficeIMO.Excel {
                 } else {
                     MarkPackageDirty();
                 }
-                WorkbookRoot.Save();
+                ExcelPartRef.Workbook(this).SaveRoot();
                 return new WorksheetPackageCopyResult(targetSheet, tableNameMap, externalReferenceMap);
             });
         }
@@ -241,13 +240,13 @@ namespace OfficeIMO.Excel {
                 _copiedAssets.Add(sourcePart, targetPart);
         }
 
-        private static void RewriteSharedStringCellsToInlineStrings(ExcelWorksheetGrid grid, SharedStringTablePart? sharedStringTablePart) {
-            SharedStringTable? table = sharedStringTablePart?.SharedStringTable;
-            if (table == null) {
+        private static void RewriteSharedStringCellsToInlineStrings(ExcelWorksheetGrid grid, ExcelPartRef sharedStringTablePart) {
+            OfficeXmlNode table = sharedStringTablePart.Root;
+            if (table.IsNone) {
                 return;
             }
 
-            var sharedItems = table.Elements<SharedStringItem>().ToList();
+            List<OfficeXmlNode> sharedItems = table.Children(OfficeXmlNamespaces.SpreadsheetML, "si").ToList();
             foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
                 string? oldValue = cell.ValueText;
                 if (cell.ValueType != ExcelCellValueType.SharedString || oldValue == null) {
@@ -260,7 +259,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                OfficeXmlNode item = ExcelGridMarkup.Parse(sharedItems[index].OuterXml);
+                OfficeXmlNode item = ExcelGridMarkup.Parse(ExcelPartRef.ReadMarkupText(sharedItems[index]));
                 cell.ValueText = null;
                 cell.InlineString = default;
                 OfficeXmlNode inline = cell.GetOrCreateInlineString();
@@ -270,52 +269,65 @@ namespace OfficeIMO.Excel {
         }
 
         private IReadOnlyDictionary<int, int> CopyExternalWorkbookReferencesFromSource(ExcelDocument sourceDocument) {
-            if (ReferenceEquals(sourceDocument.WorkbookPartRoot, WorkbookPartRoot)) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef sourceWorkbookPart = ExcelPartRef.Workbook(sourceDocument);
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+            if (sourceWorkbookPart == workbookPart) {
                 return new Dictionary<int, int>();
             }
 
-            ExternalReferences? sourceReferences = sourceDocument.WorkbookPartRoot.Workbook?.ExternalReferences;
-            if (sourceReferences == null) {
+            OfficeXmlNode sourceReferences = sourceWorkbookPart.Root.Child(ns, "externalReferences");
+            if (sourceReferences.IsNone) {
                 return new Dictionary<int, int>();
             }
 
-            ExternalReferences targetReferences = WorkbookRoot.ExternalReferences ??= new ExternalReferences();
-            int targetIndex = targetReferences.Elements<ExternalReference>().Count() + 1;
+            OfficeXmlNode workbook = workbookPart.Root;
+            if (workbook.IsNone) throw new InvalidOperationException("Workbook is null.");
+            OfficeXmlNode targetReferences = workbook.Child(ns, "externalReferences");
+            if (targetReferences.IsNone) {
+                OpenXmlWorkbookElementOrder.InsertInOrder(workbook, workbook.CreateElement(ns, "externalReferences"));
+                targetReferences = workbook.Child(ns, "externalReferences");
+            }
+
+            int targetIndex = targetReferences.Children(ns, "externalReference").Count + 1;
             int sourceIndex = 1;
             var referenceMap = new Dictionary<int, int>();
+            var cloner = new RelatedPartCloner();
 
-            foreach (ExternalReference sourceReference in sourceReferences.Elements<ExternalReference>()) {
-                string? sourceRelationshipId = sourceReference.Id?.Value;
+            foreach (OfficeXmlNode sourceReference in sourceReferences.Children(ns, "externalReference").ToList()) {
+                string? sourceRelationshipId = sourceReference.Attribute(OfficeXmlNamespaces.Relationships, "id");
                 if (string.IsNullOrWhiteSpace(sourceRelationshipId)) {
                     sourceIndex++;
                     continue;
                 }
 
-                OpenXmlPart sourcePart;
-                try {
-                    sourcePart = sourceDocument.WorkbookPartRoot.GetPartById(sourceRelationshipId!);
-                } catch (ArgumentOutOfRangeException) {
+                ExcelPartRef sourcePart = sourceWorkbookPart.GetPartById(sourceRelationshipId);
+                if (sourcePart.IsNone) {
                     sourceIndex++;
                     continue;
                 }
 
-                OpenXmlPart copiedPart = WorkbookPartRoot.AddPart(sourcePart);
-                string targetRelationshipId = WorkbookPartRoot.GetIdOfPart(copiedPart);
-                targetReferences.Append(new ExternalReference { Id = targetRelationshipId });
+                ExcelPartRef copiedPart = workbookPart.InSamePackageAs(sourcePart)
+                    ? workbookPart.AddRelatedPart(sourcePart)
+                    : cloner.Clone(sourcePart, workbookPart, relationshipId: null);
+                string? targetRelationshipId = workbookPart.GetIdOfPart(copiedPart);
+                OfficeXmlNode targetReference = targetReferences.CreateElement(ns, "externalReference");
+                targetReference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", targetRelationshipId);
+                targetReferences.Append(targetReference);
                 referenceMap[sourceIndex] = targetIndex;
                 targetIndex++;
                 sourceIndex++;
             }
 
             if (referenceMap.Count > 0) {
-                WorkbookRoot.Save();
+                workbookPart.SaveRoot();
             }
 
             return referenceMap;
         }
 
-        private void ConvertCopiedWorksheetDateSerials(Worksheet worksheet, ExcelWorksheetGrid grid, ExcelDateSystem sourceDateSystem, ExcelDateSystem targetDateSystem) {
-            if (sourceDateSystem == targetDateSystem || _spreadSheetDocument == null) {
+        private void ConvertCopiedWorksheetDateSerials(OfficeXmlNode worksheet, ExcelWorksheetGrid grid, ExcelDateSystem sourceDateSystem, ExcelDateSystem targetDateSystem) {
+            if (sourceDateSystem == targetDateSystem || !HasMaterializedWorkbook()) {
                 return;
             }
 
@@ -328,7 +340,7 @@ namespace OfficeIMO.Excel {
                 ? -(long)ExcelDateSystemConverter.Date1904OffsetDays
                 : (long)ExcelDateSystemConverter.Date1904OffsetDays;
             Dictionary<int, uint> rowStyleIndexes = BuildRowStyleIndexMap(grid);
-            (int Min, int Max, uint StyleIndex)[] columnStyleIndexes = ReadColumnStyleIndexRanges(OfficeXmlNode.FromSdk(worksheet)).ToArray();
+            (int Min, int Max, uint StyleIndex)[] columnStyleIndexes = ReadColumnStyleIndexRanges(worksheet).ToArray();
 
             foreach (ExcelGridCell cell in ExcelWorksheetScan.Cells(grid)) {
                 if (cell.CellFormula != null || !IsDateSystemShiftCell(cell, styles, GetEffectiveStyleIndex(cell, rowStyleIndexes, columnStyleIndexes))) {
@@ -396,36 +408,35 @@ namespace OfficeIMO.Excel {
         /// Points a copied worksheet's conditional formats, filters and sorts at the target's dxfs. Cells never carry dxf
         /// ids, so the cell data is not visited.
         /// </summary>
-        private static void RemapCopiedWorksheetDifferentialFormats(Worksheet worksheet, IReadOnlyDictionary<uint, uint> differentialFormatMap) {
+        private static void RemapCopiedWorksheetDifferentialFormats(OfficeXmlNode worksheet, IReadOnlyDictionary<uint, uint> differentialFormatMap) {
             if (differentialFormatMap.Count == 0) {
                 return;
             }
 
-            foreach (OpenXmlElement child in worksheet.ChildElements) {
-                if (child is not SheetData) {
+            foreach (OfficeXmlNode child in worksheet.Children().ToList()) {
+                if (!child.Is(OfficeXmlNamespaces.SpreadsheetML, "sheetData")) {
                     RemapCopiedDifferentialFormatIds(child, differentialFormatMap);
                 }
             }
         }
 
         /// <summary>Maps every dxf id on <paramref name="root"/> and its descendants exactly once.</summary>
-        private static void RemapCopiedDifferentialFormatIds(OpenXmlElement root, IReadOnlyDictionary<uint, uint> differentialFormatMap) {
+        private static void RemapCopiedDifferentialFormatIds(OfficeXmlNode root, IReadOnlyDictionary<uint, uint> differentialFormatMap) {
             if (differentialFormatMap.Count == 0) {
                 return;
             }
 
-            RemapDifferentialFormatIdAttributes(root, differentialFormatMap);
-            foreach (OpenXmlElement element in root.Descendants()) {
+            foreach (OfficeXmlNode element in ExcelWorksheetMarkupScan.SelfAndDescendants(root)) {
                 RemapDifferentialFormatIdAttributes(element, differentialFormatMap);
             }
         }
 
-        private static void RemapDifferentialFormatIdAttributes(OpenXmlElement element, IReadOnlyDictionary<uint, uint> differentialFormatMap) {
+        private static void RemapDifferentialFormatIdAttributes(OfficeXmlNode element, IReadOnlyDictionary<uint, uint> differentialFormatMap) {
             if (!element.HasAttributes) {
                 return;
             }
 
-            foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+            foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)
                     || !DifferentialFormatIdAttributes.Contains(attribute.LocalName)
                     || !uint.TryParse(attribute.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint oldDxfId)
@@ -433,12 +444,18 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                element.SetAttribute(new OpenXmlAttribute(
-                    attribute.Prefix,
-                    attribute.LocalName,
-                    attribute.NamespaceUri,
-                    newDxfId.ToString(CultureInfo.InvariantCulture)));
+                element.SetAttribute(attribute.LocalName, newDxfId.ToString(CultureInfo.InvariantCulture));
             }
+        }
+
+        /// <summary>
+        /// Adds a worksheet part to this workbook whose root is a deep copy of the source worksheet's root. The part is
+        /// not yet listed in the workbook's sheets.
+        /// </summary>
+        private ExcelPartRef AddWorksheetPartCopy(ExcelSheet sourceSheet) {
+            ExcelPartRef copiedPart = ExcelPartRef.Workbook(this).AddNewPart(ExcelPartKind.Worksheet);
+            copiedPart.AttachWorksheetRoot(ExcelPartRef.CloneSnapshotRoot(sourceSheet.WorksheetMetadataRoot));
+            return copiedPart;
         }
 
         private sealed class WorksheetStyleCopyMap {

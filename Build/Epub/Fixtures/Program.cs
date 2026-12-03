@@ -62,6 +62,7 @@ WriteFixture("fixed-layout-ltr", FixedLayoutFixture.Create(false));
 WriteFixture("fixed-layout-rtl", FixedLayoutFixture.Create(true));
 var manuscripts = await ManuscriptImportFixtures.CreateAsync();
 foreach (var fixture in manuscripts.Imports) WriteFixture(fixture.Key, fixture.Value);
+foreach (var fixture in await PdfEpubEvidence.CreateAsync()) manuscripts.Catalog.Add(fixture.Key, fixture.Value);
 foreach (var fixture in manuscripts.Catalog) {
     using var source = new MemoryStream(fixture.Value, writable: false);
     WriteFixtureBytes(fixture.Key, fixture.Value, EpubPublication.Load(source), hasReviewedAccessibilityMetadata: false);
@@ -100,6 +101,15 @@ WriteFixture("merge-body-scopes", MergeBodyScopeFixture.Create(true));
 WriteFixture("merge-matter-source", MergeMatterFixture.Create(false));
 WriteFixture("merge-matter", MergeMatterFixture.Create(true));
 WriteFixture("embedded-fonts", EmbeddedFontFixture.Create());
+EpubPublication fontBook = EmbeddedFontFixture.Create();
+EpubWriteResult obfuscated = fontBook.Write(new EpubSaveOptions { ObfuscateFonts = true,
+    ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
+using (var obfuscatedInput = new MemoryStream(obfuscated.Bytes)) {
+    EpubPublication editableFontBook = EpubPublication.Load(obfuscatedInput);
+    WriteFixtureBytes("embedded-fonts-idpf", obfuscated.Bytes, editableFontBook);
+    editableFontBook.Identifier += ":revised";
+    WriteFixture("embedded-fonts-idpf-revised", editableFontBook);
+}
 File.WriteAllText(Path.Combine(outputDirectory, "manifest.json"), JsonSerializer.Serialize(new {
     publications = evidence, previewBoundary = "Browser previews add simulated reader theme/font CSS. They are not EPUB reading-system acceptance."
 }, new JsonSerializerOptions { WriteIndented = true }));

@@ -1230,6 +1230,80 @@ payloads remain byte-for-byte intact after metadata editing. This supplements th
 [W3C spine fixtures](../OfficeIMO.TestAssets/Documents/Epub/W3cSpine/README.md);
 neither corpus establishes full accessibility or reader-presentation conformance.
 
+## Reader output profiles
+
+Set `EpubSaveOptions.ReaderProfile` when you write or save an `EpubPublication`.
+The write report identifies the profile and affected entries. Each write applies
+the profile to its output and leaves the editable publication as it was.
+
+| Profile | Output |
+| --- | --- |
+| `Standard` | Standard EPUB. An unedited import retains its original bytes when the default write policy applies. |
+| `Kobo` | Reflowable EPUB 2 or 3 with pagination wrappers and stable `koboSpan` reading locations in XHTML. Save to a `.kepub.epub` path. |
+| `SendToKindle` | Standard EPUB with offline compatibility findings in `EpubWriteReport.ReaderPreflight`. Use `publication.Preflight(options)` to check without publishing a file. |
+| `EInkCompact` | Reflowable stylesheet and a 1080 × 1440 pixel box for the embedded raster images. |
+| `EInkLarge` | The same stylesheet and a 1440 × 1920 pixel box. |
+
+The e-ink presets fit supported single-frame JPEG, PNG and WebP resources
+inside the box without upscaling. `GrayscaleImages = true` converts those
+pixels and retains alpha where supported. Raster re-encoding can change
+compression and discard image metadata. The report lists each rewritten
+or skipped resource. Other image formats and unprocessable resources are
+retained. Fixed-layout pages keep their canvas stylesheet and still receive
+the raster policy. Profiles that rewrite content require a single EPUB
+rendition and follow the writer's signature and encryption policies.
+Kobo pagination wrappers change the XHTML ancestry. CSS selectors targeting
+direct children of the body may need adaptation for a Kobo edition.
+
+```csharp
+using var book = EpubPublication.Load("source.epub");
+book.Save("reader.kepub.epub", new EpubSaveOptions { ReaderProfile = EpubReaderProfile.Kobo });
+
+var review = book.Preflight(new EpubSaveOptions { ReaderProfile = EpubReaderProfile.SendToKindle });
+foreach (var check in review.Checks)
+    Console.WriteLine($"{check.Code}: {check.Status} {check.SourceUrl}");
+```
+
+The same writer runs for EPUB output through the CLI, MCP and PowerShell,
+including an existing EPUB used as input. The conversion pipeline applies the
+default EPUB expanded-package and entry bounds when it reopens generated
+artifacts to apply a profile. Direct writer calls accept explicit save limits.
+
+```sh
+officeimo convert source.md reader.kepub.epub --epub-profile kobo
+officeimo convert source.epub kindle.epub --epub-profile send-to-kindle
+officeimo convert source.epub eink.epub --epub-profile eink-compact --epub-grayscale
+```
+
+For `officeimo_convert`, use `format: "epub"` and pass `epubProfile` as
+`Kobo`, `SendToKindle`, `EInkCompact` or `EInkLarge`. For an e-ink profile
+you can also set `epubGrayscale: true`.
+
+```powershell
+Convert-OfficeDocument -LiteralPath ./source.epub -OutputPath ./reader.kepub.epub -EpubReaderProfile Kobo
+$book = Open-OfficeEpub -LiteralPath ./source.epub
+$report = $book | Save-OfficeEpub -Path ./kindle.epub -ReaderProfile SendToKindle -PassThru
+$report.ReaderPreflight.Checks
+```
+
+### Send to Kindle checks
+
+| Check | Evidence |
+| --- | --- |
+| Package language | Compares the primary EPUB rendition's `dc:language` tags with Amazon's published personal-document language list. Simplified Chinese requires an explicit script or a mainland China or Singapore region tag. Alsatian and Provençal are mapped to `gsw-FR` and `oc-provenc`. [Personal document conversion help](https://digprjsurvey.amazon.com/csad/help/node/TWXpUGw76dtEg2VD9P). |
+| Compressed size | Measures the resulting ZIP against the documented 200 MB web transfer limit. An unsuccessful write leaves this check `NotChecked`. [Wireless transfer help](https://digprjsurvey.amazon.com/csad/help/node/TCUBEdEkbIhK07ysFu). |
+| Security | Reports package resources that require decryption. [Personal document conversion help](https://digprjsurvey.amazon.com/csad/help/node/TWXpUGw76dtEg2VD9P). |
+| Local links | Resolves direct package URLs and document fragments in manifest XHTML, SVG and NCX. The check is an offline application of publishing quality guidance. [Kindle content quality guide](https://kdp.amazon.com/en_US/help/topic/G200952510). |
+| Font containers | Checks readable embedded font entries for a nonempty TrueType or OpenType header. Obfuscated and remote programs remain unchecked. [Kindle reflowable text guidance](https://kdp.amazon.com/en_US/help/topic/GH4DRT75GWWAGBTU). |
+| CSS | Examines packaged stylesheets and XHTML style blocks and attributes for inherited width or height and linear-gradient backgrounds. [Kindle Enhanced Typesetting guidance](https://kdp.amazon.com/en_US/help/topic/GB5GDY7WAJDN9GFK). |
+| Image dimensions | Flags embedded raster images with a one-pixel side against the Enhanced Typesetting guidance. Send to Kindle's personal-document help gives no per-image maximum, so the maximum remains `NotChecked`. [Kindle Enhanced Typesetting guidance](https://kdp.amazon.com/en_US/help/topic/GB5GDY7WAJDN9GFK). |
+
+Checks based on Kindle Publishing Guidelines carry `IsAdvisory`. The conversion
+surfaces return check statuses and source links as diagnostics. The resource
+checks inspect the primary rendition. Additional renditions, table complexity,
+remote resources, Amazon's live conversion, and presentation on physical devices
+and reader apps remain unchecked. Physical Kobo, Kindle, and e-ink reading qualification is open.
+
 ## Save validation and limits
 
 

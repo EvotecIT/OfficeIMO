@@ -20,8 +20,7 @@ public partial class Word {
         imported.Save(output);
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
-        MainDocumentPart main = reopened._wordprocessingDocument.MainDocumentPart!;
-        W.SimpleField field = Assert.Single(EnumerateFieldFormattingRoots(main).SelectMany(root => root.Descendants<W.SimpleField>()));
+        W.SimpleField field = Assert.Single(EnumerateFieldFormattingRoots(reopened).SelectMany(root => root.Descendants<W.SimpleField>()));
         W.Run first = Assert.Single(field.Descendants<W.Run>(), run => run.InnerText == "FIRST");
         W.Run second = Assert.Single(field.Descendants<W.Run>(), run => run.InnerText == "SECOND");
         Assert.Null(first.RunProperties?.Bold);
@@ -37,7 +36,7 @@ public partial class Word {
         imported.Save(output);
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
-        W.SimpleField field = Assert.Single(reopened._wordprocessingDocument.MainDocumentPart!.Document.Descendants<W.SimpleField>());
+        W.SimpleField field = Assert.Single(WordPartXml.Document(reopened).Descendants<W.SimpleField>());
         Assert.Equal("FIRSTSECOND", field.InnerText);
         Assert.NotEmpty(field.Descendants<W.Italic>());
         Assert.Empty(field.Descendants<W.Bold>());
@@ -49,17 +48,16 @@ public partial class Word {
     public void LegacyDoc_FieldTextReferences_SurviveNativeSaveAndEditableMigration(string instruction, string cachedText) {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
-        source.AddParagraph()._paragraph.Append(new W.SimpleField(new W.Run(new W.Text(cachedText))) { Instruction = instruction });
-        source.PageSetup.Header.AddParagraph()._paragraph.Append(new W.SimpleField(new W.Run(new W.Text(cachedText))) { Instruction = instruction });
+        source.AddParagraph().Edit(paragraphXml => paragraphXml.Append(new W.SimpleField(new W.Run(new W.Text(cachedText))) { Instruction = instruction }));
+        source.PageSetup.Header.AddParagraph().Edit(paragraphXml => paragraphXml.Append(new W.SimpleField(new W.Run(new W.Text(cachedText))) { Instruction = instruction }));
         using var native = new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         using WordDocument imported = WordDocument.Load(native);
         using var output = new MemoryStream();
         imported.Save(output);
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
-        MainDocumentPart main = reopened._wordprocessingDocument.MainDocumentPart!;
-        W.SimpleField body = Assert.Single(main.Document.Descendants<W.SimpleField>());
-        W.SimpleField header = Assert.Single(main.HeaderParts.SelectMany(part => part.Header.Descendants<W.SimpleField>()));
+        W.SimpleField body = Assert.Single(WordPartXml.Document(reopened).Descendants<W.SimpleField>());
+        W.SimpleField header = Assert.Single(WordPartXml.Headers(reopened).SelectMany(part => part.Descendants<W.SimpleField>()));
         Assert.Equal(instruction, body.Instruction?.Value);
         Assert.Equal(cachedText, body.InnerText);
         Assert.Equal(instruction, header.Instruction?.Value);
@@ -70,15 +68,16 @@ public partial class Word {
     [Fact]
     public void LegacyDoc_FieldRunsRefreshInheritedVisibilityBetweenSaves() {
         using WordDocument source = WordDocument.Create();
-        AppendSplitFormattingField(source.AddParagraph()._paragraph, complex: false, automaticColor: false, "FIRST", "SECOND");
+        source.AddParagraph().Edit(paragraphXml => AppendSplitFormattingField(paragraphXml, complex: false, automaticColor: false, "FIRST", "SECOND"));
         using (WordDocument before = WordDocument.Load(new MemoryStream(source.ToBytes(WordFileFormat.Doc)))) {
             AssertFieldRunVisibility(before, "FIRST", "SECOND", false, false);
         }
 
-        W.Style normal = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties ??= new W.StyleRunProperties();
-        normal.StyleRunProperties.Vanish = new W.Vanish();
+        WordPartXml.EditStyles(source, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleRunProperties ??= new W.StyleRunProperties();
+            normal.StyleRunProperties.Vanish = new W.Vanish();
+        });
 
         using WordDocument after = WordDocument.Load(new MemoryStream(source.ToBytes(WordFileFormat.Doc)));
         AssertFieldRunVisibility(after, "FIRST", "SECOND", true, false);
@@ -91,15 +90,15 @@ public partial class Word {
     [InlineData(true, true)]
     public void LegacyDoc_FieldRunsWithEquivalentFormattingRemainSupported(bool complex, bool automaticColor) {
         using WordDocument source = WordDocument.Create();
-        W.Paragraph[] paragraphs = CreateFieldFormattingStories(source);
+        WordParagraph[] paragraphs = CreateFieldFormattingStoryParagraphs(source);
         for (int index = 0; index < paragraphs.Length; index++) {
-            AppendSplitFormattingField(paragraphs[index], complex, automaticColor, "FIRST" + index, "SECOND" + index);
+            int story = index;
+            paragraphs[index].Edit(paragraphXml => AppendSplitFormattingField(paragraphXml, complex, automaticColor, "FIRST" + story, "SECOND" + story));
         }
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        MainDocumentPart main = reopened._wordprocessingDocument.MainDocumentPart!;
-        W.SimpleField[] fields = EnumerateFieldFormattingRoots(main).SelectMany(root => root.Descendants<W.SimpleField>()).ToArray();
+        W.SimpleField[] fields = EnumerateFieldFormattingRoots(reopened).SelectMany(root => root.Descendants<W.SimpleField>()).ToArray();
         for (int index = 0; index < paragraphs.Length; index++) {
             Assert.Contains(fields, field => field.InnerText == "FIRST" + index + "SECOND" + index);
         }
@@ -112,11 +111,12 @@ public partial class Word {
     public void LegacyDoc_FieldRunsRetainInheritedAndExplicitVisibilityAcrossStories(bool complex) {
         for (int story = 0; story < 6; story++) {
             using WordDocument source = WordDocument.Create();
-            W.Style normal = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-                .Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-            normal.StyleRunProperties ??= new W.StyleRunProperties();
-            normal.StyleRunProperties.Vanish = new W.Vanish();
-            AppendSplitFormattingField(CreateFieldFormattingStories(source)[story], complex, false, "HIDDEN", "VISIBLE");
+            WordPartXml.EditStyles(source, styles => {
+                W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+                normal.StyleRunProperties ??= new W.StyleRunProperties();
+                normal.StyleRunProperties.Vanish = new W.Vanish();
+            });
+            CreateFieldFormattingStoryParagraphs(source)[story].Edit(paragraphXml => AppendSplitFormattingField(paragraphXml, complex, false, "HIDDEN", "VISIBLE"));
             Assert.Empty(source.ValidateDocument());
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
             AssertFieldRunVisibility(loaded, "HIDDEN", "VISIBLE", true, false);
@@ -129,22 +129,21 @@ public partial class Word {
     public void LegacyDoc_FieldRunsRetainInheritedTableVisibility(bool complex) {
         using WordDocument source = WordDocument.Create();
         const string styleId = "HiddenFieldTable";
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style {
+        WordPartXml.EditStyles(source, styles => styles.Append(new W.Style {
             StyleId = styleId, Type = W.StyleValues.Table, CustomStyle = true,
             StyleName = new W.StyleName { Val = styleId },
             StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
-        });
+        }));
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._table.GetFirstChild<W.TableProperties>()!.TableStyle = new W.TableStyle { Val = styleId };
-        AppendSplitFormattingField(table.Rows[0].Cells[0].Paragraphs[0]._paragraph, complex, false, "HIDDEN", "VISIBLE");
+        table.Edit(tableXml => tableXml.GetFirstChild<W.TableProperties>()!.TableStyle = new W.TableStyle { Val = styleId });
+        table.Rows[0].Cells[0].Paragraphs[0].Edit(paragraphXml => AppendSplitFormattingField(paragraphXml, complex, false, "HIDDEN", "VISIBLE"));
         Assert.Empty(source.ValidateDocument());
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         AssertFieldRunVisibility(loaded, "HIDDEN", "VISIBLE", true, false);
     }
 
     private static void AssertFieldRunVisibility(WordDocument document, string firstText, string secondText, bool firstHidden, bool secondHidden) {
-        MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
-        W.SimpleField field = Assert.Single(EnumerateFieldFormattingRoots(main).SelectMany(root => root.Descendants<W.SimpleField>()));
+        W.SimpleField field = Assert.Single(EnumerateFieldFormattingRoots(document).SelectMany(root => root.Descendants<W.SimpleField>()));
         W.Run first = Assert.Single(field.Descendants<W.Run>(), run => run.InnerText == firstText);
         W.Run second = Assert.Single(field.Descendants<W.Run>(), run => run.InnerText == secondText);
         Assert.Equal(firstHidden, Hidden(first));
@@ -154,21 +153,25 @@ public partial class Word {
         bool Hidden(W.Run run) {
             W.Vanish? value = run.RunProperties?.Vanish;
             if (value != null) return value.Val?.Value ?? true;
-            W.Vanish? normal = main.StyleDefinitionsPart!.Styles!.Elements<W.Style>()
+            W.Vanish? normal = WordPartXml.Styles(document).Elements<W.Style>()
                 .Single(style => style.StyleId == "Normal").StyleRunProperties?.Vanish;
             return normal != null && (normal.Val?.Value ?? true);
         }
     }
 
-    private static W.Paragraph[] CreateFieldFormattingStories(WordDocument source) {
+    // Other test files append through the SDK elements this returns.
+    private static W.Paragraph[] CreateFieldFormattingStories(WordDocument source) =>
+        CreateFieldFormattingStoryParagraphs(source).Select(paragraph => paragraph._paragraph).ToArray();
+
+    private static WordParagraph[] CreateFieldFormattingStoryParagraphs(WordDocument source) {
         _ = source.PageSetup.Header;
         WordParagraph notes = source.AddParagraph("References");
-        W.Paragraph footnote = notes.AddFootNote("Placeholder").Paragraph.FootNote!.Paragraphs![1]._paragraph;
-        W.Paragraph endnote = notes.AddEndNote("Placeholder").Paragraph.EndNote!.Paragraphs![1]._paragraph;
+        WordParagraph footnote = notes.AddFootNote("Placeholder").Paragraph.FootNote!.Paragraphs![1];
+        WordParagraph endnote = notes.AddEndNote("Placeholder").Paragraph.EndNote!.Paragraphs![1];
         return new[] {
-            source.AddParagraph()._paragraph, source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0]._paragraph,
-            source.Sections[0].PageSetup.Header.AddParagraph()._paragraph,
-            source.Sections[0].PageSetup.Footer.AddParagraph()._paragraph, footnote, endnote
+            source.AddParagraph(), source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0],
+            source.Sections[0].PageSetup.Header.AddParagraph(),
+            source.Sections[0].PageSetup.Footer.AddParagraph(), footnote, endnote
         };
     }
 
@@ -178,6 +181,14 @@ public partial class Word {
         foreach (FooterPart footer in main.FooterParts) yield return footer.Footer!;
         yield return main.FootnotesPart!.Footnotes!;
         yield return main.EndnotesPart!.Endnotes!;
+    }
+
+    private static IEnumerable<OpenXmlPartRootElement> EnumerateFieldFormattingRoots(WordDocument document) {
+        yield return WordPartXml.Document(document);
+        foreach (W.Header header in WordPartXml.Headers(document)) yield return header;
+        foreach (W.Footer footer in WordPartXml.Footers(document)) yield return footer;
+        yield return WordPartXml.Footnotes(document)!;
+        yield return WordPartXml.Endnotes(document)!;
     }
 
     private static void AppendSplitFormattingField(W.Paragraph paragraph, bool complex, bool automaticColor, string first, string second) {

@@ -7,6 +7,7 @@ namespace PSWriteOffice.Cmdlets.Epub;
 
 /// <summary>Saves a native EPUB publication, rejecting loss unless explicitly allowed.</summary>
 /// <para>Save replaces its destination after validation. PassThru returns the native write report.</para>
+/// <para>Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.</para>
 /// <example><summary>Save a live publication to its associated path and inspect the report.</summary>
 /// <code>$report = $book | Save-OfficeEpub -PassThru</code></example>
 [Cmdlet(VerbsData.Save, "OfficeEpub", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
@@ -32,6 +33,14 @@ public sealed class SaveOfficeEpubCommand : PSCmdlet {
     [Parameter, ValidateRange(1L, int.MaxValue)]
     public long MaxOutputBytes { get; set; } = 134217728;
 
+    /// <summary>Reader profile for EPUB output. Kobo requires a .kepub.epub path.</summary>
+    [Parameter]
+    public EpubReaderProfile ReaderProfile { get; set; }
+
+    /// <summary>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</summary>
+    [Parameter]
+    public SwitchParameter GrayscaleImages { get; set; }
+
     /// <summary>Return the native write report.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
@@ -40,10 +49,13 @@ public sealed class SaveOfficeEpubCommand : PSCmdlet {
     protected override void ProcessRecord() {
         string destination = Path ?? Document.FilePath ?? throw new PSArgumentException("Supply Path when the publication has no associated save path.", nameof(Path));
         string path = OfficeFileCommandUtilities.ResolvePath(this, destination);
+        EpubSaveOptions.ValidateReaderOutputPath(path, ReaderProfile);
         if (!ShouldProcess(path, "Save EPUB publication")) return;
         EpubWriteResult result = Document.Write(new EpubSaveOptions {
             RemoveInvalidatedSignatures = RemoveInvalidatedSignatures.IsPresent,
-            MaxOutputBytes = MaxOutputBytes
+            MaxOutputBytes = MaxOutputBytes,
+            ReaderProfile = ReaderProfile,
+            GrayscaleImages = GrayscaleImages.IsPresent
         });
         if (!AllowLoss) result.Report.ThrowIfLoss();
         OfficeFileOutput.Write(path, result.Bytes, true);

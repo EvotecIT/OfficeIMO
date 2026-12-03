@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
@@ -212,7 +213,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Field);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            string redlineText = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.InnerText;
+            string redlineText = WordPartXml.Body(redline).InnerText;
             Assert.Contains("Tracked Changes", redlineText, StringComparison.Ordinal);
             Assert.Contains("Field", redlineText, StringComparison.Ordinal);
         }
@@ -245,7 +246,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Message == "Run formatting changed.");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph changedParagraph = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<Paragraph>().Last();
+            Paragraph changedParagraph = WordPartXml.Body(redline).Elements<Paragraph>().Last();
             Run changedRun = Assert.Single(changedParagraph.Elements<Run>());
             Assert.NotNull(changedRun.RunProperties?.RunPropertiesChange);
         }
@@ -277,7 +278,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph[] paragraphs = redline._document.Body!.Elements<Paragraph>().ToArray();
+            Paragraph[] paragraphs = WordPartXml.Body(redline).Elements<Paragraph>().ToArray();
             Assert.True(paragraphs[0].Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.Empty(paragraphs[0].Descendants<InsertedRun>());
             Assert.Empty(paragraphs[0].Descendants<DeletedRun>());
@@ -312,7 +313,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Message == "Paragraph style id changed.");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph paragraph = Assert.Single(redline._document.Body!.Elements<Paragraph>(), item => item.InnerText == "Formatted paragraph");
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), item => item.InnerText == "Formatted paragraph");
             Assert.NotNull(paragraph.ParagraphProperties?.ParagraphPropertiesChange);
         }
 
@@ -345,7 +346,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Message == "Run formatting changed.");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph stableParagraph = Assert.Single(redline._document.Body!.Elements<Paragraph>(), paragraph => paragraph.InnerText == "Stable run");
+            Paragraph stableParagraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Stable run");
             Run stableRun = Assert.Single(stableParagraph.Elements<Run>());
             Assert.NotNull(stableRun.RunProperties?.RunPropertiesChange);
         }
@@ -377,7 +378,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph[] paragraphs = redline._document.Body!.Elements<Paragraph>().ToArray();
+            Paragraph[] paragraphs = WordPartXml.Body(redline).Elements<Paragraph>().ToArray();
             Run firstRun = Assert.Single(paragraphs[0].Elements<Run>());
             Run secondRun = Assert.Single(paragraphs[1].Elements<Run>());
             Assert.Null(firstRun.RunProperties?.RunPropertiesChange);
@@ -389,18 +390,18 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceRunFormattingUsesOverlappingSourceRunForResegmentedText() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_resegmented_run_format_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("A") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(
                         new RunProperties(new Bold()),
-                        new Text("B") { Space = SpaceProcessingModeValues.Preserve })));
+                        new Text("B") { Space = SpaceProcessingModeValues.Preserve }))));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_resegmented_run_format_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document._document.Body!.Append(new Paragraph(
-                    new Run(new Text("AB") { Space = SpaceProcessingModeValues.Preserve })));
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
+                    new Run(new Text("AB") { Space = SpaceProcessingModeValues.Preserve }))));
                 document.Save();
             }
 
@@ -417,7 +418,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Message == "Run formatting changed.");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph changedParagraph = Assert.Single(redline._document.Body!.Elements<Paragraph>(), paragraph => paragraph.InnerText == "AB");
+            Paragraph changedParagraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.InnerText == "AB");
             Run changedRun = Assert.Single(changedParagraph.Elements<Run>());
             PreviousRunProperties previousProperties = Assert.IsType<PreviousRunProperties>(changedRun.RunProperties?.RunPropertiesChange?.FirstChild);
             Assert.NotNull(previousProperties.GetFirstChild<Bold>());
@@ -453,8 +454,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            MainDocumentPart mainPart = redline._wordprocessingDocument.MainDocumentPart!;
-            List<byte[]> deletedImages = GetDeletedDrawingImageBytes(mainPart, mainPart.Document.Body!);
+            List<byte[]> deletedImages = GetDeletedDrawingImageBytes(redline);
             Assert.Equal(2, deletedImages.Count);
             Assert.Equal(File.ReadAllBytes(firstImage), deletedImages[0]);
             Assert.Equal(File.ReadAllBytes(secondImage), deletedImages[1]);
@@ -528,19 +528,19 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceInsertsDeletedParagraphWhenTargetPartHasNoParagraphEntries() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_deleted_header_empty_part_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                _ = document.PageSetup.Header;
-                Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-                header.RemoveAllChildren();
-                header.Append(new Paragraph(new Run(new Text("Deleted header paragraph") { Space = SpaceProcessingModeValues.Preserve })));
+                document.PageSetup.Header!.Edit(document, header => {
+                    header.RemoveAllChildren();
+                    header.Append(new Paragraph(new Run(new Text("Deleted header paragraph") { Space = SpaceProcessingModeValues.Preserve })));
+                });
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_deleted_header_empty_part_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                _ = document.PageSetup.Header;
-                Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-                header.RemoveAllChildren();
-                header.Append(CreateSingleCellTable("Header table remains"));
+                document.PageSetup.Header!.Edit(document, header => {
+                    header.RemoveAllChildren();
+                    header.Append(CreateSingleCellTable("Header table remains"));
+                });
                 document.Save();
             }
 
@@ -587,7 +587,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            string[] tableTexts = redline._document.Body!.Elements<Table>().Select(table => table.InnerText).ToArray();
+            string[] tableTexts = WordPartXml.Body(redline).Elements<Table>().Select(table => table.InnerText).ToArray();
             Assert.Equal(new[] { "Deleted A", "Deleted B", "Stable C" }, tableTexts);
         }
 
@@ -595,16 +595,16 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceMapsDeletedNestedTableToSurvivingParentTable() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_deleted_nested_table_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document._document.Body!.Append(CreateSingleCellTable("Deleted top table"));
-                document._document.Body!.Append(CreateSingleCellTable(
+                WordPartXml.EditBody(document, body => body.Append(CreateSingleCellTable("Deleted top table")));
+                WordPartXml.EditBody(document, body => body.Append(CreateSingleCellTable(
                     "Parent stable",
-                    CreateSingleCellTable("Nested deleted")));
+                    CreateSingleCellTable("Nested deleted"))));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_deleted_nested_table_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document._document.Body!.Append(CreateSingleCellTable("Parent stable"));
+                WordPartXml.EditBody(document, body => body.Append(CreateSingleCellTable("Parent stable")));
                 document.Save();
             }
 
@@ -619,7 +619,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Table[] topLevelTables = redline._document.Body!.Elements<Table>().ToArray();
+            Table[] topLevelTables = WordPartXml.Body(redline).Elements<Table>().ToArray();
             Assert.Equal(2, topLevelTables.Length);
             Assert.Contains(topLevelTables[0].Descendants<DeletedRun>(), run => run.InnerText == "Deleted top table");
             Table nestedTable = Assert.Single(topLevelTables[1].Descendants<Table>());
@@ -652,7 +652,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Table[] tables = redline._document.Body!.Elements<Table>().ToArray();
+            Table[] tables = WordPartXml.Body(redline).Elements<Table>().ToArray();
             Assert.Equal(2, tables.Length);
             Assert.Equal("Deleted table", tables[0].InnerText);
             Assert.Contains(tables[1].Descendants<DeletedRun>(), run => run.InnerText == "Stable old");
@@ -766,17 +766,17 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceParagraphRewriteRemovesTargetHyperlinkTextContainers() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_paragraph_hyperlink_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document._document.Body!.Append(new Paragraph(new Run(new Text("Original link text") { Space = SpaceProcessingModeValues.Preserve })));
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(new Run(new Text("Original link text") { Space = SpaceProcessingModeValues.Preserve }))));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_paragraph_hyperlink_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Hyperlink(
                         new Run(new Text("Changed link text") { Space = SpaceProcessingModeValues.Preserve })) {
                         Anchor = "ChangedBookmark"
-                    }));
+                    })));
                 document.Save();
             }
 
@@ -794,7 +794,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph paragraph = Assert.Single(redline._document.Body!.Elements<Paragraph>());
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>());
             Assert.Empty(paragraph.Descendants<Hyperlink>());
             Assert.Equal(1, paragraph.Descendants<InsertedRun>().Count(run => run.InnerText == "Changed link text"));
         }
@@ -803,15 +803,15 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlacePlacesTrailingDeletedRunAfterLastTargetRun() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_trailing_deleted_run_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Keep") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(new Text(" deleted") { Space = SpaceProcessingModeValues.Preserve })));
+                    new Run(new Text(" deleted") { Space = SpaceProcessingModeValues.Preserve }))));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_trailing_deleted_run_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document._document.Body!.Append(new Paragraph(new Run(new Text("Keep") { Space = SpaceProcessingModeValues.Preserve })));
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(new Run(new Text("Keep") { Space = SpaceProcessingModeValues.Preserve }))));
                 document.Save();
             }
 
@@ -829,7 +829,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph paragraph = Assert.Single(redline._document.Body!.Elements<Paragraph>(), item => item.InnerText.Contains("Keep", StringComparison.Ordinal));
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), item => item.InnerText.Contains("Keep", StringComparison.Ordinal));
             OpenXmlElement[] textChildren = paragraph.ChildElements
                 .Where(child => child is Run || child is DeletedRun)
                 .ToArray();
@@ -862,7 +862,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            SdtBlock control = Assert.Single(redline._document.Body!.Descendants<SdtBlock>());
+            SdtBlock control = Assert.Single(WordPartXml.Body(redline).Descendants<SdtBlock>());
             Assert.Contains(control.Descendants<DeletedRun>(), run => run.InnerText.Contains("Outer old", StringComparison.Ordinal));
             Assert.Contains(control.Descendants<DeletedRun>(), run => run.InnerText.Contains("Child old", StringComparison.Ordinal));
             Assert.Contains(control.Descendants<InsertedRun>(), run => run.InnerText.Contains("Outer new", StringComparison.Ordinal));
@@ -894,7 +894,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Assert.Equal(1, redline._document.Body!.Descendants<DeletedRun>().Count(run => run.InnerText.Contains("Deleted child", StringComparison.Ordinal)));
+            Assert.Equal(1, WordPartXml.Body(redline).Descendants<DeletedRun>().Count(run => run.InnerText.Contains("Deleted child", StringComparison.Ordinal)));
         }
 
         [Fact]
@@ -954,8 +954,8 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(filePath);
             WordTableOfContent toc = document.AddTableOfContent();
             ReplaceTocInstructionWithSplitComplexField(toc);
-            document._document.Body!.Append(CreateTcFieldParagraph("Alpha", "A"));
-            document._document.Body!.Append(CreateTcFieldParagraph("Beta", "B"));
+            WordPartXml.EditBody(document, body => body.Append(CreateTcFieldParagraph("Alpha", "A")));
+            WordPartXml.EditBody(document, body => body.Append(CreateTcFieldParagraph("Beta", "B")));
 
             WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -988,19 +988,19 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ImportedRawComplexTocAfterAuthor.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.RemoveAllChildren<Paragraph>();
-                document._document.Body!.Append(CreateParagraphWithAuthorAndRawTocFields());
+                WordPartXml.EditBody(document, body => body.RemoveAllChildren<Paragraph>());
+                WordPartXml.EditBody(document, body => body.Append(CreateParagraphWithAuthorAndRawTocFields()));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<Paragraph>(), paragraph =>
+                Assert.Contains(WordPartXml.Body(document).Elements<Paragraph>(), paragraph =>
                     paragraph.Descendants<FieldCode>().Any(fieldCode => fieldCode.Text.Contains("AUTHOR", StringComparison.Ordinal)));
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), fieldCode =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), fieldCode =>
                     fieldCode.Text.Contains("TOC", StringComparison.Ordinal));
-                Assert.DoesNotContain(toc.SdtBlock.Descendants<FieldCode>(), fieldCode =>
+                Assert.DoesNotContain(toc.Xml().Descendants<FieldCode>(), fieldCode =>
                     fieldCode.Text.Contains("AUTHOR", StringComparison.Ordinal));
             }
         }
@@ -1010,23 +1010,23 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ImportedRawSimpleTocLeadingText.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.RemoveAllChildren<Paragraph>();
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.RemoveAllChildren<Paragraph>());
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Before raw TOC") { Space = SpaceProcessingModeValues.Preserve }),
                     new SimpleField(new Run(new Text("No entries") { Space = SpaceProcessingModeValues.Preserve })) {
                         Instruction = " TOC \\o \"1-3\" \\h \\z \\u "
-                    }));
+                    })));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
-                OpenXmlElement[] bodyChildren = document._document.Body!.ChildElements.ToArray();
+                OpenXmlElement[] bodyChildren = WordPartXml.Body(document).ChildElements.ToArray();
 
                 Assert.IsType<Paragraph>(bodyChildren[0]);
                 Assert.Equal("Before raw TOC", bodyChildren[0].InnerText);
                 Assert.IsType<SdtBlock>(bodyChildren[1]);
-                Assert.DoesNotContain("Before raw TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("Before raw TOC", toc.Xml().InnerText, StringComparison.Ordinal);
             }
         }
 
@@ -1035,29 +1035,29 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ImportedRawComplexTocSurroundingText.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.RemoveAllChildren<Paragraph>();
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.RemoveAllChildren<Paragraph>());
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Before complex TOC") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" TOC \\o \"1-3\" \\h \\z \\u ") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text("No entries") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End }),
-                    new Run(new Text("After complex TOC") { Space = SpaceProcessingModeValues.Preserve })));
+                    new Run(new Text("After complex TOC") { Space = SpaceProcessingModeValues.Preserve }))));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
-                OpenXmlElement[] bodyChildren = document._document.Body!.ChildElements.ToArray();
+                OpenXmlElement[] bodyChildren = WordPartXml.Body(document).ChildElements.ToArray();
 
                 Assert.IsType<Paragraph>(bodyChildren[0]);
                 Assert.Equal("Before complex TOC", bodyChildren[0].InnerText);
                 Assert.IsType<SdtBlock>(bodyChildren[1]);
                 Assert.IsType<Paragraph>(bodyChildren[2]);
                 Assert.Equal("After complex TOC", bodyChildren[2].InnerText);
-                Assert.DoesNotContain("Before complex TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
-                Assert.DoesNotContain("After complex TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("Before complex TOC", toc.Xml().InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("After complex TOC", toc.Xml().InnerText, StringComparison.Ordinal);
             }
         }
 
@@ -1066,8 +1066,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ImportedRawComplexTocSameRunSuffix.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.RemoveAllChildren<Paragraph>();
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.RemoveAllChildren<Paragraph>());
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Before complex TOC") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" TOC \\o \"1-3\" \\h \\z \\u ") { Space = SpaceProcessingModeValues.Preserve }),
@@ -1075,21 +1075,21 @@ namespace OfficeIMO.Tests {
                     new Run(new Text("No entries") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(
                         new FieldChar { FieldCharType = FieldCharValues.End },
-                        new Text("After complex TOC") { Space = SpaceProcessingModeValues.Preserve })));
+                        new Text("After complex TOC") { Space = SpaceProcessingModeValues.Preserve }))));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
-                OpenXmlElement[] bodyChildren = document._document.Body!.ChildElements.ToArray();
+                OpenXmlElement[] bodyChildren = WordPartXml.Body(document).ChildElements.ToArray();
 
                 Assert.IsType<Paragraph>(bodyChildren[0]);
                 Assert.Equal("Before complex TOC", bodyChildren[0].InnerText);
                 Assert.IsType<SdtBlock>(bodyChildren[1]);
                 Assert.IsType<Paragraph>(bodyChildren[2]);
                 Assert.Equal("After complex TOC", bodyChildren[2].InnerText);
-                Assert.DoesNotContain("Before complex TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
-                Assert.DoesNotContain("After complex TOC", toc.SdtBlock.InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("Before complex TOC", toc.Xml().InnerText, StringComparison.Ordinal);
+                Assert.DoesNotContain("After complex TOC", toc.Xml().InnerText, StringComparison.Ordinal);
             }
         }
 
@@ -1119,8 +1119,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Revision);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Assert.Contains("Tracked Review Changes", redline._document.Body!.InnerText, StringComparison.Ordinal);
-            Assert.Contains(redline._document.Body!.Descendants<InsertedRun>(), run =>
+            Assert.Contains("Tracked Review Changes", WordPartXml.Body(redline).InnerText, StringComparison.Ordinal);
+            Assert.Contains(WordPartXml.Body(redline).Descendants<InsertedRun>(), run =>
                 run.Author?.Value == "Redline Bot" &&
                 run.InnerText.Contains("New review text", StringComparison.Ordinal));
         }
@@ -1153,7 +1153,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             Assert.True(redline.InspectSignatures().HasSignatures);
-            Assert.Contains(redline._document.Body!.Descendants<InsertedRun>(), run => run.InnerText.Contains("Changed text", StringComparison.Ordinal));
+            Assert.Contains(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText.Contains("Changed text", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -1161,10 +1161,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldUpdate.NumericPictureBeforeMergeFormat.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new SimpleField(new Run(new Text("stale") { Space = SpaceProcessingModeValues.Preserve })) {
                         Instruction = " PAGE \\# \"000\" \\* MERGEFORMAT "
-                    }));
+                    })));
                 document.Save();
             }
 
@@ -1207,14 +1207,14 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            string[] paragraphTexts = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<Paragraph>()
+            string[] paragraphTexts = WordPartXml.Body(redline).Elements<Paragraph>()
                 .Select(paragraph => paragraph.InnerText)
                 .Where(text => text is "A" or "B" or "C" or "D")
                 .ToArray();
 
             Assert.Equal(new[] { "A", "B", "C", "D" }, paragraphTexts);
-            Assert.Contains(redline._document.Body!.Descendants<DeletedRun>(), run => run.InnerText == "B");
-            Assert.Contains(redline._document.Body!.Descendants<DeletedRun>(), run => run.InnerText == "C");
+            Assert.Contains(WordPartXml.Body(redline).Descendants<DeletedRun>(), run => run.InnerText == "B");
+            Assert.Contains(WordPartXml.Body(redline).Descendants<DeletedRun>(), run => run.InnerText == "C");
         }
 
         [Fact]
@@ -1246,13 +1246,13 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            string[] paragraphTexts = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<Paragraph>()
+            string[] paragraphTexts = WordPartXml.Body(redline).Elements<Paragraph>()
                 .Select(paragraph => paragraph.InnerText)
                 .Where(text => text is "X" or "A" or "B" or "C")
                 .ToArray();
 
             Assert.Equal(new[] { "X", "A", "B", "C" }, paragraphTexts);
-            Assert.Contains(redline._document.Body!.Descendants<DeletedRun>(), run => run.InnerText == "B");
+            Assert.Contains(WordPartXml.Body(redline).Descendants<DeletedRun>(), run => run.InnerText == "B");
         }
 
         [Fact]
@@ -1284,7 +1284,7 @@ namespace OfficeIMO.Tests {
                 finding.ChangeKind == WordComparisonChangeKind.Deleted);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            DeletedRun deleted = Assert.Single(redline._document.Body!.Descendants<DeletedRun>(), run => run.InnerText.Contains("before; text=after", StringComparison.Ordinal));
+            DeletedRun deleted = Assert.Single(WordPartXml.Body(redline).Descendants<DeletedRun>(), run => run.InnerText.Contains("before; text=after", StringComparison.Ordinal));
             Assert.Equal("OfficeIMO Tests", deleted.Author?.Value);
         }
 
@@ -1314,11 +1314,11 @@ namespace OfficeIMO.Tests {
                 finding.ChangeKind == WordComparisonChangeKind.Modified);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            DeletedRun deleted = Assert.Single(redline._document.Body!.Descendants<DeletedRun>(), run => run.InnerText == "Old value");
-            InsertedRun inserted = Assert.Single(redline._document.Body!.Descendants<InsertedRun>(), run => run.InnerText == "New value");
+            DeletedRun deleted = Assert.Single(WordPartXml.Body(redline).Descendants<DeletedRun>(), run => run.InnerText == "Old value");
+            InsertedRun inserted = Assert.Single(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "New value");
             Assert.Equal("OfficeIMO Tests", deleted.Author?.Value);
             Assert.Equal("OfficeIMO Tests", inserted.Author?.Value);
-            Assert.DoesNotContain(redline._document.Body!.Descendants<DeletedRun>(), run => run.InnerText.Contains("metadata", StringComparison.Ordinal));
+            Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<DeletedRun>(), run => run.InnerText.Contains("metadata", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -1327,10 +1327,10 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Properties.Title = "Current title";
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" TITLE ") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }))));
                 document.Save();
             }
 
@@ -1339,7 +1339,7 @@ namespace OfficeIMO.Tests {
 
                 WordFieldUpdateResult update = Assert.Single(report.Results);
                 Assert.Equal(WordFieldUpdateStatus.Updated, update.Status);
-                Paragraph paragraph = Assert.Single(document._document.Body!.Elements<Paragraph>());
+                Paragraph paragraph = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>());
                 Assert.Contains(paragraph.Elements<Run>(), run => run.Elements<FieldChar>().Any(field => field.FieldCharType?.Value == FieldCharValues.Separate));
                 Assert.Contains(paragraph.Elements<Run>().TakeWhile(run => !run.Elements<FieldChar>().Any(field => field.FieldCharType?.Value == FieldCharValues.End)), run => run.InnerText == "Current title");
             }
@@ -1352,20 +1352,15 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(filePath);
             WordTableOfContent list = document.AddTableOfContent();
             AddGeneratedCaptionParagraph(document, "_BodyCaptionUnique", "Figure", "1", "Body deployment view");
-            _ = document.PageSetup.Header;
-
-            Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-            Footer footer = document._wordprocessingDocument.MainDocumentPart!.FooterParts.Single().Footer!;
-            AppendCaptionParagraph(header, "Figure", "2", "Header architecture map");
-            AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map");
+            document.PageSetup.Header!.Edit(document, header => AppendCaptionParagraph(header, "Figure", "2", "Header architecture map"));
+            document.PageSetup.Footer!.Edit(document, footer => AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map"));
 
             WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
             Assert.Equal(3, report.EntryCount);
-            string[] bookmarkIds = document._wordprocessingDocument.MainDocumentPart!
-                .HeaderParts.SelectMany(part => part.Header!.Descendants<BookmarkStart>())
-                .Concat(document._wordprocessingDocument.MainDocumentPart!.FooterParts.SelectMany(part => part.Footer!.Descendants<BookmarkStart>()))
-                .Concat(document._document.Body!.Descendants<BookmarkStart>())
+            string[] bookmarkIds = WordPartXml.Headers(document).SelectMany(part => part.Descendants<BookmarkStart>())
+                .Concat(WordPartXml.Footers(document).SelectMany(part => part.Descendants<BookmarkStart>()))
+                .Concat(WordPartXml.Body(document).Descendants<BookmarkStart>())
                 .Where(bookmark => bookmark.Name?.Value?.StartsWith("_OfficeIMO_Caption_", StringComparison.Ordinal) == true)
                 .Select(bookmark => bookmark.Id!.Value!)
                 .ToArray();
@@ -1378,7 +1373,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TrackedChangesNestedRunProperties.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new InsertedRun(
                         new Run(
                             new RunProperties(
@@ -1392,7 +1387,7 @@ namespace OfficeIMO.Tests {
                         Id = "1",
                         Author = "OfficeIMO Tests",
                         Date = new DateTime(2026, 6, 30, 12, 0, 0, DateTimeKind.Utc)
-                    }));
+                    })));
                 document.Save();
             }
 
@@ -1400,9 +1395,9 @@ namespace OfficeIMO.Tests {
                 WordRevisionOperationReport report = document.AcceptRevisions(WordRevisionFilter.All());
 
                 Assert.Equal(2, report.MatchedRevisions.Count);
-                Assert.Contains(document._document.Body!.Descendants<Run>(), run => run.InnerText == "Promoted text");
-                Assert.Empty(document._document.Body!.Descendants<RunPropertiesChange>());
-                Assert.Empty(document._document.Body!.Descendants<InsertedRun>());
+                Assert.Contains(WordPartXml.Body(document).Descendants<Run>(), run => run.InnerText == "Promoted text");
+                Assert.Empty(WordPartXml.Body(document).Descendants<RunPropertiesChange>());
+                Assert.Empty(WordPartXml.Body(document).Descendants<InsertedRun>());
             }
         }
 
@@ -1411,7 +1406,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "TrackedChangesMoveToHyperlink.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new MoveToRun(
                         new Hyperlink(
                             new Run(new Text("Moved link"))) {
@@ -1420,7 +1415,7 @@ namespace OfficeIMO.Tests {
                         Id = "1",
                         Author = "OfficeIMO Tests",
                         Date = new DateTime(2026, 6, 30, 12, 0, 0, DateTimeKind.Utc)
-                    }));
+                    })));
                 document.Save();
             }
 
@@ -1428,11 +1423,11 @@ namespace OfficeIMO.Tests {
                 WordRevisionOperationReport report = document.AcceptRevisions(WordRevisionFilter.All());
 
                 Assert.Single(report.MatchedRevisions);
-                OpenXmlElement hyperlink = Assert.Single(document._document.Body!.Descendants(), element =>
+                OpenXmlElement hyperlink = Assert.Single(WordPartXml.Body(document).Descendants(), element =>
                     string.Equals(element.LocalName, "hyperlink", StringComparison.Ordinal));
                 Assert.Equal("MovedBookmark", hyperlink.GetAttribute("anchor", "http://schemas.openxmlformats.org/wordprocessingml/2006/main").Value);
                 Assert.Equal("Moved link", hyperlink.InnerText);
-                Assert.DoesNotContain(document._document.Body!.Descendants(), element =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants(), element =>
                     string.Equals(element.LocalName, "moveTo", StringComparison.Ordinal));
             }
         }
@@ -1464,7 +1459,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.AddParagraph("New comment target").AddComment("OfficeIMO Tests", "OT", "New comment");
 
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsExPart!.CommentsEx!;
+                var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.DoesNotContain(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx => commentEx.ParaId?.Value == "0000000A");
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx => commentEx.ParaId?.Value == "0000000B");
             }
@@ -1490,7 +1485,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.AddParagraph("New comment target").AddComment("OfficeIMO Tests", "OT", "New comment");
 
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsExPart!.CommentsEx!;
+                var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx => commentEx.ParaId?.Value == "80000001");
             }
         }
@@ -1514,7 +1509,7 @@ namespace OfficeIMO.Tests {
                 WordComment parent = Assert.Single(WordComment.GetAllComments(document));
                 parent.AddReply("OfficeIMO Tests", "OT", "Imported reply");
 
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsExPart!.CommentsEx!;
+                var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx =>
                     commentEx.ParaIdParent?.Value == "0000000A");
             }
@@ -1549,14 +1544,14 @@ namespace OfficeIMO.Tests {
                 parent.AddReply("OfficeIMO Tests", "OT", "Imported reply");
 
                 string parentParaId = Assert.Single(
-                    document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsPart!.Comments!.Elements<Comment>(),
+                    WordPartXml.Comments(document)!.Elements<Comment>(),
                     comment => comment.Id?.Value == "0")
                     .Elements<Paragraph>()
                     .Single()
                     .ParagraphId!;
                 Assert.False(string.IsNullOrWhiteSpace(parentParaId));
 
-                var commentsEx = document._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsExPart!.CommentsEx!;
+                var commentsEx = WordPackageXml.CommentsEx(document)!;
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx =>
                     commentEx.ParaId?.Value == parentParaId);
                 Assert.Contains(commentsEx.Elements<DocumentFormat.OpenXml.Office2013.Word.CommentEx>(), commentEx =>
@@ -1567,11 +1562,11 @@ namespace OfficeIMO.Tests {
         private static void CreateFieldRegressionDocument(string path, params (string Instruction, string Result)[] fields) {
             using WordDocument document = WordDocument.Create(path);
             foreach ((string instruction, string result) in fields) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Field: ") { Space = SpaceProcessingModeValues.Preserve }),
                     new SimpleField(new Run(new Text(result) { Space = SpaceProcessingModeValues.Preserve })) {
                         Instruction = instruction
-                    }));
+                    })));
             }
 
             document.Save();
@@ -1606,22 +1601,21 @@ namespace OfficeIMO.Tests {
                 new Run(new Text(" after toc") { Space = SpaceProcessingModeValues.Preserve }));
         }
 
-        private static List<byte[]> GetDeletedDrawingImageBytes(OpenXmlPart part, OpenXmlElement root) {
+        private static List<byte[]> GetDeletedDrawingImageBytes(WordDocument document) {
             var images = new List<byte[]>();
-            foreach (DeletedRun deletedRun in root.Descendants<DeletedRun>()) {
+            WordPartView part = WordPartXml.MainPart(document);
+            foreach (DeletedRun deletedRun in WordPartXml.Body(document).Descendants<DeletedRun>()) {
                 foreach (DocumentFormat.OpenXml.Drawing.Blip blip in deletedRun.Descendants<DocumentFormat.OpenXml.Drawing.Blip>()) {
                     if (blip.Embed?.Value is not string relationshipId) {
                         continue;
                     }
 
-                    if (part.GetPartById(relationshipId) is not ImagePart imagePart) {
+                    if (part.PartRelationshipType(relationshipId) != WordPackageView.ImageRelationshipType
+                        || part.GetPartById(relationshipId) is not { } imagePart) {
                         continue;
                     }
 
-                    using Stream stream = imagePart.GetStream(FileMode.Open, FileAccess.Read);
-                    using var memoryStream = new MemoryStream();
-                    stream.CopyTo(memoryStream);
-                    images.Add(memoryStream.ToArray());
+                    images.Add(imagePart.ReadBytes());
                 }
             }
 
@@ -1645,13 +1639,13 @@ namespace OfficeIMO.Tests {
         private static void CreateContentControlRegressionDocument(string path, params (string Alias, string Tag, string Text)[] controls) {
             using WordDocument document = WordDocument.Create(path);
             foreach ((string alias, string tag, string text) in controls) {
-                document._document.Body!.Append(new SdtBlock(
+                WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                     new SdtProperties(
                         new SdtAlias { Val = alias },
                         new Tag { Val = tag }),
                     new SdtContentBlock(
                         new Paragraph(
-                            new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve })))));
+                            new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }))))));
             }
 
             document.Save();
@@ -1659,7 +1653,7 @@ namespace OfficeIMO.Tests {
 
         private static void CreateNestedContentControlDocument(string path, string outerText, string childText) {
             using WordDocument document = WordDocument.Create(path);
-            document._document.Body!.Append(new SdtBlock(
+            WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                 new SdtProperties(
                     new SdtAlias { Val = "Outer" },
                     new Tag { Val = "OuterTag" }),
@@ -1671,29 +1665,35 @@ namespace OfficeIMO.Tests {
                                 new SdtAlias { Val = "Child" },
                                 new Tag { Val = "ChildTag" }),
                             new SdtContentRun(
-                                new Run(new Text(childText) { Space = SpaceProcessingModeValues.Preserve })))))));
+                                new Run(new Text(childText) { Space = SpaceProcessingModeValues.Preserve }))))))));
             document.Save();
         }
 
         private static void CreateFootnoteIdRegressionDocument(string path, params (int Id, string Anchor, string Text)[] notes) {
             using WordDocument document = WordDocument.Create(path);
-            MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-            document._document.Body!.RemoveAllChildren<Paragraph>();
+            var footnotes = new Footnotes();
+            WordPartXml.EditBody(document, body => {
+                body.RemoveAllChildren<Paragraph>();
+                foreach ((int id, string anchor, string text) in notes) {
+                    body.Append(new Paragraph(
+                        new Run(new Text(anchor) { Space = SpaceProcessingModeValues.Preserve }),
+                        new Run(new FootnoteReference { Id = id })));
+                    footnotes.Append(new Footnote(
+                        new Paragraph(new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }))) {
+                        Id = id
+                    });
+                }
+            });
 
-            FootnotesPart footnotesPart = mainPart.FootnotesPart ?? mainPart.AddNewPart<FootnotesPart>();
-            footnotesPart.Footnotes = new Footnotes();
-
-            foreach ((int id, string anchor, string text) in notes) {
-                document._document.Body.Append(new Paragraph(
-                    new Run(new Text(anchor) { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(new FootnoteReference { Id = id })));
-                footnotesPart.Footnotes.Append(new Footnote(
-                    new Paragraph(new Run(new Text(text) { Space = SpaceProcessingModeValues.Preserve }))) {
-                    Id = id
+            if (WordPartXml.Footnotes(document) == null) {
+                WordPartXml.AddPart(document, WordPackageView.FootnotesRelationshipType,
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml", "/word/footnotes", footnotes.OuterXml);
+            } else {
+                WordPartXml.EditFootnotes(document, part => {
+                    part.RemoveAllChildren();
+                    foreach (Footnote footnote in footnotes.Elements<Footnote>()) part.Append(footnote.CloneNode(true));
                 });
             }
-
-            footnotesPart.Footnotes.Save();
             document.Save();
         }
 
@@ -1812,38 +1812,42 @@ namespace OfficeIMO.Tests {
         }
 
         private static void ReplaceTocInstructionWithSplitComplexField(WordTableOfContent toc) {
-            SimpleField field = toc.SdtBlock.Descendants<SimpleField>().First();
-            Paragraph paragraph = field.Ancestors<Paragraph>().First();
-            foreach (SimpleField tocField in toc.SdtBlock.Descendants<SimpleField>().ToList()) {
-                tocField.Remove();
-            }
+            toc.Edit(block => {
+                SimpleField field = block.Descendants<SimpleField>().First();
+                Paragraph paragraph = field.Ancestors<Paragraph>().First();
+                foreach (SimpleField tocField in block.Descendants<SimpleField>().ToList()) {
+                    tocField.Remove();
+                }
 
-            paragraph.RemoveAllChildren<Run>();
-            paragraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" TO") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldCode("C \\f \"A\" \\h ") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("Stale contents") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                paragraph.RemoveAllChildren<Run>();
+                paragraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" TO") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldCode("C \\f \"A\" \\h ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("Stale contents") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
         }
 
         private static void ReplaceIndexInstructionWithSplitComplexField(WordTableOfContent index) {
-            SimpleField field = index.SdtBlock.Descendants<SimpleField>().First();
-            Paragraph paragraph = field.Ancestors<Paragraph>().First();
-            foreach (SimpleField indexField in index.SdtBlock.Descendants<SimpleField>().ToList()) {
-                indexField.Remove();
-            }
+            index.Edit(block => {
+                SimpleField field = block.Descendants<SimpleField>().First();
+                Paragraph paragraph = field.Ancestors<Paragraph>().First();
+                foreach (SimpleField indexField in block.Descendants<SimpleField>().ToList()) {
+                    indexField.Remove();
+                }
 
-            paragraph.RemoveAllChildren<Run>();
-            paragraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" IND") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldCode("EX \\f \"A\" ") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldCode("\\c \"2\" ") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("Stale index") { Space = SpaceProcessingModeValues.Preserve }),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                paragraph.RemoveAllChildren<Run>();
+                paragraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" IND") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldCode("EX \\f \"A\" ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldCode("\\c \"2\" ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("Stale index") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
         }
 
         private static Paragraph CreateTcFieldParagraph(string text, string entryType) {
@@ -1869,12 +1873,12 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Properties.Title = "Updated title";
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Title: ") { Space = SpaceProcessingModeValues.Preserve }),
                     new SimpleField(new Run(new Text("Locked title") { Space = SpaceProcessingModeValues.Preserve })) {
                         Instruction = " TITLE ",
                         FieldLock = true
-                    }));
+                    })));
                 document.Save();
             }
 
@@ -1885,7 +1889,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordFieldType.Title, result.FieldType);
                 Assert.Equal(WordFieldUpdateStatus.Skipped, result.Status);
                 Assert.Contains("locked", result.Message, StringComparison.OrdinalIgnoreCase);
-                Assert.Contains(document._document.Body!.Descendants<SimpleField>(), field => field.InnerText == "Locked title");
+                Assert.Contains(WordPartXml.Body(document).Descendants<SimpleField>(), field => field.InnerText == "Locked title");
             }
         }
     }

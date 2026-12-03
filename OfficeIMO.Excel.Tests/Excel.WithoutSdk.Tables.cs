@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             byte[] source = CreateWorkbook();
             List<string> expected;
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
-                Assert.NotNull(document.OpenXmlDocument);
+                document.OpenDeferredSdk("test");
                 expected = Describe(document);
             }
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
@@ -324,7 +324,7 @@ namespace OfficeIMO.Tests {
             });
 
             using var document = ExcelDocument.Load(new MemoryStream(source));
-            Assert.NotNull(document.OpenXmlDocument);
+            document.OpenDeferredSdk("test");
             ExcelSheet sheet = document.Sheets[1];
             sheet.Cell("A8").SetFormula("1+1");
             Assert.Equal("1+1", sheet.Cell("A8").GetValue().Formula);
@@ -337,7 +337,7 @@ namespace OfficeIMO.Tests {
             byte[] source = RewriteTables(CreateWorkbook(), xml => xml.Replace("totalsRowCount=\"1\"", "totalsRowCount=\"" + count + "\""));
             foreach (bool openSdkFirst in new[] { true, false }) {
                 using var document = ExcelDocument.Load(new MemoryStream(source));
-                if (openSdkFirst) Assert.NotNull(document.OpenXmlDocument);
+                if (openSdkFirst) document.OpenDeferredSdk("test");
                 Assert.Throws<FormatException>(() => document.GetTables());
                 Assert.Throws<FormatException>(() => document.Sheets[1].Table("Orders").RowsAs<Order>().ToList());
             }
@@ -357,7 +357,7 @@ namespace OfficeIMO.Tests {
         private static List<string> AssertListingsMatchTheModel(byte[] source) {
             List<string> expected;
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
-                Assert.NotNull(document.OpenXmlDocument);
+                document.OpenDeferredSdk("test");
                 expected = Describe(document);
             }
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {

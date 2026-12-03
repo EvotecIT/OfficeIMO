@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
             Assert.True(longStyle.Bold);
             Assert.Equal("0.0", shortStyle.NumberFormatCode);
             Assert.Equal("0.000", longStyle.NumberFormatCode);
-            Stylesheet styles = reopened.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            Stylesheet styles = reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             Assert.Equal(2U, styles.Fonts!.Count!.Value);
             Assert.Equal(Format(styles, shortStyle.StyleIndex).FontId!.Value, Format(styles, longStyle.StyleIndex).FontId!.Value);
             Assert.Equal("FFFFFF00", shortStyle.FillColorArgb);

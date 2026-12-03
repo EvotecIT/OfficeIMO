@@ -12,14 +12,13 @@ public partial class Word {
         Assert.False(document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop);
         document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
         document.CompatibilitySettings.SplitPageBreakAndParagraphMark = true;
-        Compatibility compatibility = document._wordprocessingDocument.MainDocumentPart!
-            .DocumentSettingsPart!.Settings!.GetFirstChild<Compatibility>()!;
-        compatibility.AddChild(new DoNotUseIndentAsNumberingTabStop(), true);
+        WordPartXml.EditSettings(document, settings => settings.GetFirstChild<Compatibility>()!.AddChild(new DoNotUseIndentAsNumberingTabStop(), true));
         Assert.True(document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop);
         foreach (bool enabled in new[] { false, true, false }) {
             document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = enabled;
             using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Docx })));
             Assert.Equal(enabled, restored.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop);
+            Compatibility compatibility = WordPartXml.Settings(document)!.GetFirstChild<Compatibility>()!;
             Assert.Equal(enabled, Assert.Single(compatibility.Elements<DoNotUseIndentAsNumberingTabStop>()).Val!.Value);
             Assert.True(restored.CompatibilitySettings.SplitPageBreakAndParagraphMark);
             Assert.Equal(WordCompatibilityMode.Word2010, restored.CompatibilitySettings.CompatibilityMode);

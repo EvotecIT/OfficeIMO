@@ -22,15 +22,18 @@ public partial class Word {
             "comment" => AddCharacterScaleComment(source),
             _ => source.AddParagraph("Reference").AddEndNote("Story heading").Paragraph.EndNote!.Paragraphs!.Single(item => item.Text == "Story heading")
         };
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = "Heading1" };
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style heading = styles.Elements<Style>().Single(style => style.StyleId == "Heading1");
-        heading.StyleRunProperties ??= new StyleRunProperties();
-        heading.StyleRunProperties.CharacterScale = new CharacterScale { Val = 200L };
-        heading.StyleRunProperties.Spacing = new Spacing { Val = 20 };
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new ParagraphProperties();
+            p.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = "Heading1" };
+        });
+        WordPartXml.EditStyles(source, styles => {
+            Style heading = styles.Elements<Style>().Single(style => style.StyleId == "Heading1");
+            heading.StyleRunProperties ??= new StyleRunProperties();
+            heading.StyleRunProperties.CharacterScale = new CharacterScale { Val = 200L };
+            heading.StyleRunProperties.Spacing = new Spacing { Val = 20 };
+        });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        Style imported = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        Style imported = WordPartXml.Styles(loaded)
             .Elements<Style>().Single(style => style.StyleId == "Heading1");
         Assert.Equal(200L, imported.StyleRunProperties?.CharacterScale?.Val?.Value);
         Assert.Equal(20, imported.StyleRunProperties?.Spacing?.Val?.Value);
@@ -40,9 +43,7 @@ public partial class Word {
 
     private static WordParagraph AddCharacterScaleComment(WordDocument source) {
         source.AddParagraph("Anchor").AddComment("Reviewer", "R", "Story heading");
-        Paragraph paragraph = source._wordprocessingDocument.MainDocumentPart!.WordprocessingCommentsPart!.Comments!
-            .Descendants<Paragraph>().Single(item => item.InnerText == "Story heading");
-        return new WordParagraph(source, paragraph);
+        return source.Comments.Single().Paragraphs.Single(item => item.Text == "Story heading");
     }
 
     [Theory]
@@ -94,17 +95,18 @@ public partial class Word {
     [InlineData(true)]
     public void NativeDocCharacterScaleRetainsInheritedWidthAndAnExplicitNormalReset(bool documentDefault) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        if (documentDefault) {
-            styles.DocDefaults ??= new DocDefaults();
-            styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
-            styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
-        } else {
-            var style = new Style { Type = StyleValues.Paragraph, StyleId = "ScaledParagraph", CustomStyle = true };
-            style.Append(new StyleName { Val = "Scaled Paragraph" });
-            style.StyleRunProperties = new StyleRunProperties(new CharacterScale { Val = 150L });
-            styles.Append(style);
-        }
+        WordPartXml.EditStyles(source, styles => {
+            if (documentDefault) {
+                styles.DocDefaults ??= new DocDefaults();
+                styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
+                styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
+            } else {
+                var style = new Style { Type = StyleValues.Paragraph, StyleId = "ScaledParagraph", CustomStyle = true };
+                style.Append(new StyleName { Val = "Scaled Paragraph" });
+                style.StyleRunProperties = new StyleRunProperties(new CharacterScale { Val = 150L });
+                styles.Append(style);
+            }
+        });
         WordParagraph inherited = source.AddParagraph("Inherited");
         WordParagraph reset = source.AddParagraph("Reset");
         if (!documentDefault) { inherited.SetStyleId("ScaledParagraph"); reset.SetStyleId("ScaledParagraph"); }
@@ -112,7 +114,7 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordParagraph loadedInherited = loaded.Paragraphs.Single(item => item.Text == "Inherited");
         Assert.Null(loadedInherited.CharacterScale);
-        Style loadedStyle = loaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
+        Style loadedStyle = WordPartXml.Styles(loaded)
             .Elements<Style>().Single(item => item.StyleId == (loadedInherited.StyleId ?? "Normal"));
         Assert.Equal(150L, loadedStyle.StyleRunProperties!.GetFirstChild<CharacterScale>()!.Val!.Value);
         Assert.Equal(100, loaded.Paragraphs.Single(item => item.Text == "Reset").CharacterScale);
@@ -123,14 +125,16 @@ public partial class Word {
     public void NativeDocCharacterScaleRetainsParagraphMarkFormattingInSchemaOrder() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Formatted paragraph mark");
-        ParagraphProperties properties = paragraph._paragraphProperties ?? paragraph._paragraph.PrependChild(new ParagraphProperties());
-        var mark = new ParagraphMarkRunProperties();
-        mark.AddChild(new CharacterScale { Val = 200L }, true);
-        mark.AddChild(new FontSize { Val = "32" }, true);
-        mark.AddChild(new Spacing { Val = -10 }, true);
-        properties.AddChild(mark, true);
+        paragraph.Edit(p => {
+            ParagraphProperties properties = p.ParagraphProperties ?? p.PrependChild(new ParagraphProperties());
+            var mark = new ParagraphMarkRunProperties();
+            mark.AddChild(new CharacterScale { Val = 200L }, true);
+            mark.AddChild(new FontSize { Val = "32" }, true);
+            mark.AddChild(new Spacing { Val = -10 }, true);
+            properties.AddChild(mark, true);
+        });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        ParagraphMarkRunProperties loadedMark = loaded.Paragraphs[0]._paragraphProperties!.GetFirstChild<ParagraphMarkRunProperties>()!;
+        ParagraphMarkRunProperties loadedMark = loaded.Paragraphs[0].Xml().ParagraphProperties!.GetFirstChild<ParagraphMarkRunProperties>()!;
         Assert.Equal(200L, loadedMark.GetFirstChild<CharacterScale>()!.Val!.Value);
         Assert.Equal(-10, loadedMark.GetFirstChild<Spacing>()!.Val!.Value);
         Assert.Empty(loaded.ValidateDocument());
@@ -143,8 +147,10 @@ public partial class Word {
     public void NativeDocCharacterScaleRejectsInvalidRawWidthInsteadOfTruncating(long percentage) {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Invalid authored width");
-        paragraph._run!.RunProperties ??= new RunProperties();
-        paragraph._run.RunProperties.AddChild(new CharacterScale { Val = percentage }, true);
+        paragraph.EditRun(r => {
+            r.RunProperties ??= new RunProperties();
+            r.RunProperties.AddChild(new CharacterScale { Val = percentage }, true);
+        });
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Contains("1 through 600", error.Message);
     }

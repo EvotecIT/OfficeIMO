@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -16,7 +15,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 for (int level = 1; level <= 9; level++) {
-                    document.AddParagraph()._paragraph.Append(BuildSimpleField($" LISTNUM {profile} \\l {level} ", "stale"));
+                    document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField($" LISTNUM {profile} \\l {level} ", "stale")));
                 }
 
                 WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
@@ -33,7 +32,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument loaded = WordDocument.Load(filePath);
             Assert.Equal(expected, loaded.InspectFields().Select(field => field.ResultText).ToArray());
-            Assert.Empty(new OpenXmlValidator().Validate(loaded._wordprocessingDocument));
+            Assert.Empty(loaded.ValidateDocument());
         }
 
         [Theory]
@@ -44,7 +43,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             int[] levels = { 1, 2, 2, 1, 2, 3, 1, 3 };
             foreach (int level in levels) {
-                document.AddParagraph()._paragraph.Append(BuildSimpleField($" LISTNUM {profile} \\l {level} ", "stale"));
+                document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField($" LISTNUM {profile} \\l {level} ", "stale")));
             }
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
@@ -55,17 +54,19 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFieldsAndGetReport_AppliesListNumStartSwitchAndParagraphLevel() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(" LISTNUM LegalDefault \\l 1 \\s 5 ", "stale"));
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(" LISTNUM LegalDefault \\l 2 ", "stale"));
+            document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(" LISTNUM LegalDefault \\l 1 \\s 5 ", "stale")));
+            document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(" LISTNUM LegalDefault \\l 2 ", "stale")));
 
             WordParagraph paragraphLevel = document.AddParagraph();
-            paragraphLevel._paragraph.ParagraphProperties = new ParagraphProperties(
-                new NumberingProperties(
-                    new NumberingLevelReference { Val = 4 },
-                    new NumberingId { Val = 1 }));
-            paragraphLevel._paragraph.Append(BuildSimpleField(" LISTNUM NumberDefault ", "stale"));
+            paragraphLevel.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties = new ParagraphProperties(
+                    new NumberingProperties(
+                        new NumberingLevelReference { Val = 4 },
+                        new NumberingId { Val = 1 }));
+                paragraphXml.Append(BuildSimpleField(" LISTNUM NumberDefault ", "stale"));
+            });
 
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(" LISTNUM ", "stale"));
+            document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(" LISTNUM ", "stale")));
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
 
@@ -79,7 +80,7 @@ namespace OfficeIMO.Tests {
         [InlineData(" LISTNUM NumberDefault \\x 1 ", "FieldListNumberingProfileUnsupported")]
         public void Test_UpdateFieldsAndGetReport_PreservesUnsupportedListNumProfiles(string instruction, string diagnosticCode) {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(instruction, "preserved"));
+            document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(instruction, "preserved")));
 
             WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
 
@@ -99,7 +100,7 @@ namespace OfficeIMO.Tests {
                 new Run(new Text(" outer suffix") { Space = SpaceProcessingModeValues.Preserve })) {
                 Instruction = " QUOTE \"outer\" "
             };
-            document.AddParagraph()._paragraph.Append(outer);
+            document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(outer));
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
             WordFieldUpdateResult nestedResult = Assert.Single(report.Results, result => result.FieldType == WordFieldType.ListNum);
@@ -112,8 +113,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFieldsAndGetReport_DiagnosesListNumCounterOverflowWithoutThrowing() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(BuildSimpleField($" LISTNUM NumberDefault \\s {int.MaxValue} ", "stale-start"));
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(" LISTNUM NumberDefault ", "preserved"));
+            document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField($" LISTNUM NumberDefault \\s {int.MaxValue} ", "stale-start")));
+            document.AddParagraph().Edit(paragraphXml => paragraphXml.Append(BuildSimpleField(" LISTNUM NumberDefault ", "preserved")));
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport();
 

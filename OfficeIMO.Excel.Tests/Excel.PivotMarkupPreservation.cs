@@ -76,47 +76,6 @@ public partial class Excel {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void PivotNameEditedThroughOpenXmlDocumentSurvivesPackageSerialization(bool editPartStream) {
-        using var input = new MemoryStream();
-        using (var original = ExcelDocument.Create()) {
-            ExcelSheet sheet = original.AddSheet("Sales");
-            WritePivotSource(sheet, "Region", "Product", "Sales", 3);
-            sheet.AddPivotTable("A1:C4", "F2", new ExcelPivotTableOptions {
-                Name = "SalesPivot",
-                RowFields = new[] { "Region" },
-                DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Revenue") }
-            });
-            sheet.MaterializePivotTable("SalesPivot");
-            original.Save(input);
-        }
-
-        using var saved = new MemoryStream();
-        using (var document = ExcelDocument.Load(input)) {
-            Assert.Equal(ExcelCellDataKind.Number, document["Sales"].GetPivotData("SalesPivot", "Revenue").Kind);
-            var part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.SelectMany(item => item.PivotTableParts).Single();
-            if (editPartStream) {
-                part.UnloadRootElement();
-                XDocument definition;
-                using (Stream stream = part.GetStream(FileMode.Open, FileAccess.Read)) definition = XDocument.Load(stream);
-                definition.Root!.SetAttributeValue("name", "RenamedPivot");
-                using var replacement = new MemoryStream();
-                definition.Save(replacement, System.Xml.Linq.SaveOptions.DisableFormatting);
-                replacement.Position = 0;
-                part.FeedData(replacement);
-            } else {
-                part.PivotTableDefinition!.Name = "RenamedPivot";
-                Assert.Equal("RenamedPivot", Assert.Single(document.GetPivotTables()).Name);
-            }
-            // Serialize the live package even though the edit did not mark it dirty.
-            document.Save(saved, new ExcelSaveOptions { SafePreflight = true });
-        }
-        using var reopened = ExcelDocument.Load(saved);
-        Assert.Equal("RenamedPivot", Assert.Single(reopened.GetPivotTables()).Name);
-    }
-
-    [Theory]
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2007, "E2:F3", false, false)]
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2010, "H2:I3", false, false)]
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2021, "H2:I3", true, true)]
@@ -158,20 +117,19 @@ public partial class Excel {
         }
 
         input.Position = 0;
-        using var loaded = ExcelDocument.Load(input, new ExcelLoadOptions {
+        var loadOptions = new ExcelLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings {
                 MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly,
                 MarkupCompatibilityTargetVersion = version
             }
-        });
-        Assert.Equal(expectedLocation, Assert.Single(loaded.GetPivotTables()).Location);
-        ExcelSheet sales = loaded["Sales"];
+        };
+        using var firstLoad = ExcelDocument.Load(input, loadOptions);
+        Assert.Equal(expectedLocation, Assert.Single(firstLoad.GetPivotTables()).Location);
         string pivotName = "SalesPivot";
-        if (exposeSdk) {
-            var definition = loaded.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single().PivotTableDefinition!;
-            Assert.Equal(expectedLocation, definition.Location!.Reference!.Value);
-            definition.Name = pivotName = "RenamedPivot";
-        }
+        using ExcelDocument? renamed = exposeSdk ? RenamePivotInSavedPackage(firstLoad, expectedLocation, loadOptions) : null;
+        if (renamed != null) pivotName = "RenamedPivot";
+        ExcelDocument loaded = renamed ?? firstLoad;
+        ExcelSheet sales = loaded["Sales"];
         string outputRange = sales.MaterializePivotTable(pivotName).OutputRange;
         Assert.StartsWith(expectedLocation.Split(':')[0] + ":", outputRange, StringComparison.Ordinal);
         Assert.Equal(ExcelCellDataKind.Number, sales.GetPivotData(pivotName, "Revenue").Kind);
@@ -191,5 +149,17 @@ public partial class Excel {
         Assert.Equal(pivotName, (string?)root.Attribute("name"));
         Assert.Equal(selectedChoice ? outputRange : "H2:I3", choiceRange);
         Assert.Equal(selectedChoice ? "E2:F3" : outputRange, fallbackRange);
+    }
+
+    private static ExcelDocument RenamePivotInSavedPackage(ExcelDocument document, string expectedLocation, ExcelLoadOptions loadOptions) {
+        byte[] bytes = SdkPackageSnapshot.Edit(document, package => {
+            var definition = package.WorkbookPart!.WorksheetParts.Single().PivotTableParts.Single().PivotTableDefinition!;
+            // The saved definition keeps both alternate locations; the loaded workbook selected the choice branch.
+            DocumentFormat.OpenXml.OpenXmlElement location = definition.Descendants<DocumentFormat.OpenXml.AlternateContentChoice>().Single()
+                .Descendants().Single(element => element.LocalName == "location");
+            Assert.Equal(expectedLocation, location.GetAttribute("ref", string.Empty).Value);
+            definition.Name = "RenamedPivot";
+        });
+        return ExcelDocument.Load(new MemoryStream(bytes), loadOptions);
     }
 }

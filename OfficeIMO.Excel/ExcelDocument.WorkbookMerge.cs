@@ -1,7 +1,6 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using OfficeFormula = DocumentFormat.OpenXml.Office.Excel.Formula;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     // Represents an Excel document and provides methods for creating,
@@ -69,8 +68,8 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (valuesExternalReferenceMap.Count > 0) {
-                        RewriteCopiedWorksheetExternalReferences(targetSheet.WorksheetPart, valuesExternalReferenceMap);
-                        targetSheet.WorksheetRoot.Save();
+                        RewriteCopiedWorksheetExternalReferences(ExcelPartRef.Worksheet(targetSheet), valuesExternalReferenceMap);
+                        targetSheet.SaveWorksheetMetadata();
                         externalReferenceMaps[targetSheet.Name] = valuesExternalReferenceMap;
                     }
                 } else if (ReferenceEquals(sourceDocument, this)) {
@@ -219,17 +218,20 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                Worksheet worksheet = GetSheet(createdTargetName).WorksheetPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
+                const int ns = OfficeXmlNamespaces.SpreadsheetML;
+                ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(GetSheet(createdTargetName));
+                OfficeXmlNode worksheet = worksheetPart.Root;
+                if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
                 bool changed = false;
-                foreach (SheetView sheetView in worksheet.Elements<SheetViews>().SelectMany(_ => _.Elements<SheetView>())) {
-                    if (sheetView.TabSelected?.Value == true) {
-                        sheetView.TabSelected = null;
+                foreach (OfficeXmlNode sheetView in worksheet.Children(ns, "sheetViews").ToList().SelectMany(_ => _.Children(ns, "sheetView").ToList())) {
+                    if (sheetView.BooleanAttribute("tabSelected") == true) {
+                        sheetView.SetAttribute("tabSelected", null);
                         changed = true;
                     }
                 }
 
                 if (changed) {
-                    worksheet.Save();
+                    worksheetPart.SaveRoot();
                 }
             }
         }
@@ -244,12 +246,12 @@ namespace OfficeIMO.Excel {
 
             foreach (string copiedSheetName in copiedSheetNames) {
                 ExcelSheet copiedSheet = GetSheet(copiedSheetName);
-                WorksheetPart worksheetPart = copiedSheet.WorksheetPart;
+                ExcelPartRef worksheetPart = ExcelPartRef.Worksheet(copiedSheet);
                 RewriteCopiedWorksheetReferences(worksheetPart, sheetNameMap, tableNameMap, copiedSheet.Name);
             }
         }
 
-        private static bool RewriteWorksheetSheetReferences(Worksheet worksheet, ExcelWorksheetGrid grid, IReadOnlyDictionary<string, string> sheetNameMap) {
+        private static bool RewriteWorksheetSheetReferences(OfficeXmlNode worksheet, ExcelWorksheetGrid grid, IReadOnlyDictionary<string, string> sheetNameMap) {
             bool changed = false;
             foreach (ExcelGridFormula formula in ExcelWorksheetScan.CellFormulas(grid)) {
                 string text = formula.Text;
@@ -260,41 +262,34 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            foreach (Formula formula in worksheet.Descendants<Formula>()) {
+            foreach (OfficeXmlNode formula in WorksheetFormulaElements(worksheet)) {
                 changed |= RewriteFormulaSheetReference(formula, sheetNameMap);
             }
 
-            foreach (Formula1 formula in worksheet.Descendants<Formula1>()) {
-                changed |= RewriteFormulaSheetReference(formula, sheetNameMap);
-            }
-
-            foreach (Formula2 formula in worksheet.Descendants<Formula2>()) {
-                changed |= RewriteFormulaSheetReference(formula, sheetNameMap);
-            }
-
-            foreach (ConditionalFormatValueObject threshold in FormulaThresholds(worksheet)) {
-                string rewritten = RewriteCopiedFormula(threshold.Val!.Value, sheetNameMap);
-                if (!string.Equals(rewritten, threshold.Val.Value, StringComparison.Ordinal)) {
-                    threshold.Val = rewritten;
+            foreach (OfficeXmlNode threshold in FormulaThresholds(worksheet)) {
+                string value = threshold.Attribute("val")!;
+                string rewritten = RewriteCopiedFormula(value, sheetNameMap);
+                if (!string.Equals(rewritten, value, StringComparison.Ordinal)) {
+                    threshold.SetAttribute("val", rewritten);
                     changed = true;
                 }
             }
 
-            foreach (OfficeFormula formula in worksheet.Descendants<OfficeFormula>()) {
+            foreach (OfficeXmlNode formula in OfficeFormulaElements(worksheet)) {
                 changed |= RewriteFormulaSheetReference(formula, sheetNameMap);
             }
 
-            foreach (Hyperlink hyperlink in worksheet.Descendants<Hyperlink>()) {
+            foreach (OfficeXmlNode hyperlink in worksheet.Descendants(OfficeXmlNamespaces.SpreadsheetML, "hyperlink")) {
                 // A relationship-backed bookmark belongs to its target document.
-                if (!string.IsNullOrEmpty(hyperlink.Id?.Value)) continue;
-                string? location = hyperlink.Location?.Value;
+                if (!string.IsNullOrEmpty(hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id"))) continue;
+                string? location = hyperlink.Attribute("location");
                 if (string.IsNullOrEmpty(location)) {
                     continue;
                 }
 
                 string updated = ReplaceSheetNameReferences(location!, sheetNameMap);
                 if (!string.Equals(updated, location, StringComparison.Ordinal)) {
-                    hyperlink.Location = updated;
+                    hyperlink.SetAttribute("location", updated);
                     changed = true;
                 }
             }
@@ -302,8 +297,8 @@ namespace OfficeIMO.Excel {
             return changed;
         }
 
-        private static bool RewriteFormulaSheetReference(OpenXmlLeafTextElement formula, IReadOnlyDictionary<string, string> sheetNameMap) {
-            string? text = formula.Text;
+        private static bool RewriteFormulaSheetReference(OfficeXmlNode formula, IReadOnlyDictionary<string, string> sheetNameMap) {
+            string text = formula.InnerText;
             if (string.IsNullOrEmpty(text)) {
                 return false;
             }
@@ -314,7 +309,7 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            formula.Text = updated;
+            formula.SetInnerText(updated);
             return true;
         }
     }

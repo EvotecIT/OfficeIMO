@@ -1,62 +1,59 @@
 param(
-    [Parameter(Mandatory)] [System.Collections.IDictionary] $TypeNames,
-    [System.Collections.IDictionary] $SharedTypeNames = @{},
+    # OfficeIMO enum types to emit, in output order. Their members and XML tokens come from the catalog.
+    [Parameter(Mandatory)] [string[]] $Types,
+    # Types declared by another generator; only their token tables (and mappings) are emitted here.
+    [string[]] $SharedTypes = @(),
     [Parameter(Mandatory)] [string] $Namespace,
     [Parameter(Mandatory)] [string] $ExtensionClassName,
-    [Parameter(Mandatory)] [string] $AssemblyDirectory,
     [Parameter(Mandatory)] [string] $OutputPath,
     [Parameter(Mandatory)] [string] $GeneratorName,
-    [System.Collections.IDictionary] $MemberNames = @{},
+    # Member names and XML tokens for every OfficeIMO value type, in declaration order.
+    [string] $CatalogPath = (Join-Path $PSScriptRoot 'OpenXmlValueTypes.json'),
     [switch] $SkipMappings,
     [string[]] $TokenOnlyTypes = @(),
     # Also emit TryParseOpenXmlValue and ToOpenXmlToken methods that map between XML tokens and the OfficeIMO enum,
     # for code that reads or writes markup without loading the Open XML SDK.
     [switch] $EmitTokenParsers,
+    # SDK value type for each OfficeIMO type that still needs ToOpenXml/ToOfficeEnum conversions in an engine bridge.
+    # The names are only written into the generated bridge code; the generator does not load the SDK.
+    [System.Collections.IDictionary] $SdkTypeNames = @{},
     [string] $SdkOutputPath,
-    [string] $MarkupKind = 'spreadsheet'
+    [string] $MarkupKind = 'spreadsheet',
+    # The markup named in the summary of enums that only map XML tokens.
+    [string] $TokenOnlyMarkupKind = 'drawing'
 )
 
-$frameworkPath = Join-Path $AssemblyDirectory 'DocumentFormat.OpenXml.Framework.dll'
-$openXmlPath = Join-Path $AssemblyDirectory 'DocumentFormat.OpenXml.dll'
-if (-not (Test-Path -LiteralPath $frameworkPath) -or -not (Test-Path -LiteralPath $openXmlPath)) {
-    throw "Build the owning project for net8.0 first, or pass an assembly directory containing the OpenXML assemblies."
-}
-
-$frameworkAssembly = [System.Reflection.Assembly]::LoadFrom($frameworkPath)
-$openXmlAssembly = [System.Reflection.Assembly]::LoadFrom($openXmlPath)
-$enumValueInterface = $frameworkAssembly.GetType('DocumentFormat.OpenXml.IEnumValue', $true)
-$valueProperty = $enumValueInterface.GetProperty('Value')
+$catalog = Get-Content -LiteralPath $CatalogPath -Raw | ConvertFrom-Json
 
 function New-OpenXmlValueTypeModel {
     param(
-        [Parameter(Mandatory)] $Entry,
+        [Parameter(Mandatory)] [string] $OfficeType,
         [Parameter(Mandatory)] [bool] $EmitEnum
     )
 
-    $openXmlType = $openXmlAssembly.GetType($Entry.Key, $false) ?? $frameworkAssembly.GetType($Entry.Key, $true)
-    $members = foreach ($property in $openXmlType.GetProperties([System.Reflection.BindingFlags]'Public,Static')) {
-        if ($property.PropertyType -ne $openXmlType) { continue }
-        $instance = $property.GetValue($null)
-        $memberKey = "$($Entry.Key).$($property.Name)"
-        [pscustomobject]@{
-            Name = if ($MemberNames.Contains($memberKey)) { $MemberNames[$memberKey] } else { $property.Name }
-            Token = [string] $valueProperty.GetValue($instance)
-        }
+    $entry = $catalog.PSObject.Properties[$OfficeType]
+    if (-not $entry) { throw "$OfficeType is not in $CatalogPath." }
+    $members = foreach ($member in $entry.Value.PSObject.Properties) {
+        [pscustomobject]@{ Name = $member.Name; Token = [string] $member.Value }
+    }
+    $needsMapping = -not $SkipMappings -and $OfficeType -notin $TokenOnlyTypes
+    if ($needsMapping -and -not $SdkTypeNames.Contains($OfficeType)) {
+        throw "$OfficeType needs an SDK type name for its bridge conversions, or belongs in -TokenOnlyTypes."
     }
     [pscustomobject]@{
-        OpenXmlType = $Entry.Key
-        OfficeType = $Entry.Value
+        OpenXmlType = if ($needsMapping) { [string] $SdkTypeNames[$OfficeType] } else { $null }
+        OfficeType = $OfficeType
         Members = @($members)
         EmitEnum = $EmitEnum
     }
 }
 
 $models = @(
-    foreach ($entry in $TypeNames.GetEnumerator()) {
-        New-OpenXmlValueTypeModel -Entry $entry -EmitEnum $true
+    foreach ($type in $Types) {
+        New-OpenXmlValueTypeModel -OfficeType $type -EmitEnum $true
     }
-    foreach ($entry in $SharedTypeNames.GetEnumerator()) {
-        New-OpenXmlValueTypeModel -Entry $entry -EmitEnum $false
+    foreach ($type in $SharedTypes) {
+        New-OpenXmlValueTypeModel -OfficeType $type -EmitEnum $false
     }
 )
 
@@ -81,7 +78,7 @@ if ($SdkOutputPath) {
 foreach ($model in $models) {
     if (-not $model.EmitEnum) { continue }
     if ($SkipMappings -or ($model.OfficeType -in $TokenOnlyTypes)) {
-        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML drawing markup.</summary>")
+        [void] $builder.AppendLine("/// <summary>Defines values used in Open XML $TokenOnlyMarkupKind markup.</summary>")
     } elseif ($SdkOutputPath) {
         [void] $builder.AppendLine("/// <summary>Defines values used in Open XML $MarkupKind markup.</summary>")
     } else {
@@ -158,11 +155,11 @@ if (-not $SkipMappings) {
 
 $resolvedOutput = [System.IO.Path]::GetFullPath($OutputPath)
 [System.IO.File]::WriteAllText($resolvedOutput, $builder.ToString(), [System.Text.UTF8Encoding]::new($false))
-Write-Host "Generated $resolvedOutput from $($models.Count) OpenXML value types."
+Write-Host "Generated $resolvedOutput from $($models.Count) Open XML value types."
 
 if ($SdkOutputPath) {
     $resolvedSdkOutput = [System.IO.Path]::GetFullPath($SdkOutputPath)
     [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($resolvedSdkOutput)) | Out-Null
     [System.IO.File]::WriteAllText($resolvedSdkOutput, $sdkBuilder.ToString(), [System.Text.UTF8Encoding]::new($false))
-    Write-Host "Generated $resolvedSdkOutput from $($models.Count) OpenXML value types."
+    Write-Host "Generated $resolvedSdkOutput from $($models.Count) Open XML value types."
 }

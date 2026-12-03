@@ -42,9 +42,10 @@ public partial class Word {
     [InlineData(false)]
     [InlineData(true)]
     public void InspectionListMarkersPreserveSharedCountersAndExplicitRestarts(bool restart) {
-        using WordDocument document = CreateListInstanceCounterControl(out WordParagraph[] items, out Numbering numbering, out NumberingInstance second);
-        if (restart) second.Append(new LevelOverride(new StartOverrideNumberingValue { Val = 3 }) { LevelIndex = 0 });
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml + numbering.OuterXml;
+        using WordDocument document = CreateListInstanceCounterControl(out WordParagraph[] items);
+        if (restart) WordPartXml.EditNumbering(document, numbering =>
+            SecondListInstance(numbering).Append(new LevelOverride(new StartOverrideNumberingValue { Val = 3 }) { LevelIndex = 0 }));
+        string before = WordPartXml.Document(document).OuterXml + WordPartXml.Numbering(document)!.OuterXml;
 
         WordParagraphInfo[] snapshots = document.Inspect().Sections
             .SelectMany(section => section.Elements.OfType<WordParagraphInfo>()).ToArray();
@@ -52,8 +53,9 @@ public partial class Word {
         int[] expected = restart ? new[] { 12, 13, 3, 4 } : new[] { 12, 13, 14, 15 };
         Assert.Equal(expected.Select(value => (int?)value), snapshots.Select(paragraph => paragraph.ListIndex));
         Assert.Equal(expected.Select(value => value + "."), snapshots.Select(paragraph => paragraph.ListMarker));
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml + numbering.OuterXml);
-        numbering.Elements<AbstractNum>().Single().Elements<Level>().First().StartNumberingValue!.Val = 50;
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml + WordPartXml.Numbering(document)!.OuterXml);
+        WordPartXml.EditNumbering(document, numbering =>
+            numbering.Elements<AbstractNum>().Single().Elements<Level>().First().StartNumberingValue!.Val = 50);
         Assert.Equal(expected.Select(value => value + "."), snapshots.Select(paragraph => paragraph.ListMarker));
     }
 
@@ -77,8 +79,8 @@ public partial class Word {
         Assert.Equal(new[] { "12.", "13." }, section.DefaultHeader!.Elements.OfType<WordParagraphInfo>().Where(paragraph => paragraph.IsListItem).Select(paragraph => paragraph.ListMarker));
         Assert.Empty(document.ValidateDocument());
 
-        void Attach(WordParagraph paragraph) => paragraph._paragraph.ParagraphProperties = new ParagraphProperties(
-            new NumberingProperties(new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+        void Attach(WordParagraph paragraph) => paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(
+            new NumberingProperties(new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
     }
 
     [Theory]

@@ -46,7 +46,7 @@ public sealed class ExcelPackageManifestTests {
         try {
             ExcelDocument.CopyPackage(source, path);
             using var copy = ExcelDocument.Load(path);
-            Assert.Equal(DocumentFormat.OpenXml.SpreadsheetDocumentType.MacroEnabledTemplate, copy.OpenXmlDocument.DocumentType);
+            Assert.Equal(DocumentFormat.OpenXml.SpreadsheetDocumentType.MacroEnabledTemplate, copy.SdkSnapshot().DocumentType);
             Assert.Equal("Template value", copy.Sheets[0].Cell(1, 1).GetValue<string>());
             Assert.Single(copy.ReadVbaProject()!.Modules);
         } finally { if (File.Exists(path)) File.Delete(path); }
@@ -71,7 +71,7 @@ public sealed class ExcelPackageManifestTests {
         output.Position = 0;
         using var saved = ExcelDocument.Load(output);
         Assert.Equal("Vendor metadata", saved.Sheets[0].Cell(1, 1).GetValue<string>());
-        Assert.Equal(3, saved.OpenXmlDocument.ExternalRelationships.Count());
+        Assert.Equal(3, saved.SdkSnapshot().ExternalRelationships.Count());
         output.Position = 0;
         Assert.False(OfficeIMO.Excel.Utilities.ExcelPackageUtilities.NormalizeContentTypes(output, leaveOpen: true));
     }

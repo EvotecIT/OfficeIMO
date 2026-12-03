@@ -110,26 +110,33 @@ public sealed class ExcelPictureHyperlinkTests {
 
     [Fact]
     public void ClearingClickLinkPreservesSharedHoverAndUnrelatedRelationships() {
-        using var document = ExcelDocument.Create();
-        ExcelSheet sheet = document.AddSheet("Pictures");
+        using var original = ExcelDocument.Create();
+        ExcelSheet originalSheet = original.AddSheet("Pictures");
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red));
-        ExcelImage image = sheet.AddImage(1, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
+        originalSheet.AddImage(1, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/png",
             Width = OfficeIMO.OfficeLength.Pixels(32),
             Height = OfficeIMO.OfficeLength.Pixels(16)
+        }).HyperlinkUri = new Uri("https://example.org/shared");
+        string id = string.Empty;
+        string unrelatedId = string.Empty;
+        using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            DrawingsPart drawing = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!;
+            Xdr.NonVisualDrawingProperties properties = drawing.WorksheetDrawing!.Descendants<Xdr.NonVisualDrawingProperties>().Single();
+            id = properties.GetFirstChild<A.HyperlinkOnClick>()!.Id!.Value!;
+            properties.AddChild(new A.HyperlinkOnHover { Id = id }, true);
+            unrelatedId = drawing.AddHyperlinkRelationship(new Uri("https://example.org/unrelated"), true).Id;
         });
-        image.HyperlinkUri = new Uri("https://example.org/shared");
-        DrawingsPart drawing = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.Single().DrawingsPart!;
-        Xdr.NonVisualDrawingProperties properties = drawing.WorksheetDrawing!.Descendants<Xdr.NonVisualDrawingProperties>().Single();
-        string id = properties.GetFirstChild<A.HyperlinkOnClick>()!.Id!.Value!;
-        properties.AddChild(new A.HyperlinkOnHover { Id = id }, true);
-        HyperlinkRelationship unrelated = drawing.AddHyperlinkRelationship(new Uri("https://example.org/unrelated"), true);
+        ExcelImage image = document.Sheets.Single().Images.Single();
 
         image.HyperlinkUri = null;
 
-        Assert.Contains(drawing.HyperlinkRelationships, relation => relation.Id == id);
-        Assert.Contains(drawing.HyperlinkRelationships, relation => relation.Id == unrelated.Id);
         Assert.Equal(png, image.ToBytes());
+        using (var snapshot = SdkPackageSnapshot.Open(document)) {
+            DrawingsPart drawing = snapshot.WorkbookPart.WorksheetParts.Single().DrawingsPart!;
+            Assert.Contains(drawing.HyperlinkRelationships, relation => relation.Id == id);
+            Assert.Contains(drawing.HyperlinkRelationships, relation => relation.Id == unrelatedId);
+        }
     }
 
     [Fact]
@@ -215,8 +222,8 @@ public sealed class ExcelPictureHyperlinkTests {
 
     [Fact]
     public void TemplateSheetsRetainSharedPictureLinksHoverAndMediaWithoutIdCollisions() {
-        using var document = ExcelDocument.Create();
-        ExcelSheet template = document.AddSheet("Template");
+        using var original = ExcelDocument.Create();
+        ExcelSheet template = original.AddSheet("Template");
         template.Cell(1, 1).SetValue("Region {{Name}}");
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Blue));
         var target = new Uri("https://example.org/template#photo");
@@ -232,15 +239,18 @@ public sealed class ExcelPictureHyperlinkTests {
         });
         first.HyperlinkUri = target;
         second.HyperlinkUri = target;
-        DrawingsPart drawing = document._spreadSheetDocument.WorkbookPart!.WorksheetParts.Single().DrawingsPart!;
-        string originalId = drawing.HyperlinkRelationships.Single().Id;
-        drawing.AddHyperlinkRelationship(target, true, "rId1");
-        foreach (var properties in drawing.WorksheetDrawing!.Descendants<Xdr.NonVisualDrawingProperties>()) {
-            properties.GetFirstChild<A.HyperlinkOnClick>()!.Id = "rId1";
-        }
-        drawing.WorksheetDrawing.Descendants<Xdr.NonVisualDrawingProperties>().First()
-            .AddChild(new A.HyperlinkOnHover { Id = "rId1" }, true);
-        drawing.DeleteReferenceRelationship(drawing.HyperlinkRelationships.Single(item => item.Id == originalId));
+        using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+            DrawingsPart drawing = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!;
+            string originalId = drawing.HyperlinkRelationships.Single().Id;
+            drawing.AddHyperlinkRelationship(target, true, "rId1");
+            foreach (var properties in drawing.WorksheetDrawing!.Descendants<Xdr.NonVisualDrawingProperties>()) {
+                properties.GetFirstChild<A.HyperlinkOnClick>()!.Id = "rId1";
+            }
+            drawing.WorksheetDrawing.Descendants<Xdr.NonVisualDrawingProperties>().First()
+                .AddChild(new A.HyperlinkOnHover { Id = "rId1" }, true);
+            drawing.DeleteReferenceRelationship(drawing.HyperlinkRelationships.Single(item => item.Id == originalId));
+        });
+        template = document.Sheets.Single();
         template.Cell(8, 1).SetValue("Metric"); template.Cell(8, 2).SetValue("Value");
         template.Cell(9, 1).SetValue("Sales"); template.Cell(9, 2).SetValue(10);
         template.AddChart(OfficeChartType.ColumnClustered, "A8:B9", new OfficeIMO.Excel.ExcelChartOptions { Row = 10, Column = 3, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), HasHeaders = true });

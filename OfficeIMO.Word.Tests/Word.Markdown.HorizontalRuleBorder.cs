@@ -26,9 +26,10 @@ public sealed class WordMarkdownHorizontalRuleBorderTests {
         document.AddParagraph("After");
         var bottom = new W.BottomBorder();
         bottom.SetAttribute(new OpenXmlAttribute("w", "val", WordNamespace, token));
-        W.ParagraphProperties properties = empty._paragraph.ParagraphProperties ??
-            empty._paragraph.PrependChild(new W.ParagraphProperties());
-        properties.AppendChild(new W.ParagraphBorders(bottom));
+        empty.Edit(p => {
+            W.ParagraphProperties properties = p.ParagraphProperties ?? p.PrependChild(new W.ParagraphProperties());
+            properties.AppendChild(new W.ParagraphBorders(bottom));
+        });
 
         string markdown = document.ToMarkdown().ToMarkdown();
 

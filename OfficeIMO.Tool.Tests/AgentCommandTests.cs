@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using OfficeIMO.Tool.Agent;
 using OfficeIMO.Tool.Commands.Agent;
 using System.Text.Json;
@@ -170,6 +171,24 @@ public sealed class AgentCommandTests {
             Assert.Equal(string.Empty, fetchError.ToString());
         } finally {
             if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("markdown", null)]
+    [InlineData("epub", EpubReaderProfile.Kobo)]
+    public async Task ConvertReportsAMissingOutputPathAsAUsageError(string format, EpubReaderProfile? profile) {
+        string root = Directory.CreateTempSubdirectory("officeimo-agent-no-output-").FullName;
+        try {
+            string source = Path.Combine(root, "source.md");
+            await File.WriteAllTextAsync(source, "# Source");
+            var service = new OfficeImoAgentService();
+
+            AgentUsageException exception = await Assert.ThrowsAsync<AgentUsageException>(
+                () => service.ConvertAsync(source, null!, format, epubProfile: profile));
+            Assert.Equal("An output path is required.", exception.Message);
+        } finally {
+            Directory.Delete(root, recursive: true);
         }
     }
 

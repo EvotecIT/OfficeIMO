@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using System.Text.Json.Serialization;
 using OfficeIMO.Pdf;
 using OfficeIMO.Html.Pdf;
@@ -31,6 +32,10 @@ internal sealed record OfficeBatchRendererSettings {
     public OfficeIMO.PowerPoint.PowerPointSaveOptions? PowerPointSave { get; init; }
     public bool FailOnLoss { get; init; }
     public bool CompressPdfOutput { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public EpubReaderProfile EpubReaderProfile { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EpubGrayscale { get; init; }
     public OfficeCompatibilityMode CompatibilityMode { get; init; }
     public bool EmbedSourceWhenLossy { get; init; }
     public int VisualFallbackMaxColumns { get; init; }
@@ -55,6 +60,7 @@ internal sealed record OfficeBatchRendererSettings {
     public PdfTextImportOptions? PlainText { get; init; }
     internal static OfficeBatchRendererSettings Capture(OfficeConversionOptions options) => new() {
         SourceFormat = options.SourceFormat, SourceExtension = options.SourceExtension,
+        EpubReaderProfile = options.EpubReaderProfile, EpubGrayscale = options.EpubGrayscale,
         WordLoad = options.WordLoad, ExcelLoad = options.ExcelLoad, PowerPointLoad = options.PowerPointLoad,
         WordSave = options.WordSave, ExcelSave = options.ExcelSave, PowerPointSave = options.PowerPointSave,
         FailOnLoss = options.FailOnLoss, CompressPdfOutput = options.CompressPdfOutput, CompatibilityMode = options.CompatibilityMode,

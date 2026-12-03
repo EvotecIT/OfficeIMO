@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OfficeIMO.Excel.Pdf;
@@ -21,6 +22,10 @@ internal sealed class OfficeBatchPortableSettings {
     public bool FailOnLoss { get; set; }
     public bool WordFailOnLoss { get; set; }
     public bool CompressPdfOutput { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public EpubReaderProfile EpubReaderProfile { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool EpubGrayscale { get; set; }
     public string? PageRanges { get; set; }
     public WordPdfImportMode? WordMode { get; set; }
     public PowerPointPdfImportMode? PowerPointMode { get; set; }
@@ -40,6 +45,7 @@ internal sealed class OfficeBatchPortableSettings {
 
     internal OfficeConversionOptions CreateOptions() => new OfficeConversionOptions {
         SourceFormat = SourceFormat, SourceExtension = SourceExtension,
+        EpubReaderProfile = EpubReaderProfile, EpubGrayscale = EpubGrayscale,
         FailOnLoss = FailOnLoss, Word = CaptureWord(Word), WordLoad = WordFailOnLoss ? new OfficeIMO.Word.WordLoadOptions { FailOnLoss = true } : null, CompressPdfOutput = CompressPdfOutput,
         PdfLoad = PageRanges == null ? null : new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(PageRanges) },
         PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, Dpi = RasterDpi ?? 144D },
@@ -55,7 +61,9 @@ internal sealed class OfficeBatchPortableSettings {
         ArgumentNullException.ThrowIfNull(options);
         if (options.SourceFormat is { } format && (format == OfficeDocumentFormat.Unknown || !OfficeIMO.Internal.OfficeRuntimeCompatibility.IsDefined(format)))
             throw new ArgumentException("Choose a supported source format override.", nameof(options));
+        EpubSaveOptions.ValidateReaderSettings(options.EpubReaderProfile, options.EpubGrayscale);
         var result = new OfficeBatchPortableSettings {
+            EpubReaderProfile = options.EpubReaderProfile, EpubGrayscale = options.EpubGrayscale,
             SourceFormat = options.SourceFormat, SourceExtension = OfficeConverter.NormalizeSourceExtension(options.SourceExtension),
             Word = CaptureWord(options.Word),
             FailOnLoss = options.FailOnLoss, WordFailOnLoss = options.WordLoad?.FailOnLoss == true, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelection?.ToString(),

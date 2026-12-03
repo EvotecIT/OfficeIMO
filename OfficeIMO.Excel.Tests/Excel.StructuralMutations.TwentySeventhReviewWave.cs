@@ -7,11 +7,11 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralInsertion_RejectsVmlNoteEndpointsAtWorksheetLimits() {
-            using (var document = ExcelDocument.Create(new MemoryStream())) {
-                ExcelSheet sheet = document.AddSheet("Columns");
-                sheet.SetComment(1, 2, "Keep", author: "Tester");
-                VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-                SetCommentVmlAnchor(vmlPart, "16382, 15, 0, 2, 16383, 15, 3, 4");
+            using (var created = ExcelDocument.Create(new MemoryStream())) {
+                created.AddSheet("Columns").SetComment(1, 2, "Keep", author: "Tester");
+                using var document = EditSheetPartAndLoad(created, "Columns", part =>
+                    SetCommentVmlAnchor(Assert.Single(part.VmlDrawingParts), "16382, 15, 0, 2, 16383, 15, 3, 4"));
+                ExcelSheet sheet = document["Columns"];
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                     () => sheet.InsertColumnsTransactional(ExcelA1.MaxColumns - 1));
@@ -20,11 +20,11 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.HasComment(1, 2));
             }
 
-            using (var document = ExcelDocument.Create(new MemoryStream())) {
-                ExcelSheet sheet = document.AddSheet("Rows");
-                sheet.SetComment(1, 2, "Keep", author: "Tester");
-                VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-                SetCommentVmlAnchor(vmlPart, $"1, 15, {ExcelA1.MaxRows - 2}, 2, 4, 15, {ExcelA1.MaxRows - 1}, 4");
+            using (var created = ExcelDocument.Create(new MemoryStream())) {
+                created.AddSheet("Rows").SetComment(1, 2, "Keep", author: "Tester");
+                using var document = EditSheetPartAndLoad(created, "Rows", part =>
+                    SetCommentVmlAnchor(Assert.Single(part.VmlDrawingParts), $"1, 15, {ExcelA1.MaxRows - 2}, 2, 4, 15, {ExcelA1.MaxRows - 1}, 4"));
+                ExcelSheet sheet = document["Rows"];
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                     () => sheet.InsertRows(ExcelA1.MaxRows - 1));
@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertQueryFieldSchema(ExcelSheet sheet, string[] expectedNames) {
-            TableDefinitionPart tablePart = Assert.Single(sheet.WorksheetPart.TableDefinitionParts);
+            TableDefinitionPart tablePart = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
             TableColumn[] columns = tablePart.Table!.TableColumns!.Elements<TableColumn>().ToArray();
             QueryTableFields fields = Assert.Single(tablePart.QueryTableParts).QueryTable!
                 .QueryTableRefresh!.QueryTableFields!;

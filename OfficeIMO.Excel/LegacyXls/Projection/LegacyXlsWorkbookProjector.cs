@@ -1,11 +1,10 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Biff;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
+using System.Xml;
 
 namespace OfficeIMO.Excel.LegacyXls.Projection {
     internal static partial class LegacyXlsWorkbookProjector {
@@ -209,83 +208,76 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             return protection;
         }
 
-        private static SheetView GetOrCreatePrimarySheetView(ExcelSheet sheet) {
-            Worksheet worksheet = sheet.WorksheetRoot;
-            SheetViews sheetViews = GetOrCreateSheetViews(worksheet);
+        private static OfficeXmlNode GetOrCreatePrimarySheetView(ExcelSheet sheet) {
+            OfficeXmlNode sheetViews = GetOrCreateSheetViews(sheet.WorksheetMetadataRoot);
 
-            SheetView? sheetView = sheetViews.Elements<SheetView>().FirstOrDefault();
-            if (sheetView == null) {
-                sheetView = new SheetView { WorkbookViewId = 0U };
-                sheetViews.Append(sheetView);
-            } else if (sheetView.WorkbookViewId == null) {
-                sheetView.WorkbookViewId = 0U;
+            OfficeXmlNode sheetView = sheetViews.Child(Main, "sheetView");
+            if (sheetView.IsNone) {
+                sheetView = sheetViews.CreateElement(Main, "sheetView");
+                sheetView.SetUInt32Attribute("workbookViewId", 0U);
+                sheetView = sheetViews.Append(sheetView);
+            } else if (sheetView.Attribute("workbookViewId") == null) {
+                sheetView.SetUInt32Attribute("workbookViewId", 0U);
             }
 
             return sheetView;
         }
 
-        private static SheetViews GetOrCreateSheetViews(Worksheet worksheet) {
-            SheetViews? sheetViews = worksheet.GetFirstChild<SheetViews>();
-            if (sheetViews == null) {
-                sheetViews = new SheetViews();
-                SheetData? sheetData = worksheet.GetFirstChild<SheetData>();
-                if (sheetData != null) {
-                    worksheet.InsertBefore(sheetViews, sheetData);
-                } else {
-                    worksheet.Append(sheetViews);
-                }
+        private static OfficeXmlNode GetOrCreateSheetViews(OfficeXmlNode worksheet) {
+            OfficeXmlNode sheetViews = worksheet.Child(Main, "sheetViews");
+            if (sheetViews.IsNone) {
+                sheetViews = worksheet.CreateElement(Main, "sheetViews");
+                OfficeXmlNode sheetData = worksheet.Child(Main, "sheetData");
+                sheetViews = sheetData.Exists ? worksheet.InsertBefore(sheetViews, sheetData) : worksheet.Append(sheetViews);
             }
 
             return sheetViews;
         }
 
         private static void ProjectWorksheetWindowViews(ExcelSheet sheet, LegacyXlsWorksheet legacySheet) {
-            Worksheet worksheet = sheet.WorksheetRoot;
-            SheetViews sheetViews = GetOrCreateSheetViews(worksheet);
-            SheetView? existingPrimaryView = sheetViews.Elements<SheetView>().FirstOrDefault();
-            Pane? primaryPane = existingPrimaryView?.GetFirstChild<Pane>()?.CloneNode(true) as Pane;
+            OfficeXmlNode sheetViews = GetOrCreateSheetViews(sheet.WorksheetMetadataRoot);
+            OfficeXmlNode existingPane = sheetViews.Child(Main, "sheetView").Child(Main, "pane");
+            OfficeXmlNode primaryPane = existingPane.Exists ? existingPane.Clone() : default;
 
-            sheetViews.RemoveAllChildren<SheetView>();
+            sheetViews.RemoveChildren(Main, "sheetView");
             for (int index = 0; index < legacySheet.WindowViews.Count; index++) {
-                SheetView sheetView = CreateSheetView(legacySheet.WindowViews[index], checked((uint)index));
-                if (index == 0 && primaryPane != null) {
-                    sheetView.PrependChild(primaryPane);
+                OfficeXmlNode sheetView = CreateSheetView(sheetViews, legacySheet.WindowViews[index], checked((uint)index));
+                sheetView = sheetViews.Append(sheetView);
+                if (index == 0 && primaryPane.Exists) {
+                    sheetView.InsertBefore(primaryPane, sheetView.FirstChild);
                 }
-
-                sheetViews.Append(sheetView);
             }
         }
 
-        private static SheetView CreateSheetView(LegacyXlsWorksheetWindowView view, uint workbookViewId) {
-            var sheetView = new SheetView {
-                WorkbookViewId = workbookViewId,
-                ShowFormulas = view.ShowFormulas,
-                ShowGridLines = view.ShowGridLines,
-                ShowRowColHeaders = view.ShowRowColumnHeadings,
-                ShowZeros = view.ShowZeroValues,
-                RightToLeft = view.RightToLeft,
-                DefaultGridColor = view.DefaultGridColor,
-                ShowOutlineSymbols = view.ShowOutlineSymbols,
-                TabSelected = view.TabSelected,
-                View = view.PageBreakPreview ? SheetViewValues.PageBreakPreview : SheetViewValues.Normal
-            };
+        private static OfficeXmlNode CreateSheetView(OfficeXmlNode sheetViews, LegacyXlsWorksheetWindowView view, uint workbookViewId) {
+            OfficeXmlNode sheetView = sheetViews.CreateElement(Main, "sheetView");
+            sheetView.SetUInt32Attribute("workbookViewId", workbookViewId);
+            sheetView.SetBooleanAttribute("showFormulas", view.ShowFormulas);
+            sheetView.SetBooleanAttribute("showGridLines", view.ShowGridLines);
+            sheetView.SetBooleanAttribute("showRowColHeaders", view.ShowRowColumnHeadings);
+            sheetView.SetBooleanAttribute("showZeros", view.ShowZeroValues);
+            sheetView.SetBooleanAttribute("rightToLeft", view.RightToLeft);
+            sheetView.SetBooleanAttribute("defaultGridColor", view.DefaultGridColor);
+            sheetView.SetBooleanAttribute("showOutlineSymbols", view.ShowOutlineSymbols);
+            sheetView.SetBooleanAttribute("tabSelected", view.TabSelected);
+            sheetView.SetAttribute("view", view.PageBreakPreview ? "pageBreakPreview" : "normal");
 
             if (!view.DefaultGridColor && view.GridLineColorIndex.HasValue) {
-                sheetView.ColorId = view.GridLineColorIndex.Value;
+                sheetView.SetUInt32Attribute("colorId", view.GridLineColorIndex.Value);
             }
 
             if (view.FirstVisibleRow.HasValue && view.FirstVisibleColumn.HasValue) {
-                sheetView.TopLeftCell = ExcelA1.CellReference(view.FirstVisibleRow.Value + 1, view.FirstVisibleColumn.Value + 1);
+                sheetView.SetAttribute("topLeftCell", ExcelA1.CellReference(view.FirstVisibleRow.Value + 1, view.FirstVisibleColumn.Value + 1));
             }
 
             if (view.ZoomScale.HasValue) {
-                sheetView.ZoomScale = view.ZoomScale.Value;
+                sheetView.SetUInt32Attribute("zoomScale", view.ZoomScale.Value);
             } else if (!view.PageBreakPreview && view.ZoomScaleNormal.HasValue) {
-                sheetView.ZoomScale = view.ZoomScaleNormal.Value;
+                sheetView.SetUInt32Attribute("zoomScale", view.ZoomScaleNormal.Value);
             }
 
             if (view.ZoomScaleNormal.HasValue) {
-                sheetView.ZoomScaleNormal = view.ZoomScaleNormal.Value;
+                sheetView.SetUInt32Attribute("zoomScaleNormal", view.ZoomScaleNormal.Value);
             }
 
             return sheetView;
@@ -463,20 +455,20 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 if (legacySheet.WindowViews.Count > 1) {
                     ProjectWorksheetWindowViews(currentSheet, legacySheet);
                 } else {
-                    SheetView? sheetView = null;
+                    OfficeXmlNode sheetView = default;
 
                     if (legacySheet.ZoomScale.HasValue) {
                         currentSheet.SetZoomScaleCore(legacySheet.ZoomScale.Value, save: false);
                     }
 
                     if (legacySheet.ZoomScaleNormal.HasValue) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.ZoomScaleNormal = legacySheet.ZoomScaleNormal.Value;
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetUInt32Attribute("zoomScaleNormal", legacySheet.ZoomScaleNormal.Value);
                     }
 
                     if (legacySheet.FirstVisibleRow.HasValue && legacySheet.FirstVisibleColumn.HasValue) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.TopLeftCell = ExcelA1.CellReference(legacySheet.FirstVisibleRow.Value + 1, legacySheet.FirstVisibleColumn.Value + 1);
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetAttribute("topLeftCell", ExcelA1.CellReference(legacySheet.FirstVisibleRow.Value + 1, legacySheet.FirstVisibleColumn.Value + 1));
                     }
 
                     if (legacySheet.ShowGridLines.HasValue) {
@@ -484,8 +476,8 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     }
 
                     if (legacySheet.ShowFormulas.HasValue) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.ShowFormulas = legacySheet.ShowFormulas.Value;
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetBooleanAttribute("showFormulas", legacySheet.ShowFormulas.Value);
                     }
 
                     if (legacySheet.ShowRowColumnHeadings.HasValue) {
@@ -501,37 +493,35 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     }
 
                     if (legacySheet.DefaultGridColor.HasValue) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.DefaultGridColor = legacySheet.DefaultGridColor.Value;
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetBooleanAttribute("defaultGridColor", legacySheet.DefaultGridColor.Value);
                     }
 
                     if (legacySheet.GridLineColorIndex.HasValue && legacySheet.DefaultGridColor == false) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.ColorId = legacySheet.GridLineColorIndex.Value;
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetUInt32Attribute("colorId", legacySheet.GridLineColorIndex.Value);
                     }
 
                     if (legacySheet.ShowOutlineSymbols.HasValue) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.ShowOutlineSymbols = legacySheet.ShowOutlineSymbols.Value;
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetBooleanAttribute("showOutlineSymbols", legacySheet.ShowOutlineSymbols.Value);
                     }
 
                     if (legacySheet.TabSelected.HasValue) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.TabSelected = legacySheet.TabSelected.Value;
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetBooleanAttribute("tabSelected", legacySheet.TabSelected.Value);
                     }
 
                     if (legacySheet.PageBreakPreview.HasValue) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.View = legacySheet.PageBreakPreview.Value
-                            ? SheetViewValues.PageBreakPreview
-                            : SheetViewValues.Normal;
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetAttribute("view", legacySheet.PageBreakPreview.Value ? "pageBreakPreview" : "normal");
                     }
 
                     if (legacySheet.PageLayoutView == true) {
-                        sheetView ??= GetOrCreatePrimarySheetView(currentSheet);
-                        sheetView.View = SheetViewValues.PageLayout;
+                        if (sheetView.IsNone) sheetView = GetOrCreatePrimarySheetView(currentSheet);
+                        sheetView.SetAttribute("view", "pageLayout");
                         if (legacySheet.PageLayoutZoomScale.HasValue) {
-                            sheetView.ZoomScale = legacySheet.PageLayoutZoomScale.Value;
+                            sheetView.SetUInt32Attribute("zoomScale", legacySheet.PageLayoutZoomScale.Value);
                         }
                     }
                 }
@@ -662,16 +652,23 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Table? table = sheet.WorksheetPart.TableDefinitionParts
-                .FirstOrDefault(part => string.Equals(part.Table?.Name?.Value, tableDefinition.Name, StringComparison.OrdinalIgnoreCase))
-                ?.Table;
-            if (table == null) {
+            ExcelPartRef tablePart = FindTableDefinitionPart(sheet, tableDefinition.Name);
+            OfficeXmlNode table = tablePart.Root;
+            if (table.IsNone) {
                 return;
             }
 
-            table.TotalsRowShown = true;
-            table.TotalsRowCount = tableDefinition.TotalRowCount;
-            table.Save();
+            table.SetBooleanAttribute("totalsRowShown", true);
+            table.SetUInt32Attribute("totalsRowCount", tableDefinition.TotalRowCount);
+            tablePart.SaveRoot();
+        }
+
+        private static ExcelPartRef FindTableDefinitionPart(ExcelSheet sheet, string? name) {
+            foreach (ExcelPartRef part in ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table)) {
+                if (string.Equals(part.Root.Attribute("name"), name, StringComparison.OrdinalIgnoreCase)) return part;
+            }
+
+            return ExcelPartRef.None;
         }
 
         private static void ApplyTableDefinitionMetadata(ExcelSheet sheet, LegacyXlsTableDefinition tableDefinition) {
@@ -685,20 +682,19 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Table? table = sheet.WorksheetPart.TableDefinitionParts
-                .Select(part => part.Table)
-                .FirstOrDefault(candidate => string.Equals(candidate?.Name?.Value, tableDefinition.Name, StringComparison.OrdinalIgnoreCase));
-            if (table == null) {
+            ExcelPartRef tablePart = FindTableDefinitionPart(sheet, tableDefinition.Name);
+            OfficeXmlNode table = tablePart.Root;
+            if (table.IsNone) {
                 return;
             }
 
             if (!string.IsNullOrWhiteSpace(tableDefinition.DisplayName)) {
-                table.Name = tableDefinition.DisplayName;
-                table.DisplayName = tableDefinition.DisplayName;
+                table.SetAttribute("name", tableDefinition.DisplayName);
+                table.SetAttribute("displayName", tableDefinition.DisplayName);
             }
 
             if (!string.IsNullOrWhiteSpace(tableDefinition.Comment)) {
-                table.Comment = tableDefinition.Comment;
+                table.SetAttribute("comment", tableDefinition.Comment);
             }
 
             if (!string.IsNullOrWhiteSpace(tableDefinition.StyleName)
@@ -706,29 +702,30 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 || tableDefinition.ShowLastColumn.HasValue
                 || tableDefinition.ShowRowStripes.HasValue
                 || tableDefinition.ShowColumnStripes.HasValue) {
-                TableStyleInfo styleInfo = table.TableStyleInfo ?? table.AppendChild(new TableStyleInfo());
+                OfficeXmlNode styleInfo = table.Child(Main, "tableStyleInfo");
+                if (styleInfo.IsNone) styleInfo = table.Append(table.CreateElement(Main, "tableStyleInfo"));
                 if (!string.IsNullOrWhiteSpace(tableDefinition.StyleName)) {
-                    styleInfo.Name = tableDefinition.StyleName;
+                    styleInfo.SetAttribute("name", tableDefinition.StyleName);
                 }
 
                 if (tableDefinition.ShowFirstColumn.HasValue) {
-                    styleInfo.ShowFirstColumn = tableDefinition.ShowFirstColumn.Value;
+                    styleInfo.SetBooleanAttribute("showFirstColumn", tableDefinition.ShowFirstColumn.Value);
                 }
 
                 if (tableDefinition.ShowLastColumn.HasValue) {
-                    styleInfo.ShowLastColumn = tableDefinition.ShowLastColumn.Value;
+                    styleInfo.SetBooleanAttribute("showLastColumn", tableDefinition.ShowLastColumn.Value);
                 }
 
                 if (tableDefinition.ShowRowStripes.HasValue) {
-                    styleInfo.ShowRowStripes = tableDefinition.ShowRowStripes.Value;
+                    styleInfo.SetBooleanAttribute("showRowStripes", tableDefinition.ShowRowStripes.Value);
                 }
 
                 if (tableDefinition.ShowColumnStripes.HasValue) {
-                    styleInfo.ShowColumnStripes = tableDefinition.ShowColumnStripes.Value;
+                    styleInfo.SetBooleanAttribute("showColumnStripes", tableDefinition.ShowColumnStripes.Value);
                 }
             }
 
-            table.Save();
+            tablePart.SaveRoot();
         }
 
         private static OfficeIMO.Excel.ExcelTableStyle ResolveDefaultTableStyle(LegacyXlsWorkbook workbook) {
@@ -741,22 +738,23 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             return OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2;
         }
 
+        private static OfficeXmlNode GetOrAppendWorksheetChild(OfficeXmlNode worksheet, string localName) {
+            OfficeXmlNode child = worksheet.Child(Main, localName);
+            return child.Exists ? child : worksheet.Append(worksheet.CreateElement(Main, localName));
+        }
+
         private static void ProjectProtectedRanges(LegacyXlsWorksheet legacySheet, ExcelSheet sheet) {
             if (legacySheet.ProtectedRanges.Count == 0) {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            ProtectedRanges protectedRanges = worksheet.GetFirstChild<ProtectedRanges>() ?? worksheet.AppendChild(new ProtectedRanges());
+            OfficeXmlNode protectedRanges = GetOrAppendWorksheetChild(sheet.WorksheetMetadataRoot, "protectedRanges");
             foreach (LegacyXlsProtectedRange legacyRange in legacySheet.ProtectedRanges) {
-                var protectedRange = new ProtectedRange {
-                    Name = legacyRange.Name,
-                    SequenceOfReferences = new ListValue<StringValue> {
-                        InnerText = string.Join(" ", legacyRange.References)
-                    }
-                };
+                OfficeXmlNode protectedRange = protectedRanges.CreateElement(Main, "protectedRange");
+                protectedRange.SetAttribute("name", legacyRange.Name);
+                protectedRange.SetAttribute("sqref", string.Join(" ", legacyRange.References));
                 if (!string.IsNullOrWhiteSpace(legacyRange.LegacyPasswordHash)) {
-                    protectedRange.Password = legacyRange.LegacyPasswordHash;
+                    protectedRange.SetAttribute("password", legacyRange.LegacyPasswordHash);
                 }
 
                 protectedRanges.Append(protectedRange);
@@ -770,22 +768,18 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            IgnoredErrors ignoredErrors = worksheet.GetFirstChild<IgnoredErrors>() ?? worksheet.AppendChild(new IgnoredErrors());
+            OfficeXmlNode ignoredErrors = GetOrAppendWorksheetChild(sheet.WorksheetMetadataRoot, "ignoredErrors");
             foreach (LegacyXlsIgnoredError legacyError in legacySheet.IgnoredErrors) {
-                var ignoredError = new IgnoredError {
-                    SequenceOfReferences = new ListValue<StringValue> {
-                        InnerText = string.Join(" ", legacyError.References)
-                    }
-                };
-                if (legacyError.EvaluationError) ignoredError.EvalError = true;
-                if (legacyError.EmptyCellReference) ignoredError.EmptyCellReference = true;
-                if (legacyError.NumberStoredAsText) ignoredError.NumberStoredAsText = true;
-                if (legacyError.FormulaRange) ignoredError.FormulaRange = true;
-                if (legacyError.Formula) ignoredError.Formula = true;
-                if (legacyError.TwoDigitTextYear) ignoredError.TwoDigitTextYear = true;
-                if (legacyError.UnlockedFormula) ignoredError.UnlockedFormula = true;
-                if (legacyError.ListDataValidation) ignoredError.ListDataValidation = true;
+                OfficeXmlNode ignoredError = ignoredErrors.CreateElement(Main, "ignoredError");
+                ignoredError.SetAttribute("sqref", string.Join(" ", legacyError.References));
+                if (legacyError.EvaluationError) ignoredError.SetBooleanAttribute("evalError", true);
+                if (legacyError.EmptyCellReference) ignoredError.SetBooleanAttribute("emptyCellReference", true);
+                if (legacyError.NumberStoredAsText) ignoredError.SetBooleanAttribute("numberStoredAsText", true);
+                if (legacyError.FormulaRange) ignoredError.SetBooleanAttribute("formulaRange", true);
+                if (legacyError.Formula) ignoredError.SetBooleanAttribute("formula", true);
+                if (legacyError.TwoDigitTextYear) ignoredError.SetBooleanAttribute("twoDigitTextYear", true);
+                if (legacyError.UnlockedFormula) ignoredError.SetBooleanAttribute("unlockedFormula", true);
+                if (legacyError.ListDataValidation) ignoredError.SetBooleanAttribute("listDataValidation", true);
                 ignoredErrors.Append(ignoredError);
             }
 
@@ -815,35 +809,30 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            Scenarios scenarios = worksheet.GetFirstChild<Scenarios>() ?? worksheet.AppendChild(new Scenarios());
+            OfficeXmlNode scenarios = GetOrAppendWorksheetChild(sheet.WorksheetMetadataRoot, "scenarios");
             LegacyXlsScenarioManager? manager = legacySheet.ScenarioManager;
             if (manager != null) {
-                if (manager.CurrentScenarioIndex >= 0) scenarios.Current = (uint)manager.CurrentScenarioIndex;
-                if (manager.ShownScenarioIndex >= 0) scenarios.Show = (uint)manager.ShownScenarioIndex;
+                if (manager.CurrentScenarioIndex >= 0) scenarios.SetUInt32Attribute("current", (uint)manager.CurrentScenarioIndex);
+                if (manager.ShownScenarioIndex >= 0) scenarios.SetUInt32Attribute("show", (uint)manager.ShownScenarioIndex);
                 if (manager.ResultRanges.Count > 0) {
-                    scenarios.SequenceOfReferences = new ListValue<StringValue> {
-                        InnerText = string.Join(" ", manager.ResultRanges)
-                    };
+                    scenarios.SetAttribute("sqref", string.Join(" ", manager.ResultRanges));
                 }
             }
 
             foreach (LegacyXlsScenario legacyScenario in legacySheet.Scenarios) {
-                var scenario = new Scenario {
-                    Name = legacyScenario.Name,
-                    Count = (uint)legacyScenario.InputCells.Count
-                };
-                if (legacyScenario.Locked) scenario.Locked = true;
-                if (legacyScenario.Hidden) scenario.Hidden = true;
-                if (!string.IsNullOrEmpty(legacyScenario.User)) scenario.User = legacyScenario.User;
-                if (!string.IsNullOrEmpty(legacyScenario.Comment)) scenario.Comment = legacyScenario.Comment;
+                OfficeXmlNode scenario = scenarios.CreateElement(Main, "scenario");
+                scenario.SetAttribute("name", legacyScenario.Name);
+                scenario.SetUInt32Attribute("count", (uint)legacyScenario.InputCells.Count);
+                if (legacyScenario.Locked) scenario.SetBooleanAttribute("locked", true);
+                if (legacyScenario.Hidden) scenario.SetBooleanAttribute("hidden", true);
+                if (!string.IsNullOrEmpty(legacyScenario.User)) scenario.SetAttribute("user", legacyScenario.User);
+                if (!string.IsNullOrEmpty(legacyScenario.Comment)) scenario.SetAttribute("comment", legacyScenario.Comment);
 
                 foreach (LegacyXlsScenarioInputCell inputCell in legacyScenario.InputCells) {
-                    var openXmlInputCell = new InputCells {
-                        CellReference = inputCell.CellReference,
-                        Val = inputCell.Value
-                    };
-                    if (inputCell.Deleted) openXmlInputCell.Deleted = true;
+                    OfficeXmlNode openXmlInputCell = scenario.CreateElement(Main, "inputCells");
+                    openXmlInputCell.SetAttribute("r", inputCell.CellReference);
+                    openXmlInputCell.SetAttribute("val", inputCell.Value);
+                    if (inputCell.Deleted) openXmlInputCell.SetBooleanAttribute("deleted", true);
                     scenario.Append(openXmlInputCell);
                 }
 
@@ -859,19 +848,17 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            DataConsolidate dataConsolidate = worksheet.GetFirstChild<DataConsolidate>() ?? worksheet.AppendChild(new DataConsolidate());
-            dataConsolidate.Function = ToDataConsolidateFunction(legacySettings.Function);
-            if (legacySettings.UsesLeftLabels) dataConsolidate.LeftLabels = true;
-            if (legacySettings.UsesTopLabels) dataConsolidate.TopLabels = true;
-            if (legacySettings.LinksToSourceData) dataConsolidate.Link = true;
+            OfficeXmlNode dataConsolidate = GetOrAppendWorksheetChild(sheet.WorksheetMetadataRoot, "dataConsolidate");
+            dataConsolidate.SetAttribute("function", ToDataConsolidateFunction(legacySettings.Function));
+            if (legacySettings.UsesLeftLabels) dataConsolidate.SetBooleanAttribute("leftLabels", true);
+            if (legacySettings.UsesTopLabels) dataConsolidate.SetBooleanAttribute("topLabels", true);
+            if (legacySettings.LinksToSourceData) dataConsolidate.SetBooleanAttribute("link", true);
             IReadOnlyList<LegacyXlsDataConsolidationReference> references = GetProjectedDataConsolidationReferences(workbook, legacySheet);
             if (references.Count > 0) {
-                DataReferences dataReferences = dataConsolidate.GetFirstChild<DataReferences>() ?? dataConsolidate.AppendChild(new DataReferences());
+                OfficeXmlNode dataReferences = GetOrAppendChild(dataConsolidate, "dataRefs");
                 foreach (LegacyXlsDataConsolidationReference reference in references) {
-                    var dataReference = new DataReference {
-                        Reference = reference.CellRange,
-                    };
+                    OfficeXmlNode dataReference = dataReferences.CreateElement(Main, "dataRef");
+                    dataReference.SetAttribute("ref", reference.CellRange);
                     if (reference.SourceKind == LegacyXlsDataConsolidationSourceKind.ExternalVirtualPath) {
                         if (!workbook.PreserveExternalWorkbookLinks) {
                             continue;
@@ -882,24 +869,23 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                             continue;
                         }
 
-                        dataReference.Id = relationshipId;
+                        dataReference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
                     } else {
-                        dataReference.Sheet = reference.Source;
+                        dataReference.SetAttribute("sheet", reference.Source);
                     }
 
                     dataReferences.Append(dataReference);
                 }
 
-                dataReferences.Count = (uint)dataReferences.Elements<DataReference>().Count();
+                dataReferences.SetUInt32Attribute("count", (uint)dataReferences.Children(Main, "dataRef").Count);
             }
 
             IReadOnlyList<LegacyXlsDataConsolidationName> names = GetProjectedDataConsolidationNames(workbook, legacySheet);
             if (names.Count > 0) {
-                DataReferences dataReferences = dataConsolidate.GetFirstChild<DataReferences>() ?? dataConsolidate.AppendChild(new DataReferences());
+                OfficeXmlNode dataReferences = GetOrAppendChild(dataConsolidate, "dataRefs");
                 foreach (LegacyXlsDataConsolidationName name in names) {
-                    var reference = new DataReference {
-                        Name = name.Name
-                    };
+                    OfficeXmlNode reference = dataReferences.CreateElement(Main, "dataRef");
+                    reference.SetAttribute("name", name.Name);
                     if (name.SourceKind == LegacyXlsDataConsolidationSourceKind.ExternalVirtualPath) {
                         if (!workbook.PreserveExternalWorkbookLinks) {
                             continue;
@@ -910,18 +896,23 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                             continue;
                         }
 
-                        reference.Id = relationshipId;
+                        reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
                     } else if (!string.IsNullOrWhiteSpace(name.Source)) {
-                        reference.Sheet = name.Source;
+                        reference.SetAttribute("sheet", name.Source);
                     }
 
                     dataReferences.Append(reference);
                 }
 
-                dataReferences.Count = (uint)dataReferences.Elements<DataReference>().Count();
+                dataReferences.SetUInt32Attribute("count", (uint)dataReferences.Children(Main, "dataRef").Count);
             }
 
             sheet.EnsureWorksheetElementOrder();
+        }
+
+        private static OfficeXmlNode GetOrAppendChild(OfficeXmlNode parent, string localName) {
+            OfficeXmlNode child = parent.Child(Main, localName);
+            return child.Exists ? child : parent.Append(parent.CreateElement(Main, localName));
         }
 
         private static IReadOnlyList<LegacyXlsDataConsolidationReference> GetProjectedDataConsolidationReferences(LegacyXlsWorkbook workbook, LegacyXlsWorksheet legacySheet) {
@@ -961,36 +952,33 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return null;
             }
 
-            ExternalRelationship relationship = sheet.WorksheetPart.AddExternalRelationship(
-                ExternalLinkPathRelationshipType,
-                targetUri);
-            return relationship.Id;
+            return ExcelPartRef.Worksheet(sheet).AddExternalReference(ExternalLinkPathRelationshipType, targetUri);
         }
 
-        private static DataConsolidateFunctionValues ToDataConsolidateFunction(LegacyXlsDataConsolidationFunction function) {
+        private static string ToDataConsolidateFunction(LegacyXlsDataConsolidationFunction function) {
             switch (function) {
                 case LegacyXlsDataConsolidationFunction.Average:
-                    return DataConsolidateFunctionValues.Average;
+                    return "average";
                 case LegacyXlsDataConsolidationFunction.CountNumbers:
-                    return DataConsolidateFunctionValues.CountNumbers;
+                    return "countNums";
                 case LegacyXlsDataConsolidationFunction.Count:
-                    return DataConsolidateFunctionValues.Count;
+                    return "count";
                 case LegacyXlsDataConsolidationFunction.Maximum:
-                    return DataConsolidateFunctionValues.Maximum;
+                    return "max";
                 case LegacyXlsDataConsolidationFunction.Minimum:
-                    return DataConsolidateFunctionValues.Minimum;
+                    return "min";
                 case LegacyXlsDataConsolidationFunction.Product:
-                    return DataConsolidateFunctionValues.Product;
+                    return "product";
                 case LegacyXlsDataConsolidationFunction.StandardDeviation:
-                    return DataConsolidateFunctionValues.StandardDeviation;
+                    return "stdDev";
                 case LegacyXlsDataConsolidationFunction.StandardDeviationP:
-                    return DataConsolidateFunctionValues.StandardDeviationP;
+                    return "stdDevp";
                 case LegacyXlsDataConsolidationFunction.Variance:
-                    return DataConsolidateFunctionValues.Variance;
+                    return "var";
                 case LegacyXlsDataConsolidationFunction.VarianceP:
-                    return DataConsolidateFunctionValues.VarianceP;
+                    return "varp";
                 default:
-                    return DataConsolidateFunctionValues.Sum;
+                    return "sum";
             }
         }
 
@@ -1007,7 +995,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            var conditions = new List<SortCondition>(3);
+            var conditions = new List<(string Reference, bool Descending)>(3);
             int firstRow = int.MaxValue;
             int firstColumn = int.MaxValue;
             int lastRow = 0;
@@ -1020,29 +1008,36 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            var sortState = new SortState(conditions) {
-                Reference = BuildA1Range(firstRow, firstColumn, lastRow, lastColumn)
-            };
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+            worksheet.RemoveChildren(Main, "sortState");
+            OfficeXmlNode sortState = worksheet.Append(worksheet.CreateElement(Main, "sortState"));
+            sortState.SetAttribute("ref", BuildA1Range(firstRow, firstColumn, lastRow, lastColumn));
             if (sortSettings.SortLeftToRight) {
-                sortState.ColumnSort = true;
+                sortState.SetBooleanAttribute("columnSort", true);
             }
 
             if (sortSettings.CaseSensitive) {
-                sortState.CaseSensitive = true;
+                sortState.SetBooleanAttribute("caseSensitive", true);
             }
 
             if (sortSettings.UsePhoneticInformation) {
-                sortState.SortMethod = SortMethodValues.PinYin;
+                sortState.SetAttribute("sortMethod", "pinYin");
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            worksheet.RemoveAllChildren<SortState>();
-            worksheet.AppendChild(sortState);
+            foreach ((string reference, bool descending) in conditions) {
+                OfficeXmlNode condition = sortState.Append(sortState.CreateElement(Main, "sortCondition"));
+                condition.SetAttribute("ref", reference);
+                condition.SetAttribute("sortBy", "value");
+                if (descending) {
+                    condition.SetBooleanAttribute("descending", true);
+                }
+            }
+
             sheet.EnsureWorksheetElementOrder();
         }
 
         private static bool TryAppendSortCondition(
-            ICollection<SortCondition> conditions,
+            ICollection<(string Reference, bool Descending)> conditions,
             string? reference,
             bool descending,
             ref int firstRow,
@@ -1062,15 +1057,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             lastRow = Math.Max(lastRow, r2);
             lastColumn = Math.Max(lastColumn, c2);
 
-            var condition = new SortCondition {
-                Reference = normalizedReference,
-                SortBy = SortByValues.Value
-            };
-            if (descending) {
-                condition.Descending = true;
-            }
-
-            conditions.Add(condition);
+            conditions.Add((normalizedReference, descending));
             return true;
         }
 
@@ -1111,38 +1098,34 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         };
 
         private static void ApplySplitPane(ExcelSheet sheet, LegacyXlsSplitPane splitPane) {
-            SheetView sheetView = GetOrCreatePrimarySheetView(sheet);
-            sheetView.RemoveAllChildren<Pane>();
-            var pane = new Pane {
-                State = PaneStateValues.Split,
-                HorizontalSplit = splitPane.HorizontalSplit,
-                VerticalSplit = splitPane.VerticalSplit,
-                TopLeftCell = ExcelA1.CellReference(splitPane.TopRow + 1, splitPane.LeftColumn + 1)
-            };
-
+            OfficeXmlNode sheetView = GetOrCreatePrimarySheetView(sheet);
+            sheetView.RemoveChildren(Main, "pane");
+            OfficeXmlNode pane = sheetView.CreateElement(Main, "pane");
+            pane.SetDoubleAttribute("xSplit", splitPane.HorizontalSplit);
+            pane.SetDoubleAttribute("ySplit", splitPane.VerticalSplit);
+            pane.SetAttribute("topLeftCell", ExcelA1.CellReference(splitPane.TopRow + 1, splitPane.LeftColumn + 1));
             string? activePane = ToPaneToken(splitPane.ActivePane);
             if (activePane != null) {
-                pane.ActivePane = new EnumValue<PaneValues> { InnerText = activePane };
+                pane.SetAttribute("activePane", activePane);
             }
 
-            sheetView.PrependChild(pane);
+            pane.SetAttribute("state", "split");
+            sheetView.InsertBefore(pane, sheetView.FirstChild);
         }
 
         private static void ApplyFrozenWithoutSplit(ExcelSheet sheet) {
-            SheetView sheetView = GetOrCreatePrimarySheetView(sheet);
-            Pane? pane = sheetView.GetFirstChild<Pane>();
-            if (pane != null) {
-                pane.State = PaneStateValues.FrozenSplit;
+            OfficeXmlNode pane = GetOrCreatePrimarySheetView(sheet).Child(Main, "pane");
+            if (pane.Exists) {
+                pane.SetAttribute("state", "frozenSplit");
             }
         }
 
         private static void ApplyTabColor(ExcelSheet sheet, string argb) {
-            Worksheet worksheet = sheet.WorksheetRoot;
-            SheetProperties properties = GetOrCreateSheetProperties(worksheet);
-
-            properties.TabColor = new TabColor {
-                Rgb = argb
-            };
+            OfficeXmlNode properties = GetOrCreateSheetProperties(sheet.WorksheetMetadataRoot);
+            properties.RemoveChildren(Main, "tabColor");
+            OfficeXmlNode tabColor = properties.CreateElement(Main, "tabColor");
+            tabColor.SetAttribute("rgb", argb);
+            properties.InsertBefore(tabColor, properties.FirstChild);
         }
 
         private static void ProjectWorksheetOptions(LegacyXlsWorksheet legacySheet, ExcelSheet sheet) {
@@ -1152,19 +1135,18 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            SheetProperties properties = GetOrCreateSheetProperties(worksheet);
-            OutlineProperties outlineProperties = GetOrCreateOutlineProperties(properties);
+            OfficeXmlNode properties = GetOrCreateSheetProperties(sheet.WorksheetMetadataRoot);
+            OfficeXmlNode outlineProperties = GetOrCreateOutlineProperties(properties);
             if (legacySheet.ApplyOutlineStyles.HasValue) {
-                outlineProperties.ApplyStyles = legacySheet.ApplyOutlineStyles.Value;
+                outlineProperties.SetBooleanAttribute("applyStyles", legacySheet.ApplyOutlineStyles.Value);
             }
 
             if (legacySheet.SummaryRowsBelow.HasValue) {
-                outlineProperties.SummaryBelow = legacySheet.SummaryRowsBelow.Value;
+                outlineProperties.SetBooleanAttribute("summaryBelow", legacySheet.SummaryRowsBelow.Value);
             }
 
             if (legacySheet.SummaryColumnsRightWhenLeftToRight.HasValue) {
-                outlineProperties.SummaryRight = legacySheet.SummaryColumnsRightWhenLeftToRight.Value;
+                outlineProperties.SetBooleanAttribute("summaryRight", legacySheet.SummaryColumnsRightWhenLeftToRight.Value);
             }
         }
 
@@ -1173,9 +1155,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            PrintOptions printOptions = worksheet.GetFirstChild<PrintOptions>() ?? worksheet.AppendChild(new PrintOptions());
-            printOptions.GridLinesSet = legacySheet.GridSet.Value;
+            GetOrAppendWorksheetChild(sheet.WorksheetMetadataRoot, "printOptions").SetBooleanAttribute("gridLinesSet", legacySheet.GridSet.Value);
             sheet.EnsureWorksheetElementOrder();
         }
 
@@ -1184,9 +1164,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            SheetCalculationProperties properties = worksheet.GetFirstChild<SheetCalculationProperties>() ?? worksheet.AppendChild(new SheetCalculationProperties());
-            properties.FullCalculationOnLoad = true;
+            GetOrAppendWorksheetChild(sheet.WorksheetMetadataRoot, "sheetCalcPr").SetBooleanAttribute("fullCalcOnLoad", true);
             sheet.EnsureWorksheetElementOrder();
         }
 
@@ -1196,67 +1174,54 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
-            worksheet.RemoveAllChildren<PhoneticProperties>();
-            worksheet.AppendChild(new PhoneticProperties {
-                FontId = settings.FontId,
-                Type = ToPhoneticValues(settings.Type),
-                Alignment = ToPhoneticAlignmentValues(settings.Alignment)
-            });
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+            worksheet.RemoveChildren(Main, "phoneticPr");
+            OfficeXmlNode phonetic = worksheet.Append(worksheet.CreateElement(Main, "phoneticPr"));
+            phonetic.SetUInt32Attribute("fontId", settings.FontId);
+            phonetic.SetAttribute("type", ToPhoneticValues(settings.Type));
+            phonetic.SetAttribute("alignment", ToPhoneticAlignmentValues(settings.Alignment));
             sheet.EnsureWorksheetElementOrder();
         }
 
-        private static PhoneticValues ToPhoneticValues(LegacyXlsPhoneticType value) {
+        private static string ToPhoneticValues(LegacyXlsPhoneticType value) {
             return value switch {
-                LegacyXlsPhoneticType.HalfWidthKatakana => PhoneticValues.HalfWidthKatakana,
-                LegacyXlsPhoneticType.FullWidthKatakana => PhoneticValues.FullWidthKatakana,
-                LegacyXlsPhoneticType.Hiragana => PhoneticValues.Hiragana,
-                LegacyXlsPhoneticType.NoConversion => PhoneticValues.NoConversion,
-                _ => PhoneticValues.FullWidthKatakana
+                LegacyXlsPhoneticType.HalfWidthKatakana => "halfwidthKatakana",
+                LegacyXlsPhoneticType.FullWidthKatakana => "fullwidthKatakana",
+                LegacyXlsPhoneticType.Hiragana => "Hiragana",
+                LegacyXlsPhoneticType.NoConversion => "noConversion",
+                _ => "fullwidthKatakana"
             };
         }
 
-        private static PhoneticAlignmentValues ToPhoneticAlignmentValues(LegacyXlsPhoneticAlignment value) {
+        private static string ToPhoneticAlignmentValues(LegacyXlsPhoneticAlignment value) {
             return value switch {
-                LegacyXlsPhoneticAlignment.NoControl => PhoneticAlignmentValues.NoControl,
-                LegacyXlsPhoneticAlignment.Left => PhoneticAlignmentValues.Left,
-                LegacyXlsPhoneticAlignment.Center => PhoneticAlignmentValues.Center,
-                LegacyXlsPhoneticAlignment.Distributed => PhoneticAlignmentValues.Distributed,
-                _ => PhoneticAlignmentValues.Left
+                LegacyXlsPhoneticAlignment.NoControl => "noControl",
+                LegacyXlsPhoneticAlignment.Left => "left",
+                LegacyXlsPhoneticAlignment.Center => "center",
+                LegacyXlsPhoneticAlignment.Distributed => "distributed",
+                _ => "left"
             };
         }
 
-        private static SheetProperties GetOrCreateSheetProperties(Worksheet worksheet) {
-            SheetProperties properties = worksheet.GetFirstChild<SheetProperties>() ?? new SheetProperties();
-            if (properties.Parent != null) {
+        private static OfficeXmlNode GetOrCreateSheetProperties(OfficeXmlNode worksheet) {
+            OfficeXmlNode properties = worksheet.Child(Main, "sheetPr");
+            if (properties.Exists) {
                 return properties;
             }
 
-            SheetDimension? dimension = worksheet.GetFirstChild<SheetDimension>();
-            if (dimension != null) {
-                worksheet.InsertBefore(properties, dimension);
-            } else {
-                worksheet.InsertAt(properties, 0);
-            }
-
-            return properties;
+            properties = worksheet.CreateElement(Main, "sheetPr");
+            OfficeXmlNode dimension = worksheet.Child(Main, "dimension");
+            return worksheet.InsertBefore(properties, dimension.Exists ? dimension : worksheet.FirstChild);
         }
 
-        private static OutlineProperties GetOrCreateOutlineProperties(SheetProperties properties) {
-            OutlineProperties? outlineProperties = properties.GetFirstChild<OutlineProperties>();
-            if (outlineProperties != null) {
+        private static OfficeXmlNode GetOrCreateOutlineProperties(OfficeXmlNode properties) {
+            OfficeXmlNode outlineProperties = properties.Child(Main, "outlinePr");
+            if (outlineProperties.Exists) {
                 return outlineProperties;
             }
 
-            outlineProperties = new OutlineProperties();
-            PageSetupProperties? pageSetupProperties = properties.GetFirstChild<PageSetupProperties>();
-            if (pageSetupProperties != null) {
-                properties.InsertBefore(outlineProperties, pageSetupProperties);
-            } else {
-                properties.AppendChild(outlineProperties);
-            }
-
-            return outlineProperties;
+            outlineProperties = properties.CreateElement(Main, "outlinePr");
+            return properties.InsertBefore(outlineProperties, properties.Child(Main, "pageSetUpPr"));
         }
 
         private static ExcelCommentAnchor? ToCommentAnchor(LegacyXlsDrawingAnchor? anchor) {
@@ -1329,16 +1294,24 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
         }
 
         private static void AppendRawDefinedName(ExcelDocument document, LegacyXlsDefinedName definedName) {
-            DefinedNames definedNames = document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-            var openXmlName = new DefinedName {
-                Name = definedName.Name,
-                Text = definedName.Reference,
-                Hidden = definedName.Hidden ? true : (bool?)null
-            };
-            if (definedName.LocalSheetIndex.HasValue) {
-                openXmlName.LocalSheetId = checked((uint)definedName.LocalSheetIndex.Value);
+            OfficeXmlNode workbook = ExcelPartRef.Workbook(document).Root;
+            OfficeXmlNode definedNames = workbook.Child(Main, "definedNames");
+            if (definedNames.IsNone) {
+                definedNames = workbook.CreateElement(Main, "definedNames");
+                OpenXmlWorkbookElementOrder.InsertInOrder(workbook, definedNames);
             }
 
+            OfficeXmlNode openXmlName = definedNames.CreateElement(Main, "definedName");
+            openXmlName.SetAttribute("name", definedName.Name);
+            if (definedName.LocalSheetIndex.HasValue) {
+                openXmlName.SetUInt32Attribute("localSheetId", checked((uint)definedName.LocalSheetIndex.Value));
+            }
+
+            if (definedName.Hidden) {
+                openXmlName.SetBooleanAttribute("hidden", true);
+            }
+
+            openXmlName.SetInnerText(definedName.Reference);
             definedNames.Append(openXmlName);
         }
 
@@ -1390,8 +1363,11 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 return;
             }
 
-            WorkbookPart workbookPart = document.WorkbookPartRoot;
-            Workbook workbookRoot = workbookPart.Workbook ?? throw new InvalidOperationException("Workbook is null.");
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(document);
+            OfficeXmlNode workbookRoot = workbookPart.Root;
+            if (workbookRoot.IsNone) {
+                throw new InvalidOperationException("Workbook is null.");
+            }
 
             foreach (LegacyXlsExternalReference reference in workbook.ExternalReferences) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -1404,80 +1380,99 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     continue;
                 }
 
-                ExternalWorkbookPart externalWorkbookPart = workbookPart.AddNewPart<ExternalWorkbookPart>();
-                ExternalRelationship relationship = externalWorkbookPart.AddExternalRelationship(
-                    ExternalLinkPathRelationshipType,
-                    targetUri);
+                ExcelPartRef externalWorkbookPart = workbookPart.AddExternalWorkbookPart();
+                string relationshipId = externalWorkbookPart.AddExternalReference(ExternalLinkPathRelationshipType, targetUri);
+                externalWorkbookPart.Feed(CreateExternalLinkMarkup(relationshipId, reference, cancellationToken));
 
-                var externalBook = new ExternalBook { Id = relationship.Id };
-                if (reference.SheetNames.Count > 0) {
-                    externalBook.SheetNames = new SheetNames(reference.SheetNames
-                        .Where(sheetName => !string.IsNullOrWhiteSpace(sheetName))
-                        .Select(sheetName => {
-                            cancellationToken.ThrowIfCancellationRequested();
-                            return new SheetName { Val = sheetName };
-                        }));
-                }
-
-                ExternalDefinedNames? externalDefinedNames =
-                    CreateExternalDefinedNames(reference, cancellationToken);
-                if (externalDefinedNames != null) {
-                    externalBook.ExternalDefinedNames = externalDefinedNames;
-                }
-
-                externalWorkbookPart.ExternalLink = new ExternalLink(externalBook);
-                externalWorkbookPart.ExternalLink.Save();
-
-                ExternalReferences externalReferences = GetOrCreateExternalReferences(workbookRoot);
-                externalReferences.Append(new DocumentFormat.OpenXml.Spreadsheet.ExternalReference {
-                    Id = workbookPart.GetIdOfPart(externalWorkbookPart)
-                });
+                OfficeXmlNode externalReferences = GetOrCreateExternalReferences(workbookRoot);
+                OfficeXmlNode externalReference = externalReferences.Append(externalReferences.CreateElement(Main, "externalReference"));
+                externalReference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", workbookPart.GetIdOfPart(externalWorkbookPart));
             }
         }
 
-        private static ExternalReferences GetOrCreateExternalReferences(Workbook workbook) {
-            if (workbook.ExternalReferences != null) {
-                return workbook.ExternalReferences;
+        private static OfficeXmlNode GetOrCreateExternalReferences(OfficeXmlNode workbook) {
+            OfficeXmlNode externalReferences = workbook.Child(Main, "externalReferences");
+            if (externalReferences.Exists) {
+                return externalReferences;
             }
 
-            var externalReferences = new ExternalReferences();
-            OpenXmlElement? before = workbook.GetFirstChild<DefinedNames>();
-            before ??= workbook.GetFirstChild<CalculationProperties>();
-            before ??= workbook.GetFirstChild<OleSize>();
-            before ??= workbook.GetFirstChild<CustomWorkbookViews>();
-            before ??= workbook.GetFirstChild<PivotCaches>();
-            before ??= workbook.GetFirstChild<WebPublishing>();
-            before ??= workbook.GetFirstChild<FileRecoveryProperties>();
-            before ??= workbook.GetFirstChild<WebPublishObjects>();
-            before ??= workbook.GetFirstChild<WorkbookExtensionList>();
-            if (before != null) {
-                workbook.InsertBefore(externalReferences, before);
-            } else {
-                workbook.Append(externalReferences);
+            externalReferences = workbook.CreateElement(Main, "externalReferences");
+            OfficeXmlNode before = default;
+            foreach (string name in ExternalReferencesFollowers) {
+                before = workbook.Child(Main, name);
+                if (before.Exists) {
+                    break;
+                }
             }
 
-            return externalReferences;
+            return workbook.InsertBefore(externalReferences, before);
         }
 
-        private static ExternalDefinedNames? CreateExternalDefinedNames(
+        private static readonly string[] ExternalReferencesFollowers = {
+            "definedNames", "calcPr", "oleSize", "customWorkbookViews", "pivotCaches",
+            "webPublishing", "fileRecoveryPr", "webPublishObjects", "extLst"
+        };
+
+        // Writes the external link part the way the package writer serializes a new link: x-prefixed main namespace, no BOM.
+        private static byte[] CreateExternalLinkMarkup(
+            string relationshipId,
             LegacyXlsExternalReference reference,
             CancellationToken cancellationToken) {
-            List<ExternalDefinedName> names = reference.ExternalNames
-                .Where(name => !string.IsNullOrWhiteSpace(name.Name))
-                .Select(name => {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var projectedName = new ExternalDefinedName {
-                        Name = name.Name
-                    };
-                    if (name.LocalSheetIndex.HasValue && name.LocalSheetIndex.Value >= 0) {
-                        projectedName.SheetId = (uint)name.LocalSheetIndex.Value;
+            const string MainNamespace = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            const string RelationshipsNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+            using var output = new MemoryStream();
+            using (XmlWriter writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
+                writer.WriteStartDocument();
+                writer.WriteStartElement("x", "externalLink", MainNamespace);
+                writer.WriteStartElement("x", "externalBook", MainNamespace);
+                writer.WriteAttributeString("r", "id", RelationshipsNamespace, relationshipId);
+                if (reference.SheetNames.Count > 0) {
+                    writer.WriteStartElement("x", "sheetNames", MainNamespace);
+                    foreach (string sheetName in reference.SheetNames) {
+                        if (string.IsNullOrWhiteSpace(sheetName)) {
+                            continue;
+                        }
+
+                        cancellationToken.ThrowIfCancellationRequested();
+                        writer.WriteStartElement("x", "sheetName", MainNamespace);
+                        writer.WriteAttributeString("val", sheetName);
+                        writer.WriteEndElement();
                     }
 
-                    return projectedName;
-                })
-                .ToList();
+                    writer.WriteEndElement();
+                }
 
-            return names.Count == 0 ? null : new ExternalDefinedNames(names);
+                bool namesStarted = false;
+                foreach (LegacyXlsExternalName name in reference.ExternalNames) {
+                    if (string.IsNullOrWhiteSpace(name.Name)) {
+                        continue;
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (!namesStarted) {
+                        writer.WriteStartElement("x", "definedNames", MainNamespace);
+                        namesStarted = true;
+                    }
+
+                    writer.WriteStartElement("x", "definedName", MainNamespace);
+                    writer.WriteAttributeString("name", name.Name);
+                    if (name.LocalSheetIndex.HasValue && name.LocalSheetIndex.Value >= 0) {
+                        writer.WriteAttributeString("sheetId", ((uint)name.LocalSheetIndex.Value).ToString(CultureInfo.InvariantCulture));
+                    }
+
+                    writer.WriteEndElement();
+                }
+
+                if (namesStarted) {
+                    writer.WriteEndElement();
+                }
+
+                writer.WriteEndElement();
+                writer.WriteEndElement();
+                writer.WriteEndDocument();
+            }
+
+            return output.ToArray();
         }
 
         private static bool TryCreateExternalTargetUri(string target, out Uri? uri) {
@@ -1570,7 +1565,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                     projectedRun.FontFamilyClassification = font.Family;
                     projectedRun.FontCharacterSet = font.CharacterSet;
                     if (workbook.TryResolveColor(font.ColorIndex, out string? fontColor)) {
-                        projectedRun.Color = ExcelColor.FromSpreadsheetColor(null, fontColor);
+                        projectedRun.Color = ExcelColor.FromSpreadsheetColor(null, null, null, fontColor);
                     }
                 }
 

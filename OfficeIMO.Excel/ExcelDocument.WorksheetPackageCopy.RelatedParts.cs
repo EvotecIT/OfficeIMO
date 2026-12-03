@@ -1,16 +1,15 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Security.Cryptography;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private const int VmlShapeIdBlockSize = 1024;
+
 
         private static Regex VmlIdMapDataPattern => VmlCopyPatterns.IdMapData;
 
@@ -39,62 +38,44 @@ namespace OfficeIMO.Excel {
         /// points the copied worksheet XML at the new relationship ids.
         /// References whose source relationship cannot be resolved are removed.
         /// </summary>
-        private void CopyRelationshipBackedWorksheetFeatures(ExcelDocument sourceDocument, ExcelSheet sourceSheet, WorksheetPart copiedPart) {
-            WorksheetPart sourcePart = sourceSheet.WorksheetPart;
-            Worksheet worksheet = copiedPart.Worksheet ?? throw new InvalidOperationException("Worksheet is missing.");
+        private void CopyRelationshipBackedWorksheetFeatures(ExcelDocument sourceDocument, ExcelSheet sourceSheet, ExcelPartRef copiedPart) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            ExcelPartRef sourcePart = ExcelPartRef.Worksheet(sourceSheet);
+            OfficeXmlNode worksheet = copiedPart.Root;
+            if (worksheet.IsNone) throw new InvalidOperationException("Worksheet is missing.");
             sourceSheet.CommitCommentVmlChanges();
             var cloner = new RelatedPartCloner();
 
-            foreach (DocumentFormat.OpenXml.Spreadsheet.Drawing drawing in worksheet.Elements<DocumentFormat.OpenXml.Spreadsheet.Drawing>().ToList()) {
-                string? id = CloneWorksheetRelatedPart<DrawingsPart>(sourcePart, copiedPart, drawing.Id?.Value, cloner);
-                if (id == null) {
-                    drawing.Remove();
-                } else {
-                    drawing.Id = id;
-                }
-            }
+            CloneWorksheetRelatedParts(worksheet, "drawing", ExcelPartKind.Drawings);
+            CloneWorksheetRelatedParts(worksheet, "legacyDrawing", ExcelPartKind.VmlDrawing);
+            CloneWorksheetRelatedParts(worksheet, "legacyDrawingHF", ExcelPartKind.VmlDrawing);
+            CloneWorksheetRelatedParts(worksheet, "picture", ExcelPartKind.Image);
 
-            foreach (LegacyDrawing legacyDrawing in worksheet.Elements<LegacyDrawing>().ToList()) {
-                string? id = CloneWorksheetRelatedPart<VmlDrawingPart>(sourcePart, copiedPart, legacyDrawing.Id?.Value, cloner);
-                if (id == null) {
-                    legacyDrawing.Remove();
-                } else {
-                    legacyDrawing.Id = id;
-                }
-            }
-
-            foreach (LegacyDrawingHeaderFooter legacyDrawing in worksheet.Elements<LegacyDrawingHeaderFooter>().ToList()) {
-                string? id = CloneWorksheetRelatedPart<VmlDrawingPart>(sourcePart, copiedPart, legacyDrawing.Id?.Value, cloner);
-                if (id == null) {
-                    legacyDrawing.Remove();
-                } else {
-                    legacyDrawing.Id = id;
-                }
-            }
-
-            foreach (Picture picture in worksheet.Elements<Picture>().ToList()) {
-                string? id = CloneWorksheetRelatedPart<ImagePart>(sourcePart, copiedPart, picture.Id?.Value, cloner);
-                if (id == null) {
-                    picture.Remove();
-                } else {
-                    picture.Id = id;
-                }
-            }
-
-            WorksheetCommentsPart? sourceCommentsPart = sourcePart.WorksheetCommentsPart;
-            if (sourceCommentsPart != null) {
+            ExcelPartRef sourceCommentsPart = sourcePart.FirstPartOfKind(ExcelPartKind.WorksheetComments);
+            if (sourceCommentsPart.Exists) {
                 cloner.Clone(sourceCommentsPart, copiedPart, MakeUnusedRelationshipId(copiedPart));
             }
 
-            foreach (WorksheetThreadedCommentsPart sourceThreadedCommentsPart in sourcePart.WorksheetThreadedCommentsParts) {
+            foreach (ExcelPartRef sourceThreadedCommentsPart in sourcePart.PartsOfKind(ExcelPartKind.ThreadedComments).ToList()) {
                 cloner.Clone(sourceThreadedCommentsPart, copiedPart, MakeUnusedRelationshipId(copiedPart));
             }
 
             CopyWorksheetHyperlinkRelationships(sourcePart, copiedPart, worksheet);
             RemoveCopiedSlicerAndTimelineFrames(copiedPart);
-            IReadOnlyDictionary<VmlDrawingPart, Dictionary<int, int>> shapeBlockMaps = RenumberCopiedVmlShapeIds(copiedPart);
+            IReadOnlyDictionary<ExcelPartRef, Dictionary<int, int>> shapeBlockMaps = RenumberCopiedVmlShapeIds(copiedPart);
             RemapCopiedDrawingVmlShapeReferences(copiedPart, worksheet, shapeBlockMaps);
             RemapCopiedThreadedComments(sourceDocument, copiedPart);
+
+            void CloneWorksheetRelatedParts(OfficeXmlNode root, string localName, ExcelPartKind kind) {
+                foreach (OfficeXmlNode reference in root.Children(ns, localName).ToList()) {
+                    string? id = CloneWorksheetRelatedPart(sourcePart, copiedPart, kind, reference.Attribute(OfficeXmlNamespaces.Relationships, "id"), cloner);
+                    if (id == null) {
+                        reference.Remove();
+                    } else {
+                        reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
+                    }
+                }
+            }
         }
 
         /// <summary>
@@ -102,18 +83,19 @@ namespace OfficeIMO.Excel {
         /// <c>mc:AlternateContent</c> wrapper, because the copy does not carry the
         /// slicer and timeline parts those frames point to.
         /// </summary>
-        private static void RemoveCopiedSlicerAndTimelineFrames(WorksheetPart copiedPart) {
-            DocumentFormat.OpenXml.Drawing.Spreadsheet.WorksheetDrawing? drawing = copiedPart.DrawingsPart?.WorksheetDrawing;
-            if (drawing == null) {
+        private static void RemoveCopiedSlicerAndTimelineFrames(ExcelPartRef copiedPart) {
+            ExcelPartRef drawingsPart = copiedPart.Drawings;
+            OfficeXmlNode drawing = drawingsPart.Root;
+            if (drawing.IsNone) {
                 return;
             }
 
             bool changed = false;
-            foreach (OpenXmlElement anchor in drawing.ChildElements.ToList()) {
+            foreach (OfficeXmlNode anchor in drawing.Children().ToList()) {
                 // Match by name: frames inside mc:AlternateContent may be unknown elements rather than typed GraphicData.
-                bool isSlicerOrTimeline = anchor.Descendants<OpenXmlElement>()
+                bool isSlicerOrTimeline = Descendants(anchor)
                     .Where(_ => string.Equals(_.LocalName, "graphicData", StringComparison.Ordinal))
-                    .Select(_ => _.GetAttributes().FirstOrDefault(_ => string.Equals(_.LocalName, "uri", StringComparison.Ordinal)).Value)
+                    .Select(_ => _.Attributes().FirstOrDefault(_ => string.Equals(_.LocalName, "uri", StringComparison.Ordinal)).Value)
                     .Any(_ => string.Equals(_, SlicerGraphicDataUri, StringComparison.OrdinalIgnoreCase)
                         || string.Equals(_, TimelineGraphicDataUri, StringComparison.OrdinalIgnoreCase));
                 if (isSlicerOrTimeline) {
@@ -123,7 +105,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (changed) {
-                drawing.Save();
+                drawingsPart.SaveRoot();
             }
         }
 
@@ -132,22 +114,23 @@ namespace OfficeIMO.Excel {
         /// in step with the renumbered VML shape ids.
         /// </summary>
         private static void RemapCopiedDrawingVmlShapeReferences(
-            WorksheetPart copiedPart,
-            Worksheet worksheet,
-            IReadOnlyDictionary<VmlDrawingPart, Dictionary<int, int>> shapeBlockMaps) {
-            DocumentFormat.OpenXml.Drawing.Spreadsheet.WorksheetDrawing? drawing = copiedPart.DrawingsPart?.WorksheetDrawing;
-            string? legacyDrawingId = worksheet.GetFirstChild<LegacyDrawing>()?.Id?.Value;
-            if (drawing == null
+            ExcelPartRef copiedPart,
+            OfficeXmlNode worksheet,
+            IReadOnlyDictionary<ExcelPartRef, Dictionary<int, int>> shapeBlockMaps) {
+            ExcelPartRef drawingsPart = copiedPart.Drawings;
+            OfficeXmlNode drawing = drawingsPart.Root;
+            string? legacyDrawingId = worksheet.Child(OfficeXmlNamespaces.SpreadsheetML, "legacyDrawing").Attribute(OfficeXmlNamespaces.Relationships, "id");
+            if (drawing.IsNone
                 || string.IsNullOrWhiteSpace(legacyDrawingId)
-                || TryGetRelatedPart(copiedPart, legacyDrawingId!) is not VmlDrawingPart vmlPart
+                || TryGetRelatedPart(copiedPart, legacyDrawingId!) is not { Kind: ExcelPartKind.VmlDrawing } vmlPart
                 || !shapeBlockMaps.TryGetValue(vmlPart, out Dictionary<int, int>? blockMap)
                 || blockMap.Count == 0) {
                 return;
             }
 
             bool changed = false;
-            foreach (OpenXmlElement element in drawing.Descendants<OpenXmlElement>()) {
-                foreach (OpenXmlAttribute attribute in element.GetAttributes()) {
+            foreach (OfficeXmlNode element in Descendants(drawing)) {
+                foreach (OfficeXmlAttribute attribute in element.Attributes()) {
                     if (!string.Equals(attribute.LocalName, "spid", StringComparison.Ordinal) || attribute.Value == null) {
                         continue;
                     }
@@ -162,28 +145,26 @@ namespace OfficeIMO.Excel {
                     }
 
                     int targetShapeId = (targetBlock * VmlShapeIdBlockSize) + (shapeId % VmlShapeIdBlockSize);
-                    element.SetAttribute(new OpenXmlAttribute(
-                        attribute.Prefix,
-                        attribute.LocalName,
-                        attribute.NamespaceUri,
-                        "_x0000_s" + targetShapeId.ToString(CultureInfo.InvariantCulture)));
+                    ExcelPartRef.SetQualifiedAttribute(element, attribute.NamespaceUri, attribute.LocalName,
+                        "_x0000_s" + targetShapeId.ToString(CultureInfo.InvariantCulture));
                     changed = true;
                 }
             }
 
             if (changed) {
-                drawing.Save();
+                drawingsPart.SaveRoot();
             }
         }
 
-        private static string? CloneWorksheetRelatedPart<TPart>(
-            WorksheetPart sourcePart,
-            WorksheetPart copiedPart,
+        private static string? CloneWorksheetRelatedPart(
+            ExcelPartRef sourcePart,
+            ExcelPartRef copiedPart,
+            ExcelPartKind kind,
             string? sourceRelationshipId,
-            RelatedPartCloner cloner)
-            where TPart : OpenXmlPart {
+            RelatedPartCloner cloner) {
             if (string.IsNullOrWhiteSpace(sourceRelationshipId)
-                || TryGetRelatedPart(sourcePart, sourceRelationshipId!) is not TPart related) {
+                || TryGetRelatedPart(sourcePart, sourceRelationshipId!) is not { } related
+                || related.Kind != kind) {
                 return null;
             }
 
@@ -192,38 +173,46 @@ namespace OfficeIMO.Excel {
             return relationshipId;
         }
 
-        private static OpenXmlPart? TryGetRelatedPart(OpenXmlPartContainer container, string relationshipId) {
-            foreach (IdPartPair pair in container.Parts) {
-                if (string.Equals(pair.RelationshipId, relationshipId, StringComparison.Ordinal)) {
-                    return pair.OpenXmlPart;
+        private static ExcelPartRef? TryGetRelatedPart(ExcelPartRef container, string relationshipId) {
+            foreach ((string id, ExcelPartRef part) in container.Parts) {
+                if (string.Equals(id, relationshipId, StringComparison.Ordinal)) {
+                    return part;
                 }
             }
 
             return null;
         }
 
-        private static void CopyWorksheetHyperlinkRelationships(WorksheetPart sourcePart, WorksheetPart copiedPart, Worksheet worksheet) {
+        private static void CopyWorksheetHyperlinkRelationships(ExcelPartRef sourcePart, ExcelPartRef copiedPart, OfficeXmlNode worksheet) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
             var copiedRelationshipIds = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (Hyperlinks hyperlinks in worksheet.Elements<Hyperlinks>().ToList()) {
-                foreach (Hyperlink hyperlink in hyperlinks.Elements<Hyperlink>().Where(_ => _.Id != null).ToList()) {
-                    string sourceRelationshipId = hyperlink.Id!.Value ?? string.Empty;
+            foreach (OfficeXmlNode hyperlinks in worksheet.Children(ns, "hyperlinks").ToList()) {
+                foreach (OfficeXmlNode hyperlink in hyperlinks.Children(ns, "hyperlink").ToList()
+                    .Where(_ => _.Attribute(OfficeXmlNamespaces.Relationships, "id") != null).ToList()) {
+                    string sourceRelationshipId = hyperlink.Attribute(OfficeXmlNamespaces.Relationships, "id") ?? string.Empty;
                     if (!copiedRelationshipIds.TryGetValue(sourceRelationshipId, out string? relationshipId)) {
-                        HyperlinkRelationship? sourceRelationship = sourcePart.HyperlinkRelationships
-                            .FirstOrDefault(_ => string.Equals(_.Id, sourceRelationshipId, StringComparison.Ordinal));
+                        (string Id, Uri Target, bool IsExternal)? sourceRelationship = null;
+                        foreach (var candidate in sourcePart.Hyperlinks()) {
+                            if (string.Equals(candidate.Id, sourceRelationshipId, StringComparison.Ordinal)) {
+                                sourceRelationship = candidate;
+                                break;
+                            }
+                        }
+
                         if (sourceRelationship == null) {
                             hyperlink.Remove();
                             continue;
                         }
 
                         relationshipId = MakeUnusedRelationshipId(copiedPart);
-                        copiedPart.AddHyperlinkRelationship(sourceRelationship.Uri, sourceRelationship.IsExternal, relationshipId);
+                        copiedPart.AddHyperlink(sourceRelationship.Value.Target, sourceRelationship.Value.IsExternal, relationshipId);
                         copiedRelationshipIds.Add(sourceRelationshipId, relationshipId);
                     }
 
-                    hyperlink.Id = relationshipId;
+                    hyperlink.SetAttribute(OfficeXmlNamespaces.Relationships, "id", relationshipId);
                 }
 
-                if (!hyperlinks.Elements<Hyperlink>().Any()) {
+                if (hyperlinks.Child(ns, "hyperlink").IsNone) {
                     hyperlinks.Remove();
                 }
             }
@@ -233,9 +222,9 @@ namespace OfficeIMO.Excel {
         /// Moves each copied VML drawing onto shape-id blocks no other VML drawing in this
         /// workbook uses, so comment and header/footer shapes keep workbook-unique ids.
         /// </summary>
-        private IReadOnlyDictionary<VmlDrawingPart, Dictionary<int, int>> RenumberCopiedVmlShapeIds(WorksheetPart copiedPart) {
-            var blockMaps = new Dictionary<VmlDrawingPart, Dictionary<int, int>>();
-            foreach (VmlDrawingPart vmlPart in copiedPart.VmlDrawingParts.ToList()) {
+        private IReadOnlyDictionary<ExcelPartRef, Dictionary<int, int>> RenumberCopiedVmlShapeIds(ExcelPartRef copiedPart) {
+            var blockMaps = new Dictionary<ExcelPartRef, Dictionary<int, int>>();
+            foreach (ExcelPartRef vmlPart in copiedPart.PartsOfKind(ExcelPartKind.VmlDrawing).ToList()) {
                 string text = ReadVmlText(vmlPart);
                 HashSet<int> usedBlocks = CollectUsedVmlShapeBlocks(vmlPart);
                 int nextBlock = usedBlocks.Count == 0 ? 1 : usedBlocks.Max() + 1;
@@ -282,7 +271,7 @@ namespace OfficeIMO.Excel {
                     continue;
                 }
 
-                using Stream stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write);
+                using Stream stream = vmlPart.OpenWrite();
                 byte[] bytes = VmlByteTransparentEncoding.GetBytes(renumbered);
                 stream.Write(bytes, 0, bytes.Length);
             }
@@ -290,13 +279,13 @@ namespace OfficeIMO.Excel {
             return blockMaps;
         }
 
-        private HashSet<int> CollectUsedVmlShapeBlocks(VmlDrawingPart excludedPart) {
+        private HashSet<int> CollectUsedVmlShapeBlocks(ExcelPartRef excludedPart) {
             ExcelSheet.CommitPendingCommentDrawings(ExcelPartRef.Workbook(this));
             var blocks = new HashSet<int>();
-            var visited = new HashSet<VmlDrawingPart>();
-            foreach (WorksheetPart worksheetPart in WorkbookPartRoot.WorksheetParts) {
-                foreach (VmlDrawingPart vmlPart in worksheetPart.VmlDrawingParts) {
-                    if (ReferenceEquals(vmlPart, excludedPart) || !visited.Add(vmlPart)) {
+            var visited = new HashSet<ExcelPartRef>();
+            foreach (ExcelPartRef worksheetPart in ExcelPartRef.WorksheetParts(this)) {
+                foreach (ExcelPartRef vmlPart in worksheetPart.PartsOfKind(ExcelPartKind.VmlDrawing)) {
+                    if (vmlPart == excludedPart || !visited.Add(vmlPart)) {
                         continue;
                     }
 
@@ -320,8 +309,8 @@ namespace OfficeIMO.Excel {
             return blocks;
         }
 
-        private static string ReadVmlText(VmlDrawingPart vmlPart) {
-            using Stream stream = vmlPart.GetStream(FileMode.Open, FileAccess.Read);
+        private static string ReadVmlText(ExcelPartRef vmlPart) {
+            using Stream stream = vmlPart.OpenRead();
             using var reader = new StreamReader(stream, VmlByteTransparentEncoding, detectEncodingFromByteOrderMarks: false);
             return reader.ReadToEnd();
         }
@@ -330,18 +319,18 @@ namespace OfficeIMO.Excel {
         /// Gives copied threaded comments new workbook-unique ids, keeps legacy comment
         /// placeholders linked to them and brings the people they reference into this workbook.
         /// </summary>
-        private void RemapCopiedThreadedComments(ExcelDocument sourceDocument, WorksheetPart copiedPart) {
-            var commentParts = copiedPart.WorksheetThreadedCommentsParts
-                .Where(_ => _.ThreadedComments != null)
+        private void RemapCopiedThreadedComments(ExcelDocument sourceDocument, ExcelPartRef copiedPart) {
+            var commentParts = copiedPart.PartsOfKind(ExcelPartKind.ThreadedComments)
+                .Where(_ => _.Root.Exists)
                 .ToList();
             if (commentParts.Count == 0) {
                 return;
             }
 
             var idMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (WorksheetThreadedCommentsPart part in commentParts) {
-                foreach (Threaded.ThreadedComment comment in part.ThreadedComments!.Elements<Threaded.ThreadedComment>()) {
-                    string? id = comment.Id?.Value;
+            foreach (ExcelPartRef part in commentParts) {
+                foreach (OfficeXmlNode comment in ThreadedChildren(part.Root, "threadedComment")) {
+                    string? id = comment.Attribute("id");
                     if (!string.IsNullOrWhiteSpace(id) && !idMap.ContainsKey(id!)) {
                         idMap.Add(id!, "{" + Guid.NewGuid().ToString().ToUpperInvariant() + "}");
                     }
@@ -349,129 +338,152 @@ namespace OfficeIMO.Excel {
             }
 
             var personIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (WorksheetThreadedCommentsPart part in commentParts) {
-                foreach (Threaded.ThreadedComment comment in part.ThreadedComments!.Elements<Threaded.ThreadedComment>()) {
-                    if (!string.IsNullOrWhiteSpace(comment.PersonId?.Value)) personIds.Add(comment.PersonId!.Value!);
-                    foreach (Threaded.Mention mention in comment.Descendants<Threaded.Mention>()) {
-                        if (!string.IsNullOrWhiteSpace(mention.MentionpersonId?.Value)) personIds.Add(mention.MentionpersonId!.Value!);
+            foreach (ExcelPartRef part in commentParts) {
+                foreach (OfficeXmlNode comment in ThreadedChildren(part.Root, "threadedComment")) {
+                    string? commentPersonId = comment.Attribute("personId");
+                    if (!string.IsNullOrWhiteSpace(commentPersonId)) personIds.Add(commentPersonId!);
+                    foreach (OfficeXmlNode mention in ThreadedMentions(comment)) {
+                        string? mentionPersonId = mention.Attribute("mentionpersonId");
+                        if (!string.IsNullOrWhiteSpace(mentionPersonId)) personIds.Add(mentionPersonId!);
                     }
                 }
             }
-            IReadOnlyDictionary<string, string> personIdMap = ReferenceEquals(sourceDocument.WorkbookPartRoot, WorkbookPartRoot)
+            ExcelPartRef sourceWorkbookPart = ExcelPartRef.Workbook(sourceDocument);
+            IReadOnlyDictionary<string, string> personIdMap = sourceWorkbookPart == ExcelPartRef.Workbook(this)
                 ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                : CopyReferencedWorkbookPersons(sourceDocument.WorkbookPartRoot, personIds);
-            foreach (WorksheetThreadedCommentsPart part in commentParts) {
-                foreach (Threaded.ThreadedComment comment in part.ThreadedComments!.Elements<Threaded.ThreadedComment>()) {
-                    if (comment.Id?.Value is string id && idMap.TryGetValue(id, out string? newId)) {
-                        comment.Id = newId;
+                : CopyReferencedWorkbookPersons(sourceWorkbookPart, personIds);
+            foreach (ExcelPartRef part in commentParts) {
+                foreach (OfficeXmlNode comment in ThreadedChildren(part.Root, "threadedComment")) {
+                    if (comment.Attribute("id") is string id && idMap.TryGetValue(id, out string? newId)) {
+                        comment.SetAttribute("id", newId);
                     }
 
-                    if (comment.ParentId?.Value is string parentId && idMap.TryGetValue(parentId, out string? newParentId)) {
-                        comment.ParentId = newParentId;
+                    if (comment.Attribute("parentId") is string parentId && idMap.TryGetValue(parentId, out string? newParentId)) {
+                        comment.SetAttribute("parentId", newParentId);
                     }
 
-                    if (comment.PersonId?.Value is string personId && personIdMap.TryGetValue(personId, out string? newPersonId)) {
-                        comment.PersonId = newPersonId;
+                    if (comment.Attribute("personId") is string personId && personIdMap.TryGetValue(personId, out string? newPersonId)) {
+                        comment.SetAttribute("personId", newPersonId);
                     }
-                    foreach (Threaded.Mention mention in comment.Descendants<Threaded.Mention>()) {
-                        if (mention.MentionpersonId?.Value is string mentionedId && personIdMap.TryGetValue(mentionedId, out string? newMentionedId)) {
-                            mention.MentionpersonId = newMentionedId;
+                    foreach (OfficeXmlNode mention in ThreadedMentions(comment)) {
+                        if (mention.Attribute("mentionpersonId") is string mentionedId && personIdMap.TryGetValue(mentionedId, out string? newMentionedId)) {
+                            mention.SetAttribute("mentionpersonId", newMentionedId);
                         }
                     }
                 }
 
-                part.ThreadedComments!.Save();
+                part.SaveRoot();
             }
 
-            RemapLegacyThreadedCommentPlaceholders(copiedPart.WorksheetCommentsPart, idMap);
+            RemapLegacyThreadedCommentPlaceholders(copiedPart.FirstPartOfKind(ExcelPartKind.WorksheetComments), idMap);
         }
 
-        private static void RemapLegacyThreadedCommentPlaceholders(WorksheetCommentsPart? commentsPart, IReadOnlyDictionary<string, string> idMap) {
-            Comments? comments = commentsPart?.Comments;
-            if (comments == null) {
+        /// <summary>The threaded-comments children of <paramref name="parent"/> with this name.</summary>
+        private static List<OfficeXmlNode> ThreadedChildren(OfficeXmlNode parent, string localName) =>
+            parent.Children().ToList().Where(child => child.Is(ThreadedCommentsNamespace, localName)).ToList();
+
+        /// <summary>The mentions below a threaded comment.</summary>
+        private static List<OfficeXmlNode> ThreadedMentions(OfficeXmlNode comment) =>
+            Descendants(comment).Where(element => element.Is(ThreadedCommentsNamespace, "mention")).ToList();
+
+        private static void RemapLegacyThreadedCommentPlaceholders(ExcelPartRef commentsPart, IReadOnlyDictionary<string, string> idMap) {
+            const int ns = OfficeXmlNamespaces.SpreadsheetML;
+            OfficeXmlNode comments = commentsPart.Root;
+            if (comments.IsNone) {
                 return;
             }
 
             const string threadedAuthorPrefix = "tc=";
             bool changed = false;
-            foreach (Author author in comments.Authors?.Elements<Author>() ?? Enumerable.Empty<Author>()) {
-                string text = author.Text ?? string.Empty;
+            foreach (OfficeXmlNode author in comments.Child(ns, "authors").Children(ns, "author").ToList()) {
+                string text = author.InnerText;
                 if (text.StartsWith(threadedAuthorPrefix, StringComparison.OrdinalIgnoreCase)
                     && idMap.TryGetValue(text.Substring(threadedAuthorPrefix.Length), out string? newId)) {
-                    author.Text = threadedAuthorPrefix + newId;
+                    author.SetInnerText(threadedAuthorPrefix + newId);
                     changed = true;
                 }
             }
 
-            foreach (Comment comment in comments.CommentList?.Elements<Comment>() ?? Enumerable.Empty<Comment>()) {
-                foreach (OpenXmlAttribute attribute in comment.GetAttributes()) {
+            foreach (OfficeXmlNode comment in comments.Child(ns, "commentList").Children(ns, "comment").ToList()) {
+                foreach (OfficeXmlAttribute attribute in comment.Attributes()) {
                     if (string.Equals(attribute.LocalName, "uid", StringComparison.Ordinal)
                         && attribute.Value != null
                         && idMap.TryGetValue(attribute.Value, out string? newId)) {
-                        comment.SetAttribute(new OpenXmlAttribute(attribute.Prefix, attribute.LocalName, attribute.NamespaceUri, newId));
+                        ExcelPartRef.SetQualifiedAttribute(comment, attribute.NamespaceUri, attribute.LocalName, newId);
                         changed = true;
                     }
                 }
             }
 
             if (changed) {
-                comments.Save();
+                commentsPart.SaveRoot();
             }
         }
 
-        private IReadOnlyDictionary<string, string> CopyReferencedWorkbookPersons(WorkbookPart sourceWorkbookPart, IReadOnlyCollection<string> personIds) {
+        /// <summary>The people of a workbook's person parts, in part order.</summary>
+        private static IEnumerable<OfficeXmlNode> ReadWorkbookPersons(ExcelPartRef workbookPart) =>
+            workbookPart.PartsOfKind(ExcelPartKind.WorkbookPeople)
+                .SelectMany(part => part.Root.IsNone ? new List<OfficeXmlNode>() : ThreadedChildren(part.Root, "person"));
+
+        private IReadOnlyDictionary<string, string> CopyReferencedWorkbookPersons(ExcelPartRef sourceWorkbookPart, IReadOnlyCollection<string> personIds) {
             var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (personIds.Count == 0) return result;
 
-            var existing = new Dictionary<string, Threaded.Person>(StringComparer.OrdinalIgnoreCase);
-            foreach (Threaded.Person person in WorkbookPartRoot.WorkbookPersonParts
-                .SelectMany(_ => _.PersonList?.Elements<Threaded.Person>() ?? Enumerable.Empty<Threaded.Person>())) {
-                if (!string.IsNullOrWhiteSpace(person.Id?.Value) && !existing.ContainsKey(person.Id!.Value!)) existing.Add(person.Id.Value!, person);
+            ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
+            var existing = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeXmlNode person in ReadWorkbookPersons(workbookPart)) {
+                string? id = person.Attribute("id");
+                if (!string.IsNullOrWhiteSpace(id) && !existing.ContainsKey(id!)) existing.Add(id!, person);
             }
-            var sourcePersons = new Dictionary<string, Threaded.Person>(StringComparer.OrdinalIgnoreCase);
-            foreach (Threaded.Person person in sourceWorkbookPart.WorkbookPersonParts
-                .SelectMany(_ => _.PersonList?.Elements<Threaded.Person>() ?? Enumerable.Empty<Threaded.Person>())) {
-                if (!string.IsNullOrWhiteSpace(person.Id?.Value) && !sourcePersons.ContainsKey(person.Id!.Value!)) sourcePersons.Add(person.Id.Value!, person);
+            var sourcePersons = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
+            foreach (OfficeXmlNode person in ReadWorkbookPersons(sourceWorkbookPart)) {
+                string? id = person.Attribute("id");
+                if (!string.IsNullOrWhiteSpace(id) && !sourcePersons.ContainsKey(id!)) sourcePersons.Add(id!, person);
             }
 
-            Threaded.PersonList? targetList = null;
+            ExcelPartRef personPart = default;
+            OfficeXmlNode targetList = default;
             foreach (string personId in personIds) {
-                sourcePersons.TryGetValue(personId, out Threaded.Person? sourcePerson);
+                sourcePersons.TryGetValue(personId, out OfficeXmlNode sourcePerson);
                 string targetId = personId;
-                if (existing.TryGetValue(personId, out Threaded.Person? targetPerson)) {
-                    if (sourcePerson != null && SamePerson(targetPerson, sourcePerson)) continue;
+                if (existing.TryGetValue(personId, out OfficeXmlNode targetPerson)) {
+                    if (sourcePerson.Exists && SamePerson(targetPerson, sourcePerson)) continue;
                     // Derive the replacement from the original identity so later imports of the
                     // same source person reuse it without conflating two people with the same name.
                     int salt = 0;
                     do {
-                        targetId = CreateCopiedPersonId(personId, sourcePerson?.OuterXml, salt++);
+                        targetId = CreateCopiedPersonId(personId, sourcePerson.Exists ? ExcelPartRef.ReadMarkupText(sourcePerson) : null, salt++);
                     } while (sourcePersons.ContainsKey(targetId)
                         || (existing.TryGetValue(targetId, out targetPerson)
-                            && (sourcePerson == null || !SamePerson(targetPerson, sourcePerson))));
+                            && (sourcePerson.IsNone || !SamePerson(targetPerson, sourcePerson))));
                     result.Add(personId, targetId);
                     if (existing.ContainsKey(targetId)) continue;
                 }
                 // An unresolved source reference stays unresolved, even if its original ID
                 // collided with a target person. Never invent an author for it.
-                if (sourcePerson == null) continue;
-                if (targetList == null) {
-                    WorkbookPersonPart personPart = WorkbookPartRoot.WorkbookPersonParts.FirstOrDefault()
-                        ?? WorkbookPartRoot.AddNewPart<WorkbookPersonPart>();
-                    targetList = personPart.PersonList ??= new Threaded.PersonList();
+                if (sourcePerson.IsNone) continue;
+                if (targetList.IsNone) {
+                    personPart = workbookPart.FirstPartOfKind(ExcelPartKind.WorkbookPeople);
+                    if (personPart.IsNone) personPart = workbookPart.AddNewPart(ExcelPartKind.WorkbookPeople);
+                    targetList = personPart.Root;
+                    if (targetList.IsNone) {
+                        targetList = personPart.SetRootMarkup(Encoding.UTF8.GetBytes("<personList xmlns=\"" + ThreadedCommentsNamespace + "\"/>"));
+                    }
                 }
-                var copy = (Threaded.Person)sourcePerson.CloneNode(true);
-                copy.Id = targetId;
-                targetList.Append(copy);
+                OfficeXmlNode copy = sourcePerson.Clone();
+                copy.SetAttribute("id", targetId);
+                copy = targetList.Append(copy);
                 existing.Add(targetId, copy);
             }
-            targetList?.Save();
+            if (targetList.Exists) personPart.SaveRoot();
             return result;
         }
 
-        private static bool SamePerson(Threaded.Person target, Threaded.Person source) {
-            var normalized = (Threaded.Person)target.CloneNode(true);
-            normalized.Id = source.Id?.Value;
-            return string.Equals(normalized.OuterXml, source.OuterXml, StringComparison.Ordinal);
+        private static bool SamePerson(OfficeXmlNode target, OfficeXmlNode source) {
+            OfficeXmlNode normalized = target.Clone();
+            normalized.SetAttribute("id", source.Attribute("id"));
+            // A person copied into another list can be written with another prefix for the same namespace.
+            return Xlsb.Projection.XlsbProjectionXmlComparer.SameContent(normalized, source);
         }
 
         private static string CreateCopiedPersonId(string originalId, string? personXml, int salt) {
@@ -489,101 +501,46 @@ namespace OfficeIMO.Excel {
         /// Child relationship ids are kept because every copied part starts with no relationships.
         /// </summary>
         private sealed class RelatedPartCloner {
-            private readonly Dictionary<OpenXmlPart, OpenXmlPart> _copied = new Dictionary<OpenXmlPart, OpenXmlPart>();
+            private readonly Dictionary<ExcelPartRef, ExcelPartRef> _copied = new Dictionary<ExcelPartRef, ExcelPartRef>();
 
-            internal OpenXmlPart Clone(OpenXmlPart sourcePart, OpenXmlPartContainer owner, string relationshipId) {
-                if (_copied.TryGetValue(sourcePart, out OpenXmlPart? existing)) {
-                    owner.AddPart(existing, relationshipId);
+            internal ExcelPartRef Clone(ExcelPartRef sourcePart, ExcelPartRef owner, string? relationshipId) {
+                if (_copied.TryGetValue(sourcePart, out ExcelPartRef existing)) {
+                    owner.AddRelatedPart(existing, relationshipId);
                     return existing;
                 }
 
-                OpenXmlPart targetPart = AddPartLike(owner, sourcePart, relationshipId);
+                ExcelPartRef targetPart = owner.AddPartLike(sourcePart, relationshipId);
                 _copied.Add(sourcePart, targetPart);
                 CopyPartData(sourcePart, targetPart);
 
-                foreach (HyperlinkRelationship relationship in sourcePart.HyperlinkRelationships) {
-                    targetPart.AddHyperlinkRelationship(relationship.Uri, relationship.IsExternal, relationship.Id);
+                foreach ((string id, Uri target, bool isExternal) in sourcePart.Hyperlinks().ToList()) {
+                    targetPart.AddHyperlink(target, isExternal, id);
                 }
 
-                foreach (ExternalRelationship relationship in sourcePart.ExternalRelationships) {
-                    targetPart.AddExternalRelationship(relationship.RelationshipType, relationship.Uri, relationship.Id);
+                foreach ((string id, string type, Uri target) in sourcePart.ExternalRelationships().ToList()) {
+                    targetPart.AddExternalReference(type, target, id);
                 }
 
-                foreach (IdPartPair child in sourcePart.Parts.ToList()) {
-                    Clone(child.OpenXmlPart, targetPart, child.RelationshipId);
+                foreach ((string id, ExcelPartRef child) in sourcePart.Parts.ToList()) {
+                    Clone(child, targetPart, id);
                 }
 
                 return targetPart;
             }
 
-            private static void CopyPartData(OpenXmlPart sourcePart, OpenXmlPart targetPart) {
-                if (sourcePart is WorksheetPart worksheet && ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(worksheet), out ExcelWorksheetGrid grid)) {
-                    using Stream output = targetPart.GetStream(FileMode.Create, FileAccess.Write);
+            private static void CopyPartData(ExcelPartRef sourcePart, ExcelPartRef targetPart) {
+                if (sourcePart.Kind == ExcelPartKind.Worksheet && ExcelSheet.TryGetLoadedGrid(sourcePart, out ExcelWorksheetGrid grid)) {
+                    using Stream output = targetPart.OpenWrite();
                     ExcelSheet.WriteWorksheet(grid, output);
                     return;
                 }
                 // A loaded root may hold edits that were never written back to the part stream.
-                if (sourcePart.IsRootElementLoaded && sourcePart.RootElement is OpenXmlPartRootElement root) {
-                    using Stream targetStream = targetPart.GetStream(FileMode.Create, FileAccess.Write);
-                    root.Save(targetStream);
+                if (sourcePart.TrySaveLoadedRootTo(targetPart)) {
                     return;
                 }
 
-                using Stream sourceStream = sourcePart.GetStream(FileMode.Open, FileAccess.Read);
-                targetPart.FeedData(sourceStream);
-            }
-
-            private static OpenXmlPart AddPartLike(OpenXmlPartContainer owner, OpenXmlPart sourcePart, string relationshipId) {
-                string contentType = sourcePart.ContentType;
-                switch (sourcePart) {
-                    case DrawingsPart:
-                        return owner.AddNewPart<DrawingsPart>(contentType, relationshipId);
-                    case ChartPart:
-                        return owner.AddNewPart<ChartPart>(contentType, relationshipId);
-                    case ExtendedChartPart:
-                        return owner.AddNewPart<ExtendedChartPart>(contentType, relationshipId);
-                    case ChartDrawingPart:
-                        return owner.AddNewPart<ChartDrawingPart>(contentType, relationshipId);
-                    case ChartStylePart:
-                        return owner.AddNewPart<ChartStylePart>(contentType, relationshipId);
-                    case ChartColorStylePart:
-                        return owner.AddNewPart<ChartColorStylePart>(contentType, relationshipId);
-                    case ThemeOverridePart:
-                        return owner.AddNewPart<ThemeOverridePart>(contentType, relationshipId);
-                    case ImagePart:
-                        return owner.AddNewPart<ImagePart>(contentType, relationshipId);
-                    case EmbeddedPackagePart:
-                        return owner.AddNewPart<EmbeddedPackagePart>(contentType, relationshipId);
-                    case EmbeddedObjectPart:
-                        return owner.AddNewPart<EmbeddedObjectPart>(contentType, relationshipId);
-                    case DiagramColorsPart:
-                        return owner.AddNewPart<DiagramColorsPart>(contentType, relationshipId);
-                    case DiagramDataPart:
-                        return owner.AddNewPart<DiagramDataPart>(contentType, relationshipId);
-                    case DiagramLayoutDefinitionPart:
-                        return owner.AddNewPart<DiagramLayoutDefinitionPart>(contentType, relationshipId);
-                    case DiagramPersistLayoutPart:
-                        return owner.AddNewPart<DiagramPersistLayoutPart>(contentType, relationshipId);
-                    case DiagramStylePart:
-                        return owner.AddNewPart<DiagramStylePart>(contentType, relationshipId);
-                    case VmlDrawingPart:
-                        return owner.AddNewPart<VmlDrawingPart>(contentType, relationshipId);
-                    case WorksheetCommentsPart:
-                        return owner.AddNewPart<WorksheetCommentsPart>(contentType, relationshipId);
-                    case WorksheetThreadedCommentsPart:
-                        return owner.AddNewPart<WorksheetThreadedCommentsPart>(contentType, relationshipId);
-                    case WebExtensionPart:
-                        return owner.AddNewPart<WebExtensionPart>(contentType, relationshipId);
-                    case CustomXmlPart:
-                        return owner.AddNewPart<CustomXmlPart>(contentType, relationshipId);
-                    default:
-                        string extension = Path.GetExtension(sourcePart.Uri.OriginalString);
-                        return owner.AddExtendedPart(
-                            sourcePart.RelationshipType,
-                            contentType,
-                            string.IsNullOrEmpty(extension) ? ".bin" : extension,
-                            relationshipId);
-                }
+                using Stream sourceStream = sourcePart.OpenRead();
+                targetPart.Feed(sourceStream);
             }
         }
     }

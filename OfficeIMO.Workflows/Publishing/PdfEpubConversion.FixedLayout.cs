@@ -15,50 +15,21 @@ internal static partial class PdfEpubConversion {
         if (!string.IsNullOrWhiteSpace(metadata.Subject)) book.AddDublinCoreMetadata("description", metadata.Subject!);
         if (!string.IsNullOrWhiteSpace(metadata.Keywords)) book.AddDublinCoreMetadata("subject", metadata.Keywords!);
         book.SetRenditionLayout(EpubRenditionLayout.PrePaginated);
-        diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_RASTERIZED", OfficeDiagnosticSeverity.Warning,
-            "Fixed layout preserves rendered pages. Page text, individual links and interactive PDF content are rasterized or omitted.",
-            format: "PDF", lossKind: OfficeConversionLossKind.Approximation));
-
-        var limits = new EpubPublicationLoadOptions();
-        long imageLimit = Math.Min(limits.MaxExpandedBytes, maxOutputBytes);
-        long remaining = imageLimit;
-        var renderOptions = new PdfPageRenderOptions {
-            Dpi = options.RenderDpi,
-            Format = OfficeImageExportFormat.Png,
-            ContinueOnError = false
-        };
+        var renderer = new FixedPageRenderer(document, options, maxOutputBytes, diagnostics);
         var pageList = new List<EpubNavigationEntry>(selected.Length);
         var firstOccurrence = new Dictionary<int, int>();
         foreach (int sourcePage in selected) {
-            token.ThrowIfCancellationRequested();
-            if (remaining <= 0)
-                throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, imageLimit, imageLimit + 1);
-            renderOptions.MaxOutputBytesPerPage = Math.Min(remaining, limits.MaxEntryBytes);
-            renderOptions.MaxTotalOutputBytes = remaining;
-            PdfPageRenderResult rendered = document.Render.Pages(PdfPageSelection.From(sourcePage), renderOptions, token)[0];
-            byte[] png = rendered.Bytes ?? throw new InvalidDataException($"PDF page {sourcePage} could not be rendered.");
-            remaining -= png.LongLength;
-
-            string occurrence = (pageList.Count + 1).ToString(CultureInfo.InvariantCulture);
-            string label = "Page " + sourcePage.ToString(CultureInfo.InvariantCulture);
-            string imagePath = "image-" + occurrence + ".png";
-            book.AddResource("image-" + occurrence, "EPUB/" + imagePath, "image/png", png);
-            string pageId = "page-" + occurrence;
+            int index = pageList.Count;
+            string label = PageLabel(sourcePage);
+            string pageId = "page-" + (index + 1).ToString(CultureInfo.InvariantCulture);
             string chapterPath = "EPUB/" + pageId + ".xhtml";
-            var image = new XElement("img", new XAttribute("src", imagePath), new XAttribute("alt", label),
-                new XAttribute("width", rendered.Width), new XAttribute("height", rendered.Height),
-                new XAttribute("style", "display:block"));
+            var (image, canvas) = renderer.Render(book, sourcePage, index, "EPUB/", token);
             book.AddChapter(pageId, chapterPath, label, image.ToString(SaveOptions.DisableFormatting));
-            book.SetFixedLayoutPage(pageId, new EpubFixedLayoutPage(rendered.Width, rendered.Height), token);
+            book.SetFixedLayoutPage(pageId, canvas, token);
+            ReportPageLayout(diagnostics, sourcePage, index, fixedLayout: true);
             if (!firstOccurrence.ContainsKey(sourcePage)) firstOccurrence.Add(sourcePage, pageList.Count);
             pageList.Add(new EpubNavigationEntry(label, chapterPath));
 
-            diagnostics.Add(PageFinding("PDF_EPUB_PAGE_FIXED_LAYOUT", OfficeDiagnosticSeverity.Information,
-                "Preserved as a fixed-layout page image.", sourcePage));
-            foreach (PdfRenderCapabilityDiagnostic finding in rendered.CapabilityDiagnostics.Where(item => item.LossKind != OfficeConversionLossKind.None)) {
-                diagnostics.Add(PageFinding(finding.Code, OfficeDiagnosticSeverity.Warning,
-                    finding.Message, sourcePage, finding.LossKind));
-            }
         }
 
         bool omitted = false;
@@ -85,5 +56,66 @@ internal static partial class PdfEpubConversion {
             }
             return entries.OrderBy(item => item.Index);
         }
+    }
+
+    private static string PageLabel(int page) => "Page " + page.ToString(CultureInfo.InvariantCulture);
+
+    private sealed class FixedPageRenderer {
+        private readonly PdfDocument _document;
+        private readonly List<OfficeDiagnostic> _diagnostics;
+        private readonly PdfPageRenderOptions _renderOptions;
+        private readonly long _imageLimit;
+        private readonly long _entryLimit;
+        private long _remaining;
+
+        internal FixedPageRenderer(PdfDocument document, PdfEpubOptions options, long maxOutputBytes,
+            List<OfficeDiagnostic> diagnostics) {
+            _document = document;
+            _diagnostics = diagnostics;
+            var limits = new EpubPublicationLoadOptions();
+            _entryLimit = limits.MaxEntryBytes;
+            _remaining = _imageLimit = Math.Min(limits.MaxExpandedBytes, maxOutputBytes);
+            _renderOptions = new PdfPageRenderOptions {
+                Dpi = options.RenderDpi,
+                Format = OfficeImageExportFormat.Png,
+                ContinueOnError = false
+            };
+            diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_RASTERIZED", OfficeDiagnosticSeverity.Warning,
+                "Fixed layout preserves rendered pages. Page text, individual links and interactive PDF content are rasterized or omitted.",
+                format: "PDF", lossKind: OfficeConversionLossKind.Approximation));
+        }
+
+        internal (XElement Image, EpubFixedLayoutPage Canvas) Render(EpubPublication book, int sourcePage,
+            int index, string containerDirectory, CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            if (_remaining <= 0)
+                throw PdfReadLimitException.Create(PdfReadLimitKind.RenderBytes, _imageLimit, _imageLimit + 1);
+            _renderOptions.MaxOutputBytesPerPage = Math.Min(_remaining, _entryLimit);
+            _renderOptions.MaxTotalOutputBytes = _remaining;
+            PdfPageRenderResult rendered = _document.Render.Pages(PdfPageSelection.From(sourcePage), _renderOptions, token)[0];
+            byte[] png = rendered.Bytes ?? throw new InvalidDataException($"PDF page {sourcePage} could not be rendered.");
+            _remaining -= png.LongLength;
+
+            string imageId = "pdf-epub-fixed-image-" + (index + 1).ToString(CultureInfo.InvariantCulture);
+            string imageName = imageId + ".png";
+            book.AddResource(imageId, containerDirectory + imageName, "image/png", png);
+            var image = new XElement("img", new XAttribute("src", imageName), new XAttribute("alt", PageLabel(sourcePage)),
+                new XAttribute("width", rendered.Width), new XAttribute("height", rendered.Height),
+                new XAttribute("style", "display:block"));
+            foreach (PdfRenderCapabilityDiagnostic finding in rendered.CapabilityDiagnostics.Where(item => item.LossKind != OfficeConversionLossKind.None)) {
+                _diagnostics.Add(PageFinding(finding.Code, OfficeDiagnosticSeverity.Warning,
+                    finding.Message, sourcePage, finding.LossKind));
+            }
+            return (image, new EpubFixedLayoutPage(rendered.Width, rendered.Height));
+        }
+    }
+
+    private static void ReportPageLayout(List<OfficeDiagnostic> diagnostics, int sourcePage, int index, bool fixedLayout) {
+        string occurrence = (index + 1).ToString(CultureInfo.InvariantCulture);
+        diagnostics.Add(PageFinding(fixedLayout ? "PDF_EPUB_PAGE_FIXED_LAYOUT" : "PDF_EPUB_PAGE_REFLOWABLE",
+            OfficeDiagnosticSeverity.Information,
+            fixedLayout ? $"Selected occurrence {occurrence} was preserved as a fixed-layout page image."
+                : $"Selected occurrence {occurrence} was published as reflowable content.",
+            sourcePage));
     }
 }

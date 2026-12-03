@@ -32,9 +32,11 @@ public partial class Word {
             foreach (OpenXmlElement property in formatting.ChildElements) {
                 mark.AddChild(property.CloneNode(true), true);
             }
-            var paragraphProperties = paragraph._paragraphProperties
-                ?? paragraph._paragraph.PrependChild(new ParagraphProperties());
-            paragraphProperties.AddChild(mark, true);
+            paragraph.Edit(p => {
+                var paragraphProperties = p.ParagraphProperties
+                    ?? p.PrependChild(new ParagraphProperties());
+                paragraphProperties.AddChild(mark, true);
+            });
         } else {
             const string styleId = "KerningSchemaOrder";
             var style = new Style {
@@ -42,14 +44,14 @@ public partial class Word {
             };
             style.Append(new StyleName { Val = "Kerning Schema Order" });
             style.StyleRunProperties = formatting;
-            source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+            WordPartXml.EditStyles(source, styles => styles.Append(style));
             paragraph.SetStyleId(styleId);
         }
 
         using WordDocument reloaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         OpenXmlCompositeElement properties = paragraphMark
-            ? reloaded.Paragraphs[0]._paragraphProperties!.GetFirstChild<ParagraphMarkRunProperties>()!
-            : reloaded._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>()
+            ? reloaded.Paragraphs[0].Xml().ParagraphProperties!.GetFirstChild<ParagraphMarkRunProperties>()!
+            : WordPartXml.Styles(reloaded).Elements<Style>()
                 .Single(style => style.StyleId == reloaded.Paragraphs[0].StyleId).StyleRunProperties!;
         Assert.Equal(16U, properties.GetFirstChild<Kern>()!.Val!.Value);
         Assert.Equal("48", properties.GetFirstChild<FontSize>()!.Val!.Value);
@@ -103,7 +105,7 @@ public partial class Word {
         WordParagraph link = paragraph.AddHyperLink("AV", new Uri("https://example.com/kerning")).Paragraph;
         link.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(1.5D);
         Assert.Equal(1.5D, link.KerningMinimumFontSize?.ToPoints());
-        Assert.Equal(16U, paragraph._paragraph.Elements<Run>()
+        Assert.Equal(16U, paragraph.Xml().Elements<Run>()
             .First().RunProperties!.Kern!.Val!.Value);
 
         using WordDocument reloaded = WordDocument.Load(new MemoryStream(nativeDoc

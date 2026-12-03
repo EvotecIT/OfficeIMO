@@ -11,72 +11,83 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralColumns_RewritesChartsheetAndExtendedChartReferencesAndCaches() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            data.Cell(1, 2).SetValue(1);
-            data.Cell(1, 3).SetValue(2);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet authored = created.AddSheet("Data");
+            authored.Cell(1, 2).SetValue(1);
+            authored.Cell(1, 3).SetValue(2);
 
-            ChartsheetPart chartsheetPart = document.WorkbookPartRoot.AddNewPart<ChartsheetPart>();
-            DrawingsPart drawingsPart = chartsheetPart.AddNewPart<DrawingsPart>();
-            drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
-            chartsheetPart.Chartsheet = new Chartsheet(
-                new DocumentFormat.OpenXml.Spreadsheet.Drawing {
-                    Id = chartsheetPart.GetIdOfPart(drawingsPart)
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                ChartsheetPart chartsheetPart = workbookPart.AddNewPart<ChartsheetPart>();
+                DrawingsPart drawingsPart = chartsheetPart.AddNewPart<DrawingsPart>();
+                drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
+                chartsheetPart.Chartsheet = new Chartsheet(
+                    new DocumentFormat.OpenXml.Spreadsheet.Drawing {
+                        Id = chartsheetPart.GetIdOfPart(drawingsPart)
+                    });
+                Sheets sheets = workbookPart.Workbook.Sheets!;
+                uint nextSheetId = sheets.Elements<Sheet>().Max(sheet => sheet.SheetId?.Value ?? 0U) + 1U;
+                sheets.Append(new Sheet {
+                    Id = workbookPart.GetIdOfPart(chartsheetPart),
+                    SheetId = nextSheetId,
+                    Name = "Chart"
                 });
-            Sheets sheets = document.WorkbookRoot.Sheets!;
-            uint nextSheetId = sheets.Elements<Sheet>().Max(sheet => sheet.SheetId?.Value ?? 0U) + 1U;
-            sheets.Append(new Sheet {
-                Id = document.WorkbookPartRoot.GetIdOfPart(chartsheetPart),
-                SheetId = nextSheetId,
-                Name = "Chart"
+
+                ChartPart classicPart = drawingsPart.AddNewPart<ChartPart>();
+                var classicReference = new C.NumberReference(
+                    new C.Formula("Data!$B$1:$C$1"),
+                    new C.NumberingCache(
+                        new C.PointCount { Val = 2U },
+                        new C.NumericPoint(new C.NumericValue("1")) { Index = 0U },
+                        new C.NumericPoint(new C.NumericValue("2")) { Index = 1U }));
+                classicPart.ChartSpace = new C.ChartSpace(
+                    new C.Chart(
+                        new C.PlotArea(
+                            new C.LineChart(
+                                new C.Grouping { Val = C.GroupingValues.Standard },
+                                new C.LineChartSeries(
+                                    new C.Index { Val = 0U },
+                                    new C.Order { Val = 0U },
+                                    new C.Values(classicReference))))));
+
+                ExtendedChartPart extendedPart = drawingsPart.AddNewPart<ExtendedChartPart>();
+                var level = new Cx.NumericLevel(
+                    new Cx.NumericValue("1") { Idx = 0U },
+                    new Cx.NumericValue("2") { Idx = 1U }) { PtCount = 2U };
+                extendedPart.ChartSpace = new Cx.ChartSpace(new Cx.NumericDimension(new Cx.Formula("Data!B1:C1"), level));
             });
-
-            ChartPart classicPart = drawingsPart.AddNewPart<ChartPart>();
-            var classicFormula = new C.Formula("Data!$B$1:$C$1");
-            var classicCache = new C.NumberingCache(
-                new C.PointCount { Val = 2U },
-                new C.NumericPoint(new C.NumericValue("1")) { Index = 0U },
-                new C.NumericPoint(new C.NumericValue("2")) { Index = 1U });
-            var classicReference = new C.NumberReference(classicFormula, classicCache);
-            classicPart.ChartSpace = new C.ChartSpace(
-                new C.Chart(
-                    new C.PlotArea(
-                        new C.LineChart(
-                            new C.Grouping { Val = C.GroupingValues.Standard },
-                            new C.LineChartSeries(
-                                new C.Index { Val = 0U },
-                                new C.Order { Val = 0U },
-                                new C.Values(classicReference))))));
-
-            ExtendedChartPart extendedPart = drawingsPart.AddNewPart<ExtendedChartPart>();
-            var extendedFormula = new Cx.Formula("Data!B1:C1");
-            var level = new Cx.NumericLevel(
-                new Cx.NumericValue("1") { Idx = 0U },
-                new Cx.NumericValue("2") { Idx = 1U }) { PtCount = 2U };
-            var dimension = new Cx.NumericDimension(extendedFormula, level);
-            extendedPart.ChartSpace = new Cx.ChartSpace(dimension);
+            ExcelSheet data = document["Data"];
 
             data.InsertColumnsTransactional(2);
 
-            Assert.Equal("Data!$C$1:$D$1", classicFormula.Text);
-            Assert.Empty(classicReference.Elements<C.NumberingCache>());
-            Assert.Equal("Data!C1:D1", extendedFormula.Text);
-            Assert.Empty(dimension.Elements<Cx.NumericLevel>());
+            using var saved = SdkPackageSnapshot.Open(document);
+            DrawingsPart savedDrawings = Assert.Single(saved.WorkbookPart.ChartsheetParts).DrawingsPart!;
+            C.NumberReference classic = Assert.Single(Assert.Single(savedDrawings.ChartParts).ChartSpace.Descendants<C.NumberReference>());
+            // The SDK keeps chartex content unparsed in its typed tree, so read the saved chartex markup.
+            System.Xml.Linq.XNamespace cx = "http://schemas.microsoft.com/office/drawing/2014/chartex";
+            using Stream extendedChart = Assert.Single(savedDrawings.ExtendedChartParts).GetStream();
+            System.Xml.Linq.XElement dimension = Assert.Single(System.Xml.Linq.XDocument.Load(extendedChart).Descendants(cx + "numDim"));
+            Assert.Equal("Data!$C$1:$D$1", classic.Formula!.Text);
+            Assert.Empty(classic.Elements<C.NumberingCache>());
+            Assert.Equal("Data!C1:D1", Assert.Single(dimension.Elements(cx + "f")).Value);
+            Assert.Empty(dimension.Elements(cx + "lvl"));
         }
 
         [Fact]
         public void Test_StructuralColumns_RemapsConnectionParametersAndRejectsTheirDeletion() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            Parameter parameter = AttachCellBackedConnection(document, sheet, "A5");
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                AttachSavedCellBackedConnection(package, "Data", "A5"));
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertColumnsTransactional(1);
-            Assert.Equal("B5", parameter.Cell!.Value);
+            Assert.Equal("B5", ReadSavedConnectionParameterCell(document));
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.DeleteColumnsTransactional(2));
             Assert.Contains("connection parameter", exception.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal("B5", parameter.Cell!.Value);
+            Assert.Equal("B5", ReadSavedConnectionParameterCell(document));
         }
 
         [Fact]
@@ -84,29 +95,30 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.SetComment(1, 2, "Shift me", author: "Tester");
-            VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-            int[] before = ReadCommentVmlAnchor(vmlPart);
+            int[] before = ReadCommentVmlAnchor(Assert.Single(sheet.SdkWorksheetPart().VmlDrawingParts));
 
             sheet.InsertColumnsTransactional(2);
 
             Assert.True(sheet.HasComment(1, 3));
             Assert.False(sheet.HasComment(1, 2));
-            int[] after = ReadCommentVmlAnchor(vmlPart);
+            int[] after = ReadCommentVmlAnchor(Assert.Single(sheet.SdkWorksheetPart().VmlDrawingParts));
             Assert.Equal(before[0] + 1, after[0]);
             Assert.Equal(before[4] + 1, after[4]);
 
             sheet.DeleteColumnsTransactional(3);
             Assert.False(sheet.HasComment(1, 3));
-            Assert.Null(sheet.WorksheetPart.WorksheetCommentsPart);
-            Assert.Empty(sheet.WorksheetPart.VmlDrawingParts);
+            WorksheetPart saved = sheet.SdkWorksheetPart();
+            Assert.Null(saved.WorksheetCommentsPart);
+            Assert.Empty(saved.VmlDrawingParts);
         }
 
         [Fact]
         public void Test_StructuralColumns_PreflightsUnsupportedAndOverflowingVmlAnchors() {
-            using (var document = ExcelDocument.Create(new MemoryStream())) {
-                ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Keep");
-                sheet.WorksheetPart.Worksheet.Append(new Controls());
+            using (var created = ExcelDocument.Create(new MemoryStream())) {
+                created.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+                using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                    package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(new Controls()));
+                ExcelSheet sheet = document["Data"];
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                     () => sheet.InsertColumnsTransactional(1));
@@ -115,11 +127,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Keep", sheet.Cell(1, 1).GetValue<string>());
             }
 
-            using (var document = ExcelDocument.Create(new MemoryStream())) {
-                ExcelSheet sheet = document.AddSheet("Data");
-                sheet.SetComment(1, 2, "Keep", author: "Tester");
-                VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-                SetCommentVmlAnchor(vmlPart, "16383, 15, 0, 2, 16384, 15, 3, 4");
+            using (var created = ExcelDocument.Create(new MemoryStream())) {
+                created.AddSheet("Data").SetComment(1, 2, "Keep", author: "Tester");
+                using var document = SdkPackageSnapshot.EditAndLoad(created, package =>
+                    SetCommentVmlAnchor(package.WorkbookPart!.WorksheetParts.Single().VmlDrawingParts.Single(),
+                        "16383, 15, 0, 2, 16384, 15, 3, 4"));
+                ExcelSheet sheet = document["Data"];
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                     () => sheet.InsertColumnsTransactional(ExcelA1.MaxColumns));
@@ -150,12 +163,15 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_RangeMutations_RejectR1C1WorkbookMode() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            document.WorkbookRoot.Append(new CalculationProperties {
-                ReferenceMode = ReferenceModeValues.R1C1
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data").Cell(1, 1).SetValue(1);
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                Workbook workbook = package.WorkbookPart!.Workbook;
+                CalculationProperties calculation = workbook.GetFirstChild<CalculationProperties>()
+                    ?? workbook.AppendChild(new CalculationProperties());
+                calculation.ReferenceMode = ReferenceModeValues.R1C1;
             });
+            ExcelSheet sheet = document["Data"];
 
             InvalidOperationException shift = Assert.Throws<InvalidOperationException>(
                 () => sheet.PlanInsertCells("A1", ExcelCellShiftDirection.Right));
@@ -239,6 +255,35 @@ namespace OfficeIMO.Tests {
                 Assert.Null(cell.CellFormula.SharedIndex);
                 Assert.True(cell.CellFormula.CalculateCell!.Value);
             });
+        }
+
+        /// <summary>Adds a cell-backed connection parameter and its query table to a saved package.</summary>
+        private static void AttachSavedCellBackedConnection(SpreadsheetDocument package, string sheetName, string cellReference) {
+            WorkbookPart workbookPart = package.WorkbookPart!;
+            ConnectionsPart connectionsPart = workbookPart.AddNewPart<ConnectionsPart>();
+            connectionsPart.Connections = new Connections(
+                new Connection(
+                    new Parameters(new Parameter {
+                        Name = "Input",
+                        ParameterType = ParameterValues.Cell,
+                        Cell = cellReference
+                    }) { Count = 1U }) {
+                    Id = 1U,
+                    Name = "Query",
+                    Type = 5U,
+                    RefreshedVersion = 7
+                });
+            Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().First(sheet => sheet.Name?.Value == sheetName);
+            QueryTablePart queryTablePart = ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).AddNewPart<QueryTablePart>();
+            queryTablePart.QueryTable = new QueryTable {
+                Name = "Query",
+                ConnectionId = 1U
+            };
+        }
+
+        private static string? ReadSavedConnectionParameterCell(ExcelDocument document) {
+            using var saved = SdkPackageSnapshot.Open(document);
+            return saved.WorkbookPart.ConnectionsPart!.Connections!.Descendants<Parameter>().Single().Cell?.Value;
         }
 
         private static int[] ReadCommentVmlAnchor(VmlDrawingPart part) {

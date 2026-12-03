@@ -1,5 +1,6 @@
 using System.Xml;
 using DocumentFormat.OpenXml;
+using OfficeIMO.TestSupport.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Markdown;
 using Xunit;
@@ -14,25 +15,24 @@ namespace OfficeIMO.Tests;
 public sealed class WordMarkdownTableSpacingMarkupTests {
     [Fact]
     public void AnXmlCommentBetweenATableAndAParagraphKeepsTheParagraphFlush() {
-        W.Paragraph after = null!;
-        using WordDocument document = Convert((_, body) => {
+        using WordDocument document = ConvertOwned(body => {
             body.AppendChild(Table());
             body.AppendChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--note-->"));
-            after = body.AppendChild(new W.Paragraph(new W.Run(new W.Text("After"))));
+            body.AppendChild(new W.Paragraph(new W.Run(new W.Text("After"))));
         });
 
-        Assert.Null(after.ParagraphProperties?.SpacingBetweenLines?.Before);
+        Assert.Null(After(document).ParagraphProperties?.SpacingBetweenLines?.Before);
     }
 
     [Fact]
     public void TheGapGoesFirstInAParagraphThatStartsWithAnXmlComment() {
-        W.Paragraph after = null!;
-        using WordDocument document = Convert((_, body) => {
+        using WordDocument document = ConvertOwned(body => {
             body.AppendChild(Table());
-            after = body.AppendChild(new W.Paragraph(
+            body.AppendChild(new W.Paragraph(
                 new OpenXmlMiscNode(XmlNodeType.Comment, "<!--note-->"), new W.Run(new W.Text("After"))));
         });
 
+        W.Paragraph after = After(document);
         Assert.IsType<W.ParagraphProperties>(after.FirstChild);
         Assert.Equal("200", after.ParagraphProperties!.SpacingBetweenLines!.Before!.Value);
     }
@@ -61,6 +61,19 @@ public sealed class WordMarkdownTableSpacingMarkupTests {
         };
         return OfficeIMO.Markdown.MarkdownDocument.Parse("<div>raw</div>\n").ToWord(options);
     }
+
+    private static WordDocument ConvertOwned(Action<W.Body> render) {
+        var options = new MarkdownWordExportOptions {
+            RawHtmlRenderer = (_, document, _) => {
+                WordPartXml.EditBody(document, render);
+                return true;
+            }
+        };
+        return OfficeIMO.Markdown.MarkdownDocument.Parse("<div>raw</div>\n").ToWord(options);
+    }
+
+    private static W.Paragraph After(WordDocument document) =>
+        WordPartXml.Body(document).Elements<W.Paragraph>().Single(paragraph => paragraph.InnerText == "After");
 
     private static W.Table Table() => new(new W.TableRow(new W.TableCell(new W.Paragraph(new W.Run(new W.Text("Cell"))))));
 }

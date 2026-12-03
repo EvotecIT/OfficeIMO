@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 document.AddEmbeddedFragmentAfter(p1, html);
 
                 Assert.Single(document.EmbeddedDocuments);
-                var body = document._document.Body!;
+                var body = WordPartXml.Body(document);
                 Assert.IsType<Paragraph>(body.ChildElements[0]);
                 Assert.IsType<AltChunk>(body.ChildElements[1]);
                 Assert.IsType<Paragraph>(body.ChildElements[2]);

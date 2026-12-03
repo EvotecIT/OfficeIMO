@@ -138,7 +138,7 @@ public sealed partial class OfficeWorkflowRunner {
                 break;
             }
             case "book-project-epub": {
-                (bytes, hasLoss) = ExportBookProject(input, maximumOutputBytes, diagnostics, cancellationToken);
+                (bytes, hasLoss) = ExportBookProject(input, maximumOutputBytes, request.UnifiedConversionOptions, diagnostics, cancellationToken);
                 break;
             }
             case "doc-pdf":

@@ -27,11 +27,13 @@ public partial class Word {
         document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(112D), OfficeIMO.OfficeLength.Points(48D));
         OpenXmlElement color;
         if (colorKind == "scheme" || colorKind == "theme-alpha") {
-            var accent = document.MainDocumentPartRoot.ThemePart!.Theme!.ThemeElements!.ColorScheme!.Accent1Color!;
-            accent.RemoveAllChildren();
-            var themeColor = new A.RgbColorModelHex { Val = "336699" };
-            if (colorKind == "theme-alpha") themeColor.Append(new A.Alpha { Val = 60000 });
-            accent.Append(themeColor);
+            WordPartXml.EditTheme(document, theme => {
+                var accent = theme.ThemeElements!.ColorScheme!.Accent1Color!;
+                accent.RemoveAllChildren();
+                var themeColor = new A.RgbColorModelHex { Val = "336699" };
+                if (colorKind == "theme-alpha") themeColor.Append(new A.Alpha { Val = 60000 });
+                accent.Append(themeColor);
+            });
             color = new A.SchemeColor { Val = A.SchemeColorValues.Accent1 };
         } else if (colorKind == "preset") {
             color = new A.PresetColor { Val = A.PresetColorValues.Red };
@@ -58,19 +60,21 @@ public partial class Word {
                 color.Append(new A.AlphaOffset { Val = -100000 }, new A.AlphaOffset { Val = 20000 });
                 break;
         }
-        var properties = document.MainDocumentPartRoot.Document.Descendants<Wps.ShapeProperties>().Single();
-        properties.RemoveAllChildren<A.NoFill>();
-        properties.RemoveAllChildren<A.SolidFill>();
-        if (colorKind == "gradient") {
-            properties.AddChild(new A.GradientFill(new A.GradientStopList(
-                new A.GradientStop(color.CloneNode(true)) { Position = 0 },
-                new A.GradientStop(new A.RgbColorModelHex { Val = "FFFFFF" }) { Position = 100000 }),
-                new A.LinearGradientFill { Angle = 0 }), true);
-        } else {
-            properties.AddChild(new A.SolidFill(color.CloneNode(true)), true);
-        }
-        properties.RemoveAllChildren<A.Outline>();
-        properties.AddChild(new A.Outline(new A.SolidFill(color)) { Width = 50800 }, true);
+        WordPartXml.EditDocument(document, root => {
+            var properties = root.Descendants<Wps.ShapeProperties>().Single();
+            properties.RemoveAllChildren<A.NoFill>();
+            properties.RemoveAllChildren<A.SolidFill>();
+            if (colorKind == "gradient") {
+                properties.AddChild(new A.GradientFill(new A.GradientStopList(
+                    new A.GradientStop(color.CloneNode(true)) { Position = 0 },
+                    new A.GradientStop(new A.RgbColorModelHex { Val = "FFFFFF" }) { Position = 100000 }),
+                    new A.LinearGradientFill { Angle = 0 }), true);
+            } else {
+                properties.AddChild(new A.SolidFill(color.CloneNode(true)), true);
+            }
+            properties.RemoveAllChildren<A.Outline>();
+            properties.AddChild(new A.Outline(new A.SolidFill(color)) { Width = 50800 }, true);
+        });
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         var page = PdfCore.PdfReadDocument.Open(bytes).Pages[0];

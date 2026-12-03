@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Scenarios");
                     sheet.Cell(1, 1).SetValue("Base");
                     sheet.Cell(2, 1).SetValue("Other");
-                    sheet.WorksheetPart.Worksheet.Append(new Scenarios(
+                    SaveAfterPackageEdit(document, xlsOutputPath, package => GetWorksheetPartByName(package, "Scenarios").Worksheet.Append(new Scenarios(
                         new Scenario(
                             new InputCells { CellReference = "A1", Val = "Optimistic" },
                             new InputCells { CellReference = "A2", Val = "12", Deleted = true }) {
@@ -30,10 +30,7 @@ namespace OfficeIMO.Tests {
                         Current = 0U,
                         Show = 0U,
                         SequenceOfReferences = new ListValue<StringValue> { InnerText = "A1:A2" }
-                    });
-                    sheet.WorksheetPart.Worksheet.Save();
-
-                    document.Save(xlsOutputPath);
+                    }));
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -62,7 +59,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(scenario.InputCells[1].Deleted);
 
                 Scenarios projectedScenarios = result.Document.Sheets.Single()
-                    .WorksheetPart.Worksheet
+                    .SdkWorksheetPart().Worksheet
                     .Elements<Scenarios>()
                     .Single();
                 Assert.Equal("A1:A2", projectedScenarios.SequenceOfReferences!.InnerText);
@@ -83,8 +80,9 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedWorksheetScenarioPayloadsBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("worksheet scenario payload lengths outside BIFF8 limits", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("worksheet scenario payload lengths outside BIFF8 limits", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Scenario value");
+            }, (package, worksheetPart) => {
                 var scenario = new Scenario {
                     Name = "Large scenario",
                     Count = 32U
@@ -98,15 +96,16 @@ namespace OfficeIMO.Tests {
                     });
                 }
 
-                sheet.WorksheetPart.Worksheet.Append(new Scenarios(scenario));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new Scenarios(scenario));
+                worksheetPart.Worksheet.Save();
             });
         }
 
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedWorksheetScenarioMetadataBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("worksheet scenarios with unsupported metadata", (document, sheet) => {
+            AssertNativeXlsSaveNotSupportedAfterPackageEdit("worksheet scenarios with unsupported metadata", (document, sheet) => {
                 sheet.Cell(1, 1).SetValue("Scenario value");
+            }, (package, worksheetPart) => {
                 var scenario = new Scenario(
                     new InputCells {
                         CellReference = "A1",
@@ -117,8 +116,8 @@ namespace OfficeIMO.Tests {
                 };
                 scenario.SetAttribute(new OpenXmlAttribute("customMetadata", string.Empty, "present"));
 
-                sheet.WorksheetPart.Worksheet.Append(new Scenarios(scenario));
-                sheet.WorksheetPart.Worksheet.Save();
+                worksheetPart.Worksheet.Append(new Scenarios(scenario));
+                worksheetPart.Worksheet.Save();
             });
         }
     }

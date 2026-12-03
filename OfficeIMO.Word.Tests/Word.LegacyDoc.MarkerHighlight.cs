@@ -17,9 +17,8 @@ public partial class Word {
     [Fact]
     public void LegacyDoc_LoadReportsUnrepresentableListMarkerHighlightAndRetainsListFormatting() {
         using WordDocument source = CreateNativeListDefinitionControl();
-        Level level = source._wordprocessingDocument!.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<AbstractNum>().Single().Elements<Level>().First();
-        level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(new Bold(), new Italic());
+        WordPartXml.EditNumbering(source, numbering => numbering.Elements<AbstractNum>().Single().Elements<Level>().First()
+            .NumberingSymbolRunProperties = new NumberingSymbolRunProperties(new Bold(), new Italic()));
         Assert.Empty(source.ValidateDocument());
         byte[] nativeBytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.True(OfficeCompoundFileReader.TryRead(nativeBytes, out OfficeCompoundFile? compound, out string? error), error);
@@ -43,7 +42,7 @@ public partial class Word {
         Assert.Equal("doc-numbering-marker-format-unsupported", diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         Assert.Contains("highlight cannot be represented", diagnostic.Message);
-        Level actual = migrated._wordprocessingDocument!.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
+        Level actual = WordPartXml.Numbering(migrated)!
             .Elements<AbstractNum>().Single().Elements<Level>().First();
         Assert.NotNull(actual.NumberingSymbolRunProperties!.GetFirstChild<Italic>());
         Assert.Null(actual.NumberingSymbolRunProperties.GetFirstChild<Highlight>());
@@ -59,11 +58,11 @@ public partial class Word {
     [InlineData(true)]
     public void LegacyDoc_SaveRejectsListMarkerHighlightBeforeWritingDestination(bool explicitNone) {
         using WordDocument source = CreateNativeListDefinitionControl();
-        Level level = source._wordprocessingDocument!.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Elements<AbstractNum>().Single().Elements<Level>().First();
-        level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(new Italic());
+        static Level FirstLevel(Numbering numbering) => numbering.Elements<AbstractNum>().Single().Elements<Level>().First();
+        WordPartXml.EditNumbering(source, numbering => FirstLevel(numbering).NumberingSymbolRunProperties = new NumberingSymbolRunProperties(new Italic()));
         Assert.Empty(source.ValidateDocument());
-        level.NumberingSymbolRunProperties.Append(new Highlight { Val = explicitNone ? HighlightColorValues.None : HighlightColorValues.Yellow });
+        WordPartXml.EditNumbering(source, numbering => FirstLevel(numbering).NumberingSymbolRunProperties!
+            .Append(new Highlight { Val = explicitNone ? HighlightColorValues.None : HighlightColorValues.Yellow }));
         byte[] original = { 17, 34, 51, 68 };
         using var destination = new MemoryStream();
         destination.Write(original, 0, original.Length);
@@ -81,9 +80,9 @@ public partial class Word {
     public void LegacyDoc_MigrationPreservesParagraphMarkerHighlight() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Paragraph marker");
-        paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphMarkRunProperties(
+        paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphMarkRunProperties(
             new Bold(), new FontSize { Val = "28" }, new Highlight { Val = HighlightColorValues.Yellow },
-            new Underline { Val = UnderlineValues.Single }));
+            new Underline { Val = UnderlineValues.Single })));
         var sourceErrors = source.ValidateDocument();
         Assert.True(!sourceErrors.Any(), string.Join("\n", sourceErrors.Select(error => error.Description)));
 
@@ -105,7 +104,7 @@ public partial class Word {
         Assert.Empty(reopened.ValidateDocument());
 
         void AssertMarkerHighlight(WordDocument document) {
-            OpenXmlCompositeElement? properties = document.Paragraphs[0]._paragraph.ParagraphProperties?.ParagraphMarkRunProperties;
+            OpenXmlCompositeElement? properties = document.Paragraphs[0].Xml().ParagraphProperties?.ParagraphMarkRunProperties;
             Assert.NotNull(properties);
             Assert.Equal(HighlightColorValues.Yellow, properties!.GetFirstChild<Highlight>()?.Val?.Value);
             Assert.NotNull(properties.GetFirstChild<Bold>());

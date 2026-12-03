@@ -1,4 +1,6 @@
 using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Word {
@@ -30,14 +32,27 @@ namespace OfficeIMO.Word {
             ArgumentNullException.ThrowIfNull(source);
             if (ReferenceEquals(source, this)) throw new ArgumentException("A document cannot be appended to itself.", nameof(source));
 
+            WordDocumentMergeOptions mergeOptions = options ?? new WordDocumentMergeOptions();
+            if (_ownedModel is { } model && source._ownedModel is { } sourceModel) {
+                WordOwnedEdits.PrepareBodyEdit(model);
+                // A source body without section properties is read with Word's defaults, as the SDK path loads it.
+                WordOwnedSave.EnsureBodySectionProperties(sourceModel);
+                new WordDocumentMerge(this, WordPackageView.For(source).Main!, WordPackageView.For(this).Main!, mergeOptions)
+                    .Append(new OfficeXmlNode(sourceModel.Document, sourceModel.Body), new OfficeXmlNode(model.Document, model.Body));
+                model.MarkChanged();
+                InvalidateBuiltInStyleIndex();
+                _ownedSections = null;
+                return;
+            }
+
             var sourceMain = source._wordprocessingDocument.MainDocumentPart;
             var destinationMain = _wordprocessingDocument.MainDocumentPart;
             Body? sourceBody = sourceMain?.Document?.Body;
             Body? destinationBody = destinationMain?.Document?.Body;
             if (sourceMain == null || destinationMain == null || sourceBody == null || destinationBody == null) return;
 
-            new WordDocumentMerge(this, WordPackageView.For(source).Main!, sourceMain, destinationMain, options ?? new WordDocumentMergeOptions())
-                .Append(sourceBody, destinationBody);
+            new WordDocumentMerge(this, WordPackageView.For(source).Main!, sourceMain, destinationMain, mergeOptions)
+                .Append(OfficeXmlNode.FromSdk(sourceBody), OfficeXmlNode.FromSdk(destinationBody));
 
             InvalidateBuiltInStyleIndex();
             LoadSections();

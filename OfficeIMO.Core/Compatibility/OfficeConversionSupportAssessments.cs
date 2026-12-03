@@ -28,6 +28,9 @@ internal static class OfficeConversionSupportAssessments {
         if (routeId.StartsWith("ebook-mobi-", StringComparison.Ordinal)) return Targeted(
             "Calibre-produced PalmDOC, MOBI, AZW3 and dual-format samples exercise decompression, metadata, cover, navigation and links, with encryption rejection controls.",
             "Reads unencrypted PalmDOC, legacy MOBI and reflowable KF8 with stored or PalmDOC-compressed text. Dual-format books use the shared legacy raster resources. Separate Kindle styling and font flows are omitted with a conversion warning. HUFF/CDIC, scripting and Kindle fixed-layout presentation are outside the reader profile. See OfficeIMO.Mobi/SUPPORT.md.");
+        if (routeId is "epub-azw3" or "docx-azw3" or "markdown-azw3" or "html-azw3") return Targeted(
+            "Reopens standalone KF8 and exercises chapter order, metadata, cover, embedded resources and navigation. Calibre can inspect the resulting ebook independently.",
+            "Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See OfficeIMO.Mobi/SUPPORT.md.");
         if (routeId == "epub-pdf") return Targeted(
             "Converter fixtures reopen the PDF and verify spine order, linked stylesheets, images, navigation, tags and mixed page sizes. TextOnly exercises the original Reader projection.",
             "Each chapter begins on a new page and uses the supported HTML print or fixed-viewport subset. Unsupported CSS, missing link targets, publication page totals and requested PDF parity padding have diagnostics. Linked resources resolve inside the EPUB package.");
@@ -78,12 +81,21 @@ internal static class OfficeConversionSupportAssessments {
         "chm-pdf" or "chm-markdown" or "chm-epub" => Targeted(
             "A Microsoft-compiled book matches an independent decoder byte-for-byte across every entry. Contract fixtures cover contents, index, encodings, bounded reads, topic links, rich Reader results and reopened PDF/EPUB output.",
             "ITSF 2/3 with uncompressed or standard LZX storage. ActiveX, scripts, merged-help books, the compiled search engine and Windows viewer behavior are not reproduced. Reflow can change CSS scope; multi-topic PDF is untagged and does not rebuild cross-topic links or the keyword index. See OfficeIMO.Chm/SUPPORT.md."),
+        "epub-epub" => Targeted(
+            "Package and host contracts verify preserved EPUB content, Kobo reading locations, e-ink raster output and reported Send to Kindle checks.",
+            "Kobo output requires reflowable content. Send to Kindle checks run offline and distinguish published delivery requirements from publishing guidance. Physical readers and Amazon's live conversion remain open."),
         "book-project-epub" => Targeted(
             "Book-project batch contracts verify review gating, EPUB reopen, output limits, conflict handling and checkpoint reuse through the shared workflow runner.",
             "Exports the current publication only; project revisions and review records remain in the source project. Import failures block export, and non-fatal import losses require saved author acknowledgment. Reader presentation and comprehensive accessibility qualification remain separate."),
         "html-epub" or "markdown-epub" or "docx-epub" => Targeted(
             "Executable manuscript routes reopen the EPUB and check metadata, heading-based chapter boundaries, navigation and typography. The EPUBCheck lane validates representative output for all three source formats.",
             "Produces reflowable EPUB 3. Source layout, live fields, revisions, comments and controls can require reported approximations or omissions. Missing assets and unnamed images block export. Accessibility and reader presentation require their own review. The file routes use OfficeIMO.Workflows on .NET 8 or newer."),
+        "txt-epub" or "rtf-epub" or "odt-epub" => Targeted(
+            "Catalog fixtures reopen reflowable output and verify source text and structure. Representative conversions run in the EPUBCheck evidence suite.",
+            "TXT detects Unicode BOMs, uses UTF-8 by default and infers paragraphs and chapter headings. RTF and ODT use their native editable projections and report layout and feature loss."),
+        "epub-docx" or "epub-html" => Targeted(
+            "Catalog fixtures check chapter order, headings, note references, cross-chapter links, embedded images, metadata and loss diagnostics.",
+            "Exports one rendition as static, reflowable content. CSS, embedded fonts, vector images, scripting and narration are omitted. DOCX keeps supported metadata and projects rich notes as native note text."),
         "doc-pdf" => Targeted(
             "Legacy DOC import and first-party PDF rendering retain separate fidelity reports; known import loss blocks conversion by default.",
             "Only the supported Word 97-2003 import subset is projected. Preserved-only graphics and richer structures cannot be rendered; Word pagination may differ."),
@@ -168,8 +180,8 @@ internal static class OfficeConversionSupportAssessments {
             "Semantic and positioned-review profiles verify readable text, detected tables, page geometry hints, images, links, forms, and deterministic diagnostics.",
             "The result is review HTML, not a full PDF renderer; complex graphics, optional content, scans without OCR, and pixel-perfect composition are not preserved."),
         "pdf-epub" => Targeted(
-            "The workflow reports pages requiring OCR, opens the generated EPUB, and retains resolvable local navigation and selected page order.",
-            "Reflow depends on recovered body text and reconstructs source layout. Auto uses fixed layout when a selected page has no recoverable body text. Fixed layout contains page images and does not retain selectable text or interactive PDF features. OCR requires a configured provider."),
+            "The workflow reports each page layout and OCR confidence, and reopen tests verify mixed spine order, navigation and inferred chapter starts.",
+            "Reflow reconstructs reading order from recoverable body text. Auto preserves only unresolved pages as fixed-layout images. Fixed pages contain rasterized text and omit interactive PDF features. OCR requires a configured provider."),
         "pdf-markdown" => Targeted(
             "Native logical readback fixtures verify Markdown headings, paragraphs, tables, selected page order, stream output, and configurable page separators.",
             "Reading order and structure are reconstructed from supported PDF content. Fixed page layout, graphics, interactive behavior, and scans without OCR are not preserved; the canonical conversion reports layout approximation."),

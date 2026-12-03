@@ -9,10 +9,6 @@ namespace OfficeIMO.Excel {
         /// Names set one after another look them up in an index instead of walking every definition.
         /// </summary>
         private List<OfficeXmlNode> FindReplacedDefinedNames(OfficeXmlNode definedNames, string name, uint? sheetIndex) {
-            if (_openXmlDocumentExposed) {
-                return definedNames.Children(DefinedNameMarkup, "definedName").ToList().Where(definition => IsSameDefinedName(definition, name, sheetIndex)).ToList();
-            }
-
             DefinedNameIndex? index = _definedNameIndex;
             if (index == null || !index.IsCurrent(definedNames)) {
                 index = new DefinedNameIndex(definedNames);

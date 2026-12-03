@@ -40,7 +40,7 @@ public partial class Word {
         WordHeaderFooter story = variant == "first" ? document.PageSetup.FirstPageFooter
             : variant == "even" ? document.PageSetup.EvenPageFooter : document.PageSetup.Footer;
         // Isolate footer variants from header peers created by the fluent API.
-        document.Sections[0]._sectionProperties.RemoveAllChildren<W.HeaderReference>();
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.RemoveAllChildren<W.HeaderReference>());
         document.Sections[0].PageSetup.DifferentFirstPage = variant == "first";
         document.Sections[0].PageSetup.DifferentOddAndEvenPages = variant == "even";
         WordTable table = story.AddTable(1, 2, WordTableStyle.TableGrid);
@@ -48,7 +48,7 @@ public partial class Word {
         SetInheritedRunningControlStyle(document.AddParagraph("BODY"));
         WordParagraph second = document.AddParagraph("SECOND");
         SetInheritedRunningControlStyle(second);
-        second._paragraph.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true);
+        second.Edit(p => p.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true));
         string before = string.Concat(story.ChildElements.Select(element => element.OuterXml));
         WordPdfExportOptions options = EmptyRunningOptions();
         options.IncludePageNumbers = true;

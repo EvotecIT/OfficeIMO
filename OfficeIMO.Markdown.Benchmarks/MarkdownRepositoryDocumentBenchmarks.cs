@@ -70,10 +70,14 @@ public class HtmlToMarkdownSmallInputBenchmarks {
 internal static class RepositoryFiles {
     private static string? _root;
 
-    /// <summary>The repository checkout that contains this benchmark build, found by its solution file.</summary>
+    /// <summary>The repository this benchmark was built from, found by its solution file.</summary>
     internal static string Root => _root ??= Find();
 
     private static string Find() {
+        // Build output can live outside the repository, so the location recorded at build time comes first.
+        string? recorded = typeof(RepositoryFiles).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+            .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(attribute => attribute.Key == "RepositoryRoot")?.Value;
+        if (!string.IsNullOrEmpty(recorded) && File.Exists(Path.Combine(recorded, "OfficeIMO.slnx"))) return recorded!;
         for (DirectoryInfo? directory = new(AppContext.BaseDirectory); directory != null; directory = directory.Parent) {
             if (File.Exists(Path.Combine(directory.FullName, "OfficeIMO.slnx"))) {
                 return directory.FullName;

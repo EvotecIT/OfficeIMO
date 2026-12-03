@@ -6,6 +6,15 @@ using ExcelTableStyle = OfficeIMO.Excel.ExcelTableStyle;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
+        private static ExcelDocument EditWorkbookPackage(ExcelDocument document, Action<WorkbookPart> edit) =>
+            SdkPackageSnapshot.EditAndLoad(document, package => edit(package.WorkbookPart!));
+
+        private static void AppendDefinedNames(WorkbookPart workbookPart, params DefinedName[] names) {
+            Workbook workbook = workbookPart.Workbook;
+            DefinedNames definedNames = workbook.DefinedNames ??= new DefinedNames();
+            definedNames.Append(names);
+        }
+
         [Fact]
         public void Test_FormulaDependencyGraph_ReportsDepthEdgesAndCycles() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelFormulaDepth.Graph.xlsx");
@@ -397,8 +406,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_FormulaStructuredReferences_ResolveWhitespaceAndCombinedItems() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Structured Combined Items");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Structured Combined Items");
             sheet.Cell(1, 1).SetValue("A");
             sheet.Cell(1, 2).SetValue("B");
             sheet.Cell(1, 3).SetValue("C");
@@ -412,11 +421,12 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 5).SetFormula("SUM(Sales[[#Headers],[#Data],[B]])");
             sheet.Cell(3, 5).SetFormula("SUM(Sales[[#Data],[#Totals],[B]])");
             sheet.AddTable("A1:C3", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(
-                document.WorkbookPartRoot.WorksheetParts.SelectMany(part => part.TableDefinitionParts)).Table;
-            table.TotalsRowShown = true;
-            table.TotalsRowCount = 1U;
-            table.Save();
+            using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
+                Table table = Assert.Single(workbookPart.WorksheetParts.SelectMany(part => part.TableDefinitionParts)).Table;
+                table.TotalsRowShown = true;
+                table.TotalsRowCount = 1U;
+            });
+            sheet = document["Structured Combined Items"];
 
             Assert.Equal(4, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 5, out string? whitespaceValue));
@@ -720,17 +730,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_FormulaDependencyGraph_ResolvesWholeRowAndColumnDefinedNames() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet columns = document.AddSheet("Whole Column Name");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet columns = created.AddSheet("Whole Column Name");
             columns.Cell(1, 1).SetFormula("SUM(AllB)");
             columns.Cell(1, 2).SetFormula("A1");
-            ExcelSheet rows = document.AddSheet("Whole Row Name");
+            ExcelSheet rows = created.AddSheet("Whole Row Name");
             rows.Cell(1, 1).SetFormula("SUM(AllRows)");
             rows.Cell(2, 1).SetFormula("A1");
-            document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-            document.WorkbookRoot.DefinedNames.Append(
+            using ExcelDocument document = EditWorkbookPackage(created, workbookPart => AppendDefinedNames(workbookPart,
                 new DefinedName("'Whole Column Name'!B:B") { Name = "AllB" },
-                new DefinedName("'Whole Row Name'!2:2") { Name = "AllRows" });
+                new DefinedName("'Whole Row Name'!2:2") { Name = "AllRows" }));
 
             ExcelFormulaInspection inspection = document.InspectFormulas();
             ExcelFormulaDependencyGraph graph = inspection.DependencyGraph;
@@ -750,21 +759,21 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_FormulaDependencyGraph_ResolvesBackslashTableAndStructuredDefinedName() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Backslash Table");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Backslash Table");
             sheet.Cell(1, 1).SetValue("Amount");
             sheet.Cell(2, 1).SetFormula("C2");
             sheet.Cell(2, 3).SetFormula("SUM(TableAlias)");
             sheet.Cell(1, 4).SetFormula("SUM(\\Sales[Amount])");
             sheet.AddTable("A1:A2", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(
-                document.WorkbookPartRoot.WorksheetParts.SelectMany(part => part.TableDefinitionParts)).Table;
-            table.Name = "\\Sales";
-            table.DisplayName = "\\Sales";
-            document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-            document.WorkbookRoot.DefinedNames.Append(
-                new DefinedName("CurrentAmount") { Name = "TableAlias" },
-                new DefinedName("\\Sales[[#This Row],[Amount]]") { Name = "CurrentAmount" });
+            using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
+                Table table = Assert.Single(workbookPart.WorksheetParts.SelectMany(part => part.TableDefinitionParts)).Table;
+                table.Name = "\\Sales";
+                table.DisplayName = "\\Sales";
+                AppendDefinedNames(workbookPart,
+                    new DefinedName("CurrentAmount") { Name = "TableAlias" },
+                    new DefinedName("\\Sales[[#This Row],[Amount]]") { Name = "CurrentAmount" });
+            });
 
             ExcelFormulaInspection inspection = document.InspectFormulas();
             ExcelFormulaDependencyGraph graph = inspection.DependencyGraph;
@@ -786,17 +795,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_FormulaDependencyGraph_ResolvesChainedDefinedNamesAndGuardsNameCycles() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Chained Names");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Chained Names");
             sheet.Cell(1, 1).SetFormula("B1");
             sheet.Cell(1, 2).SetFormula("Alias");
             sheet.Cell(1, 3).SetFormula("First");
-            document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-            document.WorkbookRoot.DefinedNames.Append(
+            using ExcelDocument document = EditWorkbookPackage(created, workbookPart => AppendDefinedNames(workbookPart,
                 new DefinedName("'Chained Names'!A1") { Name = "Base" },
                 new DefinedName("Base") { Name = "Alias" },
                 new DefinedName("Second") { Name = "First" },
-                new DefinedName("First") { Name = "Second" });
+                new DefinedName("First") { Name = "Second" }));
 
             ExcelFormulaInspection inspection = document.InspectFormulas();
             ExcelFormulaDependencyGraph graph = inspection.DependencyGraph;
@@ -858,17 +866,18 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_FormulaDependencyGraph_BoundsAcyclicDefinedNameExpansion() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Bounded Names");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Bounded Names");
             sheet.Cell(1, 1).SetValue(1d);
             sheet.Cell(1, 2).SetFormula("Name000");
-            document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-            for (int index = 0; index < 256; index++) {
-                document.WorkbookRoot.DefinedNames.Append(new DefinedName($"Name{index + 1:000}") {
-                    Name = $"Name{index:000}"
-                });
-            }
-            document.WorkbookRoot.DefinedNames.Append(new DefinedName("'Bounded Names'!A1") { Name = "Name256" });
+            using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
+                for (int index = 0; index < 256; index++) {
+                    AppendDefinedNames(workbookPart, new DefinedName($"Name{index + 1:000}") {
+                        Name = $"Name{index:000}"
+                    });
+                }
+                AppendDefinedNames(workbookPart, new DefinedName("'Bounded Names'!A1") { Name = "Name256" });
+            });
 
             ExcelFormulaDependencyGraph graph = document.InspectFormulas().DependencyGraph;
             ExcelFormulaDependencyNode node = Assert.IsType<ExcelFormulaDependencyNode>(
@@ -1004,7 +1013,6 @@ namespace OfficeIMO.Tests {
                 cell.Reference == "A1");
             unsupported.ValueText = "1";
             unsupported.ValueType = ExcelCellValueType.Number;
-            sheet.WorksheetPart.Worksheet.Save();
             document.Calculation.MaximumDependencyDepth = 2;
 
             Assert.Equal(1, document.Calculate());
@@ -1192,32 +1200,34 @@ namespace OfficeIMO.Tests {
 #endif
         [Fact]
         public void Test_FormulaInspection_DoesNotExpandOversizedSharedFormulaFollowers() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Shared");
-            Worksheet worksheet = sheet.WorksheetPart.Worksheet;
-            SheetData sheetData = worksheet.GetFirstChild<SheetData>()!;
 #if EXCEL_PERFORMANCE_EVIDENCE
             const int followerCount = 1_000;
 #else
             const int followerCount = 2;
 #endif
             string masterFormula = new string('A', 8_193);
-            sheetData.RemoveAllChildren<Row>();
-            for (int rowIndex = 1; rowIndex <= followerCount; rowIndex++) {
-                var cell = new Cell { CellReference = "A" + rowIndex };
-                cell.CellFormula = rowIndex == 1
-                    ? new CellFormula(masterFormula) {
-                        FormulaType = CellFormulaValues.Shared,
-                        SharedIndex = 19U,
-                        Reference = "A1:A" + followerCount
-                    }
-                    : new CellFormula {
-                        FormulaType = CellFormulaValues.Shared,
-                        SharedIndex = 19U
-                    };
-                sheetData.Append(new Row(cell) { RowIndex = (uint)rowIndex });
-            }
-            worksheet.Save();
+            using ExcelDocument created = ExcelDocument.Create();
+            created.AddSheet("Shared");
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+                SheetData sheetData = worksheet.GetFirstChild<SheetData>()!;
+                sheetData.RemoveAllChildren<Row>();
+                for (int rowIndex = 1; rowIndex <= followerCount; rowIndex++) {
+                    var cell = new Cell { CellReference = "A" + rowIndex };
+                    cell.CellFormula = rowIndex == 1
+                        ? new CellFormula(masterFormula) {
+                            FormulaType = CellFormulaValues.Shared,
+                            SharedIndex = 19U,
+                            Reference = "A1:A" + followerCount
+                        }
+                        : new CellFormula {
+                            FormulaType = CellFormulaValues.Shared,
+                            SharedIndex = 19U
+                        };
+                    sheetData.Append(new Row(cell) { RowIndex = (uint)rowIndex });
+                }
+            });
+            ExcelSheet sheet = document["Shared"];
 
 #if EXCEL_PERFORMANCE_EVIDENCE
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
@@ -1236,21 +1246,22 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_FormulaInspection_IgnoresDefinedNamesScopedToMalformedSheets() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet valid = document.AddSheet("Valid");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet valid = created.AddSheet("Valid");
             valid.Cell(1, 1).SetFormula("Broken!ScopedValue");
 
-            uint malformedSheetIndex = (uint)document.WorkbookRoot.Sheets!.Elements<Sheet>().Count();
-            document.WorkbookRoot.Sheets.Append(new Sheet {
-                Name = "Broken",
-                SheetId = malformedSheetIndex + 1U
+            using ExcelDocument document = EditWorkbookPackage(created, workbookPart => {
+                Workbook workbook = workbookPart.Workbook;
+                uint malformedSheetIndex = (uint)workbook.Sheets!.Elements<Sheet>().Count();
+                workbook.Sheets.Append(new Sheet {
+                    Name = "Broken",
+                    SheetId = malformedSheetIndex + 1U
+                });
+                AppendDefinedNames(workbookPart, new DefinedName("Valid!$B$1") {
+                    Name = "ScopedValue",
+                    LocalSheetId = malformedSheetIndex
+                });
             });
-            document.WorkbookRoot.DefinedNames ??= new DefinedNames();
-            document.WorkbookRoot.DefinedNames.Append(new DefinedName("Valid!$B$1") {
-                Name = "ScopedValue",
-                LocalSheetId = malformedSheetIndex
-            });
-            document.WorkbookRoot.Save();
 
             ExcelFormulaInspection inspection = document.InspectFormulas();
             ExcelFormulaCellInfo formula = Assert.Single(inspection.Formulas);

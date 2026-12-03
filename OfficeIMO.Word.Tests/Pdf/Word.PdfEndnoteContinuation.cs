@@ -105,14 +105,15 @@ public partial class Word {
         using WordDocument source = CreateEndnoteContinuationDocument(15);
         string[] first = AddEndnoteContinuationBody(source.AddParagraph("FALLBACKALPHAREFERENCE"), "ENFALLBACKALPHA", 1);
         string[] second = AddEndnoteContinuationBody(source.AddParagraph("FALLBACKBETAREFERENCE"), "ENFALLBACKBETA", 1);
-        W.Endnote unsupported = source._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!
-            .Elements<W.Endnote>().Last(note => note.Id?.Value > 0);
-        unsupported.Elements<W.Paragraph>().Single().Append(
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
-            new W.Run(new W.FieldCode(" PRIVATE ENINSTRUCTIONSENTINEL ") { Space = SpaceProcessingModeValues.Preserve }),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
-            new W.Run(new W.Text("ENCACHEDDISPLAY")),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+        WordPartXml.EditEndnotes(source, endnotes => {
+            W.Endnote unsupported = endnotes.Elements<W.Endnote>().Last(note => note.Id?.Value > 0);
+            unsupported.Elements<W.Paragraph>().Single().Append(
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+                new W.Run(new W.FieldCode(" PRIVATE ENINSTRUCTIONSENTINEL ") { Space = SpaceProcessingModeValues.Preserve }),
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
+                new W.Run(new W.Text("ENCACHEDDISPLAY")),
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+        });
         ConfigureEndnoteContinuationStories(source);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
@@ -188,39 +189,43 @@ public partial class Word {
 
     private static string[] AddEndnoteContinuationBody(WordParagraph reference, string prefix, int paragraphCount) {
         reference.AddEndNote("INITIALNOTETEXT");
-        W.EndnoteReference marker = reference._paragraph.Descendants<W.EndnoteReference>().Last();
-        W.Endnote note = reference._document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!
-            .Elements<W.Endnote>().Single(item => item.Id?.Value == marker.Id!.Value);
-        note.RemoveAllChildren();
+        W.EndnoteReference marker = reference.Xml().Descendants<W.EndnoteReference>().Last();
         string[] tokens = Enumerable.Range(0, paragraphCount).Select(index => prefix + index.ToString("000", CultureInfo.InvariantCulture) + "END").ToArray();
-        for (int index = 0; index < tokens.Length; index++) {
-            W.Paragraph paragraph = EndnoteContinuationParagraph(tokens[index], spacingAfter: "80");
-            if (index == 0) paragraph.InsertAfter(new W.Run(new W.EndnoteReferenceMark()), paragraph.ParagraphProperties!);
-            note.Append(paragraph);
-        }
+        WordPartXml.EditEndnotes(reference._document, endnotes => {
+            W.Endnote note = endnotes.Elements<W.Endnote>().Single(item => item.Id?.Value == marker.Id!.Value);
+            note.RemoveAllChildren();
+            for (int index = 0; index < tokens.Length; index++) {
+                W.Paragraph paragraph = EndnoteContinuationParagraph(tokens[index], spacingAfter: "80");
+                if (index == 0) paragraph.InsertAfter(new W.Run(new W.EndnoteReferenceMark()), paragraph.ParagraphProperties!);
+                note.Append(paragraph);
+            }
+        });
         return tokens;
     }
 
     private static void ConfigureEndnoteContinuationStories(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Endnotes notes = main.EndnotesPart!.Endnotes!;
-        W.EndnoteDocumentWideProperties properties = main.DocumentSettingsPart!.Settings!
-            .GetFirstChild<W.EndnoteDocumentWideProperties>()!;
-        if (properties == null) {
-            properties = new W.EndnoteDocumentWideProperties();
-            main.DocumentSettingsPart.Settings.AddChild(properties, true);
-        }
-        properties.RemoveAllChildren<W.EndnoteSpecialReference>();
-        foreach (W.Endnote special in notes.Elements<W.Endnote>().Where(note => note.Type?.Value is { } type && type != W.FootnoteEndnoteValues.Normal).ToArray())
-            special.Remove();
-        foreach (var story in new[] {
-            (Id: -7, Type: W.FootnoteEndnoteValues.Separator, Token: EndnoteOrdinarySeparator),
-            (Id: -4, Type: W.FootnoteEndnoteValues.ContinuationSeparator, Token: EndnoteContinuedSeparator),
-            (Id: -13, Type: W.FootnoteEndnoteValues.ContinuationNotice, Token: EndnoteContinuationNotice)
-        }) {
-            notes.PrependChild(new W.Endnote(EndnoteContinuationParagraph(story.Token)) { Id = story.Id, Type = story.Type });
-            properties.Append(new W.EndnoteSpecialReference { Id = story.Id });
-        }
+        var references = new List<W.EndnoteSpecialReference>();
+        WordPartXml.EditEndnotes(document, notes => {
+            foreach (W.Endnote special in notes.Elements<W.Endnote>().Where(note => note.Type?.Value is { } type && type != W.FootnoteEndnoteValues.Normal).ToArray())
+                special.Remove();
+            foreach (var story in new[] {
+                (Id: -7, Type: W.FootnoteEndnoteValues.Separator, Token: EndnoteOrdinarySeparator),
+                (Id: -4, Type: W.FootnoteEndnoteValues.ContinuationSeparator, Token: EndnoteContinuedSeparator),
+                (Id: -13, Type: W.FootnoteEndnoteValues.ContinuationNotice, Token: EndnoteContinuationNotice)
+            }) {
+                notes.PrependChild(new W.Endnote(EndnoteContinuationParagraph(story.Token)) { Id = story.Id, Type = story.Type });
+                references.Add(new W.EndnoteSpecialReference { Id = story.Id });
+            }
+        });
+        WordPartXml.EditSettings(document, settings => {
+            W.EndnoteDocumentWideProperties? properties = settings.GetFirstChild<W.EndnoteDocumentWideProperties>();
+            if (properties == null) {
+                properties = new W.EndnoteDocumentWideProperties();
+                settings.AddChild(properties, true);
+            }
+            properties.RemoveAllChildren<W.EndnoteSpecialReference>();
+            foreach (W.EndnoteSpecialReference reference in references) properties.Append(reference);
+        });
     }
 
     private static W.Paragraph EndnoteContinuationParagraph(string text, string spacingAfter = "0") => new(
@@ -237,9 +242,8 @@ public partial class Word {
     };
 
     private static string[] CaptureEndnoteContinuationXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return new[] { main.Document.OuterXml, main.EndnotesPart!.Endnotes!.OuterXml,
-            main.StyleDefinitionsPart!.Styles!.OuterXml, main.DocumentSettingsPart!.Settings!.OuterXml };
+        return new[] { WordPartXml.Document(document).OuterXml, WordPartXml.Endnotes(document)!.OuterXml,
+            WordPartXml.Styles(document).OuterXml, WordPartXml.Settings(document)!.OuterXml };
     }
 
     private static void AssertNoEndnoteContinuationApproximation(PdfDocumentConversionResult result) =>
@@ -265,7 +269,7 @@ public partial class Word {
 
     private static void AssertEndnoteContinuationDestinations(WordDocument document, byte[] bytes, PdfPigDocument pdf,
         IReadOnlyList<string> firstNoteTokens) {
-        W.EndnoteReference[] references = document._wordprocessingDocument.MainDocumentPart!.Document
+        W.EndnoteReference[] references = WordPartXml.Document(document)
             .Descendants<W.EndnoteReference>().ToArray();
         Assert.Equal(firstNoteTokens.Count, references.Length);
         PdfDocumentInfo navigation = PdfInspector.Inspect(bytes);

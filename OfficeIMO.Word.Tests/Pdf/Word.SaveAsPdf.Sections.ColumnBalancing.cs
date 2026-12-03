@@ -29,10 +29,11 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             document.CompatibilitySettings.CompatibilityMode = compatibilityMode;
             // Use source XML so this also protects imports independently of the public setter.
-            Settings settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-            Compatibility compatibility = settings.GetFirstChild<Compatibility>() ?? new Compatibility();
-            if (compatibility.Parent == null) settings.AddChild(compatibility, true);
-            compatibility.AddChild(new NoColumnBalance { Val = suppressBalancing }, true);
+            WordPartXml.EditSettings(document, settings => {
+                Compatibility compatibility = settings.GetFirstChild<Compatibility>() ?? new Compatibility();
+                if (compatibility.Parent == null) settings.AddChild(compatibility, true);
+                compatibility.AddChild(new NoColumnBalance { Val = suppressBalancing }, true);
+            });
             document.Sections[0].ColumnCount = 2;
             document.Sections[0].ColumnsSpace = global::OfficeIMO.OfficeLength.Points(20);
             AddParagraph(string.Join("\n", Enumerable.Range(1, lineCount).Select(index => $"BalanceLine{index:D3}")));

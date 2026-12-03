@@ -2,18 +2,12 @@ using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.ContentSafety;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Provenance;
-using Threaded = DocumentFormat.OpenXml.Office2019.Excel.ThreadedComments;
-using A = DocumentFormat.OpenXml.Drawing;
-using Xdr = DocumentFormat.OpenXml.Drawing.Spreadsheet;
 
 namespace OfficeIMO.Excel;
 
@@ -103,41 +97,45 @@ public partial class ExcelDocument {
         ExcelDocument document,
         OfficeContentSafetyOptions? options,
         IDictionary<string, ExcelCleanupTarget>? targets, System.Threading.CancellationToken cancellationToken = default) {
-        WorkbookPart workbookPart = document.WorkbookPartRoot ?? throw new InvalidDataException("The package has no workbook part.");
-        Workbook workbook = workbookPart.Workbook ?? throw new InvalidDataException("The workbook part has no workbook root.");
+        const int spreadsheet = ContentSafetySpreadsheetNamespace;
+        ExcelPartRef workbookPart = ExcelPartRef.Workbook(document);
+        if (workbookPart.IsNone) throw new InvalidDataException("The package has no workbook part.");
+        OfficeXmlNode workbook = workbookPart.Root;
+        if (workbook.IsNone) throw new InvalidDataException("The workbook part has no workbook root.");
         var builder = new OfficeContentSafetyBuilder("Excel " + document.SourceFormat, options, cancellationToken);
         var styles = new ExcelContentStyleResolver(workbookPart);
-        IReadOnlyList<SharedStringItem> sharedStrings = workbookPart.SharedStringTablePart?.SharedStringTable?.Elements<SharedStringItem>().ToArray()
-            ?? Array.Empty<SharedStringItem>();
-        List<Sheet> sheets = workbook.Sheets?.Elements<Sheet>().ToList() ?? new List<Sheet>();
+        IReadOnlyList<OfficeXmlNode> sharedStrings = workbookPart.WorkbookSharedStrings.Root.Children(spreadsheet, "si").ToList();
+        List<OfficeXmlNode> sheets = workbook.Child(spreadsheet, "sheets").Children(spreadsheet, "sheet").ToList();
 
         for (int sheetIndex = 0; sheetIndex < sheets.Count; sheetIndex++) {
-            Sheet sheet = sheets[sheetIndex];
-            string? relationshipId = sheet.Id?.Value;
-            if (string.IsNullOrWhiteSpace(relationshipId) || workbookPart.GetPartById(relationshipId!) is not WorksheetPart worksheetPart) continue;
-            string sheetName = sheet.Name?.Value ?? "Sheet" + (sheetIndex + 1).ToString(CultureInfo.InvariantCulture);
-            SheetStateValues? state = sheet.State?.Value;
-            bool hiddenSheet = state == SheetStateValues.Hidden || state == SheetStateValues.VeryHidden;
-            InspectExcelWorksheet(workbookPart, document.GetWorksheetForPart(worksheetPart), worksheetPart, sheetName, hiddenSheet, sharedStrings, styles, builder, targets);
+            OfficeXmlNode sheet = sheets[sheetIndex];
+            string? relationshipId = ReadSheetRelationshipId(sheet);
+            if (string.IsNullOrWhiteSpace(relationshipId)) continue;
+            ExcelPartRef worksheetPart = workbookPart.GetRequiredPartById(relationshipId!);
+            if (worksheetPart.Kind != ExcelPartKind.Worksheet) continue;
+            string sheetName = sheet.Attribute("name") ?? "Sheet" + (sheetIndex + 1).ToString(CultureInfo.InvariantCulture);
+            string? state = sheet.Attribute("state");
+            bool hiddenSheet = state == "hidden" || state == "veryHidden";
+            InspectExcelWorksheet(document.GetWorksheetForPart(worksheetPart), worksheetPart, sheetName, hiddenSheet, sharedStrings, styles, builder, targets);
         }
 
         if (builder.Options.IncludeNonPrimaryContent) {
             int nameIndex = 0;
-            foreach (DefinedName name in workbook.DefinedNames?.Elements<DefinedName>() ?? Enumerable.Empty<DefinedName>()) {
-                if (name.Hidden?.Value != true || string.IsNullOrWhiteSpace(name.Text)) continue;
-                string location = "DefinedName[" + (++nameIndex).ToString(CultureInfo.InvariantCulture) + "](" + (name.Name?.Value ?? "unnamed") + ")";
+            foreach (OfficeXmlNode name in workbook.Child(spreadsheet, "definedNames").Children(spreadsheet, "definedName")) {
+                if (name.BooleanAttribute("hidden") != true || string.IsNullOrWhiteSpace(name.InnerText)) continue;
+                string location = "DefinedName[" + (++nameIndex).ToString(CultureInfo.InvariantCulture) + "](" + (name.Attribute("name") ?? "unnamed") + ")";
                 OfficeContentSafetyFinding finding = builder.Add(
                     OfficeContentConcealmentKind.HiddenByProperty,
                     OfficeContentSafetyRisk.ContextDependent,
                     location,
                     "The workbook defined name has its native hidden flag enabled.",
-                    name.Text,
+                    name.InnerText,
                     OfficeContentCleanupCapability.RemoveElement);
                 if (targets != null) targets[finding.Id] = ExcelCleanupTarget.ForElement(name);
             }
         }
 
-        if (ExcelStylesheet.StyleCollection(ReadWorkbookStyles(ExcelPartRef.FromSdk(workbookPart)), "dxfs").FirstChild.Exists) {
+        if (ExcelStylesheet.StyleCollection(ReadWorkbookStyles(workbookPart), "dxfs").FirstChild.Exists) {
             builder.AddDiagnostic("Conditional-format differential styles are retained as context but are not evaluated as a final rendered color because their formulas and precedence depend on the active calculation state.");
         }
         foreach (string diagnostic in document.SourceFormat == ExcelFileFormat.Xlsb
@@ -151,19 +149,18 @@ public partial class ExcelDocument {
     }
 
     private static void InspectExcelWorksheet(
-        WorkbookPart workbookPart,
         ExcelSheet sheet,
-        WorksheetPart part,
+        ExcelPartRef part,
         string sheetName,
         bool hiddenSheet,
-        IReadOnlyList<SharedStringItem> sharedStrings,
+        IReadOnlyList<OfficeXmlNode> sharedStrings,
         ExcelContentStyleResolver styles,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets) {
-        Worksheet worksheet = sheet.WorksheetRoot;
-        List<Column> columns = worksheet.GetFirstChild<Columns>()?.Elements<Column>().ToList() ?? new List<Column>();
-        SheetFormatProperties? format = worksheet.GetFirstChild<SheetFormatProperties>();
-        bool defaultRowsHidden = format?.ZeroHeight?.Value == true;
+        const int spreadsheet = ContentSafetySpreadsheetNamespace;
+        OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
+        List<OfficeXmlNode> columns = worksheet.Child(spreadsheet, "cols").Children(spreadsheet, "col").ToList();
+        bool defaultRowsHidden = worksheet.Child(spreadsheet, "sheetFormatPr").BooleanAttribute("zeroHeight") == true;
         int fallbackRow = 0;
         foreach (ExcelGridRow row in sheet.GetOrCreateSheetData().Rows) {
             int rowIndex = checked((int)(row.RowIndex ?? (uint)(++fallbackRow)));
@@ -171,8 +168,8 @@ public partial class ExcelDocument {
             foreach (ExcelGridCell cell in row.Cells()) {
                 string reference = cell.Reference ?? "R" + rowIndex.ToString(CultureInfo.InvariantCulture) + "C?";
                 int columnIndex = TryGetExcelColumnIndex(reference);
-                Column? column = columns.LastOrDefault(item => columnIndex > 0 && item.Min?.Value <= (uint)columnIndex && item.Max?.Value >= (uint)columnIndex);
-                bool hiddenColumn = column?.Hidden?.Value == true || (column?.Width?.Value == 0D && column.CustomWidth?.Value == true);
+                OfficeXmlNode column = columns.LastOrDefault(item => columnIndex > 0 && item.UInt32Attribute("min") <= (uint)columnIndex && item.UInt32Attribute("max") >= (uint)columnIndex);
+                bool hiddenColumn = column.BooleanAttribute("hidden") == true || (column.DoubleAttribute("width") == 0D && column.BooleanAttribute("customWidth") == true);
                 string text = GetExcelCellText(cell, sharedStrings);
                 string formula = cell.CellFormula?.Text ?? string.Empty;
                 string payload = string.IsNullOrEmpty(formula) ? text : text + "\nFormula: " + formula;
@@ -224,7 +221,7 @@ public partial class ExcelDocument {
                         if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellFormula.Markup, item);
                     }
                 } else if (TryGetExcelRichTextOwner(cell, sharedStrings, out OfficeXmlNode richOwner)) {
-                    InspectExcelRichText(cell, richOwner!, location, style, workbookPart, builder, targets);
+                    InspectExcelRichText(cell, richOwner!, location, style, styles, builder, targets);
                     if (!string.IsNullOrEmpty(formula) && cell.CellFormula != null) {
                         IReadOnlyList<OfficeContentSafetyFinding> unicode = builder.InspectVisibleText(location + "/Formula", formula, OfficeContentCleanupCapability.RemoveText);
                         if (targets != null) foreach (OfficeContentSafetyFinding item in unicode) targets[item.Id] = ExcelCleanupTarget.ForTextRange(cell.CellFormula.Markup, item);
@@ -240,10 +237,11 @@ public partial class ExcelDocument {
         }
 
         if (builder.Options.IncludeNonPrimaryContent) {
-            foreach (Comment comment in part.WorksheetCommentsPart?.Comments?.CommentList?.Elements<Comment>() ?? Enumerable.Empty<Comment>()) {
-                string text = comment.CommentText?.InnerText ?? string.Empty;
+            OfficeXmlNode commentList = part.FirstPartOfKind(ExcelPartKind.WorksheetComments).Root.Child(spreadsheet, "commentList");
+            foreach (OfficeXmlNode comment in commentList.Children(spreadsheet, "comment")) {
+                string text = comment.Child(spreadsheet, "text").InnerText;
                 if (string.IsNullOrWhiteSpace(text)) continue;
-                string reference = comment.Reference?.Value ?? "unknown";
+                string reference = comment.Attribute("ref") ?? "unknown";
                 OfficeContentSafetyFinding finding = builder.Add(
                     OfficeContentConcealmentKind.NonPrimaryContent,
                     OfficeContentSafetyRisk.Informational,
@@ -253,11 +251,11 @@ public partial class ExcelDocument {
                     OfficeContentCleanupCapability.RemoveElement);
                 if (targets != null) targets[finding.Id] = ExcelCleanupTarget.ForElement(comment);
             }
-            foreach (WorksheetThreadedCommentsPart threadedPart in part.WorksheetThreadedCommentsParts) {
-                foreach (Threaded.ThreadedComment comment in threadedPart.ThreadedComments?.Elements<Threaded.ThreadedComment>() ?? Enumerable.Empty<Threaded.ThreadedComment>()) {
-                    string text = comment.GetFirstChild<Threaded.ThreadedCommentText>()?.Text ?? string.Empty;
+            foreach (ExcelPartRef threadedPart in part.PartsOfKind(ExcelPartKind.ThreadedComments)) {
+                foreach (OfficeXmlNode comment in threadedPart.Root.Children().ToList().Where(item => item.Is(ThreadedCommentsNamespace, "threadedComment"))) {
+                    string text = comment.Child(ThreadedCommentsNamespace, "text").InnerText;
                     if (string.IsNullOrWhiteSpace(text)) continue;
-                    string reference = comment.Ref?.Value ?? "unknown";
+                    string reference = comment.Attribute("ref") ?? "unknown";
                     OfficeContentSafetyFinding finding = builder.Add(
                         OfficeContentConcealmentKind.NonPrimaryContent,
                         OfficeContentSafetyRisk.Informational,
@@ -270,18 +268,19 @@ public partial class ExcelDocument {
             }
             InspectExcelDrawingAlternativeText(part, sheetName, builder, targets);
         }
-        InspectExcelDrawingText(part, sheetName, workbookPart, builder, targets);
+        InspectExcelDrawingText(part, sheetName, styles, builder, targets);
     }
 
     private const int ContentSafetySpreadsheetNamespace = OfficeXmlNamespaces.SpreadsheetML;
+    private const string ThreadedCommentsNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments";
 
-    private static bool TryGetExcelRichTextOwner(ExcelGridCell cell, IReadOnlyList<SharedStringItem> sharedStrings, out OfficeXmlNode owner) {
+    private static bool TryGetExcelRichTextOwner(ExcelGridCell cell, IReadOnlyList<OfficeXmlNode> sharedStrings, out OfficeXmlNode owner) {
         owner = cell.InlineString;
         if (owner.Child(ContentSafetySpreadsheetNamespace, "r").Exists) return true;
         if (cell.ValueType == ExcelCellValueType.SharedString &&
             int.TryParse(cell.ValueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
             index >= 0 && index < sharedStrings.Count) {
-            owner = OfficeXmlNode.FromSdk(sharedStrings[index]);
+            owner = sharedStrings[index];
             if (owner.Child(ContentSafetySpreadsheetNamespace, "r").Exists) return true;
         }
         owner = default;
@@ -290,7 +289,7 @@ public partial class ExcelDocument {
 
     private static void InspectExcelCellText(
         ExcelGridCell cell,
-        IReadOnlyList<SharedStringItem> sharedStrings,
+        IReadOnlyList<OfficeXmlNode> sharedStrings,
         string location,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets,
@@ -304,7 +303,7 @@ public partial class ExcelDocument {
             int.TryParse(cell.ValueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int sharedIndex) &&
             sharedIndex >= 0 && sharedIndex < sharedStrings.Count) {
             int index = 0;
-            OfficeXmlNode owner = OfficeXmlNode.FromSdk(sharedStrings[sharedIndex]);
+            OfficeXmlNode owner = sharedStrings[sharedIndex];
             foreach (OfficeXmlNode textNode in owner.Descendants(ContentSafetySpreadsheetNamespace, "t")) InspectExcelTextNode(cell, owner, textNode, location + "/Text[" + (++index).ToString(CultureInfo.InvariantCulture) + "]", true, builder, targets, alreadyCharged);
             return;
         }
@@ -341,7 +340,7 @@ public partial class ExcelDocument {
         OfficeXmlNode owner,
         string cellLocation,
         ExcelEffectiveCellStyle cellStyle,
-        WorkbookPart workbookPart,
+        ExcelContentStyleResolver styles,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets) {
         int index = 0;
@@ -351,14 +350,7 @@ public partial class ExcelDocument {
             string location = cellLocation + "/RichRun[" + (++index).ToString(CultureInfo.InvariantCulture) + "]";
             OfficeXmlNode properties = run.Child(ContentSafetySpreadsheetNamespace, "rPr");
             OfficeXmlNode color = properties.Child(ContentSafetySpreadsheetNamespace, "color");
-            Color? spreadsheetColor = color.Exists ? new Color {
-                Rgb = color.Attribute("rgb"),
-                Theme = color.UInt32Attribute("theme"),
-                Indexed = color.UInt32Attribute("indexed"),
-                Tint = color.DoubleAttribute("tint"),
-                Auto = color.BooleanAttribute("auto")
-            } : null;
-            string? foregroundArgb = ExcelThemeColorResolver.Resolve(spreadsheetColor, workbookPart);
+            string? foregroundArgb = styles.ResolveColor(color);
             bool transparent = foregroundArgb?.StartsWith("00", StringComparison.OrdinalIgnoreCase) == true;
             double? fontSize = properties.Child(ContentSafetySpreadsheetNamespace, "sz").DoubleAttribute("val");
             OfficeContentConcealmentKind? kind = null;
@@ -392,40 +384,51 @@ public partial class ExcelDocument {
         }
     }
 
+    private const int ContentSafetyDrawingNamespace = OfficeXmlNamespaces.DrawingML;
+    private const int ContentSafetySpreadsheetDrawingNamespace = OfficeXmlNamespaces.SpreadsheetDrawing;
+
     private static void InspectExcelDrawingText(
-        WorksheetPart worksheetPart,
+        ExcelPartRef worksheetPart,
         string sheetName,
-        WorkbookPart workbookPart,
+        ExcelContentStyleResolver styles,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets) {
-        Xdr.WorksheetDrawing? drawing = worksheetPart.DrawingsPart?.WorksheetDrawing;
-        if (drawing == null) return;
+        OfficeXmlNode drawing = worksheetPart.Drawings.Root;
+        if (drawing.IsNone) return;
         int index = 0;
-        foreach (A.Run run in drawing.Descendants<A.Run>()) {
-            if (run.Text != null) InspectExcelDrawingTextNode(run, run.Text, run.RunProperties, "DrawingRun", ++index, sheetName, workbookPart, builder, targets);
+        foreach (OfficeXmlNode run in drawing.Descendants(ContentSafetyDrawingNamespace, "r").ToList()) {
+            OfficeXmlNode text = run.Child(ContentSafetyDrawingNamespace, "t");
+            if (text.Exists) InspectExcelDrawingTextNode(run, text, run.Child(ContentSafetyDrawingNamespace, "rPr"), "DrawingRun", ++index, sheetName, styles, builder, targets);
         }
-        foreach (A.Field field in drawing.Descendants<A.Field>()) {
-            if (field.Text != null) InspectExcelDrawingTextNode(field, field.Text, field.RunProperties, "DrawingField", ++index, sheetName, workbookPart, builder, targets);
+        foreach (OfficeXmlNode field in drawing.Descendants(ContentSafetyDrawingNamespace, "fld").ToList()) {
+            OfficeXmlNode text = field.Child(ContentSafetyDrawingNamespace, "t");
+            if (text.Exists) InspectExcelDrawingTextNode(field, text, field.Child(ContentSafetyDrawingNamespace, "rPr"), "DrawingField", ++index, sheetName, styles, builder, targets);
         }
     }
 
     private static void InspectExcelDrawingTextNode(
-        OpenXmlElement owner,
-        A.Text textNode,
-        A.RunProperties? properties,
+        OfficeXmlNode owner,
+        OfficeXmlNode textNode,
+        OfficeXmlNode properties,
         string label,
         int index,
         string sheetName,
-        WorkbookPart workbookPart,
+        ExcelContentStyleResolver styles,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets) {
-        string text = textNode.Text ?? string.Empty;
+        string text = textNode.InnerText;
         if (string.IsNullOrWhiteSpace(text)) return;
         string location = "Worksheet(" + sheetName + ")/" + label + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
-        Xdr.Shape? shape = owner.Ancestors<Xdr.Shape>().FirstOrDefault();
-        int? fontSize = properties?.FontSize?.Value;
-        A.SolidFill? fill = properties?.GetFirstChild<A.SolidFill>();
-        int? alpha = fill?.Descendants<A.Alpha>().FirstOrDefault()?.Val?.Value;
+        OfficeXmlNode shape = default;
+        for (OfficeXmlNode ancestor = owner.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
+            if (ancestor.Is(ContentSafetySpreadsheetDrawingNamespace, "sp")) {
+                shape = ancestor;
+                break;
+            }
+        }
+        int? fontSize = properties.Int32Attribute("sz");
+        OfficeXmlNode fill = properties.Child(ContentSafetyDrawingNamespace, "solidFill");
+        int? alpha = fill.Descendants(ContentSafetyDrawingNamespace, "alpha").FirstOrDefault().Int32Attribute("val");
         OfficeContentConcealmentKind? kind = null;
         string? evidence = null;
         if (TryGetExcelDrawingOwnerConcealment(owner, out OfficeContentConcealmentKind ownerKind, out string ownerEvidence)) {
@@ -437,7 +440,7 @@ public partial class ExcelDocument {
         } else if (alpha.HasValue && alpha.Value <= 1000) {
             kind = OfficeContentConcealmentKind.TransparentText;
             evidence = "The worksheet drawing text color is fully or nearly transparent.";
-        } else if (TryGetExcelDrawingContrast(fill, shape, workbookPart, out double ratio, out string colors) && ratio < builder.Options.MinimumVisibleContrastRatio) {
+        } else if (TryGetExcelDrawingContrast(fill, shape, styles, out double ratio, out string colors) && ratio < builder.Options.MinimumVisibleContrastRatio) {
             kind = OfficeContentConcealmentKind.LowContrastText;
             evidence = colors + " has contrast ratio " + ratio.ToString("0.###", CultureInfo.InvariantCulture) + ".";
         }
@@ -452,29 +455,31 @@ public partial class ExcelDocument {
     }
 
     private static bool TryGetExcelDrawingOwnerConcealment(
-        OpenXmlElement owner,
+        OfficeXmlNode owner,
         out OfficeContentConcealmentKind kind,
         out string evidence) {
-        foreach (OpenXmlElement ancestor in owner.Ancestors()) {
-            if (ancestor is Xdr.Shape shape) {
-                if (shape.NonVisualShapeProperties?.NonVisualDrawingProperties?.Hidden?.Value == true) {
+        const int xdr = ContentSafetySpreadsheetDrawingNamespace;
+        const int a = ContentSafetyDrawingNamespace;
+        for (OfficeXmlNode ancestor = owner.Parent; ancestor.Exists; ancestor = ancestor.Parent) {
+            if (ancestor.Is(xdr, "sp")) {
+                if (ancestor.Child(xdr, "nvSpPr").Child(xdr, "cNvPr").BooleanAttribute("hidden") == true) {
                     kind = OfficeContentConcealmentKind.HiddenByProperty;
                     evidence = "The worksheet drawing shape has its native hidden flag enabled.";
                     return true;
                 }
-                A.Extents? extents = shape.ShapeProperties?.Transform2D?.Extents;
+                OfficeXmlNode extents = ancestor.Child(xdr, "spPr").Child(a, "xfrm").Child(a, "ext");
                 if (HasZeroExcelDrawingExtents(extents)) {
                     kind = OfficeContentConcealmentKind.ZeroDimension;
                     evidence = "The worksheet drawing shape has zero width or height.";
                     return true;
                 }
-            } else if (ancestor is Xdr.GroupShape group) {
-                if (group.NonVisualGroupShapeProperties?.NonVisualDrawingProperties?.Hidden?.Value == true) {
+            } else if (ancestor.Is(xdr, "grpSp")) {
+                if (ancestor.Child(xdr, "nvGrpSpPr").Child(xdr, "cNvPr").BooleanAttribute("hidden") == true) {
                     kind = OfficeContentConcealmentKind.HiddenContainer;
                     evidence = "An owning worksheet drawing group has its native hidden flag enabled.";
                     return true;
                 }
-                A.Extents? extents = group.GroupShapeProperties?.TransformGroup?.Extents;
+                OfficeXmlNode extents = ancestor.Child(xdr, "grpSpPr").Child(a, "xfrm").Child(a, "ext");
                 if (HasZeroExcelDrawingExtents(extents)) {
                     kind = OfficeContentConcealmentKind.ZeroDimension;
                     evidence = "An owning worksheet drawing group has zero width or height.";
@@ -487,19 +492,19 @@ public partial class ExcelDocument {
         return false;
     }
 
-    private static bool HasZeroExcelDrawingExtents(A.Extents? extents) =>
-        extents != null && ((extents.Cx?.Value ?? 0L) <= 0L || (extents.Cy?.Value ?? 0L) <= 0L);
+    private static bool HasZeroExcelDrawingExtents(OfficeXmlNode extents) =>
+        extents.Exists && ((extents.Int64Attribute("cx") ?? 0L) <= 0L || (extents.Int64Attribute("cy") ?? 0L) <= 0L);
 
     private static bool TryGetExcelDrawingContrast(
-        A.SolidFill? foregroundFill,
-        Xdr.Shape? shape,
-        WorkbookPart workbookPart,
+        OfficeXmlNode foregroundFill,
+        OfficeXmlNode shape,
+        ExcelContentStyleResolver styles,
         out double ratio,
         out string evidence) {
         ratio = 0D;
         evidence = string.Empty;
-        string? foregroundArgb = ExcelThemeColorResolver.Resolve(foregroundFill, workbookPart);
-        string? backgroundArgb = ExcelThemeColorResolver.Resolve(shape?.ShapeProperties?.GetFirstChild<A.SolidFill>(), workbookPart);
+        string? foregroundArgb = styles.ResolveDrawingFill(foregroundFill);
+        string? backgroundArgb = styles.ResolveDrawingFill(shape.Child(ContentSafetySpreadsheetDrawingNamespace, "spPr").Child(ContentSafetyDrawingNamespace, "solidFill"));
         if (!ExcelContentStyleResolver.TryParseExcelColor(foregroundArgb, OfficeColor.Black, out OfficeColor foreground) ||
             !ExcelContentStyleResolver.TryParseExcelColor(backgroundArgb, OfficeColor.White, out OfficeColor background)) return false;
         ratio = OfficeColorContrast.ContrastRatio(foreground, background);
@@ -521,16 +526,17 @@ public partial class ExcelDocument {
     }
 
     private static void InspectExcelDrawingAlternativeText(
-        WorksheetPart worksheetPart,
+        ExcelPartRef worksheetPart,
         string sheetName,
         OfficeContentSafetyBuilder builder,
         IDictionary<string, ExcelCleanupTarget>? targets) {
         int index = 0;
-        foreach (DrawingsPart drawingPart in worksheetPart.DrawingsPart == null ? Enumerable.Empty<DrawingsPart>() : new[] { worksheetPart.DrawingsPart }) {
-            foreach (Xdr.NonVisualDrawingProperties properties in drawingPart.WorksheetDrawing?.Descendants<Xdr.NonVisualDrawingProperties>() ?? Enumerable.Empty<Xdr.NonVisualDrawingProperties>()) {
+        OfficeXmlNode drawing = worksheetPart.Drawings.Root;
+        if (drawing.Exists) {
+            foreach (OfficeXmlNode properties in drawing.Descendants(ContentSafetySpreadsheetDrawingNamespace, "cNvPr").ToList()) {
                 foreach ((string Attribute, string Text) item in new[] {
-                    ("descr", properties.Description?.Value ?? string.Empty),
-                    ("title", properties.Title?.Value ?? string.Empty)
+                    ("descr", properties.Attribute("descr") ?? string.Empty),
+                    ("title", properties.Attribute("title") ?? string.Empty)
                 }) {
                     if (string.IsNullOrWhiteSpace(item.Text)) continue;
                     string location = "Worksheet(" + sheetName + ")/Drawing[" + (++index).ToString(CultureInfo.InvariantCulture) + "]/@" + item.Attribute;
@@ -547,7 +553,7 @@ public partial class ExcelDocument {
         }
     }
 
-    private static string GetExcelCellText(ExcelGridCell cell, IReadOnlyList<SharedStringItem> sharedStrings) {
+    private static string GetExcelCellText(ExcelGridCell cell, IReadOnlyList<OfficeXmlNode> sharedStrings) {
         if (cell.InlineString.Exists) return cell.InlineString.InnerText;
         if (cell.ValueType == ExcelCellValueType.SharedString &&
             int.TryParse(cell.ValueText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) &&
@@ -599,8 +605,7 @@ public partial class ExcelDocument {
         private readonly OfficeXmlNode _colorScheme;
         private readonly Dictionary<uint, string> _numberFormats;
 
-        internal ExcelContentStyleResolver(WorkbookPart workbookPart) {
-            ExcelPartRef workbook = ExcelPartRef.FromSdk(workbookPart);
+        internal ExcelContentStyleResolver(ExcelPartRef workbook) {
             OfficeXmlNode stylesheet = ReadWorkbookStyles(workbook);
             _formats = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "cellXfs"), "xf").ToArray();
             _fonts = ExcelStylesheet.StyleChildren(ExcelStylesheet.StyleCollection(stylesheet, "fonts"), "font").ToArray();
@@ -612,10 +617,10 @@ public partial class ExcelDocument {
                 .ToDictionary(item => item.UInt32Attribute("numFmtId")!.Value, item => item.Attribute("formatCode")!);
         }
 
-        internal ExcelEffectiveCellStyle Resolve(ExcelGridCell cell, ExcelGridRow row, Column? column) {
+        internal ExcelEffectiveCellStyle Resolve(ExcelGridCell cell, ExcelGridRow row, OfficeXmlNode column) {
             uint styleIndex = cell.StyleIndex
                 ?? (row.CustomFormat == true ? row.StyleIndex : null)
-                ?? column?.Style?.Value
+                ?? column.UInt32Attribute("style")
                 ?? 0U;
             OfficeXmlNode format = styleIndex < _formats.Length ? _formats[styleIndex] : default;
             OfficeXmlNode font = format.UInt32Attribute("fontId") is uint fontId && fontId < _fonts.Length ? _fonts[fontId] : default;
@@ -641,7 +646,10 @@ public partial class ExcelDocument {
                 background);
         }
 
-        private string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, () => _colorScheme, _indexedColors);
+        internal string? ResolveColor(OfficeXmlNode color) => ExcelThemeColorResolver.Resolve(color, () => _colorScheme, _indexedColors);
+
+        internal string? ResolveDrawingFill(OfficeXmlNode fill) =>
+            OfficeOpenXmlThemeColorResolver.ResolveColor(fill, _colorScheme)?.ToArgbHex();
 
         internal static bool TryParseExcelColor(string? value, OfficeColor fallback, out OfficeColor color) {
             if (string.IsNullOrWhiteSpace(value)) { color = fallback; return true; }
@@ -696,12 +704,10 @@ public partial class ExcelDocument {
         }
 
         internal static ExcelCleanupTarget ForCellPayload(ExcelGridCell cell) => new ExcelCleanupTarget(cell.Markup, ExcelCleanupOperation.CellPayload, cell: cell);
-        internal static ExcelCleanupTarget ForElement(OpenXmlElement element) => new ExcelCleanupTarget(OfficeXmlNode.FromSdk(element), ExcelCleanupOperation.Element);
-        internal static ExcelCleanupTarget ForAttribute(OpenXmlElement element, string attribute) => new ExcelCleanupTarget(OfficeXmlNode.FromSdk(element), ExcelCleanupOperation.Attribute, attribute);
+        internal static ExcelCleanupTarget ForElement(OfficeXmlNode element) => new ExcelCleanupTarget(element, ExcelCleanupOperation.Element);
+        internal static ExcelCleanupTarget ForAttribute(OfficeXmlNode element, string attribute) => new ExcelCleanupTarget(element, ExcelCleanupOperation.Attribute, attribute);
         internal static ExcelCleanupTarget ForRichRun(ExcelGridCell cell, OfficeXmlNode owner, OfficeXmlNode run) => new ExcelCleanupTarget(
             run, ExcelCleanupOperation.RichRun, cell: cell, richOwner: owner, sequence: GetRunIndex(owner, run));
-        internal static ExcelCleanupTarget ForTextRange(OpenXmlLeafTextElement text, OfficeContentSafetyFinding finding) =>
-            ForTextRange(OfficeXmlNode.FromSdk(text), finding);
         internal static ExcelCleanupTarget ForTextRange(OfficeXmlNode text, OfficeContentSafetyFinding finding) => new ExcelCleanupTarget(
             text, ExcelCleanupOperation.TextRange, offset: finding.SourceTextOffset, length: finding.SourceTextLength,
             expected: text.InnerText.Substring(finding.SourceTextOffset!.Value, finding.SourceTextLength!.Value), sequence: finding.SourceTextOffset.Value);

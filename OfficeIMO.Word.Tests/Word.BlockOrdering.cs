@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                 document.Sections[1].AddParagraph("Middle section tail");
                 WordParagraph lastParagraph = document.Sections[2].AddParagraph("Last section");
 
-                Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+                Body body = WordPartXml.Body(document);
                 List<OpenXmlElement> children = body.ChildElements.ToList();
                 int insertedIndex = children.FindIndex(element => element is Paragraph paragraph && paragraph.InnerText == "Late first section");
                 List<int> sectionBoundaryIndexes = children
@@ -173,7 +173,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Intro");
-                document._document.Body!.Append(new Paragraph(new Run(new Text("Raw inline edit"))));
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(new Run(new Text("Raw inline edit")))));
                 document.Sections[0].AddTable(1, 1);
                 document.AddParagraph("After raw edit");
 
@@ -194,14 +194,17 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             document.AddParagraph("First");
             var tail = document.AddParagraph("Removed tail");
-            Body body = document._document.Body!;
-            SectionProperties boundary = body.Elements<SectionProperties>().Single();
-            tail._paragraph.Remove();
-            body.InsertBefore(new Paragraph(new Run(new Text("Raw replacement"))), boundary);
+            WordPartXml.EditBody(document, body =>
+                body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == tail.Text).Remove());
+            WordPartXml.EditBody(document, body =>
+                body.InsertBefore(new Paragraph(new Run(new Text("Raw replacement"))), body.Elements<SectionProperties>().Single()));
             document.AddParagraph("Second");
             // Moving the final properties away from the end must also invalidate the append hint.
-            boundary.Remove();
-            body.PrependChild(boundary);
+            WordPartXml.EditBody(document, body => {
+                SectionProperties boundary = body.Elements<SectionProperties>().Single();
+                boundary.Remove();
+                body.PrependChild(boundary);
+            });
             document.AddParagraph("Third");
             Assert.Equal(new[] { "Paragraph:First", "Paragraph:Raw replacement", "Paragraph:Second", "Paragraph:Third" },
                 GetTopLevelContentOrder(document));
@@ -217,7 +220,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static IReadOnlyList<string> GetTopLevelContentOrder(WordDocument document) {
-            Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+            Body body = WordPartXml.Body(document);
             return body.ChildElements
                 .Where(element => element is Paragraph or Table or SdtBlock)
                 .Select(DescribeBlock)
@@ -234,7 +237,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertFinalSectionPropertiesRemainLast(WordDocument document) {
-            Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+            Body body = WordPartXml.Body(document);
             SectionProperties? sectionProperties = body.Elements<SectionProperties>().LastOrDefault();
 
             if (sectionProperties != null) {

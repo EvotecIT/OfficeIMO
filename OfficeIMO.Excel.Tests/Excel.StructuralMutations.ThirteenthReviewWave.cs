@@ -31,13 +31,14 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_AutoFilterState_AppliesDefaultCellColorMode() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.WorksheetPart.Worksheet.Append(new AutoFilter(
-                new FilterColumn(new ColorFilter { FormatId = 0U }) { ColumnId = 0U }) {
-                Reference = "A1:A2"
-            });
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data").Cell(1, 1).SetValue("Value");
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
+                package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new AutoFilter(
+                    new FilterColumn(new ColorFilter { FormatId = 0U }) { ColumnId = 0U }) {
+                    Reference = "A1:A2"
+                }));
+            ExcelSheet sheet = document.GetSheet("Data");
 
             ExcelAutoFilterColumnInfo criterion = Assert.Single(Assert.Single(sheet.GetAutoFilters()).Columns);
 
@@ -73,21 +74,17 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_ColumnPlanning_ChargesConnectionsAndVmlElementsToScanBudget() {
-            using (var connectionDocument = ExcelDocument.Create(new MemoryStream())) {
-                ExcelSheet sheet = connectionDocument.AddSheet("Data");
-                Parameter parameter = AttachCellBackedConnection(connectionDocument, sheet, "A1");
-                _ = connectionDocument.OpenXmlDocument.WorkbookPart?.ThemePart?.Theme;
-                var options = new ExcelMutationPlanOptions { MaximumScannedElements = 128 };
-                Assert.NotNull(sheet.PlanInsertColumns(2, options: options));
-                Parameters parameters = (Parameters)parameter.Parent!;
-                for (int index = 0; index < 256; index++) {
-                    parameters.Append(new Parameter {
-                        Name = "Input" + index,
-                        ParameterType = ParameterValues.Cell,
-                        Cell = "A1"
-                    });
+            var options = new ExcelMutationPlanOptions { MaximumScannedElements = 128 };
+            using (var source = ExcelDocument.Create(new MemoryStream())) {
+                source.AddSheet("Data");
+                using (ExcelDocument connectionDocument = LoadWithCellBackedConnection(source, "Data", "A1")) {
+                    LoadThemeAndStylesheetRoots(connectionDocument);
+                    Assert.NotNull(connectionDocument.GetSheet("Data").PlanInsertColumns(2, options: options));
                 }
-                parameters.Count = (uint)parameters.Elements<Parameter>().Count();
+
+                using ExcelDocument largeConnectionDocument = LoadWithCellBackedConnection(source, "Data", "A1", extraParameters: 256);
+                ExcelSheet sheet = largeConnectionDocument.GetSheet("Data");
+                LoadThemeAndStylesheetRoots(largeConnectionDocument);
 
                 InvalidOperationException connectionBudget = Assert.Throws<InvalidOperationException>(() =>
                     sheet.PlanInsertColumns(2, options: options));
@@ -95,27 +92,30 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("MaximumScannedElements", connectionBudget.Message, StringComparison.Ordinal);
             }
 
-            using (var vmlDocument = ExcelDocument.Create(new MemoryStream())) {
-                ExcelSheet sheet = vmlDocument.AddSheet("Data");
-                sheet.SetComment(1, 1, "Comment", "Author");
-                _ = vmlDocument.OpenXmlDocument.WorkbookPart?.ThemePart?.Theme;
-                var options = new ExcelMutationPlanOptions { MaximumScannedElements = 128 };
-                Assert.NotNull(sheet.PlanInsertColumns(2, options: options));
-                VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-                XDocument markup;
-                using (Stream source = vmlPart.GetStream(FileMode.Open, FileAccess.Read)) {
-                    markup = XDocument.Load(source);
-                }
-                XNamespace vml = "urn:schemas-microsoft-com:vml";
-                XNamespace excel = "urn:schemas-microsoft-com:office:excel";
-                for (int index = 0; index < 128; index++) {
-                    markup.Root!.Add(new XElement(vml + "shape",
-                        new XElement(excel + "ClientData",
-                            new XAttribute("ObjectType", "Note"))));
-                }
-                using (Stream target = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
-                    markup.Save(target);
-                }
+            using (var source = ExcelDocument.Create(new MemoryStream())) {
+                ExcelSheet sourceSheet = source.AddSheet("Data");
+                sourceSheet.SetComment(1, 1, "Comment", "Author");
+                LoadThemeAndStylesheetRoots(source);
+                Assert.NotNull(sourceSheet.PlanInsertColumns(2, options: options));
+                using ExcelDocument vmlDocument = SdkPackageSnapshot.EditAndLoad(source, package => {
+                    VmlDrawingPart vmlPart = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().VmlDrawingParts);
+                    XDocument markup;
+                    using (Stream stream = vmlPart.GetStream(FileMode.Open, FileAccess.Read)) {
+                        markup = XDocument.Load(stream);
+                    }
+                    XNamespace vml = "urn:schemas-microsoft-com:vml";
+                    XNamespace excel = "urn:schemas-microsoft-com:office:excel";
+                    for (int index = 0; index < 128; index++) {
+                        markup.Root!.Add(new XElement(vml + "shape",
+                            new XElement(excel + "ClientData",
+                                new XAttribute("ObjectType", "Note"))));
+                    }
+                    using (Stream target = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
+                        markup.Save(target);
+                    }
+                });
+                ExcelSheet sheet = vmlDocument.GetSheet("Data");
+                LoadThemeAndStylesheetRoots(vmlDocument);
 
                 InvalidOperationException vmlBudget = Assert.Throws<InvalidOperationException>(() =>
                     sheet.PlanInsertColumns(2, options: options));

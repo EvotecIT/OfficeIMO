@@ -10,7 +10,7 @@ public partial class Word {
     public void SaveAsPdf_AutofitAuthoredFrameRetainsTheConfiguredDefaultTableMaximum() {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 2);
-        table._table.TableProperties.TableStyle?.Remove();
+        table.Edit(t => t.TableProperties.TableStyle?.Remove());
         table.LayoutMode = WordTableLayoutMode.AutoFit;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(6000) * 635)));
         table.GridColumnWidth = new List<int> { 3000, 3000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
@@ -49,7 +49,7 @@ public partial class Word {
         table.GridColumnWidth = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Nil, global::OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeColor.Black);
         if (spacing >= 0) table.StyleDetails.CellSpacing = global::OfficeIMO.OfficeLength.Points((spacing) / 20D);
-        else table._table.TableProperties.TableCellSpacing = null;
+        else table.Edit(t => t.TableProperties.TableCellSpacing = null);
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2250) * 635)));
@@ -57,7 +57,7 @@ public partial class Word {
             cell.Paragraphs[0].Text = column == 0 ? "A" : "B";
             cell.Paragraphs[0].FontFamily = "Arial"; cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(12);
         }
-        string xml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string xml = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic(),
             PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(325),OfficeIMO.OfficeLength.Points(400)), Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72))
@@ -67,6 +67,6 @@ public partial class Word {
         var right = Assert.Single(page.Letters, letter => letter.Value == "B");
         Assert.Equal(width / 2D - Math.Max(0D, spacing) / 20D,
             right.StartBaseLine.X - left.StartBaseLine.X, 3);
-        Assert.Equal(xml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(xml, WordPartXml.Document(document).OuterXml);
     }
 }

@@ -20,14 +20,18 @@ public partial class Word {
         WordParagraph second = list.AddItem("SECONDITEM");
         WordParagraph third = list.AddItem("THIRDITEM");
         foreach (WordParagraph item in new[] { first, second, third }) {
-            item._paragraph.Remove();
-            note.Append(item._paragraph);
+            W.Paragraph moved = (W.Paragraph)item.Xml().CloneNode(true);
+            if (ReferenceEquals(item, first)) moved.InsertAfter(NoteBodyMarker(endnote), moved.ParagraphProperties!);
+            note.Append(moved);
         }
-        first._paragraph.InsertAfter(NoteBodyMarker(endnote), first._paragraph.ParagraphProperties!);
+        WordPartXml.EditBody(source, body => {
+            foreach (W.Paragraph item in body.Elements<W.Paragraph>()
+                .Where(paragraph => paragraph.InnerText is "FIRSTITEM" or "SECONDITEM" or "THIRDITEM").ToList()) item.Remove();
+        });
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = (endnote ? (OpenXmlElement)main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!).OuterXml;
+        string NotesXml() => (endnote ? (OpenXmlElement)WordPartXml.Endnotes(document)! : WordPartXml.Footnotes(document)!).OuterXml;
+        string original = NotesXml();
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
@@ -42,17 +46,17 @@ public partial class Word {
         Assert.True(middle[0].StartBaseLine.Y > last[0].StartBaseLine.Y);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code is
             "native-footnote-placement-approximated" or "native-endnote-content-approximated");
-        Assert.Equal(original, (endnote ? (OpenXmlElement)main.EndnotesPart.Endnotes! : main.FootnotesPart!.Footnotes!).OuterXml);
+        Assert.Equal(original, NotesXml());
     }
 
     [Fact]
     public void SaveAsPdf_HeadingStyleInsideAnEndnoteRetainsSourceTypographyAsNoteParagraphFlow() {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         OpenXmlCompositeElement note = AddRichNoteFixture(source, endnote: true);
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+        WordPartXml.EditStyles(source, styles => styles.Append(new W.Style(
             new W.StyleName { Val = "Note heading" }, new W.StyleParagraphProperties(new W.OutlineLevel { Val = 0 }),
             new W.StyleRunProperties(new W.Bold(), new W.Color { Val = "803040" }, new W.FontSize { Val = "32" })) {
-                Type = W.StyleValues.Paragraph, StyleId = "NoteHeading" });
+                Type = W.StyleValues.Paragraph, StyleId = "NoteHeading" }));
         note.RemoveAllChildren();
         note.Append(new W.Paragraph(new W.ParagraphProperties(new W.ParagraphStyleId { Val = "NoteHeading" }),
             NoteBodyMarker(endnote: true), RichNoteRun("HEADINGNOTE")), new W.Paragraph(RichNoteRun("FOLLOWINGNOTE")));

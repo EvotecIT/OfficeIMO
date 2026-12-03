@@ -80,8 +80,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeCustomTableStyleBorders";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Custom Table Style Borders" },
                 new StyleTableProperties(
                     new TableBorders(
@@ -95,10 +94,10 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(2, 2);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = styleId });
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Style border A1";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "Style border B2";
 
@@ -127,8 +126,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeCustomTableStyleNonUniformBorders";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Custom Table Style Non Uniform Borders" },
                 new StyleTableProperties(
                     new TableBorders(
@@ -142,10 +140,10 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(2, 2);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = styleId });
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Style nonuniform A1";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Style nonuniform B1";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Style nonuniform A2";

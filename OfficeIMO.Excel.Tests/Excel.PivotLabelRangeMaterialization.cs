@@ -109,18 +109,22 @@ namespace OfficeIMO.Tests
         public void Test_PivotLabelRange_RejectsMismatchedSavedPredicateBeforeWriting() {
             string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Documents", "ExcelPivotCorpus",
                 "pivot-label-range-between-conformance.xlsx");
-            using var document = ExcelDocument.Load(path);
+            using var source = ExcelDocument.Load(path);
+            using var document = SdkMarkupEdits.EditPivotAndLoad(source, "Grouped", part =>
+                part.PivotTableDefinition!.PivotFilters!.Elements<PivotFilter>().Single().AutoFilter!
+                    .Elements<FilterColumn>().Single().GetFirstChild<CustomFilters>()!.And = false);
             var grouped = document.GetSheet("Grouped");
-            var part = grouped.WorksheetPart.PivotTableParts.Single();
-            var pivot = part.PivotTableDefinition!;
-            pivot.PivotFilters!.Elements<PivotFilter>().Single().AutoFilter!
-                .Elements<FilterColumn>().Single().GetFirstChild<CustomFilters>()!.And = false;
-            CommitPivotFixture(pivot);
-            string beforeView = grouped.WorksheetPart.Worksheet.OuterXml;
-            byte[] beforePivot = ReadPivotFixtureBytes(part);
+            string beforeView;
+            byte[] beforePivot;
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                beforeView = snapshot.Worksheet("Grouped").Worksheet.OuterXml;
+                beforePivot = SdkMarkupEdits.PartBytes(SdkMarkupEdits.PivotPart(snapshot, "Grouped"));
+            }
             Assert.Throws<NotSupportedException>(() => grouped.MaterializePivotTable("LabelPivot"));
-            Assert.Equal(beforeView, grouped.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(beforePivot, ReadPivotFixtureBytes(part));
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal(beforeView, snapshot.Worksheet("Grouped").Worksheet.OuterXml);
+                Assert.Equal(beforePivot, SdkMarkupEdits.PartBytes(SdkMarkupEdits.PivotPart(snapshot, "Grouped")));
+            }
         }
 
         [Fact]
@@ -129,14 +133,18 @@ namespace OfficeIMO.Tests
                 "pivot-label-range-collation-conformance.xlsx");
             using var document = ExcelDocument.Load(path);
             var grouped = document.GetSheet("Grouped");
-            var pivot = grouped.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!;
             Assert.Equal(346d, grouped.GetPivotData("LabelPivot", "Metric").Value);
-            string beforeView = grouped.WorksheetPart.Worksheet.OuterXml;
-            string beforePivot = pivot.OuterXml;
+            string beforeView, beforePivot;
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                beforeView = snapshot.Worksheet("Grouped").Worksheet.OuterXml;
+                beforePivot = SdkMarkupEdits.PivotPart(snapshot, "Grouped").PivotTableDefinition!.OuterXml;
+            }
             var error = Assert.Throws<NotSupportedException>(() => grouped.MaterializePivotTable("LabelPivot"));
             Assert.Contains("localized text ordering", error.Message);
-            Assert.Equal(beforeView, grouped.WorksheetPart.Worksheet.OuterXml);
-            Assert.Equal(beforePivot, pivot.OuterXml);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                Assert.Equal(beforeView, snapshot.Worksheet("Grouped").Worksheet.OuterXml);
+                Assert.Equal(beforePivot, SdkMarkupEdits.PivotPart(snapshot, "Grouped").PivotTableDefinition!.OuterXml);
+            }
         }
 
         [Theory]

@@ -34,13 +34,14 @@ public partial class Word {
     [InlineData(WordParagraphStyles.Heading1, WordLineSpacingRule.Auto)]
     public void SaveAsPdf_BuiltInWrappedHeadingsUseDocumentDefaultLineSpacing(WordParagraphStyles heading, WordLineSpacingRule rule) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines =
-            new SpacingBetweenLines { Line = rule == WordLineSpacingRule.Exact ? "440" : "360", LineRule = rule.ToOpenXml() };
+        WordPartXml.EditStyles(source, styles => styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines =
+            new SpacingBetweenLines { Line = rule == WordLineSpacingRule.Exact ? "440" : "360", LineRule = rule.ToOpenXml() });
         WordParagraph paragraph = source.AddParagraph(string.Join(" ", Enumerable.Repeat("alpha beta gamma delta epsilon", 30)));
         paragraph.Style = heading;
-        Style headingStyle = styles.Elements<Style>().Single(style => style.StyleId?.Value == heading.ToString());
-        headingStyle.StyleParagraphProperties!.SpacingBetweenLines = null;
+        WordPartXml.EditStyles(source, styles => {
+            Style headingStyle = styles.Elements<Style>().Single(style => style.StyleId?.Value == heading.ToString());
+            headingStyle.StyleParagraphProperties!.SpacingBetweenLines = null;
+        });
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
@@ -136,24 +137,25 @@ public partial class Word {
     private static double[] InheritedLeadingBaselines(bool nativeDoc, bool styleSpacing, string family, bool directSpacing,
         int lineSpacing = 360, WordLineSpacingRule rule = WordLineSpacingRule.Auto, string route = "body", bool omitRule = false, bool ruleOnly = false) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new DocDefaults(
-            new RunPropertiesDefault(new RunPropertiesBaseStyle(new RunFonts { Ascii = "Calibri", HighAnsi = "Calibri" }, new FontSize { Val = "24" })),
-            new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines {
-                Line = !ruleOnly && (styleSpacing || route is "table" or "conditional") ? "240" : lineSpacing.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                LineRule = omitRule ? LineSpacingRuleValues.Exact : rule.ToOpenXml(), After = "0"
-            })));
-        styles.Append(new Style(new StyleName { Val = "Inherited leading" },
-            new StyleRunProperties(new RunFonts { Ascii = "Calibri", HighAnsi = "Calibri" }, new FontSize { Val = "24" }),
-            new StyleParagraphProperties(styleSpacing ? new SpacingBetweenLines {
-                Line = lineSpacing.ToString(System.Globalization.CultureInfo.InvariantCulture), LineRule = rule.ToOpenXml()
-            } : new SpacingBetweenLines { After = "0" })) {
-            Type = StyleValues.Paragraph, StyleId = "InheritedLeading", CustomStyle = true
+        WordPartXml.EditStyles(source, styles => {
+            styles.DocDefaults = new DocDefaults(
+                new RunPropertiesDefault(new RunPropertiesBaseStyle(new RunFonts { Ascii = "Calibri", HighAnsi = "Calibri" }, new FontSize { Val = "24" })),
+                new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines {
+                    Line = !ruleOnly && (styleSpacing || route is "table" or "conditional") ? "240" : lineSpacing.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    LineRule = omitRule ? LineSpacingRuleValues.Exact : rule.ToOpenXml(), After = "0"
+                })));
+            styles.Append(new Style(new StyleName { Val = "Inherited leading" },
+                new StyleRunProperties(new RunFonts { Ascii = "Calibri", HighAnsi = "Calibri" }, new FontSize { Val = "24" }),
+                new StyleParagraphProperties(styleSpacing ? new SpacingBetweenLines {
+                    Line = lineSpacing.ToString(System.Globalization.CultureInfo.InvariantCulture), LineRule = rule.ToOpenXml()
+                } : new SpacingBetweenLines { After = "0" })) {
+                Type = StyleValues.Paragraph, StyleId = "InheritedLeading", CustomStyle = true
+            });
         });
         WordParagraph paragraph;
         if (route is "document" or "paragraph" or "table" or "conditional") {
             var table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-            if (route == "document") table._table.TableProperties!.TableStyle = null;
+            if (route == "document") table.Edit(t => t.TableProperties!.TableStyle = null);
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "A\nB\nC";
             if (route is "table" or "conditional") {
@@ -164,8 +166,8 @@ public partial class Word {
                 };
                 if (route == "table") tableStyle.Append(properties);
                 else tableStyle.Append(new TableStyleProperties(properties) { Type = TableStyleOverrideValues.FirstRow });
-                styles.Append(tableStyle);
-                table._table.TableProperties!.TableStyle = new TableStyle { Val = "InheritedTableLeading" };
+                WordPartXml.EditStyles(source, styles => styles.Append(tableStyle));
+                table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "InheritedTableLeading" });
                 table.ConditionalFormattingFirstRow = true;
             }
         } else if (route == "list") {
@@ -175,15 +177,15 @@ public partial class Word {
         } else {
             paragraph = source.AddParagraph("A\nB\nC");
             if (route == "columns") source.Sections[0].ColumnCount = 2;
-            if (route == "outline") styles.Elements<Style>().Single(style => style.StyleId == "InheritedLeading")
-                .StyleParagraphProperties!.Append(new OutlineLevel { Val = 0 });
+            if (route == "outline") WordPartXml.EditStyles(source, styles => styles.Elements<Style>().Single(style => style.StyleId == "InheritedLeading")
+                .StyleParagraphProperties!.Append(new OutlineLevel { Val = 0 }));
         }
         if (route == "derived") {
-            styles.Append(new Style(new StyleName { Val = "Derived leading" }, new BasedOn { Val = "InheritedLeading" },
+            WordPartXml.EditStyles(source, styles => styles.Append(new Style(new StyleName { Val = "Derived leading" }, new BasedOn { Val = "InheritedLeading" },
                 new StyleRunProperties(new RunFonts { Ascii = family, HighAnsi = family }),
                 new StyleParagraphProperties(new SpacingBetweenLines { After = "0", LineRule = ruleOnly ? LineSpacingRuleValues.Auto : null })) {
                 Type = StyleValues.Paragraph, StyleId = "DerivedLeading", CustomStyle = true
-            });
+            }));
             paragraph.SetStyleId("DerivedLeading");
         } else {
             paragraph.SetStyleId("InheritedLeading");
@@ -191,9 +193,11 @@ public partial class Word {
         }
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(ruleOnly ? 32 : 12);
         if (ruleOnly) {
-            foreach (Run run in paragraph._paragraph.Descendants<Run>()) {
-                (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "64" };
-            }
+            paragraph.Edit(p => {
+                foreach (Run run in p.Descendants<Run>()) {
+                    (run.RunProperties ??= new RunProperties()).FontSize = new FontSize { Val = "64" };
+                }
+            });
         }
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         if (ruleOnly && route is "body" or "clear-points") {
@@ -201,9 +205,9 @@ public partial class Word {
             if (route == "clear-points") { paragraph.NativeLineSpacingValue = 360; paragraph.NativeLineSpacingValue = null; }
         }
         if (directSpacing || omitRule) { paragraph.NativeLineSpacingValue = lineSpacing; paragraph.NativeLineSpacingRule = omitRule ? null : rule; }
-        string originalStyles = styles.OuterXml;
+        string originalStyles = WordPartXml.Styles(source).OuterXml;
         byte[] documentBytes = nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes();
-        Assert.Equal(originalStyles, styles.OuterXml);
+        Assert.Equal(originalStyles, WordPartXml.Styles(source).OuterXml);
         using WordDocument document = WordDocument.Load(new System.IO.MemoryStream(documentBytes));
         var pdfOptions = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
         pdfOptions.EmbedStandardFont(PdfStandardFont.Helvetica, ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(Enumerable.Range(32, 95).ToArray()), "OfficeIMO-Portable-Regular");

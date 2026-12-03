@@ -44,11 +44,11 @@ public partial class Word {
         (mixedRun ? paragraph : paragraph.AddText(string.Empty)).AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { AltText = "Inline marker" });
         paragraph.AddText("After");
         document.Save();
-        string originalXml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string originalXml = WordPartXml.Document(document).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(originalXml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(originalXml, WordPartXml.Document(document).OuterXml);
         var page = pdf.GetPage(1);
         var before = Assert.Single(page.GetWords(), word => word.Text == "Before");
         var after = Assert.Single(page.GetWords(), word => word.Text == "After");
@@ -84,21 +84,23 @@ public partial class Word {
         paragraph.Text = "Before";
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
-        W.Run resultRun = paragraph._run!;
-        W.Drawing drawing = resultRun.GetFirstChild<W.Drawing>()!;
-        var instructionDrawing = (W.Drawing)drawing.CloneNode(true);
-        resultRun.Append(new W.Text("After"));
-        if (hidden) {
-            resultRun.RunProperties ??= new W.RunProperties();
-            resultRun.RunProperties.Vanish = new W.Vanish();
-        }
-        resultRun.Remove();
-        paragraph._paragraph!.Append(
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
-            new W.Run(new W.FieldCode(" PRIVATE instruction "), instructionDrawing),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
-            resultRun,
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+        paragraph.Edit(p => {
+            W.Run resultRun = p.Elements<W.Run>().Single(run => run.GetFirstChild<W.Drawing>() != null);
+            W.Drawing drawing = resultRun.GetFirstChild<W.Drawing>()!;
+            var instructionDrawing = (W.Drawing)drawing.CloneNode(true);
+            resultRun.Append(new W.Text("After"));
+            if (hidden) {
+                resultRun.RunProperties ??= new W.RunProperties();
+                resultRun.RunProperties.Vanish = new W.Vanish();
+            }
+            resultRun.Remove();
+            p.Append(
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+                new W.Run(new W.FieldCode(" PRIVATE instruction "), instructionDrawing),
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
+                resultRun,
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+        });
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, MaxImagesPerParagraph = 1
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -130,9 +132,11 @@ public partial class Word {
         paragraph.Bold = true;
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
-        W.Drawing second = (W.Drawing)paragraph._run!.GetFirstChild<W.Drawing>()!.CloneNode(true);
-        second.Inline!.DocProperties!.Id = 2;
-        paragraph._run.Append(new W.Text("Middle"), second, new W.Text("After"));
+        paragraph.EditRun(run => {
+            W.Drawing second = (W.Drawing)run.GetFirstChild<W.Drawing>()!.CloneNode(true);
+            second.Inline!.DocProperties!.Id = 2;
+            run.Append(new W.Text("Middle"), second, new W.Text("After"));
+        });
         Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, MaxImagesPerParagraph = 2
@@ -176,16 +180,17 @@ public partial class Word {
             string imagePath = Path.Combine(_directoryWithFiles, "hidden.png");
             File.WriteAllBytes(imagePath, bytes);
             paragraph.AddPictureControl(imagePath, OfficeLength.Pixels(16), OfficeLength.Pixels(32));
-            var pictureRun = paragraph._paragraph!.Descendants<W.SdtRun>().Single().SdtContentRun!.Elements<W.Run>().Single();
-            pictureRun.RunProperties ??= new W.RunProperties();
-            pictureRun.RunProperties.Vanish = new W.Vanish();
+            paragraph.Edit(p => {
+                var pictureRun = p.Descendants<W.SdtRun>().Single().SdtContentRun!.Elements<W.Run>().Single();
+                pictureRun.RunProperties ??= new W.RunProperties();
+                pictureRun.RunProperties.Vanish = new W.Vanish();
+            });
         } else {
             using var image = new MemoryStream(bytes);
             paragraph.AddImage(image, "hidden.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
-            paragraph._run!.Append(new W.Text("HiddenAfter"));
+            paragraph.EditRun(run => run.Append(new W.Text("HiddenAfter")));
         }
-        paragraph._run!.RunProperties ??= new W.RunProperties();
-        paragraph._run.RunProperties.Vanish = new W.Vanish();
+        paragraph.EditRun(run => (run.RunProperties ??= new W.RunProperties()).Vanish = new W.Vanish());
         document.AddParagraph("VisibleBody");
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Empty(pdf.GetPages().SelectMany(page => page.GetImages()));

@@ -34,12 +34,13 @@ public partial class Word {
     private static WordDocument CreateTrackedChangeDocument() {
         WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Clause: ");
-        Paragraph source = paragraph._paragraph;
-        source.Append(new InsertedRun(new Run(new Text("added words") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
-            Id = "1", Author = "Reviewer", Date = new DateTime(2026, 10, 1)
-        });
-        source.Append(new DeletedRun(new Run(new DeletedText(" removed words") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
-            Id = "2", Author = "Reviewer", Date = new DateTime(2026, 10, 1)
+        paragraph.Edit(source => {
+            source.Append(new InsertedRun(new Run(new Text("added words") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
+                Id = "1", Author = "Reviewer", Date = new DateTime(2026, 10, 1)
+            });
+            source.Append(new DeletedRun(new Run(new DeletedText(" removed words") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
+                Id = "2", Author = "Reviewer", Date = new DateTime(2026, 10, 1)
+            });
         });
         return document;
     }
@@ -56,9 +57,11 @@ public partial class Word {
         document.AddPageBreak();
         document.AddParagraph("Second page");
         document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.Roman);
-        foreach (FieldCode field in document.PageSetup.Footer._footer!.Descendants<FieldCode>()) {
-            field.Text = " PAGE \\* " + switches;
-        }
+        document.PageSetup.Footer.Edit(document, footer => {
+            foreach (FieldCode field in footer.Descendants<FieldCode>()) {
+                field.Text = " PAGE \\* " + switches;
+            }
+        });
 
         using PdfPigDocument pdf = OpenAuditPdf(document);
         Assert.Equal(2, pdf.NumberOfPages);
@@ -171,7 +174,7 @@ public partial class Word {
         section.SetTextItems(new[] { "Collect source", "Generate document", "Validate output" });
 
         Assert.Equal(new[] { "Collect source", "Generate document", "Validate output" }, section.TextItems);
-        var items = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<SdtRun>()
+        var items = WordPartXml.Body(document).Descendants<SdtRun>()
             .Where(sdt => sdt.SdtProperties?.Elements<DocumentFormat.OpenXml.Office2013.Word.SdtRepeatedSectionItem>().Any() == true)
             .ToList();
         Assert.Equal(3, items.Count);
@@ -205,13 +208,13 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("Item");
-        var level = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-            .Descendants<Level>().First();
-        level.LevelJustification!.Val!.InnerText = token;
-        foreach (var justification in document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!
-                     .Descendants<LevelJustification>())
-            justification.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w", "val",
-                "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
+        WordPartXml.EditNumbering(document, numbering => {
+            var level = numbering.Descendants<Level>().First();
+            level.LevelJustification!.Val!.InnerText = token;
+            foreach (var justification in numbering.Descendants<LevelJustification>())
+                justification.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w", "val",
+                    "http://schemas.openxmlformats.org/wordprocessingml/2006/main", token));
+        });
 
         Assert.Equal(expected, list.Numbering.Levels[0].LevelJustification);
         using PdfPigDocument pdf = OpenAuditPdf(document);

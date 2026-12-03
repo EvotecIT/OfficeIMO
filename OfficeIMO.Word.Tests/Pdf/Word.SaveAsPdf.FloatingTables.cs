@@ -16,14 +16,14 @@ public partial class Word {
         var table = document.AddTable(1, 2);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "left";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "right";
-        table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
+        table.Edit(xml => xml.TableProperties!.TablePositionProperties = new TablePositionProperties {
             HorizontalAnchor = HorizontalAnchorValues.Margin, VerticalAnchor = VerticalAnchorValues.Text,
             TablePositionX = 0
-        };
+        });
         var options = new WordPdfExportOptions { IncludePageNumbers = false,
             PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)) };
         using var baseline = PdfPigDocument.Open(document.ConvertToPdfWithEvidence(options).Value.ToBytes());
-        table._table.TableProperties.TablePositionProperties.TablePositionX = offset;
+        table.Edit(xml => xml.TableProperties!.TablePositionProperties!.TablePositionX = offset);
         using var shifted = PdfPigDocument.Open(document.ConvertToPdfWithEvidence(options).ToBytes());
         double ColumnGap(PdfPigDocument pdf) {
             var words = pdf.GetPage(1).GetWords().ToArray();
@@ -40,17 +40,17 @@ public partial class Word {
         using var document = WordDocument.Create();
         var table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "floating";
-        table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
+        table.Edit(xml => xml.TableProperties!.TablePositionProperties = new TablePositionProperties {
             HorizontalAnchor = HorizontalAnchorValues.Margin, VerticalAnchor = VerticalAnchorValues.Text,
             TablePositionY = 1000,
             TablePositionYAlignment = alignment == "inside" ? VerticalAlignmentValues.Inside :
                 alignment == "outside" ? VerticalAlignmentValues.Outside : VerticalAlignmentValues.Center
-        };
+        });
         document.AddParagraph("following");
         var options = new WordPdfExportOptions { IncludePageNumbers = false,
             PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)) };
         using var aligned = PdfPigDocument.Open(document.ConvertToPdfWithEvidence(options).Value.ToBytes());
-        table._table.TableProperties.TablePositionProperties.TablePositionYAlignment = null;
+        table.Edit(xml => xml.TableProperties!.TablePositionProperties!.TablePositionYAlignment = null);
         using var absolute = PdfPigDocument.Open(document.ConvertToPdfWithEvidence(options).Value.ToBytes());
         Assert.Equal(absolute.GetPage(1).GetWords().Single(w => w.Text == "floating").BoundingBox,
             aligned.GetPage(1).GetWords().Single(w => w.Text == "floating").BoundingBox);
@@ -66,10 +66,10 @@ public partial class Word {
             var table = document.AddTable(1, 1);
             table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(50D);
             table.Rows[0].Cells[0].Paragraphs[0].Text = page == 0 ? "odd" : "even";
-            table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
+            table.Edit(xml => xml.TableProperties!.TablePositionProperties = new TablePositionProperties {
                 HorizontalAnchor = HorizontalAnchorValues.Margin, VerticalAnchor = VerticalAnchorValues.Margin,
                 TablePositionYAlignment = alignment == "inside" ? VerticalAlignmentValues.Inside : VerticalAlignmentValues.Outside
-            };
+            });
             document.AddParagraph("following");
         }
         using var pdf = PdfPigDocument.Open(document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
@@ -89,10 +89,10 @@ public partial class Word {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(6400) * 635)));
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(45D);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Floating";
-        table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
+        table.Edit(xml => xml.TableProperties!.TablePositionProperties = new TablePositionProperties {
             HorizontalAnchor = HorizontalAnchorValues.Margin, VerticalAnchor = VerticalAnchorValues.Text,
             TablePositionY = tableOffset, BottomFromText = 180
-        };
+        });
         document.AddParagraph(string.Join(" ", Enumerable.Range(0, 40).Select(index => "word" + index)));
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(pageHeight)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
@@ -115,13 +115,13 @@ public partial class Word {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(80D);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Floating";
-        table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
+        table.Edit(xml => xml.TableProperties!.TablePositionProperties = new TablePositionProperties {
             HorizontalAnchor = HorizontalAnchorValues.Margin,
             VerticalAnchor = VerticalAnchorValues.Text,
             TablePositionXAlignment = leftAligned ? HorizontalAlignmentValues.Left : HorizontalAlignmentValues.Right,
             LeftFromText = 180, RightFromText = 180,
             TablePositionY = -66
-        };
+        });
         document.AddParagraph(string.Join(" ", Enumerable.Range(0, 100).Select(index => "word" + index)));
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))

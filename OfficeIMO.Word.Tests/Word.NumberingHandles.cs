@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -35,8 +34,7 @@ public sealed class WordNumberingHandleTests {
         Assert.Equal(4, loaded.EndnoteSettings.StartNumber);
         Assert.Equal(WordNumberFormat.LowerRoman, loaded.EndnoteSettings.NumberingFormat);
         Assert.Equal(23, loaded.Sections[1].PageNumberSettings.StartNumber);
-        var errors = new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365)
-            .Validate(loaded._wordprocessingDocument).ToArray();
+        var errors = loaded.ValidateDocument().ToArray();
         Assert.True(errors.Length == 0, string.Join(System.Environment.NewLine, errors.Select(error => error.Description)));
     }
 }

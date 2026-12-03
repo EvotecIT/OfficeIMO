@@ -1053,8 +1053,12 @@ namespace OfficeIMO.Excel {
                 if (!child.Is(WorksheetMarkup, "commentList") || child.FirstChild.Exists
                     || child.HasAttributes || ExcelDocument.HasMiscellaneousPartChildren(child)) return false;
             }
-            return !root.HasAttributes && !ExcelDocument.HasMiscellaneousPartChildren(root);
+            // Excel marks its comments part mc:Ignorable="xr"; that declaration alone does not keep an empty part.
+            return root.Attributes().All(static attribute => attribute.NamespaceUri == MarkupCompatibilityNamespaceUri)
+                && !ExcelDocument.HasMiscellaneousPartChildren(root);
         }
+
+        private const string MarkupCompatibilityNamespaceUri = "http://schemas.openxmlformats.org/markup-compatibility/2006";
 
         private ExcelPartRef GetOrCreateCommentVmlPart() {
             OfficeXmlNode worksheet = WorksheetMetadataRoot;

@@ -9,8 +9,8 @@ caller-selected output directory. A requested lane must execute every named test
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Managed', 'MsgReader', 'MimeKit', 'LibPff', 'Outlook', 'Smime',
-        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain')]
+    [ValidateSet('Managed', 'MsgReader', 'MimeKit', 'LibPff', 'Outlook', 'ScanPst', 'ScanPstLarge', 'Smime',
+        'PrivateStores', 'PrivateStoreConversion', 'ApplePartial', 'NativeKeychain', 'NativeOutlookMailbox')]
     [string[]] $Lane = @('Managed'),
     [ValidateSet('net8.0', 'net10.0', 'net472')]
     [string] $Framework = 'net8.0',
@@ -62,12 +62,24 @@ $lanes = [ordered] @{
         $stores + 'OutlookPstWriterInteropTests.Generated_unicode_pst_passes_scanpst_without_repair_or_byte_changes'
         $stores + 'OutlookPstWriterInteropTests.Generated_unicode_pst_can_be_mounted_read_and_removed_by_classic_outlook'
     )
+    ScanPst = @(
+        $stores + 'OutlookPstWriterInteropTests.Generated_unicode_pst_passes_scanpst_without_repair_or_byte_changes'
+        $stores + 'OutlookPstWriterInteropTests.Generated_pst_with_direct_and_embedded_ole_objects_passes_scanpst'
+        $stores + 'OutlookPstWriterInteropTests.Generated_pst_with_a_large_contents_table_passes_scanpst'
+        $stores + 'OutlookPstWriterInteropTests.Generated_pst_at_an_exact_contents_matrix_boundary_passes_scanpst'
+        $stores + 'OutlookPstWriterInteropTests.Generated_pst_with_a_file_crossing_the_free_map_passes_scanpst'
+        $stores + 'OutlookPstWriterInteropTests.Generated_pst_with_sixty_thousand_contents_rows_passes_scanpst'
+    )
+    ScanPstLarge = @($stores + 'OutlookPstWriterInteropTests.Generated_multi_gigabyte_pst_with_a_free_page_map_passes_scanpst')
+    NativeOutlookMailbox = @(
+        $stores + 'NativeOutlookMailboxMigrationTests.ResumesClassicOutlookArchiveAndMimeKitReopensEveryMessageInItsThunderbirdFolder'
+    )
     Smime = @($tests + 'ExternalOutlookSmimeCorpusTests.VerifiesAndDecryptsRealOutlookEmlAndMsgCorpusWhenAvailable')
     PrivateStores = @($stores + 'ExternalEmailStoreCorpusTests.ReadsBoundedPrivatePstAndOstCorpusWithoutTableTraversalFailures')
     PrivateStoreConversion = @($stores + 'ExternalEmailStoreCorpusTests.ConvertsBoundedPrivateStoresToTemporaryPstWithoutRetainingCorpusContent')
 }
 $externalMethods = @($lanes.GetEnumerator() | Where-Object Key -ne 'Managed' |
-    ForEach-Object { $_.Value })
+    ForEach-Object { $_.Value } | Select-Object -Unique)
 $managedFilter = 'Category!=Performance&' + (($externalMethods | ForEach-Object { 'FullyQualifiedName!=' + $_ }) -join '&')
 $started = [DateTime]::UtcNow
 $head = & git -C $repoRoot rev-parse HEAD
@@ -108,10 +120,24 @@ foreach ($entry in $lanes.GetEnumerator()) {
     try {
         # Use the repository cwd for restore/configuration and relative test assets.
         Push-Location $repoRoot
+        $scanOptIn = switch ($name) {
+            'ScanPst' { 'OFFICEIMO_EMAIL_STORE_SCANPST_INTEROP' }
+            'ScanPstLarge' { 'OFFICEIMO_EMAIL_STORE_SCANPST_LARGE_INTEROP' }
+        }
         try {
+            if ($scanOptIn) {
+                $previousScanOptIn = [Environment]::GetEnvironmentVariable($scanOptIn)
+                $previousScanOutput = $env:OFFICEIMO_EMAIL_STORE_SCANPST_OUTPUT
+                [Environment]::SetEnvironmentVariable($scanOptIn, '1')
+                $env:OFFICEIMO_EMAIL_STORE_SCANPST_OUTPUT = Join-Path $laneOutput 'scans'
+            }
             & dotnet @arguments
             $row.exitCode = $LASTEXITCODE
         } finally {
+            if ($scanOptIn) {
+                [Environment]::SetEnvironmentVariable($scanOptIn, $previousScanOptIn)
+                $env:OFFICEIMO_EMAIL_STORE_SCANPST_OUTPUT = $previousScanOutput
+            }
             Pop-Location
         }
         $trxPath = Join-Path $output $row.trx

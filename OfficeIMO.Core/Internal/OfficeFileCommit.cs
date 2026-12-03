@@ -224,19 +224,8 @@ namespace OfficeIMO.Core.Internal {
         }
 
         /// <summary>Atomically publishes a completed staging directory to an absent sibling path.</summary>
-        public static void CommitTemporaryDirectory(string temporaryPath, string targetPath) {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                Directory.Move(temporaryPath, targetPath);
-                return;
-            }
-
-            bool darwin = OfficePathIdentity.IsDarwinFileSystem;
-            bool? renamed = darwin || RuntimeInformation.IsOSPlatform(OSPlatform.Linux)
-                ? TryRenameExclusiveUnix(temporaryPath, targetPath, darwin)
-                : null;
-            if (renamed == false) throw new IOException($"Destination '{targetPath}' already exists.");
-            if (renamed == null) throw new NotSupportedException("The file system does not support publishing a directory without replacing its destination.");
-        }
+        public static void CommitTemporaryDirectory(string temporaryPath, string targetPath) =>
+            CommitTemporaryDirectoryCore(temporaryPath, targetPath, throwOnCollision: true);
 
         /// <summary>Publishes a complete Unix sibling file with its created permissions, without replacing an entry.</summary>
         /// <returns>False only when the file system lacks a supported atomic publication operation.</returns>

@@ -40,7 +40,7 @@ internal static class MimeMessageMetadataProjection {
         }
     }
 
-    internal static IEnumerable<EmailHeader> CreateHeaders(EmailDocument document) {
+    internal static IEnumerable<EmailHeader> CreateHeaders(EmailDocument document, bool preserveRawReceiptAddressList = false) {
         EmailMessageMetadata metadata = document.MessageMetadata;
         if (metadata.Importance.HasValue) {
             string value = metadata.Importance.Value == EmailMessageImportance.High ? "high" :
@@ -58,19 +58,37 @@ internal static class MimeMessageMetadataProjection {
                 ? "Private" : "Company-Confidential";
             yield return new EmailHeader("Sensitivity", value);
         }
-        string? fallbackReceiptDestination = document.Sender?.Address ?? document.From?.Address;
-        string? readReceiptDestination = metadata.ReadReceiptDestination ?? fallbackReceiptDestination;
-        if (!string.IsNullOrWhiteSpace(readReceiptDestination) && metadata.ReadReceiptRequested) {
-            yield return new EmailHeader("Disposition-Notification-To", readReceiptDestination!);
-        }
-        string? deliveryReceiptDestination = metadata.DeliveryReceiptDestination ?? fallbackReceiptDestination;
-        if (!string.IsNullOrWhiteSpace(deliveryReceiptDestination) && metadata.DeliveryReceiptRequested) {
-            yield return new EmailHeader("Return-Receipt-To", deliveryReceiptDestination!);
+        foreach (EmailHeader receipt in CreateReceiptHeaders(document, preserveRawReceiptAddressList)) {
+            yield return receipt;
         }
         if (metadata.IsDraft) yield return new EmailHeader("X-Unsent", "1");
         if (metadata.IsRead.HasValue) yield return new EmailHeader("Status", metadata.IsRead.Value ? "RO" : "O");
         if (metadata.Categories.Count > 0) {
             yield return new EmailHeader("Keywords", string.Join(", ", metadata.Categories.Select(FormatKeyword)));
+        }
+    }
+
+    internal static bool IsReceiptHeader(string name) =>
+        string.Equals(name, "Disposition-Notification-To", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(name, "Return-Receipt-To", StringComparison.OrdinalIgnoreCase);
+
+    internal static IEnumerable<EmailHeader> CreateReceiptHeaders(EmailDocument document, bool preserveRawAddressList) {
+        EmailMessageMetadata metadata = document.MessageMetadata;
+        string? fallbackReceiptDestination = document.Sender?.Address ?? document.From?.Address;
+        string? readReceiptDestination = metadata.ReadReceiptDestination ?? fallbackReceiptDestination;
+        if (!string.IsNullOrWhiteSpace(readReceiptDestination) && metadata.ReadReceiptRequested) {
+            yield return CreateReceiptHeader("Disposition-Notification-To", readReceiptDestination!);
+        }
+        string? deliveryReceiptDestination = metadata.DeliveryReceiptDestination ?? fallbackReceiptDestination;
+        if (!string.IsNullOrWhiteSpace(deliveryReceiptDestination) && metadata.DeliveryReceiptRequested) {
+            yield return CreateReceiptHeader("Return-Receipt-To", deliveryReceiptDestination!);
+        }
+
+        EmailHeader CreateReceiptHeader(string name, string value) {
+            EmailHeader? retained = preserveRawAddressList ? document.Headers.FirstOrDefault(header =>
+                string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(header.Value, value, StringComparison.Ordinal)) : null;
+            return new EmailHeader(name, value, retained?.RawValue);
         }
     }
 

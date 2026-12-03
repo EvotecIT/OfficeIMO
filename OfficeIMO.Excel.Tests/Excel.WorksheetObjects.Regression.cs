@@ -15,25 +15,27 @@ namespace OfficeIMO.Tests;
 public partial class Excel {
     [Fact]
     public void TemplateCopy_RewritesRecognizedExtensionFormulas() {
-        using var document = ExcelDocument.Create();
-        ExcelSheet template = document.AddSheet("Template");
-        template.AddSparklines("Template!A1:A2", "B1");
-        OpenXmlElement extensions = template.WorksheetPart.Worksheet.ChildElements.Single(element => element.LocalName == "extLst");
-        X14.SparklineGroup sparklineGroup = Assert.Single(extensions.Descendants<X14.SparklineGroup>());
-        sparklineGroup.InsertBefore(new Xm.Formula("Template!$A$1:$A$2"), sparklineGroup.GetFirstChild<X14.Sparklines>());
-        sparklineGroup.DateAxis = true;
-        var validation = new X14.DataValidation(
-            new X14.DataValidationForumla1(new Xm.Formula("Template!A1")), new Xm.ReferenceSequence("C1"));
-        var formatting = new X14.ConditionalFormatting(
-            new X14.ConditionalFormattingRule(new Xm.Formula("Template!A1>0")) {
-                Type = ConditionalFormatValues.Expression, Priority = 1, Id = "{91D89B06-E47D-42C6-9088-E873D84008F2}"
-            }, new Xm.ReferenceSequence("D1"));
-        var payload = new OpenXmlUnknownElement("v", "settings", "urn:officeimo:test:vendor");
-        payload.SetAttribute(new OpenXmlAttribute("formula", string.Empty, "Template!A1"));
-        extensions.Append(
-            new Extension(new X14.DataValidations(validation) { Count = 1U }) { Uri = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}" },
-            new Extension(new X14.ConditionalFormattings(formatting)) { Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}" },
-            new Extension(payload) { Uri = "urn:officeimo:test:vendor" });
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Template").AddSparklines("Template!A1:A2", "B1");
+        using var document = EditSheetPartAndLoad(created, "Template", part => {
+            OpenXmlElement extensions = part.Worksheet.ChildElements.Single(element => element.LocalName == "extLst");
+            X14.SparklineGroup sparklineGroup = Assert.Single(extensions.Descendants<X14.SparklineGroup>());
+            sparklineGroup.InsertBefore(new Xm.Formula("Template!$A$1:$A$2"), sparklineGroup.GetFirstChild<X14.Sparklines>());
+            sparklineGroup.DateAxis = true;
+            var validation = new X14.DataValidation(
+                new X14.DataValidationForumla1(new Xm.Formula("Template!A1")), new Xm.ReferenceSequence("C1"));
+            var formatting = new X14.ConditionalFormatting(
+                new X14.ConditionalFormattingRule(new Xm.Formula("Template!A1>0")) {
+                    Type = ConditionalFormatValues.Expression, Priority = 1, Id = "{91D89B06-E47D-42C6-9088-E873D84008F2}"
+                }, new Xm.ReferenceSequence("D1"));
+            var payload = new OpenXmlUnknownElement("v", "settings", "urn:officeimo:test:vendor");
+            payload.SetAttribute(new OpenXmlAttribute("formula", string.Empty, "Template!A1"));
+            extensions.Append(
+                new Extension(new X14.DataValidations(validation) { Count = 1U }) { Uri = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}" },
+                new Extension(new X14.ConditionalFormattings(formatting)) { Uri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}" },
+                new Extension(payload) { Uri = "urn:officeimo:test:vendor" });
+        });
+        ExcelSheet template = document["Template"];
 
         template.CopyTemplateWorksheet("Copy");
 
@@ -44,7 +46,7 @@ public partial class Excel {
         Assert.Equal("Template!A1:A2", Assert.Single(reopened["Template"].GetSparklines()).DataRange);
         ExcelSheet copy = reopened["Copy"];
         Assert.Equal("'Copy'!A1:A2", Assert.Single(copy.GetSparklines()).DataRange);
-        using Stream markup = copy.WorksheetPart.GetStream(FileMode.Open, FileAccess.Read);
+        using Stream markup = copy.SdkWorksheetPart().GetStream(FileMode.Open, FileAccess.Read);
         XDocument xml = XDocument.Load(markup);
         XNamespace x14 = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main";
         XNamespace xm = "http://schemas.microsoft.com/office/excel/2006/main";
@@ -56,20 +58,21 @@ public partial class Excel {
 
     [Fact]
     public void TemplateCopy_RepairsWhitespaceHeaderInCopiedTable() {
-        using var document = ExcelDocument.Create();
-        ExcelSheet template = document.AddSheet("Template");
-        template.Cell(1, 1).SetValue("Header");
-        template.Cell(2, 1).SetValue(7);
-        template.AddTable("A1:A2", hasHeader: true, name: "TemplateTable", ExcelTableStyle.TableStyleMedium2);
-        ExcelGridCell header = ExcelWorksheetScan.Cells(template.GetWorksheetGridIncludingPendingCells()).Single(cell => cell.Reference == "A1");
+        using var created = ExcelDocument.Create();
+        ExcelSheet authored = created.AddSheet("Template");
+        authored.Cell(1, 1).SetValue("Header");
+        authored.Cell(2, 1).SetValue(7);
+        authored.AddTable("A1:A2", hasHeader: true, name: "TemplateTable", ExcelTableStyle.TableStyleMedium2);
+        ExcelGridCell header = ExcelWorksheetScan.Cells(authored.GetWorksheetGridIncludingPendingCells()).Single(cell => cell.Reference == "A1");
         header.ValueText = null;
         header.ValueType = ExcelCellValueType.InlineString;
         var inline = header.GetOrCreateInlineString();
         var text = inline.Append(inline.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "t"));
         text.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
         text.SetInnerText(" ");
-        Table table = Assert.Single(template.WorksheetPart.TableDefinitionParts).Table;
-        Assert.Single(table.TableColumns!.Elements<TableColumn>()).Name = " ";
+        using var document = EditSheetPartAndLoad(created, "Template", part =>
+            Assert.Single(Assert.Single(part.TableDefinitionParts).Table!.TableColumns!.Elements<TableColumn>()).Name = " ");
+        ExcelSheet template = document["Template"];
 
         template.CopyTemplateWorksheet("Copy");
 
@@ -78,7 +81,7 @@ public partial class Excel {
         saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         ExcelSheet copy = reopened["Copy"];
-        Table copied = Assert.Single(copy.WorksheetPart.TableDefinitionParts).Table;
+        Table copied = Assert.Single(copy.SdkWorksheetPart().TableDefinitionParts).Table;
         Assert.Equal("Column1", Assert.Single(copied.TableColumns!.Elements<TableColumn>()).Name?.Value);
         Assert.Equal(7, copy.Cell(2, 1).GetValue<int>());
     }
@@ -189,7 +192,7 @@ public partial class Excel {
 
         source.Position = 0;
         using var document = ExcelDocument.Load(source);
-        if (openSdk) _ = document.OpenXmlDocument;
+        if (openSdk) _ = document.WorkbookPartRoot;
         Assert.Equal(1, document["Data"].ClearSparklines());
         using var saved = new MemoryStream();
         document.Save(saved);

@@ -30,7 +30,7 @@ public sealed class WordPdfSmallCapsTests {
     public void OriginalSmallCapsCapitalsRetainConfiguredTableFontSize(bool hyperlink) {
         using WordDocument document = CreateDocument();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._table.TableProperties!.TableStyle?.Remove();
+        table.Edit(t => t.GetFirstChild<W.TableProperties>()!.TableStyle?.Remove());
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         if (hyperlink) paragraph.AddHyperLink("AB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         else {
@@ -97,7 +97,6 @@ public sealed class WordPdfSmallCapsTests {
     [InlineData("header-textbox", "character")]
     public void SmallCapsInheritanceAndExplicitResetReachEveryStory(string route, string source) {
         using WordDocument document = CreateDocument();
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         WordTable? table = route == "cell" ? document.AddTable(1, 1, WordTableStyle.TableGrid) : null;
         WordParagraph paragraph = route switch {
             "cell" => table!.Rows[0].Cells[0].Paragraphs[0],
@@ -110,15 +109,15 @@ public sealed class WordPdfSmallCapsTests {
         WordParagraph run = paragraph.AddText("Aa");
         WordParagraph reset = paragraph.AddText("Bb");
         if (source == "document") {
-            styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new W.SmallCaps());
+            WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new W.SmallCaps()));
         } else if (source is "paragraph" or "character") {
-            styles.Append(new W.Style(new W.StyleRunProperties(new W.SmallCaps())) {
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleRunProperties(new W.SmallCaps())) {
                 Type = source == "character" ? W.StyleValues.Character : W.StyleValues.Paragraph,
                 StyleId = "InheritedSmallCaps"
-            });
+            }));
             if (source == "paragraph") paragraph.SetStyleId("InheritedSmallCaps");
             else foreach (WordParagraph item in new[] { run, reset })
-                (item._run.RunProperties ??= new W.RunProperties()).RunStyle = new W.RunStyle { Val = "InheritedSmallCaps" };
+                item.EditRun(r => (r.RunProperties ??= new W.RunProperties()).RunStyle = new W.RunStyle { Val = "InheritedSmallCaps" });
         } else if (source is "table" or "conditional") {
             var tableStyle = new W.Style { Type = W.StyleValues.Table, StyleId = "SmallCapsTable" };
             if (source == "table") tableStyle.Append(new W.StyleRunProperties(new W.SmallCaps()));
@@ -128,17 +127,17 @@ public sealed class WordPdfSmallCapsTests {
                 });
                 table!.ConditionalFormattingFirstRow = true;
             }
-            styles.Append(tableStyle);
+            WordPartXml.EditStyles(document, styles => styles.Append(tableStyle));
             table!.SetStyleId("SmallCapsTable");
         } else run.SetSmallCaps();
-        (reset._run.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false };
+        reset.EditRun(r => (r.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false });
         if (route is "header" or "footer" or "header-textbox") document.AddParagraph();
-        string before = document._wordprocessingDocument.MainDocumentPart.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         using var pdf = OpenPdf(document);
         var letters = pdf.GetPage(1).Letters.ToArray();
         Assert.Equal("AABb", string.Concat(letters.Select(letter => letter.Value)));
         Assert.Equal(new[] { 12D, 9.5D, 12D, 12D }, letters.Select(letter => letter.PointSize).ToArray());
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     [Fact]
@@ -157,14 +156,13 @@ public sealed class WordPdfSmallCapsTests {
     [InlineData(true)]
     public void SmallCapsOffDoesNotDisableInheritedAllCaps(bool table) {
         using WordDocument document = CreateDocument();
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Caps())) {
+        WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleRunProperties(new W.Caps())) {
             Type = W.StyleValues.Paragraph, StyleId = "AllCapsParagraph"
-        });
+        }));
         WordParagraph paragraph = table ? document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
         paragraph.SetStyleId("AllCapsParagraph");
         WordParagraph run = paragraph.AddText("Aa");
-        (run._run.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false };
+        run.EditRun(r => (r.RunProperties ??= new W.RunProperties()).SmallCaps = new W.SmallCaps { Val = false });
         using var pdf = OpenPdf(document);
         Assert.Equal("AA", pdf.GetPage(1).Text);
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Equal(12D, letter.PointSize, 3));
@@ -187,13 +185,14 @@ public sealed class WordPdfSmallCapsTests {
 
     private static WordDocument CreateDocument() {
         WordDocument document = WordDocument.Create();
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })));
-        W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties = new W.StyleRunProperties();
-        normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })));
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleRunProperties = new W.StyleRunProperties();
+            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
+            });
         });
         return document;
     }

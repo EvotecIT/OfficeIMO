@@ -61,20 +61,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void OpenXmlDocumentReadsNotesAddedBeforeAndAfterItWasHandedOut() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment(1, 1, "Before");
-
-            SpreadsheetDocument package = document.OpenXmlDocument;
-            WorksheetPart worksheetPart = package.WorkbookPart!.WorksheetParts.Single();
-            Assert.Equal(new[] { (1, 1) }, ReadNoteCells(worksheetPart));
-
-            sheet.SetComment(2, 1, "After");
-            Assert.Equal(new[] { (1, 1), (2, 1) }, ReadNoteCells(worksheetPart));
-        }
-
-        [Fact]
         public void TablesAddedOneAtATimeRejectOverlapsAndKeepDistinctParts() {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
@@ -205,9 +191,6 @@ namespace OfficeIMO.Tests {
             using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
             return ReadNoteShapes(package.WorkbookPart!.WorksheetParts.Single());
         }
-
-        private static (int Row, int Column)[] ReadNoteCells(WorksheetPart worksheetPart)
-            => ReadNoteShapes(worksheetPart).Select(shape => (shape.Row, shape.Column)).ToArray();
 
         private static List<(int Row, int Column, int Id)> ReadNoteShapes(WorksheetPart worksheetPart) {
             string id = worksheetPart.Worksheet.GetFirstChild<LegacyDrawing>()!.Id!.Value!;

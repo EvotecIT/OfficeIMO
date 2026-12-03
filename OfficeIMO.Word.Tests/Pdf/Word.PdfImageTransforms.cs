@@ -21,7 +21,6 @@ public sealed class WordPdfImageTransformTests {
     [InlineData("simple-position", 27, true, false)]
     public void SavedDocxImageRetainsSourceCropMirrorsAndClockwiseRotation(string context, int rotation, bool horizontal, bool vertical) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.AddParagraph("Body marker");
         WordParagraph paragraph = context switch {
             "table" => document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0],
@@ -43,15 +42,16 @@ public sealed class WordPdfImageTransformTests {
             image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(144L * 12700);
             image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(180L * 12700);
             if (context == "simple-position") {
-                image.SdkDrawing().Anchor!.SimplePos = true;
-                image.SdkDrawing().Anchor.SimplePosition!.X = 144L * 12700;
-                image.SdkDrawing().Anchor.SimplePosition.Y = 180L * 12700;
+                WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, image.ImageDrawingNode, drawing => {
+                    drawing.Anchor!.SimplePos = true;
+                    drawing.Anchor.SimplePosition!.X = 144L * 12700;
+                    drawing.Anchor.SimplePosition.Y = 180L * 12700;
+                });
             }
         }
         using var source = new MemoryStream(document.ToBytes());
         using WordDocument loaded = WordDocument.Load(source);
-        _ = loaded._wordprocessingDocument;
-        string original = loaded._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(loaded).OuterXml;
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         if (context.StartsWith("simple-", StringComparison.Ordinal))
             options.PdfOptions = new PdfCore.PdfCreateOptions { PageSetup = { Header = { FontSize = global::OfficeIMO.OfficeLength.Points(10) }, Footer = { FontSize = global::OfficeIMO.OfficeLength.Points(10) } } };
@@ -68,7 +68,7 @@ public sealed class WordPdfImageTransformTests {
         Assert.Equal(-Math.Sin(radians) * scaleY, placement.C, 3);
         Assert.Equal(Math.Cos(radians) * scaleY, placement.D, 3);
         Assert.NotNull(placement.Clip);
-        Assert.Equal(original, loaded._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(loaded).OuterXml);
         Assert.DoesNotContain(conversion.Report.Warnings, warning => warning.Code == "native-anchored-image-flowed");
         if (context is "foreground" or "background" or "simple-position") {
             double centerX = 174D;

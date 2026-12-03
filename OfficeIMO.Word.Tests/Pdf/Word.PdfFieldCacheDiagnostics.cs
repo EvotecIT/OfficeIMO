@@ -21,11 +21,11 @@ public partial class Word {
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         document.AddParagraph("BODY");
         WordParagraph paragraph = AddFieldCacheDiagnosticParagraph(document, story);
-        paragraph._paragraph.Append(new W.Run(new W.Text("BEFORE")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.Text("BEFORE"))));
         AppendDiagnosticField(paragraph, complex, instruction, cache: "missing");
-        paragraph._paragraph.Append(new W.Run(new W.Text("AFTER")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.Text("AFTER"))));
         Assert.Empty(document.ValidateDocument());
-        string sourceXml = paragraph._paragraph.OuterXml;
+        string sourceXml = paragraph.Xml().OuterXml;
 
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         var warning = Assert.Single(result.Warnings, item => item.Code == "native-field-result-unavailable");
@@ -39,7 +39,7 @@ public partial class Word {
         string visible = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Contains("BEFOREAFTER", visible, StringComparison.Ordinal);
         Assert.DoesNotContain(instruction.Trim(), visible, StringComparison.Ordinal);
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
         Assert.Empty(Assert.Single(document.InspectFields()).ResultText);
     }
 
@@ -56,7 +56,7 @@ public partial class Word {
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         WordParagraph paragraph = document.AddParagraph("BEFORE");
         AppendDiagnosticField(paragraph, complex, " LISTNUM CustomHeadings \\l 5 ", cache);
-        paragraph._paragraph.Append(new W.Run(new W.Text("AFTER")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.Text("AFTER"))));
         Assert.Empty(document.ValidateDocument());
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         Assert.DoesNotContain(result.Warnings, item => item.Code == "native-field-result-unavailable");
@@ -89,9 +89,9 @@ public partial class Word {
             default:
                 throw new ArgumentOutOfRangeException(nameof(metadata));
         }
-        paragraph._paragraph.Append(field, new W.Run(new W.Text("AFTER")));
+        paragraph.Edit(p => p.Append(field, new W.Run(new W.Text("AFTER"))));
         Assert.Empty(document.ValidateDocument());
-        string sourceXml = paragraph._paragraph.OuterXml;
+        string sourceXml = paragraph.Xml().OuterXml;
 
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         var warning = Assert.Single(result.Warnings, item => item.Code == "native-field-result-unavailable");
@@ -102,7 +102,7 @@ public partial class Word {
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         Assert.Contains("BEFOREAFTER", string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value)), StringComparison.Ordinal);
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -116,13 +116,14 @@ public partial class Word {
         _ = caseId;
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         document.AddParagraph("BODY");
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
-            Type = hiddenSource == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character,
-            StyleId = "HiddenMissingField"
+        WordPartXml.EditStyles(document, styles => {
+            styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
+                Type = hiddenSource == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character,
+                StyleId = "HiddenMissingField"
+            });
+            if (hiddenSource == "document") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!
+                .AddChild(new W.Vanish(), true);
         });
-        if (hiddenSource == "document") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!
-            .AddChild(new W.Vanish(), true);
         WordParagraph paragraph = document.AddParagraph();
         if (hiddenSource == "paragraph") paragraph.SetStyleId("HiddenMissingField");
         var properties = new W.RunProperties();
@@ -148,7 +149,7 @@ public partial class Word {
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         WordParagraph paragraph = document.AddParagraph("BEFORE");
         AppendDiagnosticField(paragraph, complex: true, instruction, "missing");
-        paragraph._paragraph.Append(new W.Run(new W.Text("AFTER")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.Text("AFTER"))));
         Assert.Empty(document.ValidateDocument());
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         Assert.DoesNotContain(result.Warnings, item => item.Code == "native-field-result-unavailable");
@@ -163,10 +164,10 @@ public partial class Word {
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         document.AddParagraph("BODY");
         WordParagraph paragraph = AddFieldCacheDiagnosticParagraph(document, footer ? "footer" : "header");
-        paragraph._paragraph.Append(new W.Run(new W.Text("RUNNING")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.Text("RUNNING"))));
         foreach (string instruction in new[] { " PAGE ", " NUMPAGES ", " SECTIONPAGES " }) {
             AppendDiagnosticField(paragraph, complex, instruction, "missing");
-            paragraph._paragraph.Append(new W.Run(new W.Text("END")));
+            paragraph.Edit(p => p.Append(new W.Run(new W.Text("END"))));
         }
         Assert.Empty(document.ValidateDocument());
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
@@ -186,7 +187,7 @@ public partial class Word {
         WordParagraph paragraph = target.AddParagraph();
         AppendDiagnosticField(paragraph, complex: true, " LISTNUM CustomHeadings \\l 5 ", "missing");
         document.AddParagraph("BODY");
-        document.Sections[0]._sectionProperties.RemoveAllChildren<W.TitlePage>();
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.RemoveAllChildren<W.TitlePage>());
         Assert.Single(document.InspectFields());
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         Assert.DoesNotContain(result.Warnings, item => item.Code == "native-field-result-unavailable");
@@ -197,13 +198,13 @@ public partial class Word {
     public void SaveAsPdf_FieldCache_InstructionNestedFieldDoesNotReportVisibleResultLoss() {
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         WordParagraph paragraph = document.AddParagraph("BEFORE");
-        paragraph._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
-            new W.Run(new W.FieldCode(" QUOTE ")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+            new W.Run(new W.FieldCode(" QUOTE "))));
         AppendDiagnosticField(paragraph, complex: true, " LISTNUM CustomHeadings \\l 5 ", "missing");
-        paragraph._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
+        paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
             new W.Run(new W.Text("STOREDRESULT")),
             new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }),
-            new W.Run(new W.Text("AFTER")));
+            new W.Run(new W.Text("AFTER"))));
         Assert.Empty(document.ValidateDocument());
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         Assert.DoesNotContain(result.Warnings, item => item.Code == "native-field-result-unavailable");
@@ -217,17 +218,19 @@ public partial class Word {
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         WordParagraph paragraph = document.AddParagraph("BEFORE");
         AppendDiagnosticField(paragraph, complex: true, " LISTNUM CustomHeadings \\l 5 ", "missing");
-        paragraph._paragraph.Append(new W.Run(new W.Text("AFTER")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.Text("AFTER"))));
         WordPdfExportOptions options = FieldCacheDiagnosticOptions();
         var first = document.ConvertToPdfWithEvidence(options);
         var repeated = document.ConvertToPdfWithEvidence(options);
         Assert.Single(first.Warnings, item => item.Code == "native-field-result-unavailable");
         Assert.Single(repeated.Warnings, item => item.Code == "native-field-result-unavailable");
 
-        W.Run end = Assert.Single(paragraph._paragraph.Elements<W.Run>(), run =>
-            run.Elements<W.FieldChar>().Any(marker => marker.FieldCharType?.Value == W.FieldCharValues.End));
-        end.InsertBeforeSelf(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }));
-        end.InsertBeforeSelf(new W.Run(new W.Text("STOREDRESULT")));
+        paragraph.Edit(markup => {
+            W.Run end = Assert.Single(markup.Elements<W.Run>(), run =>
+                run.Elements<W.FieldChar>().Any(marker => marker.FieldCharType?.Value == W.FieldCharValues.End));
+            end.InsertBeforeSelf(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }));
+            end.InsertBeforeSelf(new W.Run(new W.Text("STOREDRESULT")));
+        });
         Assert.Empty(document.ValidateDocument());
         var afterEdit = document.ConvertToPdfWithEvidence(options);
         Assert.DoesNotContain(afterEdit.Warnings, item => item.Code == "native-field-result-unavailable");
@@ -242,13 +245,13 @@ public partial class Word {
     public void SaveAsPdf_FieldCache_ComplexFieldAcrossParagraphsReportsOneOmission() {
         using WordDocument document = CreateFieldCacheDiagnosticDocument();
         WordParagraph start = document.AddParagraph("BEFORE");
-        start._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
-            new W.Run(new W.FieldCode(" LISTNUM CustomHeadings \\l 5 ")));
+        start.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+            new W.Run(new W.FieldCode(" LISTNUM CustomHeadings \\l 5 "))));
         WordParagraph end = document.AddParagraph();
-        end._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }),
-            new W.Run(new W.Text("AFTER")));
+        end.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }),
+            new W.Run(new W.Text("AFTER"))));
         Assert.Empty(document.ValidateDocument());
-        string[] xml = { start._paragraph.OuterXml, end._paragraph.OuterXml };
+        string[] xml = { start.Xml().OuterXml, end.Xml().OuterXml };
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         Assert.Single(result.Warnings, item => item.Code == "native-field-result-unavailable");
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
@@ -256,7 +259,7 @@ public partial class Word {
         string visible = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Contains("BEFORE", visible, StringComparison.Ordinal);
         Assert.Contains("AFTER", visible, StringComparison.Ordinal);
-        Assert.Equal(xml, new[] { start._paragraph.OuterXml, end._paragraph.OuterXml });
+        Assert.Equal(xml, new[] { start.Xml().OuterXml, end.Xml().OuterXml });
     }
 
     [Theory]
@@ -273,20 +276,19 @@ public partial class Word {
         WordParagraph body = document.AddParagraph("BODY");
         if (endnote) body.AddEndNote("NOTEBEFORE");
         else body.AddFootNote("NOTEBEFORE");
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         DocumentFormat.OpenXml.OpenXmlElement reference = endnote
             ? Assert.Single(body._paragraph.Descendants<W.EndnoteReference>())
             : Assert.Single(body._paragraph.Descendants<W.FootnoteReference>());
         W.FootnoteEndnoteType note = endnote
-            ? Assert.Single(main.EndnotesPart!.Endnotes!.Elements<W.Endnote>(), item =>
+            ? Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item =>
                 item.Id?.Value == ((W.EndnoteReference)reference).Id!.Value)
-            : Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), item =>
+            : Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item =>
                 item.Id?.Value == ((W.FootnoteReference)reference).Id!.Value);
         var paragraph = new WordParagraph(document, Assert.Single(note.Elements<W.Paragraph>()));
         if (hiddenField) {
-            main.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
                 Type = W.StyleValues.Paragraph, StyleId = "HiddenMissingNoteField"
-            });
+            }));
             paragraph.SetStyleId("HiddenMissingNoteField");
             foreach (W.Run run in paragraph._paragraph.Elements<W.Run>()) {
                 run.RunProperties ??= new W.RunProperties();
@@ -319,16 +321,18 @@ public partial class Word {
         WordDocument document = CreateJoinedParagraphDocument();
         // Use native PDF fonts so the no-loss gate isolates field results rather
         // than the deliberately disabled source-font embedding policy.
-        foreach (W.RunFonts fonts in document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Descendants<W.RunFonts>()) {
-            fonts.Ascii = "Helvetica";
-            fonts.HighAnsi = "Helvetica";
-            fonts.EastAsia = "Helvetica";
-            fonts.ComplexScript = "Helvetica";
-            fonts.AsciiTheme = null;
-            fonts.HighAnsiTheme = null;
-            fonts.EastAsiaTheme = null;
-            fonts.ComplexScriptTheme = null;
-        }
+        WordPartXml.EditStyles(document, styles => {
+            foreach (W.RunFonts fonts in styles.Descendants<W.RunFonts>()) {
+                fonts.Ascii = "Helvetica";
+                fonts.HighAnsi = "Helvetica";
+                fonts.EastAsia = "Helvetica";
+                fonts.ComplexScript = "Helvetica";
+                fonts.AsciiTheme = null;
+                fonts.HighAnsiTheme = null;
+                fonts.EastAsiaTheme = null;
+                fonts.ComplexScriptTheme = null;
+            }
+        });
         return document;
     }
 
@@ -349,17 +353,17 @@ public partial class Word {
             return run;
         }
         if (complex) {
-            paragraph._paragraph.Append(Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
-                Run(new W.FieldCode(instruction)));
-            if (cache != "missing") paragraph._paragraph.Append(Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }));
-            if (cache == "stored") paragraph._paragraph.Append(Run(new W.Text("STOREDRESULT")));
-            paragraph._paragraph.Append(Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+            paragraph.Edit(p => p.Append(Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+                Run(new W.FieldCode(instruction))));
+            if (cache != "missing") paragraph.Edit(p => p.Append(Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate })));
+            if (cache == "stored") paragraph.Edit(p => p.Append(Run(new W.Text("STOREDRESULT"))));
+            paragraph.Edit(p => p.Append(Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
         } else {
             var field = new W.SimpleField { Instruction = instruction };
             if (cache == "empty-run") field.Append(Run());
             else if (cache == "wrapped-empty-run") field.Append(new W.Hyperlink(Run()));
             else if (cache != "missing") field.Append(Run(new W.Text(cache == "stored" ? "STOREDRESULT" : string.Empty)));
-            paragraph._paragraph.Append(field);
+            paragraph.Edit(p => p.Append(field));
         }
     }
 

@@ -31,8 +31,9 @@ public partial class Excel {
             CopyMode = ExcelWorksheetCopyMode.Values
         });
 
-        Assert.Null(target.WorkbookPartRoot.Workbook.DefinedNames);
-        Assert.Empty(target["Data"].WorksheetPart.Worksheet.Descendants<CellFormula>());
+        using var snapshot = SdkPackageSnapshot.Open(target);
+        Assert.Null(snapshot.WorkbookPart.Workbook.DefinedNames);
+        Assert.Empty(snapshot.Worksheet("Data").Worksheet.Descendants<CellFormula>());
     }
 
     [Fact]

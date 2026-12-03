@@ -78,8 +78,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "UpdateFieldsPageCounterScope.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Page 1").AddPageNumber(includeTotalPages: true);
-                document.AddParagraph("Date: ")._paragraph.Append(BuildSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "stale-date"));
-                document.AddParagraph("Quote: ")._paragraph.Append(BuildSimpleField(" QUOTE \"fresh\" ", "stale-quote"));
+                document.AddParagraph("Date: ").Edit(paragraph => paragraph.Append(BuildSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "stale-date")));
+                document.AddParagraph("Quote: ").Edit(paragraph => paragraph.Append(BuildSimpleField(" QUOTE \"fresh\" ", "stale-quote")));
                 document.AddPageBreak();
                 document.AddParagraph("Page 2").AddPageNumber();
 
@@ -93,9 +93,9 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("1", pages);
                 Assert.Contains("2", pages);
                 Assert.Equal("2", document.Fields.First(f => f.FieldType == WordFieldType.NumPages).Text);
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == "stale-date");
-                Assert.Contains(document._document.Body!.Descendants<Text>(), text => text.Text == "stale-quote");
-                Assert.DoesNotContain(document._document.Body!.Descendants<Text>(), text => text.Text == "fresh");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale-date");
+                Assert.Contains(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "stale-quote");
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<Text>(), text => text.Text == "fresh");
             }
         }
 

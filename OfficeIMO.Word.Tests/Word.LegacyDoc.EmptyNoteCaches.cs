@@ -22,8 +22,7 @@ public partial class Word {
                 if (!separator && cache.Length != 0) continue;
                 byte[] bytes = CreateReadableStoryFieldCarrier(textBox, field, separator);
                 using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
-                _ = loaded._wordprocessingDocument;
-                string visible = textBox ? Assert.Single(loaded.TextBoxes).SdkTextBoxContent().InnerText : Assert.Single(loaded.Comments).Text;
+                string visible = textBox ? WordNodeXml.Read<W.TextBoxContent>(Assert.Single(loaded.TextBoxes).BoxContentNode).InnerText : Assert.Single(loaded.Comments).Text;
                 string expectedCache = cache.Length != 0 ? cache : acceptsEmpty ? "1" : string.Empty;
                 Assert.Equal("Before " + expectedCache + " After", visible);
                 var findings = loaded.LegacyDocUnsupportedFeatures;
@@ -63,7 +62,6 @@ public partial class Word {
                     Assert.Equal(new Uri("https://example.com"), new Uri((string)relationship.Attribute("Target")!));
                     if (!textBox) {
                         using WordDocument reopened = WordDocument.Load(new MemoryStream(output.ToArray()));
-                        _ = reopened._wordprocessingDocument;
                         WordParagraph linked = Assert.Single(Assert.Single(reopened.Comments).Paragraphs, paragraph => paragraph.Hyperlink != null);
                         Assert.Equal(new Uri("https://example.com"), linked.Hyperlink!.Uri);
                         linked.Hyperlink.Uri = new Uri("https://example.org/edited");
@@ -159,23 +157,23 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordFootNote footnote = source.AddParagraph("Footnote anchor").AddFootNote("Note ");
         WordEndNote endnote = source.AddParagraph("Endnote anchor").AddEndNote("Note ");
-        var main = source._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement[] notes = {
-            main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Single(note => note.Id?.Value == footnote.ReferenceId),
-            main.EndnotesPart!.Endnotes!.Elements<W.Endnote>().Single(note => note.Id?.Value == endnote.ReferenceId)
+        var paragraphs = new List<WordParagraph> {
+            source.AddParagraph("Body fields "),
+            source.Sections[0].PageSetup.Header.AddParagraph("Header fields "),
+            source.Sections[0].PageSetup.Footer.AddParagraph("Footer fields ")
         };
-        var paragraphs = new List<W.Paragraph> {
-            source.AddParagraph("Body fields ")._paragraph,
-            source.Sections[0].PageSetup.Header.AddParagraph("Header fields ")._paragraph,
-            source.Sections[0].PageSetup.Footer.AddParagraph("Footer fields ")._paragraph
-        };
-        paragraphs.AddRange(notes.Select(note => note.Elements<W.Paragraph>().First()));
         string[] instructions = profile == "COUNTS" ? new[] { "PAGE", "NUMPAGES", "SECTIONPAGES" } : new[] { profile };
-        foreach (W.Paragraph paragraph in paragraphs) {
+        foreach (WordParagraph paragraph in paragraphs) paragraph.Edit(AddFields);
+        WordPartXml.EditFootnotes(source, footnotes => AddFields(footnotes.Elements<W.Footnote>()
+            .Single(note => note.Id?.Value == footnote.ReferenceId).Elements<W.Paragraph>().First()));
+        WordPartXml.EditEndnotes(source, endnotes => AddFields(endnotes.Elements<W.Endnote>()
+            .Single(note => note.Id?.Value == endnote.ReferenceId).Elements<W.Paragraph>().First()));
+
+        void AddFields(W.Paragraph paragraph) {
             if (profile == "OMML") {
                 paragraph.Append(new M.OfficeMath(new M.Run(new M.Text(string.Empty))),
                     new M.Paragraph(new M.OfficeMath(new M.Run(new M.Text(string.Empty)))));
-                continue;
+                return;
             }
             foreach (string instruction in instructions) {
                 paragraph.Append(new W.SimpleField { Instruction = " " + instruction + " ", FieldLock = profile != "COUNTS" },

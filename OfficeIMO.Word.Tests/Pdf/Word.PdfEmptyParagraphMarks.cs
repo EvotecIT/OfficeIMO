@@ -36,36 +36,39 @@ public partial class Word {
 
     private static double EmptyMarkGap(bool nativeDoc, bool table, string kind, bool followingTable = false, double spacingAfter = 0D) {
         using WordDocument source = WordDocument.Create();
-        W.Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.Style normal = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "Normal");
-        normal.StyleRunProperties = new W.StyleRunProperties(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
-            new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" });
-        normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
-        });
-        styles.Append(new W.Style {
-            StyleId = "HiddenBlank", Type = W.StyleValues.Paragraph, CustomStyle = true,
-            StyleName = new W.StyleName { Val = "Hidden Blank" }, BasedOn = new W.BasedOn { Val = "Normal" },
-            StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
+        WordPartXml.EditStyles(source, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "Normal");
+            normal.StyleRunProperties = new W.StyleRunProperties(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
+                new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" });
+            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
+            });
+            styles.Append(new W.Style {
+                StyleId = "HiddenBlank", Type = W.StyleValues.Paragraph, CustomStyle = true,
+                StyleName = new W.StyleName { Val = "Hidden Blank" }, BasedOn = new W.BasedOn { Val = "Normal" },
+                StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
+            });
         });
         WordTableCell? cell = table ? source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0] : null;
         if (followingTable) source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].AddParagraph("A", removeExistingParagraphs: true);
         else if (cell == null) source.AddParagraph("A"); else cell.AddParagraph("A", removeExistingParagraphs: true);
         if (kind != "none") {
             WordParagraph blank = cell == null ? source.AddParagraph() : cell.AddParagraph();
-            blank._paragraph.RemoveAllChildren<W.Run>();
+            blank.Edit(p => p.RemoveAllChildren<W.Run>());
             if (kind != "empty") {
                 var run = new W.Run(new W.Text("SECRET"));
                 if (!kind.EndsWith("style", StringComparison.Ordinal)) run.RunProperties = new W.RunProperties(new W.Vanish());
                 if (kind == "hidden-large") run.RunProperties!.FontSize = new W.FontSize { Val = "96" };
-                blank._paragraph.Append(run);
+                blank.Edit(p => p.Append(run));
             }
             if (kind.EndsWith("style", StringComparison.Ordinal)) blank.SetStyleId("HiddenBlank");
             if (kind is "hidden-mark" or "visible-mark-style") {
-                blank._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-                blank._paragraph.ParagraphProperties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
-                    new W.Vanish { Val = kind == "hidden-mark" });
+                blank.Edit(p => {
+                    p.ParagraphProperties ??= new W.ParagraphProperties();
+                    p.ParagraphProperties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(
+                        new W.Vanish { Val = kind == "hidden-mark" });
+                });
             }
             if (spacingAfter > 0D) blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter);
         }

@@ -20,8 +20,12 @@ public partial class Excel {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).SetValue(1.5);
-        WorkbookStylesPart? stylesPartBefore = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart;
-        string? stylesBefore = stylesPartBefore?.Stylesheet?.OuterXml;
+        Uri? stylesPartBefore;
+        string? stylesBefore;
+        using (var snapshot = SdkPackageSnapshot.Open(document)) {
+            stylesPartBefore = snapshot.WorkbookPart.WorkbookStylesPart?.Uri;
+            stylesBefore = snapshot.WorkbookPart.WorkbookStylesPart?.Stylesheet?.OuterXml;
+        }
 
         ArgumentException exception = Assert.Throws<ArgumentException>(() => {
             switch (target) {
@@ -37,9 +41,11 @@ public partial class Excel {
         Assert.Contains("unpaired UTF-16 surrogate", exception.Message, StringComparison.Ordinal);
         Assert.Equal(new[] { "Data" }, document.Sheets.Select(item => item.Name).ToArray());
         // A rejected value leaves no partial stylesheet change behind.
-        WorkbookStylesPart? stylesPartAfter = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart;
-        Assert.Same(stylesPartBefore, stylesPartAfter);
-        Assert.Equal(stylesBefore, stylesPartAfter?.Stylesheet?.OuterXml);
+        using (var snapshot = SdkPackageSnapshot.Open(document)) {
+            WorkbookStylesPart? stylesPartAfter = snapshot.WorkbookPart.WorkbookStylesPart;
+            Assert.Equal(stylesPartBefore, stylesPartAfter?.Uri);
+            Assert.Equal(stylesBefore, stylesPartAfter?.Stylesheet?.OuterXml);
+        }
     }
 
     [Fact]

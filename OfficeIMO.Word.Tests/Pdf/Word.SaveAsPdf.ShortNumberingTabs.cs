@@ -23,17 +23,16 @@ public sealed class PdfShortNumberingTabTests {
     public void ShortNumberingTabsKeepFirstLineIndependentOfContinuationIndent(
         WordCompatibilityMode mode, bool ignoreIndent, bool table, bool inline, bool authored, double firstLineAdvance) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.CompatibilitySettings.CompatibilityMode = mode;
         document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = ignoreIndent;
         WordList list = document.AddCustomList();
-        ConfigureShortNumbering(list, authored);
+        ConfigureShortNumbering(document, list, authored);
         WordParagraph paragraph = table ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : list.AddItem("BODY\nNEXT");
         paragraph.Text = "BODY\nNEXT";
         paragraph.FontFamily = "Courier New"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         if (inline) paragraph.CharacterScale = 95;
-        if (table) paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+        if (table) paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
+            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         using var pdf = OpenPdf(document);
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
         Assert.Equal("1.BODYNEXT", string.Concat(letters.Select(letter => letter.Value)));
@@ -53,12 +52,11 @@ public sealed class PdfShortNumberingTabTests {
     public void PlainRunningListsUseParagraphNumberingTabsAndMarkerTypography(
         bool footer, WordCompatibilityMode mode, bool authored, double firstLineAdvance) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.CompatibilitySettings.CompatibilityMode = mode;
         document.CompatibilitySettings.DoNotUseIndentAsNumberingTabStop = true;
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordList list = story.AddList(WordListStyle.Custom);
-        ConfigureShortNumbering(list, authored);
+        ConfigureShortNumbering(document, list, authored);
         WordParagraph paragraph = list.AddItem("RUNNING");
         paragraph.FontFamily = "Courier New"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         document.AddParagraph("BODY");
@@ -71,14 +69,16 @@ public sealed class PdfShortNumberingTabTests {
         Assert.InRange(Math.Abs(text.StartBaseLine.X - marker.StartBaseLine.X - firstLineAdvance), 0D, 0.03D);
     }
 
-    private static void ConfigureShortNumbering(WordList list, bool authored) {
+    private static void ConfigureShortNumbering(WordDocument document, WordList list, bool authored) {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D); level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(54D);
-        if (authored) level.OpenXmlLevel().PreviousParagraphProperties!.InsertAt(new Tabs(
-            new TabStop { Val = TabStopValues.Number, Position = 720 }), 0);
-        level.OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" });
+        WordNodeXml.Edit<Level>(document, level.Node, xml => {
+            if (authored) xml.PreviousParagraphProperties!.InsertAt(new Tabs(
+                new TabStop { Val = TabStopValues.Number, Position = 720 }), 0);
+            xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+                new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" });
+        });
     }
 
     [Theory]
@@ -86,10 +86,9 @@ public sealed class PdfShortNumberingTabTests {
     [InlineData(true)]
     public void NumberedRunningStoriesKeepBoundedExportWhenPageOverridesConsumeTheirTextFrame(bool footer) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordList list = story.AddList(WordListStyle.Custom);
-        ConfigureShortNumbering(list, true);
+        ConfigureShortNumbering(document, list, true);
         list.AddItem("RUNNING"); document.AddParagraph("BODY");
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(200D),OfficeIMO.OfficeLength.Points(300D))
@@ -116,21 +115,20 @@ public sealed class PdfShortNumberingTabTests {
     public void AlignedNumberingAnchorsIncludeTheSpaceSuffixAndRetainItsText(
         string scope, WordListLevelAlignment alignment, WordListLevelSuffix suffix) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordList list = scope == "header" ? document.PageSetup.Header.AddList(WordListStyle.Custom) : document.AddCustomList();
-        ConfigureShortNumbering(list, false);
+        ConfigureShortNumbering(document, list, false);
         WordListLevel level = list.Numbering.Levels[0];
         level.SetStartNumberingValue(9); level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D); level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment; level.LevelSuffix = suffix;
-        level.OpenXmlLevel().NumberingSymbolRunProperties!.FontSize = new FontSize { Val = "36" };
+        WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties!.FontSize = new FontSize { Val = "36" });
         WordTableCell? cell = scope == "table" ? document.AddTable(1, 1).Rows[0].Cells[0] : null;
         WordParagraph first = cell == null ? list.AddItem("FIRST") : cell.Paragraphs[0];
         WordParagraph second = cell == null ? list.AddItem("SECOND") : cell.AddParagraph("SECOND");
         first.Text = "FIRST";
         foreach (WordParagraph paragraph in new[] { first, second }) {
             paragraph.FontFamily = "Courier New"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(9);
-            if (cell != null) paragraph._paragraph.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
-                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId }));
+            if (cell != null) paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId })));
         }
         if (scope == "header") document.AddParagraph("BODY");
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, FontFamily = "Courier" }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -179,10 +177,12 @@ public sealed class PdfShortNumberingTabTests {
             siblingStory = footer ? document.PageSetup.EvenPageFooter : document.PageSetup.EvenPageHeader;
         }
         WordParagraph paragraph = route == "numbered-first-line" ? numbered : siblingStory.AddParagraph("SIBLING");
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.Indentation = route.EndsWith("first-line", StringComparison.Ordinal)
-            ? new Indentation { Left = route == "numbered-first-line" ? "720" : "0", FirstLine = "2000" }
-            : new Indentation { Left = "1440" };
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new ParagraphProperties();
+            p.ParagraphProperties.Indentation = route.EndsWith("first-line", StringComparison.Ordinal)
+                ? new Indentation { Left = route == "numbered-first-line" ? "720" : "0", FirstLine = "2000" }
+                : new Indentation { Left = "1440" };
+        });
         document.AddParagraph("BODY"); document.AddParagraph().AddBreak(WordBreakType.Page); document.AddParagraph("BODY");
         Assert.Empty(document.ValidateDocument());
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {

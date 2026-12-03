@@ -18,13 +18,12 @@ public partial class Word {
         WordTableCell cell = source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0];
         cell.Paragraphs[0].Text = "PLAINCELLTEXT";
         cell.AddParagraph(" ").AddHyperLink("FIRSTLINK", new Uri("https://example.test/first"), tooltip: "First link tooltip");
-        cell.SdkCell().Append(new W.Paragraph(new W.Hyperlink(RichNoteRun("ANCHORLINK")) { Anchor = "CellLinkTarget" }));
+        cell.Edit(markup => markup.Append(new W.Paragraph(new W.Hyperlink(RichNoteRun("ANCHORLINK")) { Anchor = "CellLinkTarget" })));
         if (secondExternal) cell.AddParagraph(" ").AddHyperLink("SECONDLINK", new Uri("https://example.test/second"), tooltip: "Second link tooltip");
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         for (int serialization = 0; serialization < 2; serialization++) {
             byte[] bytes = result.ToBytes();
@@ -48,7 +47,7 @@ public partial class Word {
             double plainY = plain[0].StartBaseLine.Y;
             Assert.DoesNotContain(navigation.LinkAnnotations, link => link.PageNumber == page.Number &&
                 link.X1 <= plainX && plainX <= link.X2 && link.Y1 <= plainY && plainY <= link.Y2);
-            Assert.Equal(original, main.Document.OuterXml);
+            Assert.Equal(original, WordPartXml.Document(document).OuterXml);
         }
     }
 

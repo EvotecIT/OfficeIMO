@@ -48,39 +48,45 @@ public partial class Word {
 
     private static double[] ExportGridBaselines(int size, WordLineSpacingRule rule, int line, string route) {
         using WordDocument source = WordDocument.Create();
-        source.Sections[0]._sectionProperties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 });
+        WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
+        // Style edits go in while the package is still owned: the paragraph edits below move the document to the SDK.
+        WordPartXml.EditStyles(source, styles => {
+            if (route is "style-disabled" or "direct-enabled") {
+                Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
+                (normal.StyleParagraphProperties ??= new StyleParagraphProperties()).Append(new SnapToGrid { Val = false });
+            }
+            if (route is "table-style-disabled" or "table-direct-enabled" or "table-conditional-disabled") {
+                var gridStyle = new Style {
+                    Type = StyleValues.Table, StyleId = "GridTest", StyleName = new StyleName { Val = "Grid Test" },
+                    StyleParagraphProperties = new StyleParagraphProperties(new SnapToGrid { Val = false })
+                };
+                if (route == "table-conditional-disabled") {
+                    gridStyle.StyleParagraphProperties = null;
+                    gridStyle.Append(new TableStyleProperties(new StyleParagraphProperties(new SnapToGrid { Val = false })) {
+                        Type = TableStyleOverrideValues.FirstRow
+                    });
+                }
+                styles.Append(gridStyle);
+            }
+        });
         if (route == "columns") source.Sections[0].ColumnCount = 2;
         WordTable? table = route.StartsWith("table", StringComparison.Ordinal) ? source.AddTable(1, 1) : null;
         WordParagraph paragraph = table?.Rows[0].Cells[0].Paragraphs[0] ?? source.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(new Run(new RunProperties(new FontSize { Val = (size * 2).ToString() },
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }), new Text("A"), new Break(), new Text("B"), new Break(), new Text("C")));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(new Run(new RunProperties(new FontSize { Val = (size * 2).ToString() },
+                new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }), new Text("A"), new Break(), new Text("B"), new Break(), new Text("C")));
+        });
         paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((line) / 240D) };
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        if (route == "disabled") paragraph._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = false });
-        if (route is "style-disabled" or "direct-enabled") {
-            Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
-            (normal.StyleParagraphProperties ??= new StyleParagraphProperties()).Append(new SnapToGrid { Val = false });
-            if (route == "direct-enabled") paragraph._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = true });
-        }
-        if (route is "table-adjust" or "table-style-disabled" or "table-direct-enabled" or "table-conditional-disabled") source._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!
-            .GetFirstChild<Compatibility>()!.Append(new AdjustLineHeightInTable());
+        if (route == "disabled") paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = false }));
+        if (route == "direct-enabled") paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = true }));
+        if (route is "table-adjust" or "table-style-disabled" or "table-direct-enabled" or "table-conditional-disabled") WordPartXml.EditSettings(source, settings => settings
+            .GetFirstChild<Compatibility>()!.Append(new AdjustLineHeightInTable()));
         if (route is "table-style-disabled" or "table-direct-enabled" or "table-conditional-disabled") {
-            var gridStyle = new Style {
-                Type = StyleValues.Table, StyleId = "GridTest", StyleName = new StyleName { Val = "Grid Test" },
-                StyleParagraphProperties = new StyleParagraphProperties(new SnapToGrid { Val = false })
-            };
-            if (route == "table-conditional-disabled") {
-                gridStyle.StyleParagraphProperties = null;
-                gridStyle.Append(new TableStyleProperties(new StyleParagraphProperties(new SnapToGrid { Val = false })) {
-                    Type = TableStyleOverrideValues.FirstRow
-                });
-                table!.ConditionalFormattingFirstRow = true;
-            }
-            source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(gridStyle);
-            (table!._table.TableProperties ??= new TableProperties()).TableStyle = new TableStyle { Val = "GridTest" };
-            if (route == "table-direct-enabled") paragraph._paragraph.ParagraphProperties!.Append(new SnapToGrid { Val = true });
+            if (route == "table-conditional-disabled") table!.ConditionalFormattingFirstRow = true;
+            table!.Edit(t => (t.GetFirstChild<TableProperties>() ?? t.PrependChild(new TableProperties())).TableStyle = new TableStyle { Val = "GridTest" });
+            if (route == "table-direct-enabled") paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = true }));
         }
         return ExportGridDocumentBaselines(source);
     }
@@ -90,11 +96,11 @@ public partial class Word {
         options.EmbedStandardFont(PdfStandardFont.Helvetica,
             ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(1200, -300, 0, 300,
                 Enumerable.Range(32, 95).ToArray()), "OfficeIMO-Grid-Regular");
-        string original = source._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(source).OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = options
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(original, source._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(source).OuterXml);
         var letters = pdf.GetPages().SelectMany(page => page.Letters).Where(letter => letter.Value is "A" or "B" or "C").ToArray();
         Assert.Equal("ABC", string.Concat(letters.Select(letter => letter.Value)));
         return letters.Select(letter => letter.StartBaseLine.Y).ToArray();

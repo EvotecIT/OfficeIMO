@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
@@ -13,10 +14,8 @@ namespace OfficeIMO.Tests {
         public void Test_DigitalSignature_ValidationSnapshotIncludesPendingBinaryFeedData() {
             string filePath = CreateSignedDocumentWithImagePart("WordDigitalSignaturePendingBinaryFeedData.docx");
             using WordDocument loaded = WordDocument.Load(filePath);
-            ImagePart imagePart = Assert.Single(loaded._wordprocessingDocument.MainDocumentPart!.ImageParts);
-            using (var replacement = new MemoryStream(new byte[] { 9, 8, 7, 6, 5 })) {
-                imagePart.FeedData(replacement);
-            }
+            WordPartView imagePart = Assert.Single(WordPackageXml.Parts(loaded, WordPackageView.ImageRelationshipType));
+            WordPackageXml.Replace(imagePart, new byte[] { 9, 8, 7, 6, 5 });
 
             AssertLivePackageSignatureInvalid(loaded);
         }
@@ -27,17 +26,16 @@ namespace OfficeIMO.Tests {
             const string proofNamespace = "urn:officeimo:signature-snapshot-proof";
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordParagraph paragraph = document.AddParagraph("Signed lexical XML");
-                paragraph._paragraph.SetAttribute(new OpenXmlAttribute("proof", "first", proofNamespace, "1"));
-                paragraph._paragraph.SetAttribute(new OpenXmlAttribute("proof", "second", proofNamespace, "2"));
+                paragraph.Edit(markup => {
+                    markup.SetAttribute(new OpenXmlAttribute("proof", "first", proofNamespace, "1"));
+                    markup.SetAttribute(new OpenXmlAttribute("proof", "second", proofNamespace, "2"));
+                });
                 document.Save();
             }
             using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
             Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, certificate).Succeeded);
 
             using WordDocument loaded = WordDocument.Load(filePath);
-            DocumentFormat.OpenXml.Wordprocessing.Paragraph paragraphRoot = loaded._wordprocessingDocument
-                .MainDocumentPart!.Document!.Body!.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>()
-                .First(paragraph => paragraph.InnerText == "Signed lexical XML");
             var options = new WordSignatureValidationOptions();
             options.CertificateValidation.ChainEvaluator = static (_, _) => true;
 
@@ -46,8 +44,12 @@ namespace OfficeIMO.Tests {
                 unchanged.SignedPartDigestStatus == WordSignatureValidationState.Passed,
                 string.Join(System.Environment.NewLine, unchanged.Findings));
 
-            paragraphRoot.RemoveAttribute("first", proofNamespace);
-            paragraphRoot.SetAttribute(new OpenXmlAttribute("proof", "first", proofNamespace, "1"));
+            WordPartXml.EditBody(loaded, body => {
+                DocumentFormat.OpenXml.Wordprocessing.Paragraph paragraphRoot = body.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>()
+                    .First(paragraph => paragraph.InnerText == "Signed lexical XML");
+                paragraphRoot.RemoveAttribute("first", proofNamespace);
+                paragraphRoot.SetAttribute(new OpenXmlAttribute("proof", "first", proofNamespace, "1"));
+            });
 
             AssertLivePackageSignatureInvalid(loaded);
         }
@@ -152,8 +154,7 @@ namespace OfficeIMO.Tests {
         public void Test_DigitalSignature_ValidationSnapshotIncludesPendingPartRemoval() {
             string filePath = CreateSignedDocumentWithImagePart("WordDigitalSignaturePendingPartRemoval.docx");
             using WordDocument loaded = WordDocument.Load(filePath);
-            MainDocumentPart mainPart = loaded._wordprocessingDocument.MainDocumentPart!;
-            mainPart.DeletePart(Assert.Single(mainPart.ImageParts));
+            WordPackageXml.DeletePart(loaded, Assert.Single(WordPackageXml.Parts(loaded, WordPackageView.ImageRelationshipType)));
 
             AssertLivePackageSignatureInvalid(loaded);
         }

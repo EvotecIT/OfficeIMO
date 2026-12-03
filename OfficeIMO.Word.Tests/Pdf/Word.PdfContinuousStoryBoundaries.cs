@@ -58,8 +58,10 @@ public partial class Word {
         // The public story convenience API can create an empty opposite part.
         // This control specifically has no authored story on the changed edge.
         foreach (WordSection section in source.Sections)
-            foreach (var reference in section._sectionProperties.ChildElements.Where(element =>
-                footerDistance ? element is W.FooterReference : element is W.HeaderReference).ToArray()) reference.Remove();
+            WordPartXml.EditSectionProperties(section, properties => {
+                foreach (var reference in properties.ChildElements.Where(element =>
+                    footerDistance ? element is W.FooterReference : element is W.HeaderReference).ToArray()) reference.Remove();
+            });
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("S1", pdf.GetPage(1).Text);
@@ -125,9 +127,11 @@ public partial class Word {
         WordParagraph paragraph = mixed.AddParagraph("PREFIX");
         paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
         paragraph.AddText("SUFFIX");
-        foreach (var reference in later._sectionProperties.ChildElements
-            .Where(element => element is W.HeaderReference header && header.Type?.Value == W.HeaderFooterValues.Default ||
-                element is W.FooterReference foot && foot.Type?.Value == W.HeaderFooterValues.Default).ToArray()) reference.Remove();
+        WordPartXml.EditSectionProperties(later, properties => {
+            foreach (var reference in properties.ChildElements
+                .Where(element => element is W.HeaderReference header && header.Type?.Value == W.HeaderFooterValues.Default ||
+                    element is W.FooterReference foot && foot.Type?.Value == W.HeaderFooterValues.Default).ToArray()) reference.Remove();
+        });
         SetInheritedRunningControlStyle(source.AddParagraph("S2"));
         source.Paragraphs.Last().AddBreak(WordBreakType.Page);
         SetInheritedRunningControlStyle(source.AddParagraph("S3"));

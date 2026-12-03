@@ -40,11 +40,11 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Load(filePath))
             {
-                Assert.NotNull(document._spreadSheetDocument);
-                var workbookPart = document._spreadSheetDocument.WorkbookPart;
+                using var snapshot = SdkPackageSnapshot.Open(document);
+                var workbookPart = snapshot.WorkbookPart;
                 Assert.NotNull(workbookPart);
                 var sheetPart = workbookPart.WorksheetParts.First();
-                Assert.Equal("Hello", GetCellValue(document._spreadSheetDocument, sheetPart, "C2"));
+                Assert.Equal("Hello", GetCellValue(snapshot.Document, sheetPart, "C2"));
             }
 
             File.Delete(filePath);
@@ -102,12 +102,12 @@ namespace OfficeIMO.Tests
 
             using (ExcelDocument document = ExcelDocument.Load(filePath))
             {
-                Assert.NotNull(document._spreadSheetDocument);
-                var workbookPart = document._spreadSheetDocument.WorkbookPart;
+                using var snapshot = SdkPackageSnapshot.Open(document);
+                var workbookPart = snapshot.WorkbookPart;
                 Assert.NotNull(workbookPart);
                 var sheetPart = workbookPart.WorksheetParts.First();
-                Assert.Equal("A", GetCellValue(document._spreadSheetDocument, sheetPart, "A1"));
-                Assert.Equal("D", GetCellValue(document._spreadSheetDocument, sheetPart, "B2"));
+                Assert.Equal("A", GetCellValue(snapshot.Document, sheetPart, "A1"));
+                Assert.Equal("D", GetCellValue(snapshot.Document, sheetPart, "B2"));
             }
 
             File.Delete(filePath);

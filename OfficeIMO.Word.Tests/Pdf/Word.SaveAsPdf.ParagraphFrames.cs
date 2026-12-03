@@ -96,7 +96,7 @@ public partial class Word {
         wrapper.InnerXml = "<x:group xmlns:x=\"urn:officeimo:tests:frame-wrapper\" " +
             "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
             "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> PAGE </w:instrText></w:r></x:group>";
-        framedParagraph._paragraph.AppendChild(wrapper);
+        framedParagraph.Edit(p => p.AppendChild(wrapper));
         document.AddParagraph(string.Join(" ", Enumerable.Range(1, 90).Select(index => "w" + index.ToString("00"))));
         using PdfPigDocument pdf = RenderFramePdf(document);
         double firstLine = pdf.GetPage(1).GetWords().Where(word => word.Text.StartsWith("w", StringComparison.Ordinal))
@@ -115,7 +115,7 @@ public partial class Word {
         wrapper.InnerXml = "<x:group xmlns:x=\"urn:officeimo:tests:frame-wrapper\" " +
             "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">" +
             "<w:r><w:footnoteReference w:id=\"1\"/></w:r></x:group>";
-        framedParagraph._paragraph.AppendChild(wrapper);
+        framedParagraph.Edit(p => p.AppendChild(wrapper));
         document.AddParagraph(string.Join(" ", Enumerable.Range(1, 90).Select(index => "w" + index.ToString("00"))));
         using PdfPigDocument pdf = RenderFramePdf(document);
         double firstLine = pdf.GetPage(1).GetWords().Where(word => word.Text.StartsWith("w", StringComparison.Ordinal))
@@ -222,8 +222,10 @@ public partial class Word {
         if (y.HasValue) frame.Y = y.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (width.HasValue) frame.Width = width.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (horizontalSpace.HasValue) frame.HorizontalSpace = horizontalSpace.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        W.ParagraphProperties properties = paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-        properties.AddChild(frame, true);
+        paragraph.Edit(p => {
+            W.ParagraphProperties properties = p.ParagraphProperties ??= new W.ParagraphProperties();
+            properties.AddChild(frame, true);
+        });
     }
 
     private static PdfPigDocument RenderFramePdf(WordDocument document) {

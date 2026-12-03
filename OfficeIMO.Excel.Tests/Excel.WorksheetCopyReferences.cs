@@ -10,37 +10,22 @@ public partial class Excel {
     [InlineData(false)]
     [InlineData(true)]
     public void SameWorkbookCopiesRebindSelfReferencesAcrossCopiedMetadata(bool copyFrom) {
-        using var document = ExcelDocument.Create();
-        ExcelSheet source = document.AddSheet("Original");
-        document.AddSheet("Other").Cell(1, 1).SetValue(11);
-        source.Cell(1, 1).SetValue(100);
-        source.Cell(2, 1).SetFormula("Original!A1*3");
         const string otherReferences = "Other!A1+'[Other.xlsx]Original'!A1+[Other.xlsx]Original!A1";
-        source.Cell(2, 2).SetFormula(otherReferences);
-        source.Cell(2, 3).SetFormula("IF(TRUE,\"Original!A1\",'Original'!A1)");
-        source.Cell(2, 4).SetFormula("SUM(Sales[Amount])+SUM(Sales2[Amount])");
-        source.Cell(2, 5).SetFormula("LocalAnchor*3");
-        document.SetNamedRange("LocalAnchor", "A1", source, save: false);
-        source.Range("E3").Validation().CustomFormula("Original!A1>0");
-        source.Range("F3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "Original!$A$1");
-        source.Cell(4, 1).SetValue("Amount");
-        source.Cell(4, 2).SetValue("Value");
-        source.Cell(5, 1).SetValue(10);
-        source.Cell(5, 2).SetValue(100);
-        source.AddTable("A4:B5", true, "Sales");
-        source.Cell(7, 1).SetValue("Amount");
-        source.Cell(8, 1).SetValue(20);
-        source.AddTable("A7:A8", true, "Sales2");
-        Table originalTable = source.WorksheetPart.TableDefinitionParts.Single(part => part.Table!.Name == "Sales").Table!;
-        TableColumn valueColumn = originalTable.TableColumns!.Elements<TableColumn>().Last();
-        valueColumn.CalculatedColumnFormula = new CalculatedColumnFormula("Original!A1+SUM(Sales[Amount])");
-        valueColumn.TotalsRowFormula = new TotalsRowFormula("SUM(Original!A1,Sales2[Amount])");
-        originalTable.Save();
-        source.WorksheetPart.Worksheet.AddChild(new Hyperlinks(new Hyperlink { Reference = "G1", Location = "Original!A1" }), true);
-        var external = source.WorksheetPart.AddHyperlinkRelationship(new Uri("Other.xlsx", UriKind.Relative), true);
-        source.WorksheetPart.Worksheet.GetFirstChild<Hyperlinks>()!.Append(new Hyperlink {
-            Reference = "G2", Id = external.Id, Location = "Original!A1"
+        using var created = CreateSelfReferenceCopySource();
+        using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+            WorksheetPart sourcePart = package.WorkbookPart!.WorksheetParts.Single(part => part.TableDefinitionParts.Any());
+            Table originalTable = sourcePart.TableDefinitionParts.Single(part => part.Table!.Name == "Sales").Table!;
+            TableColumn valueColumn = originalTable.TableColumns!.Elements<TableColumn>().Last();
+            valueColumn.CalculatedColumnFormula = new CalculatedColumnFormula("Original!A1+SUM(Sales[Amount])");
+            valueColumn.TotalsRowFormula = new TotalsRowFormula("SUM(Original!A1,Sales2[Amount])");
+            originalTable.Save();
+            sourcePart.Worksheet.AddChild(new Hyperlinks(new Hyperlink { Reference = "G1", Location = "Original!A1" }), true);
+            var external = sourcePart.AddHyperlinkRelationship(new Uri("Other.xlsx", UriKind.Relative), true);
+            sourcePart.Worksheet.GetFirstChild<Hyperlinks>()!.Append(new Hyperlink {
+                Reference = "G2", Id = external.Id, Location = "Original!A1"
+            });
         });
+        ExcelSheet source = document["Original"];
 
         ExcelSheet copied = copyFrom
             ? document.CopyWorksheetFrom(document, "Original", "Copy:O'Brien", ExcelSheetNameValidationMode.Sanitize,
@@ -79,5 +64,29 @@ public partial class Excel {
         Assert.Equal("300", originalFormula.CellValue!.Text);
         Assert.Equal("Original!A1+SUM(Sales[Amount])", sourcePart.TableDefinitionParts
             .Single(part => part.Table!.Name == "Sales").Table!.Descendants<CalculatedColumnFormula>().Single().Text);
+    }
+
+    private static ExcelDocument CreateSelfReferenceCopySource() {
+        var document = ExcelDocument.Create();
+        ExcelSheet source = document.AddSheet("Original");
+        document.AddSheet("Other").Cell(1, 1).SetValue(11);
+        source.Cell(1, 1).SetValue(100);
+        source.Cell(2, 1).SetFormula("Original!A1*3");
+        source.Cell(2, 2).SetFormula("Other!A1+'[Other.xlsx]Original'!A1+[Other.xlsx]Original!A1");
+        source.Cell(2, 3).SetFormula("IF(TRUE,\"Original!A1\",'Original'!A1)");
+        source.Cell(2, 4).SetFormula("SUM(Sales[Amount])+SUM(Sales2[Amount])");
+        source.Cell(2, 5).SetFormula("LocalAnchor*3");
+        document.SetNamedRange("LocalAnchor", "A1", source, save: false);
+        source.Range("E3").Validation().CustomFormula("Original!A1>0");
+        source.Range("F3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "Original!$A$1");
+        source.Cell(4, 1).SetValue("Amount");
+        source.Cell(4, 2).SetValue("Value");
+        source.Cell(5, 1).SetValue(10);
+        source.Cell(5, 2).SetValue(100);
+        source.AddTable("A4:B5", true, "Sales");
+        source.Cell(7, 1).SetValue("Amount");
+        source.Cell(8, 1).SetValue(20);
+        source.AddTable("A7:A8", true, "Sales2");
+        return document;
     }
 }

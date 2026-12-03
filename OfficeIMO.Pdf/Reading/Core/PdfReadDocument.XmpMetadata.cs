@@ -152,13 +152,9 @@ internal sealed partial class PdfReadDocument {
         XName about = XName.Get("about", RdfNamespaceUri);
         foreach (XElement element in FindTopLevelDescriptions(document, description)) {
             // The subject a property describes is part of its value: moving it to another resource changes it.
-            string? subject = (string?)element.Attribute(about);
-            StringBuilder PropertyValue(string name) {
-                StringBuilder builder = ValueOf(name);
-                if (subject is null) builder.Append('N');
-                else AppendCanonicalXmpToken(builder.Append('S'), subject);
-                return builder;
-            }
+            // Each property carries a fixed-size digest of the subject, so a long subject is not copied per property.
+            string subject = SubjectToken((string?)element.Attribute(about));
+            StringBuilder PropertyValue(string name) => ValueOf(name).Append(subject);
             foreach (XElement property in element.Elements()) AppendCanonicalXmpElement(PropertyValue(property.Name.ToString()), property);
             foreach (XAttribute attribute in element.Attributes()) {
                 if (attribute.IsNamespaceDeclaration || attribute.Name.NamespaceName.Length == 0 ||
@@ -214,6 +210,19 @@ internal sealed partial class PdfReadDocument {
                 pending.Push((child, false));
             }
         }
+    }
+
+    private static string SubjectToken(string? subject) {
+        if (subject is null) return "N";
+#if NET8_0_OR_GREATER
+        byte[] digest = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(subject));
+#else
+        byte[] digest;
+        using (var sha = System.Security.Cryptography.SHA256.Create()) digest = sha.ComputeHash(Encoding.UTF8.GetBytes(subject));
+#endif
+        var token = new StringBuilder(1 + digest.Length * 2).Append('S');
+        foreach (byte value in digest) token.Append(value.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
+        return token.ToString();
     }
 
     private static void AppendCanonicalXmpToken(StringBuilder builder, string value) =>

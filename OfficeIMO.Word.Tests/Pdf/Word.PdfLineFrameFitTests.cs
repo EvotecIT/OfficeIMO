@@ -20,16 +20,20 @@ public partial class Word {
     public void SaveAsPdf_MultipleSpacingFitsTheLastFontBoxInDocxAndDoc(bool nativeDoc, bool keep, int count) {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        for (int index = 0; index < count; index++)
-            paragraph._paragraph.Append(TextLine(((char)('A' + index)).ToString(), 10, index + 1 < count));
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            for (int index = 0; index < count; index++)
+                p.Append(TextLine(((char)('A' + index)).ToString(), 10, index + 1 < count));
+        });
         paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((480) / 240D);
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.AvoidWidowAndOrphanOverride = false;
-        paragraph._paragraph.ParagraphProperties!.KeepLines = new KeepLines { Val = keep };
-        paragraph._paragraph.ParagraphProperties.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "20" });
+        paragraph.Edit(p => {
+            p.ParagraphProperties!.KeepLines = new KeepLines { Val = keep };
+            p.ParagraphProperties.ParagraphMarkRunProperties = new ParagraphMarkRunProperties(
+                new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "20" });
+        });
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };
         options.EmbedStandardFont(PdfStandardFont.Helvetica, CreateBaselineMetricFont(), "OfficeIMO-LineFit-Regular");

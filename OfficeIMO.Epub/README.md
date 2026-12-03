@@ -54,6 +54,15 @@ The [EPUB guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeim
 
 ## Limits
 
+Set `new EpubSaveOptions { ObfuscateFonts = true }` on `Write`, `Save` or
+a book project export to apply IDPF obfuscation to clear local manifest fonts.
+The default keeps clear fonts clear and preserves already obfuscated payloads.
+For a single rendition, editing the package identifier re-keys recognized
+IDPF and Adobe fonts. `UpdateResource` accepts clear replacement bytes and
+retains the original algorithm. Use `EpubDocument` with `IncludeResourceData`
+to read de-obfuscated bytes. `EpubPublication.GetResourceBytes` returns the
+retained package payload. Only embed fonts whose license permits distribution.
+
 EPUB packages are read within size and entry limits, and encrypted resources are reported rather than decrypted. The [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md) lists what is supported, preserved or rejected.
 
 ## Learn more
@@ -82,6 +91,7 @@ This table is generated from the package-neutral OfficeIMO operation catalog. Th
 | Inspect | 4 | 0 | 0 | 0 | 0 | 0 |
 | Validate | 2 | 1 | 0 | 0 | 0 | 1 |
 | Remove | 2 | 0 | 0 | 0 | 0 | 1 |
+| Convert | 0 | 1 | 0 | 0 | 0 | 0 |
 
 The complete rows for `OfficeIMO.Epub` are published in the [generated operation contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/Compatibility/generated/package-operations.md).
 <!-- officeimo-operation-catalog:end -->

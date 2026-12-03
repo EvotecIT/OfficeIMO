@@ -14,7 +14,6 @@ namespace OfficeIMO.Excel {
         }
 
         private double CalculateRowHeight(int rowIndex) {
-            var worksheet = WorksheetRoot;
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             if (sheetData == null) return 0;
 
@@ -259,7 +258,6 @@ namespace OfficeIMO.Excel {
         }
 
         private void SetRowHeightCore(int rowIndex, double height, bool roundToHundredths = true) {
-            var worksheet = WorksheetRoot;
             ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
             if (sheetData == null) return;
             ExcelGridRow? row = sheetData.Rows.FirstOrDefault(r => r.RowIndex != null && r.RowIndex.Value == (uint)rowIndex);
@@ -308,8 +306,7 @@ namespace OfficeIMO.Excel {
             // traversal is not safe and the public mode remains a scheduling hint.
             WriteLock(() => {
                 _excelDocument.MaterializeDeferredDataSetImport();
-                var worksheet = WorksheetRoot;
-                ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
+                    ExcelWorksheetGrid sheetData = GetOrCreateSheetData();
                 if (sheetData == null) return;
                 var rows = sheetData.Rows.ToList();
                 if (rows.Count == 0) return;
@@ -323,7 +320,7 @@ namespace OfficeIMO.Excel {
 
                 UpdateSheetFormat();
                 if (EffectiveExecution.SaveWorksheetAfterAutoFit) {
-                    worksheet.Save();
+                    SaveWorksheetMetadata();
                 }
             });
         }
@@ -362,7 +359,7 @@ namespace OfficeIMO.Excel {
                 SetRowHeightCore(rowIndex, height);
                 UpdateSheetFormat();
                 if (EffectiveExecution.SaveWorksheetAfterAutoFit) {
-                    WorksheetRoot.Save();
+                    SaveWorksheetMetadata();
                 }
             });
         }

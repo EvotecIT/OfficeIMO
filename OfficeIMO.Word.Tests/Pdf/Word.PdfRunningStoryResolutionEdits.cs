@@ -24,8 +24,10 @@ public partial class Word {
             Assert.DoesNotContain("MARK", authored.GetPage(2).Text);
         }
 
-        foreach (var reference in later._sectionProperties.ChildElements.Where(element =>
-            footer ? element is W.FooterReference : element is W.HeaderReference).ToArray()) reference.Remove();
+        WordPartXml.EditSectionProperties(later, properties => {
+            foreach (var reference in properties.ChildElements.Where(element =>
+                footer ? element is W.FooterReference : element is W.HeaderReference).ToArray()) reference.Remove();
+        });
         using (var inherited = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }))) {
             Assert.Contains("MARK", inherited.GetPage(2).Text);
             Assert.DoesNotContain("LOCAL", inherited.GetPage(2).Text);

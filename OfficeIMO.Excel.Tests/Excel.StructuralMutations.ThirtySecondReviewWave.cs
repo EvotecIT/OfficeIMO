@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -15,7 +16,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {
                 Assert.True(sheet.RemoveInCellImage(1, 1));
                 Assert.Empty(sheet.GetInCellImages());
-                Assert.Empty(document.WorkbookPartRoot.RdRichValueParts);
+                Assert.Empty(document.WorkbookPartRoot.PartsOfKind(ExcelPartKind.RichValues));
                 cancellation.Cancel();
             }, 0, new ExcelMutationPlanOptions(), cancellation.Token));
 

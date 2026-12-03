@@ -22,7 +22,7 @@ public partial class Word {
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Single(reopened.Tables);
         Assert.Equal(authoredBlank ? new[] { "", "After" } : new[] { "After" },
-            reopened._wordprocessingDocument!.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Select(p => p.InnerText));
+            WordPartXml.Body(reopened).Elements<Paragraph>().Select(p => p.InnerText));
         Assert.Equal("Cell", reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
     }
 
@@ -45,20 +45,21 @@ public partial class Word {
     public void LegacyDoc_TableSpacing_ManyBookmarksKeepTheFollowingBlockBoundary(bool nextIsTable) {
         using WordDocument document = WordDocument.Create();
         document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0].Text = "First";
-        OpenXmlElement following;
         if (nextIsTable) {
             WordTable second = document.AddTable(1, 1, WordTableStyle.TableGrid);
             second.Rows[0].Cells[0].Paragraphs[0].Text = "Second";
-            following = second._table;
         } else {
-            following = document.AddParagraph("After")._paragraph;
+            document.AddParagraph("After");
         }
-        Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-        for (int i = 0; i < 256; i++) {
-            var start = new BookmarkStart { Id = (i + 100).ToString(), Name = "Boundary" + i };
-            body.InsertBefore(start, following);
-            body.InsertAfter(new BookmarkEnd { Id = start.Id }, start);
-        }
+        WordPartXml.EditBody(document, body => {
+            // The block added last: the second table or the "After" paragraph.
+            OpenXmlElement following = nextIsTable ? body.Elements<Table>().Last() : body.Elements<Paragraph>().Last();
+            for (int i = 0; i < 256; i++) {
+                var start = new BookmarkStart { Id = (i + 100).ToString(), Name = "Boundary" + i };
+                body.InsertBefore(start, following);
+                body.InsertAfter(new BookmarkEnd { Id = start.Id }, start);
+            }
+        });
 
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.Equal(nextIsTable ? "First\a\a\rSecond\a\a\r" : "First\a\aAfter\r", ReadNativeTableSpacingStory(bytes));
@@ -77,8 +78,8 @@ public partial class Word {
             var style = new Style { Type = StyleValues.Table, StyleId = "DerivedGrid", CustomStyle = true };
             style.Append(new StyleName { Val = "Derived Grid" });
             style.Append(new BasedOn { Val = "TableGrid" });
-            document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "DerivedGrid" };
+            WordPartXml.EditStyles(document, styles => styles.Append(style));
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "DerivedGrid" });
         }
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Grid";
@@ -110,28 +111,31 @@ public partial class Word {
     [InlineData(true, true, true)]
     public void LegacyDoc_TableSpacing_ParagraphStylePrecedesTableStyle(bool customTable, bool inheritedParagraph, bool directOverride) {
         using WordDocument document = WordDocument.Create();
-        var styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         var paragraphStyle = new Style { Type = StyleValues.Paragraph, StyleId = "CellSpacing", CustomStyle = true };
         paragraphStyle.Append(new StyleName { Val = "Cell Spacing" }, new BasedOn { Val = "Normal" },
             new StyleParagraphProperties(new SpacingBetweenLines { After = "240", Line = "480", LineRule = LineSpacingRuleValues.Auto }));
-        styles.Append(paragraphStyle);
-        if (inheritedParagraph) {
-            styles.Append(new Style(new StyleName { Val = "Derived Cell" }, new BasedOn { Val = "CellSpacing" }) {
-                Type = StyleValues.Paragraph, StyleId = "DerivedCell", CustomStyle = true
-            });
-        }
+        WordPartXml.EditStyles(document, styles => {
+            styles.Append(paragraphStyle);
+            if (inheritedParagraph) {
+                styles.Append(new Style(new StyleName { Val = "Derived Cell" }, new BasedOn { Val = "CellSpacing" }) {
+                    Type = StyleValues.Paragraph, StyleId = "DerivedCell", CustomStyle = true
+                });
+            }
+        });
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         if (customTable) {
-            styles.Append(new Style(new StyleName { Val = "Custom Cell Table" }, new BasedOn { Val = "TableNormal" },
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleName { Val = "Custom Cell Table" }, new BasedOn { Val = "TableNormal" },
                 new StyleParagraphProperties(new SpacingBetweenLines { After = "0", Line = "240", LineRule = LineSpacingRuleValues.Auto })) {
                 Type = StyleValues.Table, StyleId = "CustomCellTable", CustomStyle = true
-            });
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "CustomCellTable" };
+            }));
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "CustomCellTable" });
         }
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Styled cell";
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = inheritedParagraph ? "DerivedCell" : "CellSpacing" };
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new ParagraphProperties();
+            p.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = inheritedParagraph ? "DerivedCell" : "CellSpacing" };
+        });
         if (directOverride) {
             paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
@@ -159,36 +163,39 @@ public partial class Word {
         if (authoredBlank) document.AddParagraph();
         WordTable second = document.AddTable(1, 1, WordTableStyle.TableGrid);
         second.Rows[0].Cells[0].Paragraphs[0].Text = "Second";
-        Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
-        body.InsertBefore(new BookmarkStart { Id = "61", Name = "FirstTable" }, first._table);
-        body.InsertAfter(new BookmarkEnd { Id = "61" }, first._table);
-        body.InsertBefore(new BookmarkStart { Id = "62", Name = "SecondTable" }, second._table);
-        body.InsertBefore(new BookmarkStart { Id = "63", Name = "BeforeSecond" }, second._table);
-        body.InsertBefore(new BookmarkEnd { Id = "63" }, second._table);
-        body.InsertAfter(new BookmarkEnd { Id = "62" }, second._table);
-        if (previousEndAfterNextStart) {
-            var previousEnd = body.Elements<BookmarkEnd>().Single(end => end.Id?.Value == "61");
-            previousEnd.Remove();
-            body.InsertAfter(previousEnd, body.Elements<BookmarkStart>().Single(start => start.Id?.Value == "62"));
-        }
-        if (contentControlDepth == 3) {
-            var content = new SdtContentBlock();
-            foreach (var marker in body.ChildElements.Where(child => child is BookmarkStart start && start.Id?.Value != "61" ||
-                child is BookmarkEnd end && end.Id?.Value != "62").ToArray()) {
-                marker.Remove();
-                content.Append(marker);
+        WordPartXml.EditBody(document, body => {
+            Table firstTable = body.Elements<Table>().First();
+            Table secondTable = body.Elements<Table>().ElementAt(1);
+            body.InsertBefore(new BookmarkStart { Id = "61", Name = "FirstTable" }, firstTable);
+            body.InsertAfter(new BookmarkEnd { Id = "61" }, firstTable);
+            body.InsertBefore(new BookmarkStart { Id = "62", Name = "SecondTable" }, secondTable);
+            body.InsertBefore(new BookmarkStart { Id = "63", Name = "BeforeSecond" }, secondTable);
+            body.InsertBefore(new BookmarkEnd { Id = "63" }, secondTable);
+            body.InsertAfter(new BookmarkEnd { Id = "62" }, secondTable);
+            if (previousEndAfterNextStart) {
+                var previousEnd = body.Elements<BookmarkEnd>().Single(end => end.Id?.Value == "61");
+                previousEnd.Remove();
+                body.InsertAfter(previousEnd, body.Elements<BookmarkStart>().Single(start => start.Id?.Value == "62"));
             }
-            body.InsertBefore(new SdtBlock(new SdtProperties(new SdtAlias { Val = "Leading markers" }), content), second._table);
-        }
-        for (int depth = 0; depth < (contentControlDepth == 3 ? 0 : contentControlDepth); depth++) {
-            var content = new SdtContentBlock();
-            while (body.FirstChild is not null && body.FirstChild is not SectionProperties) {
-                var child = body.FirstChild;
-                child.Remove();
-                content.Append(child);
+            if (contentControlDepth == 3) {
+                var content = new SdtContentBlock();
+                foreach (var marker in body.ChildElements.Where(child => child is BookmarkStart start && start.Id?.Value != "61" ||
+                    child is BookmarkEnd end && end.Id?.Value != "62").ToArray()) {
+                    marker.Remove();
+                    content.Append(marker);
+                }
+                body.InsertBefore(new SdtBlock(new SdtProperties(new SdtAlias { Val = "Leading markers" }), content), secondTable);
             }
-            body.PrependChild(new SdtBlock(new SdtProperties(new SdtAlias { Val = "Tables" }), content));
-        }
+            for (int depth = 0; depth < (contentControlDepth == 3 ? 0 : contentControlDepth); depth++) {
+                var content = new SdtContentBlock();
+                while (body.FirstChild is not null && body.FirstChild is not SectionProperties) {
+                    var child = body.FirstChild;
+                    child.Remove();
+                    content.Append(child);
+                }
+                body.PrependChild(new SdtBlock(new SdtProperties(new SdtAlias { Val = "Tables" }), content));
+            }
+        });
         byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         string story = ReadNativeTableSpacingStory(bytes);
         LegacyDocDocument model = LegacyDocDocument.Load(bytes);

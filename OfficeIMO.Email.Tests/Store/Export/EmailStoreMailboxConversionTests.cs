@@ -162,28 +162,29 @@ public sealed class EmailStoreMailboxConversionTests {
         }
     }
 
-    [Theory]
-    [InlineData(EmailConversionLossPolicy.Block, false)]
-    [InlineData(EmailConversionLossPolicy.Warn, true)]
-    public void MboxConversionReportsReceivedTimeItCannotCarry(EmailConversionLossPolicy policy, bool committed) {
+    [Fact]
+    public void MboxConversionKeepsStoreReceivedTimeWithoutLoss() {
         string root = CreateRoot();
         try {
             string pst = Path.Combine(root, "source.pst");
+            DateTimeOffset received = FirstDate.AddMinutes(5);
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(pst)) {
                 EmailDocument message = Message("Delivered", FirstDate, read: true, flagged: false);
-                message.ReceivedDate = FirstDate.AddMinutes(5);
+                message.ReceivedDate = received;
                 writer.AddItem(writer.AddFolder("Inbox"), message);
                 writer.Complete();
             }
             string destination = Path.Combine(root, "out");
 
             EmailStoreMailboxConversionReport report = EmailStoreConverter.ConvertMailbox(pst, destination,
-                EmailStoreMailboxFormat.Mbox, options: new EmailStoreMailboxConversionOptions(policy));
+                EmailStoreMailboxFormat.Mbox,
+                options: new EmailStoreMailboxConversionOptions(EmailConversionLossPolicy.Warn));
 
-            Assert.True(report.HasLoss);
-            Assert.Equal(committed, report.Committed);
-            Assert.Contains(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic =>
-                diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED");
+            AssertCommitted(report);
+            Assert.DoesNotContain(report.Folders.SelectMany(folder => folder.Diagnostics), diagnostic =>
+                diagnostic.Code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal));
+            using EmailStoreSession reopened = EmailStoreSession.Open(destination);
+            Assert.Equal(received, ReadAll(reopened)["Delivered"].ReceivedDate);
         } finally {
             Directory.Delete(root, recursive: true);
         }

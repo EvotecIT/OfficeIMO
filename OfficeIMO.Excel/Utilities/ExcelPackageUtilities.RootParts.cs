@@ -1,15 +1,11 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using System.IO.Compression;
-using System.IO.Packaging;
 using System.Xml;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Excel.Utilities;
 
 internal static partial class ExcelPackageUtilities {
-    // Preserve the reader's unsupported-container exception without opening a package.
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    internal static Exception UnreadablePackageContainer() => new FileFormatException("File contains corrupted data.");
-
     /// <summary>Resolves the actual workbook carrier instead of assuming the SDK retained its original part name.</summary>
     internal static string? GetWorkbookPartName(ZipArchive archive) => ReadRootParts(archive).Workbook;
 
@@ -36,13 +32,17 @@ internal static partial class ExcelPackageUtilities {
         if (matches.Length != 1 || string.Equals((string?)matches[0].Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Package root relationship must name one internal part.");
         string? target = (string?)matches[0].Attribute("Target");
-        if (string.IsNullOrEmpty(target) || !Uri.TryCreate(target, UriKind.Relative, out Uri? targetUri))
-            throw new InvalidDataException("Package root relationship has an invalid target.");
-        Uri partUri = PackUriHelper.ResolvePartUri(new Uri("/", UriKind.Relative), targetUri);
-        string partName = partUri.OriginalString;
+        string partName = ResolveRootTarget(target)
+            ?? throw new InvalidDataException("Package root relationship has an invalid target.");
         if (archive.GetEntry(partName.TrimStart('/')) == null) throw new InvalidDataException("Package root relationship targets a missing part.");
         return partName;
     }
+
+    /// <summary>Resolves a package root relationship target to its part name, or null when it is not a relative part reference.</summary>
+    private static string? ResolveRootTarget(string? target) =>
+        string.IsNullOrEmpty(target) || !Uri.TryCreate(target, UriKind.Relative, out _)
+            ? null
+            : OfficeOpcPartNames.ResolveRelationshipTargetFrom("/", target);
 
     private static bool IsOfficeRootRelationship(string? type, string suffix) {
         if (suffix == "/metadata/core-properties")

@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Word;
@@ -28,12 +27,12 @@ public partial class Word {
         const string instruction = " SECTIONPAGES \\* Roman \\* MERGEFORMAT ";
         Run result = new(new RunProperties(new Bold(), new Color { Val = "225588" }), new Text("II"));
         if (complex) {
-            paragraph._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+            paragraph.Edit(p => p.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(instruction) { Space = SpaceProcessingModeValues.Preserve }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }), result,
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
         } else {
-            paragraph._paragraph.Append(new SimpleField(result) { Instruction = instruction });
+            paragraph.Edit(p => p.Append(new SimpleField(result) { Instruction = instruction }));
         }
 
         byte[] native = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
@@ -58,8 +57,11 @@ public partial class Word {
         Assert.Contains(WordFieldFormat.UpperRoman, editable.FormatSwitches);
         Assert.Equal("II", editable.ResultText);
 
-        field.Instruction = " SECTIONPAGES \\* Arabic ";
-        display.GetFirstChild<Text>()!.Text = "3";
+        EditSectionPagesStoryRoot(imported, story, root => {
+            SimpleField target = Assert.Single(root.Descendants<SimpleField>());
+            target.Instruction = " SECTIONPAGES \\* Arabic ";
+            Assert.Single(target.Elements<Run>()).GetFirstChild<Text>()!.Text = "3";
+        });
         using WordDocument edited = WordDocument.Load(new MemoryStream(imported.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         SimpleField editedField = Assert.Single(GetSectionPagesStoryRoot(edited, story).Descendants<SimpleField>());
         Assert.Equal(" SECTIONPAGES \\* Arabic ", editedField.Instruction!.Value);
@@ -86,10 +88,9 @@ public partial class Word {
     public void LegacyDoc_SectionPagesImportsWordProducedEditableFields(string fixture, bool footer, int count) {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "Word", "LegacyFields", fixture + ".doc");
         using WordDocument document = WordDocument.Load(path);
-        MainDocumentPart main = document._wordprocessingDocument!.MainDocumentPart!;
         IEnumerable<SimpleField> fields = footer
-            ? main.FooterParts.SelectMany(part => part.Footer.Descendants<SimpleField>())
-            : main.HeaderParts.SelectMany(part => part.Header.Descendants<SimpleField>());
+            ? WordPartXml.Footers(document).SelectMany(part => part.Descendants<SimpleField>())
+            : WordPartXml.Headers(document).SelectMany(part => part.Descendants<SimpleField>());
         SimpleField[] sectionFields = fields.Where(field => field.Instruction?.Value?.TrimStart().StartsWith("SECTIONPAGES", StringComparison.OrdinalIgnoreCase) == true).ToArray();
         Assert.Equal(count, sectionFields.Length);
         Assert.All(sectionFields, field => Assert.Equal("1", field.InnerText)); // Preserve Word's cached value during import.
@@ -152,13 +153,22 @@ public partial class Word {
     }
 
     private static OpenXmlElement GetSectionPagesStoryRoot(WordDocument document, string story) {
-        MainDocumentPart main = document._wordprocessingDocument!.MainDocumentPart!;
         return story switch {
-            "header" => main.HeaderParts.Single().Header!,
-            "footer" => main.FooterParts.Single().Footer!,
-            "footnote" => main.FootnotesPart!.Footnotes!,
-            "endnote" => main.EndnotesPart!.Endnotes!,
-            _ => main.Document.Body!
+            "header" => WordPartXml.Headers(document).Single(),
+            "footer" => WordPartXml.Footers(document).Single(),
+            "footnote" => WordPartXml.Footnotes(document)!,
+            "endnote" => WordPartXml.Endnotes(document)!,
+            _ => WordPartXml.Body(document)
         };
+    }
+
+    private static void EditSectionPagesStoryRoot(WordDocument document, string story, Action<OpenXmlElement> edit) {
+        switch (story) {
+            case "header": document.Sections[0].PageSetup.Header.Edit(document, edit); break;
+            case "footer": document.Sections[0].PageSetup.Footer.Edit(document, edit); break;
+            case "footnote": WordPartXml.EditFootnotes(document, edit); break;
+            case "endnote": WordPartXml.EditEndnotes(document, edit); break;
+            default: WordPartXml.EditBody(document, edit); break;
+        }
     }
 }

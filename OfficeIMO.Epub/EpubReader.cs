@@ -327,7 +327,7 @@ internal static partial class EpubReader {
                     data = ReadEntryBytes(entry, options.MaxResourceBytes, cancellationToken);
                     totalPayloadBytes = checked(totalPayloadBytes + data.LongLength);
                     if (resourceEncryption?.IsFontObfuscation == true) {
-                        if (EpubFontObfuscation.TryDeobfuscate(data, resourceEncryption.Kind, package.ObfuscationIdentifier,
+                        if (EpubFontObfuscation.TryTransform(data, resourceEncryption.Kind, package.ObfuscationIdentifier,
                             out byte[] deobfuscated, out string? error)) {
                             data = deobfuscated;
                             diagnostics.Info(

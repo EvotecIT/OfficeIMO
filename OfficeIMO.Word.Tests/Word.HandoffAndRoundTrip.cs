@@ -18,8 +18,8 @@ public partial class Word {
         };
         fixtureTable.Width = WordTableWidth.Length(OfficeLength.Points(120));
         WordTextBox box = fixture.AddTextBox("Box");
-        fixtureTable._table.Remove();
-        box.SdkTextBoxContent().Append(fixtureTable._table);
+        WordNodeXml.Edit<TextBoxContent>(fixture, box.BoxContentNode, content => content.Append(fixtureTable.Xml().CloneNode(true)));
+        WordPartXml.EditBody(fixture, body => body.Elements<Table>().Single().Remove());
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordTable table = TextBoxTable(document);
@@ -52,7 +52,7 @@ public partial class Word {
             if (cached) paragraph.Append(new Run(new Text("Old result")));
             paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
         }
-        fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!.PrependChild(paragraph);
+        WordPartXml.EditBody(fixture, body => body.PrependChild(paragraph));
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         const string replacement = "Left\tRight\nBelow";
@@ -84,8 +84,9 @@ public partial class Word {
         }
         document.ValidateDocument();
         // Leave the level implicit so enumeration must consult the catalog.
-        foreach (var level in document._wordprocessingDocument.MainDocumentPart!.Document.Body!
-                     .Descendants<NumberingLevelReference>().ToList()) level.Remove();
+        WordPartXml.EditBody(document, body => {
+            foreach (var level in body.Descendants<NumberingLevelReference>().ToList()) level.Remove();
+        });
 
         long before = GC.GetAllocatedBytesForCurrentThread();
         List<WordList> lists = document.Lists;

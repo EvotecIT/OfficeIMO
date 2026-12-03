@@ -72,26 +72,32 @@ public partial class Word {
         section.PageSetup.Margins.Left = section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(40D);
         WordParagraph reference = source.AddParagraph("CAPACITYBODYREFERENCE");
         tokens = AddEndnoteContinuationBody(reference, "ENCAPACITY", paragraphCount);
-        reference._paragraph.ParagraphProperties = (W.ParagraphProperties)EndnoteContinuationParagraph(string.Empty).ParagraphProperties!.CloneNode(true);
-        SetEndnoteCapacityAdvance(reference._paragraph, 20);
-        foreach (W.Run run in reference._paragraph.Elements<W.Run>())
-            run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" });
+        reference.Edit(p => {
+            p.ParagraphProperties = (W.ParagraphProperties)EndnoteContinuationParagraph(string.Empty).ParagraphProperties!.CloneNode(true);
+            SetEndnoteCapacityAdvance(p, 20);
+            foreach (W.Run run in p.Elements<W.Run>())
+                run.RunProperties = new W.RunProperties(new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" });
+        });
         ConfigureEndnoteContinuationStories(source);
-        var main = source._wordprocessingDocument.MainDocumentPart!;
-        W.Endnotes notes = main.EndnotesPart!.Endnotes!;
-        foreach (W.Endnote note in notes.Elements<W.Endnote>().Where(WordNoteResolver.IsOrdinary))
-            foreach (W.Paragraph paragraph in note.Elements<W.Paragraph>()) SetEndnoteCapacityAdvance(paragraph, 20);
-        SetEndnoteCapacityAdvance(notes.Elements<W.Endnote>().Single(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator)
-            .Elements<W.Paragraph>().Single(), 20);
-        SetEndnoteCapacityAdvance(notes.Elements<W.Endnote>().Single(note => note.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator)
-            .Elements<W.Paragraph>().Single(), continuedSeparatorAdvance);
+        WordPartXml.EditEndnotes(source, notes => {
+            foreach (W.Endnote note in notes.Elements<W.Endnote>().Where(WordNoteResolver.IsOrdinary))
+                foreach (W.Paragraph paragraph in note.Elements<W.Paragraph>()) SetEndnoteCapacityAdvance(paragraph, 20);
+            SetEndnoteCapacityAdvance(notes.Elements<W.Endnote>().Single(note => note.Type?.Value == W.FootnoteEndnoteValues.Separator)
+                .Elements<W.Paragraph>().Single(), 20);
+            SetEndnoteCapacityAdvance(notes.Elements<W.Endnote>().Single(note => note.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator)
+                .Elements<W.Paragraph>().Single(), continuedSeparatorAdvance);
+        });
+        W.Endnotes notes = WordPartXml.Endnotes(source)!;
         W.Endnote notice = notes.Elements<W.Endnote>().Single(note => note.Type?.Value == W.FootnoteEndnoteValues.ContinuationNotice);
-        W.EndnoteDocumentWideProperties registration = main.DocumentSettingsPart!.Settings!.GetFirstChild<W.EndnoteDocumentWideProperties>()!;
-        foreach (W.EndnoteSpecialReference stored in registration.Elements<W.EndnoteSpecialReference>()
-            .Where(item => item.Id?.Value == notice.Id?.Value).ToArray()) stored.Remove();
+        WordPartXml.EditSettings(source, settings => {
+            W.EndnoteDocumentWideProperties stale = settings.GetFirstChild<W.EndnoteDocumentWideProperties>()!;
+            foreach (W.EndnoteSpecialReference stored in stale.Elements<W.EndnoteSpecialReference>()
+                .Where(item => item.Id?.Value == notice.Id?.Value).ToArray()) stored.Remove();
+        });
+        W.EndnoteDocumentWideProperties registration = WordPartXml.Settings(source)!.GetFirstChild<W.EndnoteDocumentWideProperties>()!;
         // Keep the stored notice: this is an unselected story, not a registered
         // empty notice whose measurable paragraph must still reserve space.
-        Assert.Contains(notes.Elements<W.Endnote>(), item => item.Type?.Value == W.FootnoteEndnoteValues.ContinuationNotice);
+        Assert.Contains(WordPartXml.Endnotes(source)!.Elements<W.Endnote>(), item => item.Type?.Value == W.FootnoteEndnoteValues.ContinuationNotice);
         Assert.DoesNotContain(registration.Elements<W.EndnoteSpecialReference>(), item => item.Id?.Value == notice.Id?.Value);
         Assert.Empty(source.ValidateDocument());
         WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));

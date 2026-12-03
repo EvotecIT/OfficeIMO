@@ -52,17 +52,17 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(1, 1);
                 WordParagraph firstParagraph = table.Rows[0].Cells[0].Paragraphs[0];
-                firstParagraph._paragraph.Append(
+                firstParagraph.Edit(p => p.Append(
                     new BookmarkStart { Id = "900", Name = "TableSpanBookmark" },
-                    new Run(new Text("Start")));
+                    new Run(new Text("Start"))));
                 WordParagraph secondParagraph = table.Rows[0].Cells[0].AddParagraph("End");
-                secondParagraph._paragraph.Append(new BookmarkEnd { Id = "900" });
+                secondParagraph.Edit(p => p.Append(new BookmarkEnd { Id = "900" }));
 
                 WordBookmark bookmark = Assert.Single(document.Sections[0].Bookmarks, item => item.Name == "TableSpanBookmark");
                 bookmark.Remove();
 
-                Assert.DoesNotContain(document._document.Body!.Descendants<BookmarkStart>(), bookmarkStart => bookmarkStart.Id == "900");
-                Assert.DoesNotContain(document._document.Body!.Descendants<BookmarkEnd>(), bookmarkEnd => bookmarkEnd.Id == "900");
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmarkStart => bookmarkStart.Id == "900");
+                Assert.DoesNotContain(WordPartXml.Body(document).Descendants<BookmarkEnd>(), bookmarkEnd => bookmarkEnd.Id == "900");
             }
         }
 
@@ -102,8 +102,9 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var numbering = document._wordprocessingDocument?.MainDocumentPart?.NumberingDefinitionsPart?.Numbering;
+                var numbering = WordPartXml.Numbering(document);
                 Assert.NotNull(numbering);
+                _ = numbering!.ChildElements.Count;
                 Assert.NotNull(numbering!.LookupNamespace("w15"));
                 var ignorable = numbering.MCAttributes?.Ignorable?.Value;
                 Assert.NotNull(ignorable);

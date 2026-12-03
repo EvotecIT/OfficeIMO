@@ -1,3 +1,5 @@
+using OfficeIMO.Word.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 using DocumentFormat.OpenXml;
 using OfficeIMO.Pdf;
 using OfficeIMO.TestAssets;
@@ -106,14 +108,14 @@ public sealed class WordPdfRunningPictureWrapTests {
     public void SaveAsPdf_UnqualifiedPictureWrapReportsItsFallbackBeforeSerialization(string profile) {
         using WordDocument document = CreateDocument(false, WordImageTextWrapping.Square, out WordImage image,
             table: profile == "table-cell");
-        _ = document._wordprocessingDocument;
-        DW.Anchor anchor = image.SdkDrawing().Anchor!;
+        OfficeXmlNode anchorNode = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
         switch (profile) {
-            case "missing-distance": anchor.DistanceFromLeft = null; break;
+            case "missing-distance": WordNodeXml.Edit<DW.Anchor>(document, anchorNode, anchor => anchor.DistanceFromLeft = null); break;
             case "child-distance":
-                anchor.GetFirstChild<DW.WrapSquare>()!.SetAttribute(new OpenXmlAttribute("distL", string.Empty, "0"));
+                WordNodeXml.Edit<DW.Anchor>(document, anchorNode, anchor =>
+                    anchor.GetFirstChild<DW.WrapSquare>()!.SetAttribute(new OpenXmlAttribute("distL", string.Empty, "0")));
                 break;
-            case "one-side": anchor.GetFirstChild<DW.WrapSquare>()!.WrapText = DW.WrapTextValues.Left; break;
+            case "one-side": WordNodeXml.Edit<DW.Anchor>(document, anchorNode, anchor => anchor.GetFirstChild<DW.WrapSquare>()!.WrapText = DW.WrapTextValues.Left); break;
             case "rotation": image.Rotation = 17; break;
             case "table-cell": break;
             default: throw new ArgumentOutOfRangeException(nameof(profile));
@@ -265,7 +267,6 @@ public sealed class WordPdfRunningPictureWrapTests {
 
     private static WordDocument CreateDocument(bool footer, WordImageTextWrapping wrapping, out WordImage image, bool table = false) {
         WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.Settings.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         _ = document.PageSetup.Header;
         WordSection section = document.Sections[0];
@@ -274,8 +275,8 @@ public sealed class WordPdfRunningPictureWrapTests {
         section.PageSetup.Margins.Left = section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(72D);
         section.PageSetup.Margins.Top = section.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(96D);
         section.PageSetup.Margins.HeaderDistance = section.PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(24D);
-        section.PageSetup.Header._header!.RemoveAllChildren();
-        section.PageSetup.Footer._footer!.RemoveAllChildren();
+        section.PageSetup.Header.Edit(document, xml => xml.RemoveAllChildren());
+        section.PageSetup.Footer.Edit(document, xml => xml.RemoveAllChildren());
         WordHeaderFooter story = footer ? section.PageSetup.Footer : section.PageSetup.Header;
         WordParagraph paragraph = table
             ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0]
@@ -287,15 +288,16 @@ public sealed class WordPdfRunningPictureWrapTests {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus((long)((PictureLeft - 72D) * 12700D));
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
-        DW.Anchor anchor = image.SdkDrawing().Anchor!;
-        anchor.DistanceFromLeft = (uint)(DistanceLeft * 12700D);
-        anchor.DistanceFromRight = (uint)(DistanceRight * 12700D);
-        anchor.DistanceFromTop = (uint)(DistanceTop * 12700D);
-        anchor.DistanceFromBottom = (uint)(DistanceBottom * 12700D);
-        anchor.BehindDoc = footer;
-        foreach (DW.EffectExtent extent in anchor.Descendants<DW.EffectExtent>()) {
-            extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = 0L;
-        }
+        WordNodeXml.Edit<DW.Anchor>(document, image.ImageDrawingNode.Child(WordXml.Wp, "anchor"), anchor => {
+            anchor.DistanceFromLeft = (uint)(DistanceLeft * 12700D);
+            anchor.DistanceFromRight = (uint)(DistanceRight * 12700D);
+            anchor.DistanceFromTop = (uint)(DistanceTop * 12700D);
+            anchor.DistanceFromBottom = (uint)(DistanceBottom * 12700D);
+            anchor.BehindDoc = footer;
+            foreach (DW.EffectExtent extent in anchor.Descendants<DW.EffectExtent>()) {
+                extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = 0L;
+            }
+        });
         ConfigureParagraph(document.AddParagraph(), "BODY");
         return document;
     }
@@ -330,10 +332,9 @@ public sealed class WordPdfRunningPictureWrapTests {
             "native-anchored-image-flowed" or "native-anchored-image-wrap-approximated" or "header-footer-page-bounds-clipped");
 
     private static string SourceXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml +
-            main.DocumentSettingsPart!.Settings!.OuterXml +
-            string.Concat(main.HeaderParts.Select(part => part.Header.OuterXml)) +
-            string.Concat(main.FooterParts.Select(part => part.Footer.OuterXml));
+        return WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml +
+            string.Concat(WordPartXml.Headers(document).Select(part => part.OuterXml)) +
+            string.Concat(WordPartXml.Footers(document).Select(part => part.OuterXml));
     }
 }

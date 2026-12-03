@@ -225,7 +225,10 @@ public sealed class EmailMailboxReader {
     internal static EmailReadResult ReadEntryMessage(EmailDocumentReader reader, Stream messageStream,
         EmailReaderOptions options, CancellationToken cancellationToken) {
         EmailReadResult result = reader.ReadDocument(messageStream, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles, "indexed.eml", cancellationToken);
-        if (!RequiresHeaderlessFallback(result)) return result;
+        if (!RequiresHeaderlessFallback(result)) {
+            MboxReceivedTime.ApplyFromHeaders(result.Document);
+            return result;
+        }
         result.Dispose();
         messageStream.Position = 0;
         // The rare headerless path uses the established bounded plain-body recovery contract.
@@ -240,7 +243,10 @@ public sealed class EmailMailboxReader {
     internal static EmailReadResult ReadEntryMessage(EmailDocumentReader reader, byte[] messageBytes,
         EmailReaderOptions options, CancellationToken cancellationToken) {
         EmailReadResult result = reader.ReadDocument(messageBytes, cancellationToken);
-        if (!RequiresHeaderlessFallback(result)) return result;
+        if (!RequiresHeaderlessFallback(result)) {
+            MboxReceivedTime.ApplyFromHeaders(result.Document);
+            return result;
+        }
 
         var diagnostics = result.Diagnostics
             .Where(diagnostic => diagnostic.Code != "EMAIL_FORMAT_UNKNOWN")

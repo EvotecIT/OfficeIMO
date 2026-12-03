@@ -20,7 +20,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Automatic table";
-        table._table.TableProperties!.TableLayout = emptyLayoutElement ? new W.TableLayout() : null;
+        table.Edit(t => t.GetFirstChild<W.TableProperties>()!.TableLayout = emptyLayoutElement ? new W.TableLayout() : null);
         Assert.Equal(WordTableLayoutMode.AutoFit, table.LayoutMode);
         byte[] bytes = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         Assert.True(ContainsBytePattern(ReadCompoundStream(bytes, "WordDocument"), 0x15, 0x36, 0x01),

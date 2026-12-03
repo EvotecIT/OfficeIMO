@@ -20,7 +20,8 @@ public sealed class ExcelAllSeverityBatch14SecurityTests {
 
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
         document.InsertDataSet(dataSet, autoFit: false);
-        document._spreadSheetDocument.AddDigitalSignatureOriginPart();
+        document.Package.AddPartNamed(null, "/_xmlsignatures/origin.sigs", "application/vnd.openxmlformats-package.digital-signature-origin",
+            "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin", null, OfficeIMO.Excel.OpenXml.ExcelPartKind.DigitalSignatureOrigin);
 
         Assert.Throws<ExcelSignedWorkbookMutationException>(() => document.ToBytes());
     }

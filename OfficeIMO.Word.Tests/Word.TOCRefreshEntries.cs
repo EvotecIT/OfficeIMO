@@ -30,8 +30,8 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Overview", "Details");
                 Assert.DoesNotContain("Appendix", TocText(toc));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.True(toc.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Contents", toc.Text);
                 AssertGeneratedEntries(toc, "Overview", "Details");
                 Assert.DoesNotContain("Appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
             }
         }
@@ -76,8 +76,7 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
                 document.AddParagraph("First").SetStyle(WordParagraphStyles.Heading1);
                 WordParagraph second = document.AddParagraph("Second").SetStyle(WordParagraphStyles.Heading1);
-                second._paragraph.ParagraphProperties ??= new ParagraphProperties();
-                second._paragraph.ParagraphProperties.PageBreakBefore = new PageBreakBefore { Val = false };
+                second.Edit(paragraph => (paragraph.ParagraphProperties ??= new ParagraphProperties()).PageBreakBefore = new PageBreakBefore { Val = false });
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
 
@@ -100,7 +99,7 @@ namespace OfficeIMO.Tests {
                 WordTableOfContentRefreshReport expanded = toc.RefreshEntries();
 
                 Assert.Equal(2, expanded.EntryCount);
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
 
                 toc.SetLevels(2, 2);
                 WordTableOfContentRefreshReport filtered = toc.RefreshEntries();
@@ -118,7 +117,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.DoesNotContain("Initial", TocText(toc));
                 Assert.Contains("Second", TocText(toc));
-                Assert.Single(toc.SdtBlock.Descendants<Hyperlink>(), hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor));
+                Assert.Single(toc.Xml().Descendants<Hyperlink>(), hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor));
             }
         }
 
@@ -155,7 +154,7 @@ namespace OfficeIMO.Tests {
                 AssertGeneratedEntries(toc, "Outline root", "Outline child");
                 Assert.DoesNotContain("Outline appendix", TocText(toc));
                 Assert.DoesNotContain("Plain body text", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -187,7 +186,7 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 AssertGeneratedEntries(toc, "First Section", "Second Section", "Third Section", "Continuous Section");
-                Assert.Equal(4, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(4, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -200,14 +199,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-generated TOC Overview", TocText(toc));
                 Assert.Contains("Word-generated TOC Detail", TocText(toc));
@@ -221,8 +220,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.True(toc.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -234,7 +233,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -286,7 +285,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(1, report.EntryCount);
                 Assert.Contains("Same Run Prefix Heading", TocText(toc));
-                Assert.Contains(document._document.Body!.Elements<Paragraph>(), paragraph => paragraph.InnerText == "Keep prefix ");
+                Assert.Contains(WordPartXml.Body(document).Elements<Paragraph>(), paragraph => paragraph.InnerText == "Keep prefix ");
                 Assert.DoesNotContain("Keep prefix ", TocText(toc), StringComparison.Ordinal);
             }
         }
@@ -300,14 +299,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<Paragraph>().Any(paragraph =>
                         paragraph.Descendants<Text>().Any(text => text.Text.Contains("Word-generated TOC Detail", StringComparison.Ordinal))));
                 Assert.Contains("Word-generated TOC Overview", TocText(toc));
@@ -322,12 +321,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated TOC Detail");
                 Assert.StartsWith("_OfficeIMO_Toc_", detailEntry.BookmarkName);
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName));
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.True(toc.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -339,7 +338,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -352,14 +351,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Descendants<SdtBlock>(), control =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<SdtBlock>(), control =>
                     control.Descendants<Paragraph>().Any(paragraph =>
                         paragraph.ParagraphProperties?.ParagraphStyleId?.Val == "Heading2" &&
                         paragraph.Descendants<Text>().Any(text => text.Text.Contains("Word-generated TOC Detail", StringComparison.Ordinal))));
@@ -375,12 +374,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated TOC Detail");
                 Assert.StartsWith("_OfficeIMO_Toc_", detailEntry.BookmarkName);
-                Assert.Contains(document._document.Body!.Descendants<SdtBlock>(), control =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<SdtBlock>(), control =>
                     control.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName));
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.True(toc.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -392,7 +391,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Word-generated TOC Overview", "Word-generated TOC Detail");
                 Assert.DoesNotContain("Word-generated TOC Appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -416,11 +415,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Text-box TOC detail");
                 Assert.StartsWith("_OfficeIMO_Toc_", detailEntry.BookmarkName);
-                Assert.Contains(document._document.Body!.Descendants<TextBoxContent>(), textBox =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName));
                 AssertGeneratedEntries(toc, "Text-box TOC overview", "Text-box TOC detail");
                 Assert.DoesNotContain("Text-box TOC appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
@@ -431,7 +430,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Text-box TOC overview", "Text-box TOC detail");
                 Assert.DoesNotContain("Text-box TOC appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -473,7 +472,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Anchored child heading", TocText(toc));
                 Assert.DoesNotContain("Parent TOC headingAnchored child heading", TocText(toc));
                 WordTableOfContentEntry parentEntry = report.Entries.Single(entry => entry.Text == "Parent TOC heading");
-                BookmarkStart parentBookmark = Assert.Single(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == parentEntry.BookmarkName);
+                BookmarkStart parentBookmark = Assert.Single(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == parentEntry.BookmarkName);
                 Assert.False(parentBookmark.Ancestors<TextBoxContent>().Any());
                 Assert.Equal(2, report.Entries.Select(entry => entry.BookmarkName).Distinct(StringComparer.Ordinal).Count());
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
@@ -489,14 +488,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Descendants<TextBoxContent>(), textBox =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<Paragraph>().Any(paragraph =>
                         paragraph.ParagraphProperties?.ParagraphStyleId?.Val == "Heading2" &&
                         paragraph.Descendants<Text>().Any(text => text.Text.Contains("Word-generated text-box TOC detail", StringComparison.Ordinal))));
@@ -512,12 +511,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated text-box TOC detail");
                 Assert.StartsWith("_Toc", detailEntry.BookmarkName);
-                Assert.Contains(document._document.Body!.Descendants<TextBoxContent>(), textBox =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName));
                 AssertGeneratedEntries(toc, "Word-generated text-box TOC overview", "Word-generated text-box TOC detail");
                 Assert.DoesNotContain("Word-generated text-box TOC appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.True(toc.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -529,7 +528,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Word-generated text-box TOC overview", "Word-generated text-box TOC detail");
                 Assert.DoesNotContain("Word-generated text-box TOC appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -542,14 +541,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<TextBoxContent>().Any(textBox =>
                         textBox.Descendants<Paragraph>().Any(paragraph =>
                             paragraph.ParagraphProperties?.ParagraphStyleId?.Val == "Heading2" &&
@@ -565,13 +564,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Word-generated table text-box TOC overview", "Word-generated table text-box TOC detail" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 WordTableOfContentEntry detailEntry = report.Entries.Single(entry => entry.Text == "Word-generated table text-box TOC detail");
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<TextBoxContent>().Any(textBox =>
                         textBox.Descendants<BookmarkStart>().Any(bookmark => bookmark.Name == detailEntry.BookmarkName)));
                 AssertGeneratedEntries(toc, "Word-generated table text-box TOC overview", "Word-generated table text-box TOC detail");
                 Assert.DoesNotContain("Word-generated table text-box TOC appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.True(toc.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -583,7 +582,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Word-generated table text-box TOC overview", "Word-generated table text-box TOC detail");
                 Assert.DoesNotContain("Word-generated table text-box TOC appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -596,14 +595,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(2, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-generated outline root", TocText(toc));
                 Assert.Contains("Word-generated outline child", TocText(toc));
@@ -617,8 +616,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 AssertGeneratedEntries(toc, "Word-generated outline root", "Word-generated outline child");
                 Assert.DoesNotContain("Word-generated outline appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.True(toc.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -630,7 +629,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Word-generated outline root", "Word-generated outline child");
                 Assert.DoesNotContain("Word-generated outline appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -643,14 +642,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-generated TC root", TocText(toc));
                 Assert.Contains("Word-generated TC child", TocText(toc));
@@ -665,9 +664,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 AssertGeneratedEntries(toc, "Word-generated TC root", "Word-generated TC child", "Word-generated TC appendix");
                 Assert.DoesNotContain("Word-generated TC other type", TocText(toc));
-                Assert.Equal(3, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.True(toc.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Equal(3, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.True(toc.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\f \"A\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
@@ -680,7 +679,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Word-generated TC root", "Word-generated TC child", "Word-generated TC appendix");
                 Assert.DoesNotContain("Word-generated TC other type", TocText(toc));
-                Assert.Equal(3, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -703,7 +702,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(4, report.Entries[0].Level);
                 AssertGeneratedEntries(toc, "TC only entry");
                 Assert.DoesNotContain("Heading should stay out", TocText(toc));
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\f \"A\"", StringComparison.Ordinal));
             }
         }
@@ -716,7 +715,7 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
                 SetTocInstruction(toc, " TOC \\t \"included,1,CustomOnly,4\" \\h \\z ");
 
-                document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+                WordPartXml.EditStyles(document, styles => styles.Append(
                     new Style(new StyleName { Val = "Included" }) {
                         Type = StyleValues.Paragraph,
                         StyleId = "CaseTopic"
@@ -724,7 +723,7 @@ namespace OfficeIMO.Tests {
                     new Style(new StyleName { Val = "Excluded" }) {
                         Type = StyleValues.Paragraph,
                         StyleId = "caseTopic"
-                    });
+                    }));
 
                 document.AddParagraph("Heading should stay out").SetStyle(WordParagraphStyles.Heading1);
                 AppendBodyParagraph(document, new Paragraph(
@@ -740,7 +739,7 @@ namespace OfficeIMO.Tests {
                 AssertGeneratedEntries(toc, "Custom style entry", "Included style entry");
                 Assert.DoesNotContain("Heading should stay out", TocText(toc));
                 Assert.DoesNotContain("Excluded case-distinct body", TocText(toc));
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\t \"included,1,CustomOnly,4\"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
                 document.Save();
@@ -760,13 +759,15 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
-                SdtContentBlock content = toc.SdtBlock.SdtContentBlock!;
-                content.RemoveAllChildren();
-                content.Append(new Paragraph(
-                    new SimpleField(new Run(new Text("1"))) {
-                        Instruction = " PAGEREF _TocGenerated \\h "
-                    }));
-                content.Append(CreateComplexFieldParagraph(" TOC \\o \"1-1\" \\h \\z ", "No table of contents entries found."));
+                toc.Edit(sdt => {
+                    SdtContentBlock content = sdt.SdtContentBlock!;
+                    content.RemoveAllChildren();
+                    content.Append(new Paragraph(
+                        new SimpleField(new Run(new Text("1"))) {
+                            Instruction = " PAGEREF _TocGenerated \\h "
+                        }));
+                    content.Append(CreateComplexFieldParagraph(" TOC \\o \"1-1\" \\h \\z ", "No table of contents entries found."));
+                });
                 document.AddParagraph("Real TOC Heading").SetStyle(WordParagraphStyles.Heading1);
 
                 WordTableOfContentRefreshReport report = toc.RefreshEntries();
@@ -774,7 +775,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(report.Entries);
                 Assert.Equal("Real TOC Heading", report.Entries[0].Text);
                 AssertGeneratedEntries(toc, "Real TOC Heading");
-                FieldCode generatedField = toc.SdtBlock.Descendants<FieldCode>().Single(field =>
+                FieldCode generatedField = toc.Xml().Descendants<FieldCode>().Single(field =>
                     field.Text.TrimStart().StartsWith("TOC", StringComparison.OrdinalIgnoreCase));
                 Assert.Contains("\\o \"1-1\"", generatedField.Text);
                 Assert.DoesNotContain("PAGEREF", generatedField.Text, StringComparison.OrdinalIgnoreCase);
@@ -790,14 +791,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("No table of contents entries found.", TocText(toc));
 
@@ -810,8 +811,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 AssertGeneratedEntries(toc, "Word-generated custom style root", "Word-generated custom style child", "Word-generated custom style appendix");
                 Assert.DoesNotContain("Word-generated custom style excluded body", TocText(toc));
-                Assert.Equal(3, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Equal(3, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\t \"Custom TOC Root,1,Custom TOC Detail,2,Custom TOC Appendix,4\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
@@ -824,7 +825,7 @@ namespace OfficeIMO.Tests {
 
                 AssertGeneratedEntries(toc, "Word-generated custom style root", "Word-generated custom style child", "Word-generated custom style appendix");
                 Assert.DoesNotContain("Word-generated custom style excluded body", TocText(toc));
-                Assert.Equal(3, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -865,7 +866,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Outside before scope", tocText);
                 Assert.DoesNotContain("Outside after scope", tocText);
                 Assert.DoesNotContain("Scoped appendix outside range", tocText);
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\b \"ScopedToc\"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -880,7 +881,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Scoped child", tocText);
                 Assert.DoesNotContain("Outside before scope", tocText);
                 Assert.DoesNotContain("Outside after scope", tocText);
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\b \"ScopedToc\"", StringComparison.Ordinal));
             }
         }
@@ -894,14 +895,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-generated scoped TOC root", TocText(toc));
                 Assert.Contains("Word-generated scoped TOC child", TocText(toc));
@@ -918,8 +919,8 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Word-generated scoped TOC outside before", TocText(toc));
                 Assert.DoesNotContain("Word-generated scoped TOC outside after", TocText(toc));
                 Assert.DoesNotContain("Word-generated scoped TOC appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\b \"OfficeIMO_TocScope\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
@@ -934,7 +935,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain("Word-generated scoped TOC outside before", TocText(toc));
                 Assert.DoesNotContain("Word-generated scoped TOC outside after", TocText(toc));
                 Assert.DoesNotContain("Word-generated scoped TOC appendix", TocText(toc));
-                Assert.Equal(2, toc.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, toc.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -958,7 +959,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberState(toc, "Visible page root", expectedStyleId: "TOC1", shouldContainPageNumber: true);
                 AssertTocEntryPageNumberState(toc, "Suppressed page child", expectedStyleId: "TOC2", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(toc, "Suppressed page detail", expectedStyleId: "TOC3", shouldContainPageNumber: false);
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n \"2-3\"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -992,7 +993,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 AssertTocEntryPageNumberState(toc, "All suppressed root", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(toc, "All suppressed child", expectedStyleId: "TOC2", shouldContainPageNumber: false);
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1016,14 +1017,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-generated no-page root", TocText(toc));
                 Assert.Contains("Word-generated no-page child", TocText(toc));
@@ -1037,7 +1038,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberState(toc, "Word-generated no-page root", expectedStyleId: "TOC1", shouldContainPageNumber: true);
                 AssertTocEntryPageNumberState(toc, "Word-generated no-page child", expectedStyleId: "TOC2", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(toc, "Word-generated no-page detail", expectedStyleId: "TOC3", shouldContainPageNumber: false);
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n \"2-3\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
@@ -1063,14 +1064,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent toc = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(1, toc.MinLevel);
                 Assert.Equal(3, toc.MaxLevel);
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-generated no-page root", TocText(toc));
                 Assert.Contains("Word-generated no-page child", TocText(toc));
@@ -1084,7 +1085,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberSeparator(toc, "Word-generated no-page root", expectedStyleId: "TOC1", expectedSeparator: " -> ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(toc, "Word-generated no-page child", expectedStyleId: "TOC2", expectedSeparator: " -> ", expectedPageNumber: "2");
                 AssertTocEntryPageNumberSeparator(toc, "Word-generated no-page detail", expectedStyleId: "TOC3", expectedSeparator: " -> ", expectedPageNumber: "2");
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \" -> \"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
@@ -1119,7 +1120,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 AssertTocEntryPageNumberSeparator(toc, "Separator root", expectedStyleId: "TOC1", expectedSeparator: " -> ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(toc, "Separator child", expectedStyleId: "TOC2", expectedSeparator: " -> ", expectedPageNumber: "2");
-                Assert.Contains(toc.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(toc.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \" -> \"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1154,10 +1155,10 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Figure 1 Network diagram", "Figure 2 Latency chart" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
                 Assert.All(report.Entries, entry => Assert.StartsWith("Figure", entry.Text));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.DoesNotContain("Signal summary", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
@@ -1170,7 +1171,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Network diagram", TocText(list));
                 Assert.Contains("Figure 2 Latency chart", TocText(list));
                 Assert.DoesNotContain("Signal summary", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1246,7 +1247,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberSeparator(list, "Figure 1 Separator network diagram", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(list, "Figure 2 Separator latency chart", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "2");
                 Assert.DoesNotContain("Separator excluded table", TocText(list));
-                Assert.Contains(list.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(list.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \" :: \"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1281,7 +1282,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Figure", report.SequenceIdentifier);
                 Assert.Equal(2, report.EntryCount);
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                Assert.Contains(list.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(list.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n", StringComparison.Ordinal));
                 AssertTocEntryPageNumberState(list, "Figure 1 No-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(list, "Figure 2 No-page latency chart", expectedStyleId: "TOC1", shouldContainPageNumber: false);
@@ -1296,7 +1297,7 @@ namespace OfficeIMO.Tests {
 
                 AssertTocEntryPageNumberState(list, "Figure 1 No-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(list, "Figure 2 No-page latency chart", expectedStyleId: "TOC1", shouldContainPageNumber: false);
-                Assert.Contains(list.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(list.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n", StringComparison.Ordinal));
             }
         }
@@ -1310,12 +1311,12 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored network diagram", TocText(list));
                 Assert.Contains("Word-authored latency chart", TocText(list));
@@ -1331,8 +1332,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored latency chart", TocText(list));
                 Assert.DoesNotContain("Word-authored signal table", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1346,7 +1347,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored latency chart", TocText(list));
                 Assert.DoesNotContain("Word-authored signal table", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1362,10 +1363,10 @@ namespace OfficeIMO.Tests {
                     new Run(new Break { Type = BreakValues.Page })));
                 _ = document.PageSetup.Header;
 
-                Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-                Footer footer = document._wordprocessingDocument.MainDocumentPart!.FooterParts.Single().Footer!;
-                AppendCaptionParagraph(header, "Figure", "2", "Header architecture map");
-                AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map");
+                Assert.Single(WordPartXml.Headers(document));
+                Assert.Single(WordPartXml.Footers(document));
+                document.PageSetup.Header.Edit(document, header => AppendCaptionParagraph(header, "Figure", "2", "Header architecture map"));
+                document.PageSetup.Footer.Edit(document, footer => AppendCaptionParagraph(footer, "Figure", "3", "Footer recovery map"));
 
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
@@ -1384,9 +1385,9 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
                 Assert.Contains("Figure 2 Header architecture map", TocText(list));
                 Assert.Contains("Figure 3 Footer recovery map", TocText(list));
-                Assert.Contains(header.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
-                Assert.Contains(footer.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
-                Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Contains(document.PageSetup.Header.Xml().Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
+                Assert.Contains(document.PageSetup.Footer.Xml().Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
+                Assert.Equal(3, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1400,7 +1401,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
                 Assert.Contains("Figure 2 Header architecture map", TocText(list));
                 Assert.Contains("Figure 3 Footer recovery map", TocText(list));
-                Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1414,10 +1415,8 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Footnote caption anchor").AddFootNote("Footnote body");
                 document.AddParagraph("Endnote caption anchor").AddEndNote("Endnote body");
 
-                Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>().First(note => note.Type == null);
-                Endnote endnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!.Elements<Endnote>().First(note => note.Type == null);
-                AppendCaptionParagraph(footnote, "Figure", "2", "Footnote architecture map");
-                AppendCaptionParagraph(endnote, "Figure", "3", "Endnote recovery map");
+                WordPartXml.EditFootnotes(document, footnotes => AppendCaptionParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Figure", "2", "Footnote architecture map"));
+                WordPartXml.EditEndnotes(document, endnotes => AppendCaptionParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Figure", "3", "Endnote recovery map"));
 
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
@@ -1436,9 +1435,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
                 Assert.Contains("Figure 2 Footnote architecture map", TocText(list));
                 Assert.Contains("Figure 3 Endnote recovery map", TocText(list));
+                Footnote footnote = WordPartXml.Footnotes(document)!.Elements<Footnote>().First(note => note.Type == null);
+                Endnote endnote = WordPartXml.Endnotes(document)!.Elements<Endnote>().First(note => note.Type == null);
                 Assert.Contains(footnote.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
                 Assert.Contains(endnote.Descendants<BookmarkStart>(), bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name));
-                Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1452,7 +1453,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
                 Assert.Contains("Figure 2 Footnote architecture map", TocText(list));
                 Assert.Contains("Figure 3 Endnote recovery map", TocText(list));
-                Assert.Equal(3, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(3, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1465,7 +1466,7 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<Text>().Any(text => text.Text.Contains("Word-authored latency chart", StringComparison.Ordinal)));
 
                 WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
@@ -1481,10 +1482,10 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored latency chart", TocText(list));
                 Assert.DoesNotContain("Word-authored signal table", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<BookmarkStart>().Any(bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name)));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1498,7 +1499,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored latency chart", TocText(list));
                 Assert.DoesNotContain("Word-authored signal table", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1511,7 +1512,7 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Contains(document._document.Body!.Descendants<SdtBlock>(), control =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<SdtBlock>(), control =>
                     control.Descendants<Text>().Any(text => text.Text.Contains("Word-authored latency chart", StringComparison.Ordinal)));
 
                 WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
@@ -1527,10 +1528,10 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored latency chart", TocText(list));
                 Assert.DoesNotContain("Word-authored signal table", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Contains(document._document.Body!.Descendants<SdtBlock>(), control =>
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Contains(WordPartXml.Body(document).Descendants<SdtBlock>(), control =>
                     control.Descendants<BookmarkStart>().Any(bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name)));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1544,7 +1545,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Word-authored network diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored latency chart", TocText(list));
                 Assert.DoesNotContain("Word-authored signal table", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1557,7 +1558,7 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Contains(document._document.Body!.Descendants<TextBoxContent>(), textBox =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<Text>().Any(text => text.Text.Contains("Word-authored text-box diagram", StringComparison.Ordinal)));
 
                 WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
@@ -1573,10 +1574,10 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Word-authored body diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored text-box diagram", TocText(list));
                 Assert.DoesNotContain("Word-authored excluded table", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Contains(document._document.Body!.Descendants<TextBoxContent>(), textBox =>
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<BookmarkStart>().Any(bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name)));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1590,7 +1591,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Word-authored body diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored text-box diagram", TocText(list));
                 Assert.DoesNotContain("Word-authored excluded table", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1603,7 +1604,7 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<TextBoxContent>().Any(textBox =>
                         textBox.Descendants<Text>().Any(text => text.Text.Contains("Word-authored table text-box diagram", StringComparison.Ordinal))));
 
@@ -1619,11 +1620,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Word-authored body diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored table text-box diagram", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<TextBoxContent>().Any(textBox =>
                         textBox.Descendants<BookmarkStart>().Any(bookmark => report.Entries.Any(entry => entry.BookmarkName == bookmark.Name))));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1636,7 +1637,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Word-authored body diagram", TocText(list));
                 Assert.Contains("Figure 2 Word-authored table text-box diagram", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1660,13 +1661,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(0, report.SkippedCaptionCount);
                 Assert.Equal(new[] { "Figure 1 Body topology map", "Figure 2 Text-box architecture sketch" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                Assert.Contains(document._document.Body!.Descendants<V.TextBox>(), textBox =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<V.TextBox>(), textBox =>
                     textBox.Descendants<Text>().Any(text => text.Text.Contains("Text-box architecture sketch", StringComparison.Ordinal)));
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Body topology map", TocText(list));
                 Assert.Contains("Figure 2 Text-box architecture sketch", TocText(list));
                 Assert.DoesNotContain("Excluded table", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1680,7 +1681,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Figure 1 Body topology map", TocText(list));
                 Assert.Contains("Figure 2 Text-box architecture sketch", TocText(list));
                 Assert.DoesNotContain("Excluded table", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1693,12 +1694,12 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored network diagram", TocText(list));
                 Assert.Contains("Word-authored latency chart", TocText(list));
@@ -1710,13 +1711,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(0, report.SkippedCaptionCount);
                 Assert.Equal(new[] { "Figure 1 Word-authored network diagram", "Figure 2 Word-authored latency chart" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                Assert.Contains(list.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(list.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \" :: \"", StringComparison.Ordinal));
                 AssertTocEntryPageNumberSeparator(list, "Figure 1 Word-authored network diagram", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(list, "Figure 2 Word-authored latency chart", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "2");
                 Assert.DoesNotContain("Word-authored signal table", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1729,7 +1730,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberSeparator(list, "Figure 1 Word-authored network diagram", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "1");
                 AssertTocEntryPageNumberSeparator(list, "Figure 2 Word-authored latency chart", expectedStyleId: "TOC1", expectedSeparator: " :: ", expectedPageNumber: "2");
                 Assert.DoesNotContain("Word-authored signal table", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1742,12 +1743,12 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored no-page network diagram", TocText(list));
                 Assert.Contains("Word-authored no-page latency chart", TocText(list));
@@ -1759,13 +1760,13 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(0, report.SkippedCaptionCount);
                 Assert.Equal(new[] { "Figure 1 Word-authored no-page network diagram", "Figure 2 Word-authored no-page latency chart" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.PageNumber).ToArray());
-                Assert.Contains(list.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(list.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\n", StringComparison.Ordinal));
                 AssertTocEntryPageNumberState(list, "Figure 1 Word-authored no-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(list, "Figure 2 Word-authored no-page latency chart", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 Assert.DoesNotContain("Word-authored excluded table", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1778,7 +1779,7 @@ namespace OfficeIMO.Tests {
                 AssertTocEntryPageNumberState(list, "Figure 1 Word-authored no-page network diagram", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 AssertTocEntryPageNumberState(list, "Figure 2 Word-authored no-page latency chart", expectedStyleId: "TOC1", shouldContainPageNumber: false);
                 Assert.DoesNotContain("Word-authored excluded table", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1803,7 +1804,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "Table 1 Signal summary", "Table 2 Audit detail" }, report.Entries.Select(entry => entry.Text).ToArray());
                 Assert.Contains("List of Tables", TocText(list));
                 Assert.DoesNotContain("Network diagram", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
                 document.Save();
@@ -1828,12 +1829,12 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored signal table", TocText(list));
                 Assert.Contains("Word-authored audit table", TocText(list));
@@ -1849,8 +1850,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Table 1 Word-authored signal table", TocText(list));
                 Assert.Contains("Table 2 Word-authored audit table", TocText(list));
                 Assert.DoesNotContain("Word-authored network figure", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1864,7 +1865,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Table 1 Word-authored signal table", TocText(list));
                 Assert.Contains("Table 2 Word-authored audit table", TocText(list));
                 Assert.DoesNotContain("Word-authored network figure", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1877,12 +1878,12 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("Word-authored quadratic identity", TocText(list));
                 Assert.Contains("Word-authored integration identity", TocText(list));
@@ -1898,8 +1899,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Equation 1 Word-authored quadratic identity", TocText(list));
                 Assert.Contains("Equation 2 Word-authored integration identity", TocText(list));
                 Assert.DoesNotContain("Word-authored excluded figure", TocText(list));
-                Assert.All(report.Entries, entry => Assert.Contains(document._document.Body!.Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.All(report.Entries, entry => Assert.Contains(WordPartXml.Body(document).Descendants<BookmarkStart>(), bookmark => bookmark.Name == entry.BookmarkName));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -1913,7 +1914,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Equation 1 Word-authored quadratic identity", TocText(list));
                 Assert.Contains("Equation 2 Word-authored integration identity", TocText(list));
                 Assert.DoesNotContain("Word-authored excluded figure", TocText(list));
-                Assert.Equal(2, list.SdtBlock.Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
+                Assert.Equal(2, list.Xml().Descendants<Hyperlink>().Count(hyperlink => !string.IsNullOrWhiteSpace(hyperlink.Anchor)));
             }
         }
 
@@ -1972,10 +1973,10 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Gamma", indexText);
                 Assert.Contains("See Beta", indexText);
                 Assert.DoesNotContain("Delta", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<Paragraph>(), paragraph =>
+                Assert.Contains(index.Xml().Descendants<Paragraph>(), paragraph =>
                     paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value == "Index3" &&
                     string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)).Contains("Deep Dive", StringComparison.Ordinal));
-                Assert.True(index.SdtBlock.Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
+                Assert.True(index.Xml().Descendants<FieldChar>().First(field => field.FieldCharType == FieldCharValues.Begin).Dirty?.Value);
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -2009,10 +2010,8 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Footnote caption anchor").AddFootNote("Footnote body");
                 document.AddParagraph("Endnote caption anchor").AddEndNote("Endnote body");
 
-                Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>().First(note => note.Type == null);
-                Endnote endnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!.Elements<Endnote>().First(note => note.Type == null);
-                AppendCaptionParagraph(footnote, "Figure", "2", "Footnote architecture map");
-                AppendCaptionParagraph(endnote, "Figure", "3", "Endnote recovery map");
+                WordPartXml.EditFootnotes(document, footnotes => AppendCaptionParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Figure", "2", "Footnote architecture map"));
+                WordPartXml.EditEndnotes(document, endnotes => AppendCaptionParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Figure", "3", "Endnote recovery map"));
 
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
@@ -2068,7 +2067,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Figure 2 Text-box fallback map", report.Entries[1].Text);
                 Assert.NotEqual("_NestedTextBoxCaption", report.Entries[0].BookmarkName);
                 Assert.Equal("_NestedTextBoxCaption", report.Entries[1].BookmarkName);
-                Assert.Contains(host.Elements<BookmarkStart>(), bookmark => bookmark.Name?.Value == report.Entries[0].BookmarkName);
+                Paragraph savedHost = Assert.Single(WordPartXml.Body(document).Elements<Paragraph>(), paragraph => paragraph.Descendants<TextBoxContent>().Any());
+                Assert.Contains(savedHost.Elements<BookmarkStart>(), bookmark => bookmark.Name?.Value == report.Entries[0].BookmarkName);
             }
         }
 
@@ -2098,9 +2098,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContent index = document.AddTableOfContent();
-                index.SdtBlock.SdtContentBlock!.Append(
+                index.Edit(sdt => sdt.SdtContentBlock!.Append(
                     new Paragraph(new Run(new Break { Type = BreakValues.Page })),
-                    new Paragraph(new Run(new Break { Type = BreakValues.Page })));
+                    new Paragraph(new Run(new Break { Type = BreakValues.Page }))));
                 AddIndexEntryParagraph(document, "Body topic", " XE \"BodyTopic\" ");
 
                 WordIndexRefreshReport report = index.RefreshIndex("Generated Index");
@@ -2181,17 +2181,15 @@ namespace OfficeIMO.Tests {
 
                 AddIndexEntryParagraph(document, "Body topic", " XE \"BodyTopic\" ");
                 _ = document.PageSetup.Header;
-                Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-                Footer footer = document._wordprocessingDocument.MainDocumentPart!.FooterParts.Single().Footer!;
-                AppendIndexEntryParagraph(header, "Header topic", " XE \"HeaderTopic\" ");
-                AppendIndexEntryParagraph(footer, "Footer topic", " XE \"FooterTopic\" ");
+                Assert.Single(WordPartXml.Headers(document));
+                Assert.Single(WordPartXml.Footers(document));
+                document.PageSetup.Header.Edit(document, header => AppendIndexEntryParagraph(header, "Header topic", " XE \"HeaderTopic\" "));
+                document.PageSetup.Footer.Edit(document, footer => AppendIndexEntryParagraph(footer, "Footer topic", " XE \"FooterTopic\" "));
 
                 document.AddParagraph("Footnote index anchor").AddFootNote("Footnote body");
                 document.AddParagraph("Endnote index anchor").AddEndNote("Endnote body");
-                Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>().First(note => note.Type == null);
-                Endnote endnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!.Elements<Endnote>().First(note => note.Type == null);
-                AppendIndexEntryParagraph(footnote, "Footnote topic", " XE \"FootnoteTopic\" ");
-                AppendIndexEntryParagraph(endnote, "Endnote topic", " XE \"EndnoteTopic\" ");
+                WordPartXml.EditFootnotes(document, footnotes => AppendIndexEntryParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Footnote topic", " XE \"FootnoteTopic\" "));
+                WordPartXml.EditEndnotes(document, endnotes => AppendIndexEntryParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Endnote topic", " XE \"EndnoteTopic\" "));
 
                 WordIndexRefreshReport report = index.RefreshIndex("Related-Part Index");
 
@@ -2234,12 +2232,12 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordAlpha", TocText(index));
                 Assert.Contains("WordBeta", TocText(index));
@@ -2293,16 +2291,16 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<FieldCode>().Any(code => (code.Text ?? string.Empty).Contains("WordTable", StringComparison.Ordinal)));
-                Assert.Contains(document._document.Body!.Descendants<SdtBlock>(), control =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<SdtBlock>(), control =>
                     control.Descendants<FieldCode>().Any(code => (code.Text ?? string.Empty).Contains("WordControl", StringComparison.Ordinal)));
                 Assert.Contains("WordBody", TocText(index));
                 Assert.Contains("WordTable", TocText(index));
@@ -2348,14 +2346,14 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
-                Assert.Contains(document._document.Body!.Descendants<TextBoxContent>(), textBox =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<TextBoxContent>(), textBox =>
                     textBox.Descendants<FieldCode>().Any(code => (code.Text ?? string.Empty).Contains("WordTextBox", StringComparison.Ordinal)));
 
                 WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordBody", TocText(index));
                 Assert.Contains("WordTextBox", TocText(index));
@@ -2399,15 +2397,15 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
-                Assert.Contains(document._document.Body!.Descendants<Table>(), table =>
+                Assert.Contains(WordPartXml.Body(document).Descendants<Table>(), table =>
                     table.Descendants<TextBoxContent>().Any(textBox =>
                         textBox.Descendants<FieldCode>().Any(code => (code.Text ?? string.Empty).Contains("WordTableTextBox", StringComparison.Ordinal))));
 
                 WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordBody", TocText(index));
                 Assert.Contains("WordTableTextBox", TocText(index));
@@ -2449,12 +2447,12 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordRange", TocText(index));
 
@@ -2500,12 +2498,12 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.DoesNotContain(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.DoesNotContain(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
 
                 WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(document._document.Body!.Elements<SdtBlock>(), block =>
+                Assert.Contains(WordPartXml.Body(document).Elements<SdtBlock>(), block =>
                     block.Descendants<DocPartGallery>().Any(gallery => gallery.Val == "Table of Contents"));
                 Assert.Contains("WordLoose", TocText(index));
                 Assert.Contains("WordRange", TocText(index));
@@ -2524,7 +2522,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordLoose => 2 | 3", indexText);
                 Assert.Contains("WordRange => 1 to 2", indexText);
                 Assert.Contains("WordSee -> See WordLoose", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field => {
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field => {
                     string instruction = field.Text;
                     return instruction.Contains("\\e \" => \"", StringComparison.Ordinal) &&
                            instruction.Contains("\\l \" | \"", StringComparison.Ordinal) &&
@@ -2544,7 +2542,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WordLoose => 2 | 3", indexText);
                 Assert.Contains("WordRange => 1 to 2", indexText);
                 Assert.Contains("WordSee -> See WordLoose", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field => {
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field => {
                     string instruction = field.Text;
                     return instruction.Contains("\\e \" => \"", StringComparison.Ordinal) &&
                            instruction.Contains("\\l \" | \"", StringComparison.Ordinal) &&
@@ -2585,7 +2583,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("See Alpha", indexText);
                 Assert.DoesNotContain("Beta", indexText);
                 Assert.DoesNotContain("Loose", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\f \"A\"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -2601,7 +2599,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Gamma", indexText);
                 Assert.DoesNotContain("Beta", indexText);
                 Assert.DoesNotContain("Loose", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\f \"A\"", StringComparison.Ordinal));
             }
         }
@@ -2643,7 +2641,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("ScopedBeta", indexText);
                 Assert.DoesNotContain("OutsideBefore", indexText);
                 Assert.DoesNotContain("OutsideAfter", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\b \"ScopedIndex\"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -2659,7 +2657,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("ScopedBeta", indexText);
                 Assert.DoesNotContain("OutsideBefore", indexText);
                 Assert.DoesNotContain("OutsideAfter", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\b \"ScopedIndex\"", StringComparison.Ordinal));
             }
         }
@@ -2730,7 +2728,7 @@ namespace OfficeIMO.Tests {
                                 new Run(new Text("Table range starts") { Space = SpaceProcessingModeValues.Preserve }),
                                 CreateIndexEntryField(" XE \"Table Range\" \\r \"TableRangeBookmark\" ")))),
                     new BookmarkEnd { Id = bookmarkId });
-                document._document.Body!.InsertBefore(table, document._document.Body.Elements<SectionProperties>().FirstOrDefault());
+                WordPartXml.EditBody(document, body => body.InsertBefore(table, body.Elements<SectionProperties>().FirstOrDefault()));
 
                 WordIndexRefreshReport report = index.RefreshIndex("Table Range Index");
 
@@ -2789,7 +2787,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Alpha => 1 | 2", indexText);
                 Assert.Contains("Range Topic => 2 to 3", indexText);
                 Assert.Contains("Gamma -> See Alpha", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field => {
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field => {
                     string instruction = field.Text;
                     return instruction.Contains("\\e \" => \"", StringComparison.Ordinal) &&
                            instruction.Contains("\\l \" | \"", StringComparison.Ordinal) &&
@@ -2808,7 +2806,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Alpha => 1 | 2", indexText);
                 Assert.Contains("Range Topic => 2 to 3", indexText);
                 Assert.Contains("Gamma -> See Alpha", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field => {
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field => {
                     string instruction = field.Text;
                     return instruction.Contains("\\e \" => \"", StringComparison.Ordinal) &&
                            instruction.Contains("\\l \" | \"", StringComparison.Ordinal) &&
@@ -2846,7 +2844,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Detail", indexText);
                 Assert.Contains("--M--Mango", indexText);
                 Assert.Contains("1Number", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\h \"--A--\"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -2857,7 +2855,7 @@ namespace OfficeIMO.Tests {
                 WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
                 Assert.Equal(new[] { "--A--", "--B--", "--M--" }, GetIndexHeadingTexts(index));
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\h \"--A--\"", StringComparison.Ordinal));
             }
         }
@@ -2884,7 +2882,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Two Column Index", indexText);
                 Assert.Contains("Alpha", indexText);
                 Assert.Contains("Beta", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\c \"2\"", StringComparison.Ordinal));
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
@@ -2895,7 +2893,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
 
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\c \"2\"", StringComparison.Ordinal));
                 Assert.Contains("Alpha", TocText(index));
                 Assert.Contains("Beta", TocText(index));
@@ -3022,7 +3020,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Mango", indexText);
                 Assert.DoesNotContain("Zulu", indexText);
                 Assert.DoesNotContain("1Number", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \"A-M\"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -3037,7 +3035,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Mango", indexText);
                 Assert.DoesNotContain("Zulu", indexText);
                 Assert.DoesNotContain("1Number", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \"A-M\"", StringComparison.Ordinal));
             }
         }
@@ -3068,7 +3066,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Alpha", indexText);
                 Assert.Contains("Beta", indexText);
                 Assert.DoesNotContain("Cobalt", indexText);
-                Assert.Contains(index.SdtBlock.Descendants<FieldCode>(), field =>
+                Assert.Contains(index.Xml().Descendants<FieldCode>(), field =>
                     field.Text.Contains("\\p \"!--B\"", StringComparison.Ordinal));
                 Assert.True(document.IsWordSchemaValid(), FormatValidationErrors(document.ValidateDocument()));
 
@@ -3106,10 +3104,8 @@ namespace OfficeIMO.Tests {
                 document.AddPageBreak();
                 document.AddParagraph("Footnote index anchor").AddFootNote("Footnote body");
                 document.AddParagraph("Endnote index anchor").AddEndNote("Endnote body");
-                Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>().First(note => note.Type == null);
-                Endnote endnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!.Elements<Endnote>().First(note => note.Type == null);
-                AppendIndexEntryParagraph(footnote, "Footnote topic", " XE \"FootnoteTopic\" ");
-                AppendIndexEntryParagraph(endnote, "Endnote topic", " XE \"EndnoteTopic\" ");
+                WordPartXml.EditFootnotes(document, footnotes => AppendIndexEntryParagraph(footnotes.Elements<Footnote>().First(note => note.Type == null), "Footnote topic", " XE \"FootnoteTopic\" "));
+                WordPartXml.EditEndnotes(document, endnotes => AppendIndexEntryParagraph(endnotes.Elements<Endnote>().First(note => note.Type == null), "Endnote topic", " XE \"EndnoteTopic\" "));
 
                 WordIndexRefreshReport report = index.RefreshIndex("Related-Part Index");
 
@@ -3126,14 +3122,13 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTableOfContent index = document.AddTableOfContent();
-                Paragraph paragraph = document.AddParagraph("Split topic")._paragraph;
-                paragraph.Append(
+                document.AddParagraph("Split topic").Edit(paragraph => paragraph.Append(
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" XE \"Split") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldCode(" Topic\" ") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                     new Run(new Text(string.Empty)),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
                 WordIndexRefreshReport report = index.RefreshIndex("Split Index");
 
@@ -3151,18 +3146,18 @@ namespace OfficeIMO.Tests {
         }
 
         private static string TocText(WordTableOfContent toc) {
-            return string.Concat(toc.SdtBlock.Descendants<Text>().Select(text => text.Text));
+            return string.Concat(toc.Xml().Descendants<Text>().Select(text => text.Text));
         }
 
         private static string[] GetIndexHeadingTexts(WordTableOfContent toc) {
-            return toc.SdtBlock.Descendants<Paragraph>()
+            return toc.Xml().Descendants<Paragraph>()
                 .Where(paragraph => paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value == "IndexHeading")
                 .Select(paragraph => string.Concat(paragraph.Descendants<Text>().Select(text => text.Text)))
                 .ToArray();
         }
 
         private static void AssertTocEntryPageNumberState(WordTableOfContent toc, string entryText, string expectedStyleId, bool shouldContainPageNumber) {
-            Paragraph paragraph = Assert.Single(toc.SdtBlock.Descendants<Paragraph>(), item =>
+            Paragraph paragraph = Assert.Single(toc.Xml().Descendants<Paragraph>(), item =>
                 item.ParagraphProperties?.ParagraphStyleId?.Val == expectedStyleId &&
                 string.Concat(item.Descendants<Text>().Select(text => text.Text)).Contains(entryText, StringComparison.Ordinal));
 
@@ -3171,7 +3166,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertTocEntryPageNumberSeparator(WordTableOfContent toc, string entryText, string expectedStyleId, string expectedSeparator, string expectedPageNumber) {
-            Paragraph paragraph = Assert.Single(toc.SdtBlock.Descendants<Paragraph>(), item =>
+            Paragraph paragraph = Assert.Single(toc.Xml().Descendants<Paragraph>(), item =>
                 item.ParagraphProperties?.ParagraphStyleId?.Val == expectedStyleId &&
                 string.Concat(item.Descendants<Text>().Select(text => text.Text)).Contains(entryText, StringComparison.Ordinal));
 
@@ -3189,13 +3184,12 @@ namespace OfficeIMO.Tests {
                         new SectionType {
                             Val = sectionMark
                         })));
-            document._document.Body!.Append(paragraph);
+            WordPartXml.EditBody(document, body => body.Append(paragraph));
         }
 
         private static void AddOutlineLevelParagraph(WordDocument document, string text, int outlineLevel) {
             WordParagraph paragraph = document.AddParagraph(text);
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.OutlineLevel = new OutlineLevel { Val = outlineLevel };
+            paragraph.Edit(markup => (markup.ParagraphProperties ??= new ParagraphProperties()).OutlineLevel = new OutlineLevel { Val = outlineLevel });
         }
 
         private static void AddGeneratedCaptionParagraph(WordDocument document, string bookmarkName, string sequenceIdentifier, string captionText) {
@@ -3383,13 +3377,11 @@ namespace OfficeIMO.Tests {
         }
 
         private static void SetIndexInstruction(WordTableOfContent index, string instruction) {
-            SimpleField field = index.SdtBlock.Descendants<SimpleField>().First();
-            field.Instruction = instruction;
+            index.Edit(sdt => sdt.Descendants<SimpleField>().First().Instruction = instruction);
         }
 
         private static void SetTocInstruction(WordTableOfContent toc, string instruction) {
-            SimpleField field = toc.SdtBlock.Descendants<SimpleField>().First();
-            field.Instruction = instruction;
+            toc.Edit(sdt => sdt.Descendants<SimpleField>().First().Instruction = instruction);
         }
 
         private static Paragraph CreateComplexFieldParagraph(string instruction, string resultText) {
@@ -3406,13 +3398,14 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AppendBodyElement(WordDocument document, OpenXmlElement element) {
-            Body body = document._document.Body!;
-            SectionProperties? finalSectionProperties = body.Elements<SectionProperties>().LastOrDefault();
-            if (finalSectionProperties != null) {
-                body.InsertBefore(element, finalSectionProperties);
-            } else {
-                body.Append(element);
-            }
+            WordPartXml.EditBody(document, body => {
+                SectionProperties? finalSectionProperties = body.Elements<SectionProperties>().LastOrDefault();
+                if (finalSectionProperties != null) {
+                    body.InsertBefore(element, finalSectionProperties);
+                } else {
+                    body.Append(element);
+                }
+            });
         }
     }
 }

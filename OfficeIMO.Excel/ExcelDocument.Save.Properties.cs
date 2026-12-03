@@ -1,4 +1,3 @@
-using System.IO.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -68,21 +67,18 @@ namespace OfficeIMO.Excel {
                     return;
                 }
 
+                string rewrittenPath = packagePath + ".properties.tmp";
                 try {
-                    using var package = Package.Open(packagePath, FileMode.Open, FileAccess.ReadWrite);
-                    var dst = package.PackageProperties;
-                    dst.Title = _title;
-                    dst.Creator = _creator;
-                    dst.Subject = _subject;
-                    dst.Category = _category;
-                    dst.Description = _description;
-                    dst.Keywords = _keywords;
-                    dst.LastModifiedBy = _lastModifiedBy;
-                    dst.Version = _version;
-                    dst.Created = _created;
-                    dst.Modified = _modified ?? DateTime.UtcNow;
-                    dst.LastPrinted = _lastPrinted;
+                    using (var input = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+                    using (OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true))
+                    using (var output = new FileStream(rewrittenPath, FileMode.Create, FileAccess.Write, FileShare.None)) {
+                        WriteCoreProperties(package);
+                        package.Save(output);
+                    }
+                    File.Copy(rewrittenPath, packagePath, overwrite: true);
                 } catch {
+                } finally {
+                    try { File.Delete(rewrittenPath); } catch { }
                 }
             }
 
@@ -93,23 +89,7 @@ namespace OfficeIMO.Excel {
                 try {
                     using var input = new MemoryStream(packageBytes, writable: false);
                     using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
-                    string? partName = package.GetRelatedPartName(null, OfficeOpcPackage.CorePropertiesRelationshipType);
-                    OfficeXmlTree core = partName == null ? CreateOwnedCoreProperties(package) : package.GetXml(partName);
-                    const int cp = OfficeXmlNamespaces.CoreProperties;
-                    const int dc = OfficeXmlNamespaces.DublinCore;
-                    const int terms = OfficeXmlNamespaces.DublinCoreTerms;
-
-                    SetOwnedCoreProperty(core, dc, "title", _title);
-                    SetOwnedCoreProperty(core, dc, "creator", _creator);
-                    SetOwnedCoreProperty(core, dc, "subject", _subject);
-                    SetOwnedCoreProperty(core, cp, "category", _category);
-                    SetOwnedCoreProperty(core, dc, "description", _description);
-                    SetOwnedCoreProperty(core, cp, "keywords", _keywords);
-                    SetOwnedCoreProperty(core, cp, "lastModifiedBy", _lastModifiedBy);
-                    SetOwnedCoreProperty(core, cp, "version", _version);
-                    SetOwnedCoreProperty(core, terms, "created", FormatDate(_created));
-                    SetOwnedCoreProperty(core, terms, "modified", FormatDate(_modified ?? DateTime.UtcNow));
-                    SetOwnedCoreProperty(core, cp, "lastPrinted", FormatDate(_lastPrinted));
+                    WriteCoreProperties(package);
 
                     using Stream output = CreatePackageSaveScratch("Properties", FileOptions.None, options, prepareForEncryption);
                     package.Save(output);
@@ -121,6 +101,26 @@ namespace OfficeIMO.Excel {
                 } catch {
                     return packageBytes;
                 }
+            }
+
+            private void WriteCoreProperties(OfficeOpcEditablePackage package) {
+                string? partName = package.GetRelatedPartName(null, OfficeOpcPackage.CorePropertiesRelationshipType);
+                OfficeXmlTree core = partName == null ? CreateOwnedCoreProperties(package) : package.GetXml(partName);
+                const int cp = OfficeXmlNamespaces.CoreProperties;
+                const int dc = OfficeXmlNamespaces.DublinCore;
+                const int terms = OfficeXmlNamespaces.DublinCoreTerms;
+
+                SetOwnedCoreProperty(core, dc, "title", _title);
+                SetOwnedCoreProperty(core, dc, "creator", _creator);
+                SetOwnedCoreProperty(core, dc, "subject", _subject);
+                SetOwnedCoreProperty(core, cp, "category", _category);
+                SetOwnedCoreProperty(core, dc, "description", _description);
+                SetOwnedCoreProperty(core, cp, "keywords", _keywords);
+                SetOwnedCoreProperty(core, cp, "lastModifiedBy", _lastModifiedBy);
+                SetOwnedCoreProperty(core, cp, "version", _version);
+                SetOwnedCoreProperty(core, terms, "created", FormatDate(_created));
+                SetOwnedCoreProperty(core, terms, "modified", FormatDate(_modified ?? DateTime.UtcNow));
+                SetOwnedCoreProperty(core, cp, "lastPrinted", FormatDate(_lastPrinted));
             }
 
             private static string? FormatDate(DateTime? value) =>

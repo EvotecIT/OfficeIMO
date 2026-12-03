@@ -1,7 +1,7 @@
-using DocumentFormat.OpenXml.Features;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -13,12 +13,13 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).SetValue(1);
             sheet.Cell(1, 1).SetFillColor(OfficeColor.Parse("#C00000"));
 
-            WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!;
+            WorkbookStylesPart stylesPart = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!;
             using (var reader = new StreamReader(stylesPart.GetStream(FileMode.Open, FileAccess.Read))) {
                 Assert.Contains("FFC00000", reader.ReadToEnd());
             }
 
             sheet.Cell(2, 1).SetFillColor(OfficeColor.Parse("#00B050"));
+            stylesPart = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!;
             using (var reader = new StreamReader(stylesPart.GetStream(FileMode.Open, FileAccess.Read))) {
                 Assert.Contains("FF00B050", reader.ReadToEnd());
             }
@@ -53,15 +54,10 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(cell.Row, cell.Column).SetBold();
                     sheet.Cell(cell.Row, cell.Column).SetNumberFormat("0.00");
                 }
-                var package = document.OpenXmlDocument;
-                var stylesPart = package.WorkbookPart!.WorkbookStylesPart!;
-                package.AddPartRootEventsFeature();
-                int saves = 0;
-                package.Features.Get<IPartRootEventsFeature>()!.Change += args => {
-                    if (args.Type == EventType.Saved && ReferenceEquals(args.Argument, stylesPart)) saves++;
-                };
+                Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
                 sheet.Batch(batch => { foreach (var cell in selected) batch.Cell(cell.Row, cell.Column).SetWrapText(); });
-                Assert.Equal(1, saves);
+                // The batch keeps its style edits in the workbook's stylesheet; the document save writes the styles part.
+                Assert.Equal(0, saves());
                 document.Save();
             }
             using var reopened = ExcelDocument.Load(path);

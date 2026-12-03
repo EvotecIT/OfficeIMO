@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The workbook as formulas see it.</summary>
         internal ExcelFormulaWorkbookModel FormulaWorkbookModel =>
-            (ExcelFormulaWorkbookModel?)TryGetXmlFormulaWorkbook() ?? SdkFormulaWorkbookModel;
+            (ExcelFormulaWorkbookModel?)TryGetXmlFormulaWorkbook() ?? PackageFormulaWorkbookModel;
 
         /// <summary>Whether the workbook has a cell metadata part, which dynamic arrays and rich values need.</summary>
         internal bool HasCellMetadataPart => FormulaWorkbookModel.HasCellMetadata;

@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -34,69 +33,69 @@ public partial class Word {
             document.AddParagraph("Native body equation:").AddEquation(bodyOmml);
 
             WordParagraph controlledEquation = document.AddParagraph("Native controlled equation:");
-            controlledEquation._paragraph.Append(new SdtRun(
+            controlledEquation.Edit(paragraphXml => paragraphXml.Append(new SdtRun(
                 new SdtProperties(new SdtId { Val = 2076 }),
                 new SdtContentRun(
                     new Run(new Text(" control-prefix ")),
                     new M.OfficeMath(new M.Run(new M.Text("controlled=5"))),
-                    new Run(new Text(" control-suffix")))));
+                    new Run(new Text(" control-suffix"))))));
 
             WordParagraph interleavedEquation = document.AddParagraph("pdf-prefix ");
-            interleavedEquation._paragraph.Append(new M.OfficeMath(new M.Run(new M.Text("pdf-equation"))));
+            interleavedEquation.Edit(paragraphXml => paragraphXml.Append(new M.OfficeMath(new M.Run(new M.Text("pdf-equation")))));
             interleavedEquation.AddText(" pdf-suffix");
 
             WordParagraph linkedEquation = document.AddParagraph();
-            HyperlinkRelationship linkedEquationRelationship = document._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/equations"), true);
-            linkedEquation._paragraph.Append(new Hyperlink(
+            string linkedEquationRelationship = WordPartXml.MainPart(document)
+                .AddHyperlinkRelationship("https://officeimo.net/equations", true);
+            linkedEquation.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
                 new Run(new RunProperties(new Bold()), new Text("Qlinked-prefix ")),
                 new M.OfficeMath(new M.Run(new M.Text("linked-equation"))),
                 new Run(new RunProperties(new Italic()), new Text(" Xlinked-suffix"))) {
-                Id = linkedEquationRelationship.Id
-            });
+                Id = linkedEquationRelationship
+            }));
 
             WordParagraph nestedLinkedEquation = document.AddParagraph();
-            HyperlinkRelationship nestedLinkedEquationRelationship = document._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/nested-equations"), true);
-            nestedLinkedEquation._paragraph.Append(new Hyperlink(
+            string nestedLinkedEquationRelationship = WordPartXml.MainPart(document)
+                .AddHyperlinkRelationship("https://officeimo.net/nested-equations", true);
+            nestedLinkedEquation.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
                 new SdtRun(
                     new SdtProperties(new SdtId { Val = 2078 }),
                     new SdtContentRun(
                         new Run(new Text("nested-link-prefix ")),
                         new M.OfficeMath(new M.Run(new M.Text("nested-link-equation"))),
                         new Run(new Text(" nested-link-suffix"))))) {
-                Id = nestedLinkedEquationRelationship.Id
-            });
+                Id = nestedLinkedEquationRelationship
+            }));
 
             WordParagraph equationWithBreak = document.AddParagraph("break-prefix ");
-            equationWithBreak._paragraph.Append(
+            equationWithBreak.Edit(paragraphXml => paragraphXml.Append(
                 new M.OfficeMath(new M.Run(new M.Text("break-equation"))),
                 new Run(new Break()),
-                new Run(new Text("break-suffix")));
+                new Run(new Text("break-suffix"))));
 
             WordParagraph hiddenAdjacentText = document.AddParagraph("visible-prefix ");
-            hiddenAdjacentText._paragraph.Append(
+            hiddenAdjacentText.Edit(paragraphXml => paragraphXml.Append(
                 new Run(new RunProperties(new Vanish()), new Text("hidden-equation-adjacent ")),
                 new M.OfficeMath(new M.Run(new M.Text("visible-equation"))),
-                new Run(new Text(" visible-suffix")));
+                new Run(new Text(" visible-suffix"))));
 
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableNormal);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Native table equation:";
             table.Rows[0].Cells[0].Paragraphs[0].AddEquation(tableOmml);
             WordParagraph linkedTableEquation = table.Rows[1].Cells[0].Paragraphs[0];
-            HyperlinkRelationship linkedTableEquationRelationship = document._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/table-equations"), true);
-            linkedTableEquation._paragraph.Append(new Hyperlink(
+            string linkedTableEquationRelationship = WordPartXml.MainPart(document)
+                .AddHyperlinkRelationship("https://officeimo.net/table-equations", true);
+            linkedTableEquation.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
                 new Run(new RunProperties(new Bold()), new Text("Ttable-link-prefix ")),
                 new M.OfficeMath(new M.Run(new M.Text("table-link-equation"))),
                 new Run(new RunProperties(new Italic()), new Text(" Ytable-link-suffix"))) {
-                Id = linkedTableEquationRelationship.Id
-            });
-            HyperlinkRelationship secondaryTableRelationship = document._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/table-secondary"), true);
-            linkedTableEquation._paragraph.Append(new Hyperlink(new Run(new Text(" secondary-table-link"))) {
-                Id = secondaryTableRelationship.Id
-            });
+                Id = linkedTableEquationRelationship
+            }));
+            string secondaryTableRelationship = WordPartXml.MainPart(document)
+                .AddHyperlinkRelationship("https://officeimo.net/table-secondary", true);
+            linkedTableEquation.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(new Run(new Text(" secondary-table-link"))) {
+                Id = secondaryTableRelationship
+            }));
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
@@ -152,11 +151,11 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph simple = document.AddParagraph("Simple field: ");
-            AppendSimpleField(simple._paragraph, " EQ \\f(a,b) ", "(a)/(b)");
+            simple.Edit(paragraphXml => AppendSimpleField(paragraphXml, " EQ \\f(a,b) ", "(a)/(b)"));
             simple.AddText(" simple-suffix");
 
             WordParagraph complex = document.AddParagraph("Complex field: ");
-            AppendComplexField(complex._paragraph, " EQ \\r(,x) ", "sqrt(x)");
+            complex.Edit(paragraphXml => AppendComplexField(paragraphXml, " EQ \\r(,x) ", "sqrt(x)"));
             complex.AddText(" complex-suffix");
 
             document.Save();
@@ -258,7 +257,7 @@ public partial class Word {
                 new SdtContentBlock(nested));
         }
 
-        document._document.Body!.Append(nested);
+        WordPartXml.EditBody(document, body => body.Append(nested));
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }));

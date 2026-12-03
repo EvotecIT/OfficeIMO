@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -25,7 +26,6 @@ public partial class Word {
         replacement.AddParagraph("Replacement header");
         Assert.True(document.IsSdkDeferred);
 
-        _ = document._wordprocessingDocument;
 
         Assert.Empty(oldHeader.Paragraphs);
         Assert.Throws<InvalidOperationException>(() => { _ = oldField.Text; });
@@ -35,14 +35,22 @@ public partial class Word {
 
     [Fact]
     public void Test_RemovingMainHeaderKeepsThePartLinkedFromGlossary() {
+        const string GlossaryContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.glossary+xml";
+        const string HeaderContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml";
         byte[] bytes;
         using (WordDocument source = WordDocument.Create()) {
             source.PageSetup.Header.AddParagraph("Shared header");
-            var main = source._wordprocessingDocument.MainDocumentPart!;
-            HeaderPart header = Assert.Single(main.HeaderParts);
-            var glossary = main.AddNewPart<GlossaryDocumentPart>();
-            glossary.GlossaryDocument = new GlossaryDocument();
-            glossary.AddPart(header);
+            WordPartView header = Assert.Single(WordPackageXml.Parts(source, WordPackageView.HeaderRelationshipType));
+            (WordPartView glossary, _) = WordPackageXml.AddPart(source, WordPackageXml.Main(source).PartName,
+                WordPackageXml.GlossaryRelationshipType, GlossaryContentType, "/word/glossary/document.xml",
+                Encoding.UTF8.GetBytes(new GlossaryDocument().OuterXml));
+            OfficeIMO.Core.Internal.OpenXml.OfficeOpcEditablePackage package = glossary.Package.OwnedPackage;
+            using (OfficeIMO.Core.Internal.OpenXml.OfficeOpcEditablePackage.Edit edit = package.BeginEdit()) {
+                package.AddRelationship(glossary.PartName, WordPackageView.HeaderRelationshipType, header.PartName,
+                    id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                edit.Commit();
+            }
+            source._ownedModel!.MarkChanged();
             bytes = source.ToBytes();
         }
 
@@ -50,10 +58,10 @@ public partial class Word {
         WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        var mainPart = reopened._wordprocessingDocument.MainDocumentPart!;
-        Assert.Empty(mainPart.HeaderParts);
-        HeaderPart shared = Assert.Single(mainPart.GlossaryDocumentPart!.Parts.Select(pair => pair.OpenXmlPart).OfType<HeaderPart>());
-        Assert.Equal("Shared header", shared.Header!.InnerText);
+        Assert.Empty(WordPackageXml.Parts(reopened, WordPackageView.HeaderRelationshipType));
+        WordPartView glossaryPart = Assert.Single(WordPackageXml.Parts(reopened, WordPackageXml.GlossaryRelationshipType));
+        WordPartView shared = Assert.Single(glossaryPart.ChildParts(), part => part.ContentType == HeaderContentType);
+        Assert.Equal("Shared header", WordPackageXml.Root(shared, xml => new Header(xml)).InnerText);
     }
 
     [Fact]
@@ -119,7 +127,6 @@ public partial class Word {
         Assert.Equal("First", header.Text);
         Assert.Equal(WordSectionBreakType.Continuous, second.BreakType);
 
-        _ = document._wordprocessingDocument;
 
         Assert.Same(first, document.Sections[0]);
         Assert.Same(second, document.Sections[1]);
@@ -146,14 +153,15 @@ public partial class Word {
     public void Test_SectionEditsReadBackFromTheActiveCompatibilityBranch() {
         byte[] bytes;
         using (WordDocument source = WordDocument.Create()) {
-            var section = source._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
-            var size = section.GetFirstChild<PageSize>()!;
-            var choice = new AlternateContentChoice(new FootnoteProperties(), new EndnoteProperties(), size.CloneNode(true)) {
-                Requires = "w14"
-            };
-            var fallback = new AlternateContentFallback(size.CloneNode(true));
-            size.InsertBeforeSelf(new AlternateContent(choice, fallback));
-            size.Remove();
+            WordPartXml.EditSectionProperties(source.Sections[0], section => {
+                var size = section.GetFirstChild<PageSize>()!;
+                var choice = new AlternateContentChoice(new FootnoteProperties(), new EndnoteProperties(), size.CloneNode(true)) {
+                    Requires = "w14"
+                };
+                var fallback = new AlternateContentFallback(size.CloneNode(true));
+                size.InsertBeforeSelf(new AlternateContent(choice, fallback));
+                size.Remove();
+            });
             bytes = source.ToBytes();
         }
 
@@ -171,7 +179,7 @@ public partial class Word {
         edited.FootnoteSettings.StartNumber = null;
         Assert.Null(edited.FootnoteSettings.StartNumber);
 
-        var properties = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = WordPartXml.Body(document).GetFirstChild<SectionProperties>()!;
         var alternate = Assert.Single(properties.Elements<AlternateContent>());
         var active = alternate.GetFirstChild<AlternateContentChoice>()!;
         Assert.Single(active.ChildElements, node => node.LocalName == "type");
@@ -182,11 +190,12 @@ public partial class Word {
     public void Test_PageNumberInsertionPreservesSectionCompatibilityBranches() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
-            var section = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
-            var size = section.GetFirstChild<PageSize>()!;
-            var choice = new AlternateContentChoice(size.CloneNode(true)) { Requires = "w14" };
-            size.InsertBeforeSelf(new AlternateContent(choice, new AlternateContentFallback(size.CloneNode(true))));
-            size.Remove();
+            WordPartXml.EditSectionProperties(document.Sections[0], section => {
+                var size = section.GetFirstChild<PageSize>()!;
+                var choice = new AlternateContentChoice(size.CloneNode(true)) { Requires = "w14" };
+                size.InsertBeforeSelf(new AlternateContent(choice, new AlternateContentFallback(size.CloneNode(true))));
+                size.Remove();
+            });
             bytes = document.ToBytes();
         }
 
@@ -198,7 +207,7 @@ public partial class Word {
         bytes = edited.ToBytes();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        var properties = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = WordPartXml.Body(reopened).GetFirstChild<SectionProperties>()!;
         Assert.Collection(properties.ChildElements,
             node => {
                 var alternate = Assert.IsType<AlternateContent>(node);
@@ -213,12 +222,13 @@ public partial class Word {
     public void Test_PageNumberInsertionCanUseTheActiveSectionBranch() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
-            var section = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
-            var margin = section.GetFirstChild<PageMargin>()!;
-            var choice = new AlternateContentChoice(margin.CloneNode(true), new Columns()) { Requires = "w14" };
-            var fallback = new AlternateContentFallback(margin.CloneNode(true), new Columns());
-            margin.InsertBeforeSelf(new AlternateContent(choice, fallback));
-            margin.Remove();
+            WordPartXml.EditSectionProperties(document.Sections[0], section => {
+                var margin = section.GetFirstChild<PageMargin>()!;
+                var choice = new AlternateContentChoice(margin.CloneNode(true), new Columns()) { Requires = "w14" };
+                var fallback = new AlternateContentFallback(margin.CloneNode(true), new Columns());
+                margin.InsertBeforeSelf(new AlternateContent(choice, fallback));
+                margin.Remove();
+            });
             bytes = document.ToBytes();
         }
 
@@ -231,7 +241,7 @@ public partial class Word {
         bytes = edited.ToBytes();
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
-        var properties = reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.GetFirstChild<SectionProperties>()!;
+        var properties = WordPartXml.Body(reopened).GetFirstChild<SectionProperties>()!;
         var alternate = Assert.Single(properties.Elements<AlternateContent>());
         Assert.Equal(new[] { "pgMar", "pgNumType", "cols" },
             alternate.GetFirstChild<AlternateContentChoice>()!.ChildElements.Select(node => node.LocalName));
@@ -274,7 +284,7 @@ public partial class Word {
         Assert.True(loaded.Sections[0].PageSetup.DifferentOddAndEvenPages);
         Assert.Equal(400U, checked((uint)(loaded.Sections[0].PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips())));
         Assert.Equal(EndnotePositionValues.DocumentEnd,
-            loaded.Sections[0].EndnoteProperties.EndnotePosition!.Val!.Value);
+            WordPartXml.SectionProperties(loaded.Sections[0]).GetFirstChild<EndnoteProperties>()!.EndnotePosition!.Val!.Value);
         Assert.Equal("Margin settings", Assert.Single(loaded.Paragraphs).Text);
     }
 
@@ -284,11 +294,10 @@ public partial class Word {
     public void PageLayout_ImplicitOnOffValuesRemainEnabledThroughNativeDoc(bool topGutter) {
         using WordDocument document = WordDocument.Create();
         if (topGutter) {
-            var settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-            settings.AddChild(new GutterAtTop(), true);
+            WordPartXml.EditSettings(document, settings => settings.AddChild(new GutterAtTop(), true));
             Assert.True(document.Settings.GutterAtTop);
         } else {
-            document.Sections[0]._sectionProperties.AddChild(new GutterOnRight(), true);
+            WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.AddChild(new GutterOnRight(), true));
             Assert.True(document.Sections[0].RtlGutter);
         }
         document.AddParagraph("Implicit gutter");
@@ -305,11 +314,10 @@ public partial class Word {
     [Fact]
     public void PageLayout_RightGutterInsertionRetainsSectionSchemaOrder() {
         using WordDocument document = WordDocument.Create();
-        var properties = document.Sections[0]._sectionProperties;
-        properties.AddChild(new DocGrid { Type = DocGridValues.Lines }, true);
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.AddChild(new DocGrid { Type = DocGridValues.Lines }, true));
         var validator = new OpenXmlValidator();
-        Assert.Empty(validator.Validate(properties));
+        Assert.Empty(validator.Validate(WordPartXml.SectionProperties(document.Sections[0])));
         document.Sections[0].RtlGutter = true;
-        Assert.Empty(validator.Validate(properties));
+        Assert.Empty(validator.Validate(WordPartXml.SectionProperties(document.Sections[0])));
     }
 }

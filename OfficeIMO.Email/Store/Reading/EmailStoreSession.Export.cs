@@ -270,15 +270,12 @@ public sealed partial class EmailStoreSession {
         long initialLength = output.Length;
         try {
             EmailStoreItem item = ReadItem(reference, cancellationToken);
-            // mbox has no preservation manifest, so a received time the MIME headers do not carry is lost.
-            AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writeManifest: false,
-                reference.Id, diagnostics, operation: "export-mbox");
+            AddOstContentAvailabilityDiagnostic(item, "export-mbox", diagnostics);
+            // mbox has no preservation manifest; a received time the Received header does not carry
+            // travels in its own header instead.
+            MboxReceivedTime.WriteToHeaders(item.Document);
             MboxStatusFlags.WriteToHeaders(item.Document);
-            var mailboxEntry = new EmailMailboxEntry(item.Document) {
-                EnvelopeSender = GetMboxEnvelopeSender(item.Document),
-                EnvelopeDate = GetMboxEnvelopeDate(item.Document),
-                RawFromLine = GetMboxRawFromLine(item.Document)
-            };
+            EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
             EmailWriteResult result = writer.WriteEntries(
                 new[] { mailboxEntry }, output, cancellationToken);
             foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
@@ -312,6 +309,12 @@ public sealed partial class EmailStoreSession {
         }
         return new EmailStoreMboxExportEntry(reference, bytesWritten, diagnostics);
     }
+
+    internal static EmailMailboxEntry CreateMboxEntry(EmailDocument document) => new EmailMailboxEntry(document) {
+        EnvelopeSender = GetMboxEnvelopeSender(document),
+        EnvelopeDate = GetMboxEnvelopeDate(document),
+        RawFromLine = GetMboxRawFromLine(document)
+    };
 
     private static string? GetMboxEnvelopeSender(EmailDocument document) {
         if (document.Properties.TryGetValue("Mbox:EnvelopeSender", out object? value) &&
@@ -441,9 +444,31 @@ public sealed partial class EmailStoreSession {
     private static string EscapeManifest(string value) =>
         value.Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
+    private void AddOstContentAvailabilityDiagnostic(EmailStoreItem item, string operation,
+        List<EmailStoreDiagnostic> diagnostics) {
+        if (Format != EmailStoreFormat.Ost) return;
+
+        EmailStoreItemContentAvailability availability = item.ContentAvailability;
+        if (availability.IsHeaderOnly == true) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_HEADER_ONLY",
+                "Outlook marked this item as header-only. The conversion can include only the contents cached in the OST.",
+                EmailStoreDiagnosticSeverity.Warning, item.Id, operation,
+                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
+                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed,
+                "Download the full item in Outlook and retry with an updated copy of the OST."));
+        } else if (availability.IsMarkedForDownload && availability.IndeterminateParts != EmailStoreItemReadParts.None) {
+            diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_DOWNLOAD_PENDING",
+                "Outlook marked this item for download. Completeness of the cached content could not be established.",
+                EmailStoreDiagnosticSeverity.Information, item.Id, operation,
+                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
+                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.None,
+                "If completeness matters, finish downloading the item in Outlook and retry with an updated copy of the OST."));
+        }
+    }
+
     private static void AddReceivedDateExportDiagnostic(EmailDocument document, EmailFileFormat format,
         bool writeManifest, string itemId, ICollection<EmailStoreDiagnostic> diagnostics,
-        bool includeEmlxMetadata = false, string? operation = null) {
+        bool includeEmlxMetadata = false) {
         if (writeManifest || !document.ReceivedDate.HasValue) return;
         bool hasEmlxMetadata = format == EmailFileFormat.Emlx && includeEmlxMetadata;
         if (hasEmlxMetadata && document.ReceivedDate.Value.UtcDateTime.Ticks % TimeSpan.TicksPerSecond == 0) return;
@@ -457,7 +482,7 @@ public sealed partial class EmailStoreSession {
             : "The received time has no MIME Received timestamp and the preservation manifest is disabled.";
         diagnostics.Add(new EmailStoreDiagnostic(code, message,
             EmailStoreDiagnosticSeverity.Warning, string.Concat("item/", itemId),
-            operation ?? (format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml"), null,
+            format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml", null,
             null, null, null, hasEmlxMetadata ? EmailDiagnosticDisposition.Observed : EmailDiagnosticDisposition.Skipped,
             EmailDataLossRisk.Possible,
             "Enable the preservation manifest to retain the received time beside the exported artifact."));

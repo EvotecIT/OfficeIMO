@@ -13,13 +13,12 @@ public partial class Excel {
     public void LegacyXls_NativeSave_PreservesStoredFitDimensionsAndScalingMode(bool? fitEnabled) {
         string xlsx = Path.Combine(_directoryWithFiles, "StoredPrintFit" + fitEnabled + ".xlsx");
         string xls = Path.ChangeExtension(xlsx, ".xls");
-        using (var workbook = ExcelDocument.Create(xlsx, new ExcelCreateOptions { FirstSheetName = "Print" })) {
-            ExcelSheet sheet = workbook.Sheets[0];
+        using (var created = ExcelDocument.Create(xlsx, new ExcelCreateOptions { FirstSheetName = "Print" })) {
+            ExcelSheet sheet = created.Sheets[0];
             sheet.Cell(1, 1).SetValue("Cached fit dimensions");
             sheet.PageSetup.FitToWidth = 2; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.Scale = 85;
-            PageSetupProperties properties = sheet.WorksheetPart.Worksheet
-                .GetFirstChild<SheetProperties>()!.GetFirstChild<PageSetupProperties>()!;
-            properties.FitToPage = fitEnabled;
+            using ExcelDocument workbook = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, worksheet =>
+                worksheet.GetFirstChild<SheetProperties>()!.GetFirstChild<PageSetupProperties>()!.FitToPage = fitEnabled);
             workbook.Save(xls);
         }
         using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xls);

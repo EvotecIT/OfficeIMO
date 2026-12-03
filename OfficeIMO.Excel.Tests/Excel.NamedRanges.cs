@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             document.SetNamedRange("Rate", "'Data'!B1");
             document.SetNamedRange("Other", "'Data'!C1");
 
-            var package = document.OpenXmlDocument;
+            using var package = document.SdkSnapshot();
             var formula = Assert.Single(ExcelWorksheetScan.CellFormulas(sheet.GetOrCreateSheetData()));
             Assert.True(formula.CalculateCell);
             string workbookXml;

@@ -60,35 +60,35 @@ public partial class WordPdfPageFootnoteTests {
 
     private PageFootnoteArtifact ConvertFootnoteRuleRunMergingFixture(byte[] input, byte[] reference, bool splitRuns) {
         using WordDocument document = WordDocument.Load(new MemoryStream(input));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Footnote separator = Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(),
-            note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
-        W.Paragraph mixed = Assert.Single(separator.Elements<W.Paragraph>(),
-            paragraph => paragraph.InnerText.Contains("LEAD", StringComparison.Ordinal));
-        W.Run marker = Assert.Single(mixed.Elements<W.Run>(), run => run.Elements<W.SeparatorMark>().Any());
-        var properties = (W.RunProperties)marker.RunProperties!.CloneNode(true);
-        mixed.RemoveAllChildren<W.Run>();
-        // The inherited and explicit styles are visually equivalent in the
-        // qualified source. Make all three explicit and identical so the text
-        // merger cannot rely on a color/style difference to preserve the rule.
-        if (splitRuns) {
-            mixed.Append(new W.Run(properties.CloneNode(true), new W.Text("LEAD ") { Space = SpaceProcessingModeValues.Preserve }),
-                new W.Run(properties.CloneNode(true), new W.SeparatorMark()),
-                new W.Run(properties.CloneNode(true), new W.Text(" TAIL") { Space = SpaceProcessingModeValues.Preserve }));
-        } else {
-            mixed.Append(new W.Run(properties.CloneNode(true),
-                new W.Text("LEAD ") { Space = SpaceProcessingModeValues.Preserve },
-                new W.SeparatorMark(), new W.Text(" TAIL") { Space = SpaceProcessingModeValues.Preserve }));
-        }
+        WordPartXml.EditFootnotes(document, footnotes => {
+            W.Footnote separator = Assert.Single(footnotes.Elements<W.Footnote>(),
+                note => note.Type?.Value == W.FootnoteEndnoteValues.Separator);
+            W.Paragraph mixed = Assert.Single(separator.Elements<W.Paragraph>(),
+                paragraph => paragraph.InnerText.Contains("LEAD", StringComparison.Ordinal));
+            W.Run marker = Assert.Single(mixed.Elements<W.Run>(), run => run.Elements<W.SeparatorMark>().Any());
+            var properties = (W.RunProperties)marker.RunProperties!.CloneNode(true);
+            mixed.RemoveAllChildren<W.Run>();
+            // The inherited and explicit styles are visually equivalent in the
+            // qualified source. Make all three explicit and identical so the text
+            // merger cannot rely on a color/style difference to preserve the rule.
+            if (splitRuns) {
+                mixed.Append(new W.Run(properties.CloneNode(true), new W.Text("LEAD ") { Space = SpaceProcessingModeValues.Preserve }),
+                    new W.Run(properties.CloneNode(true), new W.SeparatorMark()),
+                    new W.Run(properties.CloneNode(true), new W.Text(" TAIL") { Space = SpaceProcessingModeValues.Preserve }));
+            } else {
+                mixed.Append(new W.Run(properties.CloneNode(true),
+                    new W.Text("LEAD ") { Space = SpaceProcessingModeValues.Preserve },
+                    new W.SeparatorMark(), new W.Text(" TAIL") { Space = SpaceProcessingModeValues.Preserve }));
+            }
+        });
         Assert.Empty(document.ValidateDocument());
-        string[] before = { main.Document.OuterXml, main.FootnotesPart.Footnotes.OuterXml,
-            main.StyleDefinitionsPart!.Styles!.OuterXml, main.DocumentSettingsPart!.Settings!.OuterXml,
-            string.Join("\n", main.FooterParts.Select(part => part.Footer!.OuterXml)) };
+        string[] PartsXml() => new[] { WordPartXml.Document(document).OuterXml, WordPartXml.Footnotes(document)!.OuterXml,
+            WordPartXml.Styles(document).OuterXml, WordPartXml.Settings(document)!.OuterXml,
+            string.Join("\n", WordPartXml.Footers(document).Select(footer => footer.OuterXml)) };
+        string[] before = PartsXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         byte[] actual = result.ToBytes();
-        Assert.Equal(before, new[] { main.Document.OuterXml, main.FootnotesPart.Footnotes.OuterXml,
-            main.StyleDefinitionsPart.Styles.OuterXml, main.DocumentSettingsPart.Settings.OuterXml,
-            string.Join("\n", main.FooterParts.Select(part => part.Footer!.OuterXml)) });
+        Assert.Equal(before, PartsXml());
         Assert.Empty(document.ValidateDocument());
         var qualification = QualifyPageFootnoteNativeArial("equal-style rule runs", actual, result.Warnings);
         AssertPageFootnoteAcceptedLosses("equal-style rule runs", result, qualification.Qualified, qualification.Substitutions);

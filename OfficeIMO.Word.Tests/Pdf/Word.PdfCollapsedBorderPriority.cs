@@ -27,7 +27,7 @@ public partial class Word {
             if (side == "merged-header") table.MergeCells(1, 0, 1, 2);
         } else if (side == "conditional") {
             const string id = "ConditionalVisibleGrid";
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(
                 new W.StyleName { Val = id },
                 new W.StyleTableProperties(new W.TableBorders(
                     new W.TopBorder { Val = W.BorderValues.Single, Color = "808080", Size = 16U },
@@ -38,8 +38,8 @@ public partial class Word {
                     new W.InsideVerticalBorder { Val = W.BorderValues.Single, Color = "808080", Size = 16U })),
                 new W.TableStyleProperties(new W.TableStyleConditionalFormattingTableCellProperties(new W.TableCellBorders(
                     new W.BottomBorder { Val = W.BorderValues.Single, Color = "FF0000", Size = 8U }))) { Type = W.TableStyleOverrideValues.FirstRow })
-                { Type = W.StyleValues.Table, StyleId = id });
-            table._table.TableProperties!.TableStyle = new W.TableStyle { Val = id };
+                { Type = W.StyleValues.Table, StyleId = id }));
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new W.TableStyle { Val = id });
             table.ConditionalFormattingFirstRow = true;
         } else {
             table.ConditionalFormattingFirstRow = false;

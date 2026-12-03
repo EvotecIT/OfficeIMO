@@ -23,7 +23,7 @@ public partial class WordChart {
         if (double.IsNaN(number) || double.IsInfinity(number) || number < 0)
             throw new ArgumentOutOfRangeException(nameof(value), "Doughnut values must be finite and nonnegative.");
         PrepareLiteralSliceAppend(category, doughnut: true);
-        if (_chart.IsNone) {
+        if (ChartNode.IsNone) {
             OfficeXmlNode chart = GenerateChart();
             OfficeXmlNode plotArea = PlotAreaOf(chart);
             OfficeXmlNode doughnut = NewC(plotArea, "doughnutChart");

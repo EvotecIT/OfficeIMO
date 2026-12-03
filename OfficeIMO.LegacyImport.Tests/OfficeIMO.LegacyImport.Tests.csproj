@@ -33,4 +33,8 @@
     <None Include="..\OfficeIMO.TestAssets\Documents\LegacyXlsCorpus\apache-openoffice-testdocs\**\*"
           Link="Fixtures\EarlyBiff\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The Open XML SDK authors fixtures and reads or validates saved packages independently of OfficeIMO. Test-only. -->
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+  </ItemGroup>
 </Project>

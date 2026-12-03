@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using System.Globalization;
 using OfficeIMO.Workflows;
 
@@ -15,7 +16,14 @@ internal sealed class RouteConvertArguments {
     internal bool AllowLegacyLoss { get; private set; }
     internal bool FailOnLoss { get; private set; }
     internal bool TextOnly { get; private set; }
+    internal EpubReaderProfile? EpubProfile { get; private set; }
+    internal bool EpubGrayscale { get; private set; }
     internal PdfEpubLayout? EpubLayout { get; private set; }
+    internal bool Ocr { get; private set; }
+    internal string? OcrLanguage { get; private set; }
+    internal string? OcrPages { get; private set; }
+    internal List<string> OcrProviderAssemblies { get; } = new();
+    internal bool UseEpubOcr => Ocr || OcrLanguage != null || OcrPages != null || OcrProviderAssemblies.Count != 0;
     internal string? RouteId { get; private set; }
     internal bool IsDataRoute { get; private set; }
     internal string? Select { get; private set; }
@@ -64,6 +72,20 @@ internal sealed class RouteConvertArguments {
                 case "--text-only":
                     parsed.TextOnly = true;
                     break;
+                case "--epub-profile":
+                    if (parsed.EpubProfile.HasValue) throw new RouteConvertUsageException("Specify --epub-profile only once.");
+                    parsed.EpubProfile = NextValue(args, ref index, token).ToLowerInvariant() switch {
+                        "standard" => EpubReaderProfile.Standard,
+                        "kobo" => EpubReaderProfile.Kobo,
+                        "send-to-kindle" => EpubReaderProfile.SendToKindle,
+                        "eink-compact" => EpubReaderProfile.EInkCompact,
+                        "eink-large" => EpubReaderProfile.EInkLarge,
+                        _ => throw new RouteConvertUsageException("Choose standard, kobo, send-to-kindle, eink-compact, or eink-large.")
+                    };
+                    break;
+                case "--epub-grayscale":
+                    parsed.EpubGrayscale = true;
+                    break;
                 case "--epub-layout":
                     if (parsed.EpubLayout.HasValue) throw new RouteConvertUsageException("Specify --epub-layout only once.");
                     parsed.EpubLayout = NextValue(args, ref index, token).ToLowerInvariant() switch {
@@ -72,6 +94,18 @@ internal sealed class RouteConvertArguments {
                         "fixed-layout" => PdfEpubLayout.FixedLayout,
                         _ => throw new RouteConvertUsageException("--epub-layout accepts auto, reflowable, or fixed-layout.")
                     };
+                    break;
+                case "--ocr":
+                    parsed.Ocr = true;
+                    break;
+                case "--ocr-language":
+                    parsed.OcrLanguage = NextValue(args, ref index, token);
+                    break;
+                case "--ocr-pages":
+                    parsed.OcrPages = NextValue(args, ref index, token);
+                    break;
+                case "--ocr-provider-assembly":
+                    parsed.OcrProviderAssemblies.Add(NextValue(args, ref index, token));
                     break;
                 case "--diagram-layers":
                     parsed.HasDiagramOptions = true;
@@ -152,8 +186,17 @@ internal sealed class RouteConvertArguments {
             throw new RouteConvertUsageException("No conversion route converts '" + (extension.Length == 0 ? "(none)" : extension) + "' to '"
                 + (target.Length == 0 ? "(none)" : target) + "'. Run 'officeimo convert --help' for the supported routes.");
         }
+        if ((EpubProfile.HasValue || EpubGrayscale) && target != ".epub")
+            throw new RouteConvertUsageException("EPUB reader profiles require an explicit EPUB output path.");
+        try {
+            var profile = EpubProfile ?? EpubReaderProfile.Standard;
+            EpubSaveOptions.ValidateReaderOutputPath(OutputPath, profile, EpubGrayscale);
+        } catch (ArgumentException error) { throw new RouteConvertUsageException(error.Message); }
         if (AllowLegacyLoss && extension != ".doc") throw new RouteConvertUsageException("--allow-legacy-loss requires DOC input.");
-        if (EpubLayout.HasValue && RouteId != "pdf-epub") throw new RouteConvertUsageException("--epub-layout requires PDF-to-EPUB conversion.");
+        if ((EpubLayout.HasValue || UseEpubOcr) && RouteId != "pdf-epub")
+            throw new RouteConvertUsageException("EPUB layout and OCR options require PDF-to-EPUB conversion.");
+        if (UseEpubOcr && EpubLayout == PdfEpubLayout.FixedLayout)
+            throw new RouteConvertUsageException("OCR requires automatic or reflowable EPUB layout.");
         if (HasTextOptions && RouteId != "txt-pdf") throw new RouteConvertUsageException("Text encoding and tabs require TXT-to-PDF conversion.");
         if (HasDiagramOptions && !IsDrawInput) throw new RouteConvertUsageException("Diagram options require ODG or FODG input.");
         if (FailOnLoss && RouteId is "doc-pdf" or "docx-pdf" or "txt-pdf" or "xlsx-pdf" or "pptx-pdf")

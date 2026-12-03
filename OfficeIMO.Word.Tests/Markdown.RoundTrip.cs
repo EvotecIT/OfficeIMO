@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests
         {
             using var document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Due ");
-            paragraph._paragraph.Append(new SimpleField(new Run(new Text("2020-01-02"))) { Instruction = " DATE \\@ \"yyyy-MM-dd\" " });
+            paragraph.Edit(p => p.Append(new SimpleField(new Run(new Text("2020-01-02"))) { Instruction = " DATE \\@ \"yyyy-MM-dd\" " }));
             paragraph.AddText(" confirmed").SetItalic();
             string markdown = ((document.ToMarkdown().ToMarkdown()));
             Assert.Contains("Due 2020-01-02", markdown);
@@ -37,11 +37,11 @@ namespace OfficeIMO.Tests
             using var document = WordDocument.Create();
             var cell = document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0];
             cell.Paragraphs[0].AddText("Value");
-            cell.SdkCell().TableCellProperties!.TableCellBorders = new TableCellBorders();
+            cell.Edit(c => c.TableCellProperties!.TableCellBorders = new TableCellBorders());
             WordToMarkdownResult emptyBorders = document.ConvertToMarkdownWithEvidence();
             Assert.False(emptyBorders.Report.HasLoss);
             emptyBorders.Report.ThrowIfLoss();
-            cell.SdkCell().TableCellProperties.TableCellBorders.Append(new TopBorder { Val = BorderValues.None });
+            cell.Edit(c => c.TableCellProperties!.TableCellBorders!.Append(new TopBorder { Val = BorderValues.None }));
             WordToMarkdownResult authoredBorder = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(authoredBorder.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
             Assert.True(authoredBorder.Report.HasLoss);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests
             var cell = document.AddTable(1, 2, WordTableStyle.TableNormal).Rows[0].Cells[0];
             cell.Paragraphs[0].AddText("Combined");
             cell.MergeHorizontally(1);
-            cell.SdkCell().TableCellProperties!.TableCellBorders = new TableCellBorders(new TopBorder { Val = BorderValues.None });
+            cell.Edit(c => c.TableCellProperties!.TableCellBorders = new TableCellBorders(new TopBorder { Val = BorderValues.None }));
             WordToMarkdownResult result = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("cell merges", StringComparison.Ordinal));
             Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
@@ -64,15 +64,15 @@ namespace OfficeIMO.Tests
         public void WordToMarkdown_ReportsDirectAndInheritedTableBorders()
         {
             using var document = WordDocument.Create();
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(new BasedOn { Val = "TableGrid" }) { Type = StyleValues.Table, StyleId = "InheritedGrid" }));
             WordTable direct = document.AddTable(1, 1, WordTableStyle.TableNormal);
             direct.Rows[0].Cells[0].Paragraphs[0].Text = "Direct";
-            direct._table.TableProperties!.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Single });
+            direct.Edit(t => t.GetFirstChild<TableProperties>()!.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Single }));
             WordToMarkdownResult directResult = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(directResult.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
-            direct._table.TableProperties.TableBorders = null;
+            direct.Edit(t => t.GetFirstChild<TableProperties>()!.TableBorders = null);
             direct.Style = WordTableStyle.TableGrid;
-            direct._table.TableProperties.TableStyle!.Val = "InheritedGrid";
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(new BasedOn { Val = "TableGrid" }) { Type = StyleValues.Table, StyleId = "InheritedGrid" });
+            direct.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle!.Val = "InheritedGrid");
             WordToMarkdownResult inheritedResult = document.ConvertToMarkdownWithEvidence();
             Assert.Contains(inheritedResult.Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
         }
@@ -81,15 +81,15 @@ namespace OfficeIMO.Tests
         public void WordToMarkdown_ReportsBordersFromEnabledConditionalTableStyle()
         {
             using var document = WordDocument.Create();
-            WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-            table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional";
-            table._table.TableProperties!.TableStyle!.Val = "ConditionalOnly";
             var conditional = new TableStyleProperties
             {
                 Type = TableStyleOverrideValues.FirstRow
             };
             conditional.Append(new TableStyleConditionalFormattingTableCellProperties(new TableCellBorders(new TopBorder { Val = BorderValues.Single })));
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(conditional) { Type = StyleValues.Table, StyleId = "ConditionalOnly" });
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(conditional) { Type = StyleValues.Table, StyleId = "ConditionalOnly" }));
+            WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
+            table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional";
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle!.Val = "ConditionalOnly");
             table.ConditionalFormattingFirstRow = false;
             Assert.DoesNotContain(document.ConvertToMarkdownWithEvidence().Report.Diagnostics, diagnostic => diagnostic.Message.Contains("table borders", StringComparison.Ordinal));
             table.ConditionalFormattingFirstRow = true;

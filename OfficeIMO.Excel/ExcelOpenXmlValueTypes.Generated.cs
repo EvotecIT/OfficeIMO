@@ -532,7 +532,7 @@ public enum ExcelVerticalAlignment {
     Distributed,
 }
 
-internal static partial class ExcelOpenXmlValueTypeExtensions {
+internal static class ExcelOpenXmlValueTypeExtensions {
     private static readonly string[] ExcelSparklineTypeTokens = {
         "line",
         "column",
@@ -1121,4 +1121,9 @@ internal static partial class ExcelOpenXmlValueTypeExtensions {
         return tokens[index];
     }
 
+    private static int FindToken(string token, string[] tokens, string enumName) {
+        int index = Array.IndexOf(tokens, token);
+        if (index < 0) throw new ArgumentOutOfRangeException(nameof(token), token, $"Unsupported {enumName} token.");
+        return index;
+    }
 }

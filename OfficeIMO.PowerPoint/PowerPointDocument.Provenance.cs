@@ -34,6 +34,7 @@ public sealed partial class PowerPointDocument {
     private const string SignatureContentType = "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
     private const string PackageRelationshipsPart = "/_rels/.rels";
     private const string ExtendedPropertiesNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties";
+    private const string StrictExtendedPropertiesNamespace = "http://purl.oclc.org/ooxml/officeDocument/extendedProperties";
 
     private static void ValidatePackage(byte[] data, string fileName, OfficeProvenanceOptions options) {
         OfficeProvenanceZip.ValidateForOwningPackageMutation(data, options);
@@ -57,7 +58,7 @@ public sealed partial class PowerPointDocument {
             throw new InvalidDataException("The memory-only workflow requires a PPTX presentation, not a macro-enabled presentation, template, or slideshow.");
 
         FindProvenancePart(package, OfficeOpcPackage.CorePropertiesRelationshipType, PowerPointPackageModel.CorePropertiesContentType);
-        FindProvenancePart(package, ExtendedPropertiesRelationshipType, PowerPointPackageModel.ExtendedPropertiesContentType);
+        FindApplicationPart(package);
         FindProvenancePart(package, DigitalSignatureOriginRelationshipType, SignatureOriginContentType);
     }
 
@@ -98,6 +99,13 @@ public sealed partial class PowerPointDocument {
         return first;
     }
 
+    // Strict packages spell the relationship 'extendedProperties'; reading normalizes only its prefix.
+    private const string StrictExtendedPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extendedProperties";
+
+    private static string? FindApplicationPart(OfficeOpcPackage package) =>
+        (FindProvenancePart(package, ExtendedPropertiesRelationshipType, PowerPointPackageModel.ExtendedPropertiesContentType) ??
+         FindProvenancePart(package, StrictExtendedPropertiesRelationshipType, PowerPointPackageModel.ExtendedPropertiesContentType))?.TargetPartName;
+
     private static bool HasPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) =>
         OfficeProvenanceZip.HasNativePackageSignature(data, options) ||
         HasRelationshipOwnedApplicationSignatureMetadata(data, options.Limits);
@@ -105,7 +113,7 @@ public sealed partial class PowerPointDocument {
     private static bool HasRelationshipOwnedApplicationSignatureMetadata(byte[] data, OfficeProvenanceOptions limits) {
         using var stream = new MemoryStream(data, writable: false);
         using OfficeOpcPackage package = OpenProvenancePackage(stream, limits);
-        string? application = FindProvenancePart(package, ExtendedPropertiesRelationshipType, PowerPointPackageModel.ExtendedPropertiesContentType)?.TargetPartName;
+        string? application = FindApplicationPart(package);
         return HasApplicationSignatureMetadata(package, application, limits);
     }
 
@@ -123,13 +131,14 @@ public sealed partial class PowerPointDocument {
         // The SDK reads a direct typed property. Same-named elements in producer extensions or alternate
         // content cannot supply a signature or be removed with the property.
         using var reader = XmlReader.Create(stream, OfficeProvenanceXml.CreateReaderSettings(limits));
-        if (reader.MoveToContent() != XmlNodeType.Element ||
-            reader.LocalName != "Properties" || reader.NamespaceURI != ExtendedPropertiesNamespace) {
+        if (reader.MoveToContent() != XmlNodeType.Element || reader.LocalName != "Properties" ||
+            reader.NamespaceURI is not (ExtendedPropertiesNamespace or StrictExtendedPropertiesNamespace)) {
             throw new InvalidDataException("Cannot load the root element from the part. The part contains invalid data.");
         }
+        string rootNamespace = reader.NamespaceURI;
         while (reader.Read()) {
             if (reader.NodeType == XmlNodeType.Element && reader.Depth == 1 &&
-                reader.LocalName == "DigSig" && reader.NamespaceURI == ExtendedPropertiesNamespace) return true;
+                reader.LocalName == "DigSig" && reader.NamespaceURI == rootNamespace) return true;
         }
         return false;
     }
@@ -139,7 +148,7 @@ public sealed partial class PowerPointDocument {
         using var source = new MemoryStream(data, writable: false);
         using OfficeOpcPackage package = OpenProvenancePackage(source, limits);
         OfficeOpcRelationship? origin = FindProvenancePart(package, DigitalSignatureOriginRelationshipType, SignatureOriginContentType);
-        string? application = FindProvenancePart(package, ExtendedPropertiesRelationshipType, PowerPointPackageModel.ExtendedPropertiesContentType)?.TargetPartName;
+        string? application = FindApplicationPart(package);
         bool hasApplicationMetadata = HasApplicationSignatureMetadata(package, application, limits);
         if (origin == null && !hasApplicationMetadata) return new OfficeProvenanceSignatureStripResult(data, hadSignatures: false);
 
@@ -186,7 +195,7 @@ public sealed partial class PowerPointDocument {
         const int ns = OfficeXmlNamespaces.ExtendedProperties;
         for (int signature = tree.FindChild(tree.Root, ns, "DigSig"); signature != OfficeXmlTree.NoNode;) {
             int next = tree.FindNextSibling(signature, ns, "DigSig");
-            if (tree.UriIdOf(signature) == OfficeXmlNamespaces.TransitionalUriId(ns)) tree.Remove(signature);
+            if (tree.UriIdOf(signature) == tree.UriIdOf(tree.Root)) tree.Remove(signature);
             signature = next;
         }
     }

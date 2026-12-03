@@ -29,17 +29,18 @@ public partial class Word {
     public void HeaderFooterSpacingSurvivesAlternateStoryPaths(bool footer, string route, bool characterStyle) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY");
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })));
         bool reset = route.Contains("reset", StringComparison.Ordinal);
         int scale = reset ? 100 : 200;
         int tracking = reset ? 0 : 20;
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Spacing { Val = 20 }, new W.CharacterScale { Val = 200L })) {
-            StyleId = "ExpandedParagraph", Type = W.StyleValues.Paragraph
-        });
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Spacing { Val = tracking }, new W.CharacterScale { Val = scale })) {
-            StyleId = "VisibleSpacing", Type = W.StyleValues.Character
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(new W.RunPropertiesBaseStyle(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" })));
+            styles.Append(new W.Style(new W.StyleRunProperties(new W.Spacing { Val = 20 }, new W.CharacterScale { Val = 200L })) {
+                StyleId = "ExpandedParagraph", Type = W.StyleValues.Paragraph
+            });
+            styles.Append(new W.Style(new W.StyleRunProperties(new W.Spacing { Val = tracking }, new W.CharacterScale { Val = scale })) {
+                StyleId = "VisibleSpacing", Type = W.StyleValues.Character
+            });
         });
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph outer = story.AddParagraph();
@@ -61,17 +62,17 @@ public partial class Word {
         ApplyClosureSpacing(first, characterStyle, scale, tracking);
         // Empty structural runs must not replace the visible text's typography.
         if (!route.Contains("textbox", StringComparison.Ordinal))
-            first._paragraph.InsertAfter(new W.Run(), first._paragraph.ParagraphProperties);
+            first.Edit(p => p.InsertAfter(new W.Run(), p.ParagraphProperties));
         if (route.StartsWith("join", StringComparison.Ordinal)) {
             HideJoinMark(first, true);
             WordParagraph second = story.AddParagraph("MMX");
             second.SetStyleId("Normal");
             if (reset) second.SetStyleId("ExpandedParagraph");
             ApplyClosureSpacing(second, characterStyle, scale, tracking);
-            second._paragraph.InsertAfter(new W.Run(), second._paragraph.ParagraphProperties);
+            second.Edit(p => p.InsertAfter(new W.Run(), p.ParagraphProperties));
         }
         Assert.Empty(document.ValidateDocument());
-        string before = footer ? document.PageSetup.Footer._footer!.OuterXml : document.PageSetup.Header._header!.OuterXml;
+        string before = footer ? document.PageSetup.Footer.Xml().OuterXml : document.PageSetup.Header.Xml().OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -85,7 +86,7 @@ public partial class Word {
             Letter b = pdf.GetPage(1).Letters.Single(letter => letter.Value == "B" && Math.Abs(letter.StartBaseLine.Y - a.StartBaseLine.Y) < 0.01D);
             Assert.InRange(Math.Abs(b.StartBaseLine.X - a.StartBaseLine.X - (8.004D * scale / 100D + tracking / 20D)), 0D, 0.03D);
         }
-        Assert.Equal(before, footer ? document.PageSetup.Footer._footer!.OuterXml : document.PageSetup.Header._header!.OuterXml);
+        Assert.Equal(before, footer ? document.PageSetup.Footer.Xml().OuterXml : document.PageSetup.Header.Xml().OuterXml);
     }
 
     [Theory]
@@ -102,8 +103,8 @@ public partial class Word {
         secondBox.Style = WordParagraphStyles.Normal; secondBox.CharacterScale = 50; secondBox.Spacing = OfficeLength.Emus((long)(-10) * 635);
         // Imported boxes commonly end with the paragraph rather than a hard break.
         // Identical surrounding text must still keep its own run formatting.
-        firstBox._paragraph.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove());
-        secondBox._paragraph.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove());
+        firstBox.Edit(p => p.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove()));
+        secondBox.Edit(p => p.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove()));
         using var pdf = OpenJoinedParagraphPdf(document);
         Letter[] text = pdf.GetPage(1).Letters.Where(letter => letter.Value is "M" or "X").ToArray();
         Assert.Equal(string.Concat(Enumerable.Repeat("MMMMX", 4)), string.Concat(text.Select(letter => letter.Value)));
@@ -130,17 +131,19 @@ public partial class Word {
         WordParagraph first = outer.AddTextBox("MMMMX", WordImageTextWrapping.Square).Paragraphs.Single();
         WordParagraph suffix = outer.AddText("MMMMX");
         if (pageField)
-            outer._paragraph.InsertBefore(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " }, suffix._run);
+            outer.Edit(p => p.InsertBefore(new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " }, p.Elements<W.Run>().Last()));
         WordParagraph second = suffix.AddTextBox("MMMMX", WordImageTextWrapping.Square).Paragraphs.Single();
+        W.ParagraphProperties templateProperties = template.Xml().ParagraphProperties!;
         foreach (WordParagraph item in new[] { first, second }) {
-            item._paragraph.ParagraphProperties = (W.ParagraphProperties)template._paragraph.ParagraphProperties!.CloneNode(true);
-            item._paragraph.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove());
+            item.Edit(p => {
+                p.ParagraphProperties = (W.ParagraphProperties)templateProperties.CloneNode(true);
+                p.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove());
+            });
         }
         // A plain numbered peer must not switch the whole mixed story to a
         // renderer that drops its surrounding text or page field.
-        story.AddParagraph("PLAIN-PEER")._paragraph.ParagraphProperties =
-            (W.ParagraphProperties)template._paragraph.ParagraphProperties!.CloneNode(true);
-        template._paragraph.Remove();
+        story.AddParagraph("PLAIN-PEER").Edit(p => p.ParagraphProperties = (W.ParagraphProperties)templateProperties.CloneNode(true));
+        WordPartXml.EditBody(document, body => body.Elements<W.Paragraph>().Single(p => p.InnerText == "Template").Remove());
         document.AddParagraph("Body");
         using var pdf = OpenJoinedParagraphPdf(document);
         string visible = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -155,9 +158,11 @@ public partial class Word {
 
     private static void ApplyClosureSpacing(WordParagraph paragraph, bool characterStyle, int scale, int tracking) {
         if (characterStyle) {
-            W.Run run = paragraph._paragraph.Elements<W.Run>().Last();
-            run.RunProperties ??= new W.RunProperties();
-            run.RunProperties.RunStyle = new W.RunStyle { Val = "VisibleSpacing" };
+            paragraph.Edit(p => {
+                W.Run run = p.Elements<W.Run>().Last();
+                run.RunProperties ??= new W.RunProperties();
+                run.RunProperties.RunStyle = new W.RunStyle { Val = "VisibleSpacing" };
+            });
         } else {
             paragraph.CharacterScale = scale;
             paragraph.Spacing = OfficeLength.Emus((long)(tracking) * 635);

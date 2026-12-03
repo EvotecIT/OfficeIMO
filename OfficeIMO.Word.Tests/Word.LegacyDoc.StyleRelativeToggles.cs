@@ -1,6 +1,8 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using OpenMcdf;
 using Xunit;
@@ -15,7 +17,6 @@ public partial class Word {
         const string body = "Body before textbox\r";
         string source = Path.Combine(_directoryWithFiles, $"TextboxRelative{operand}.doc");
         using (var document = WordDocument.Create()) {
-            _ = document._wordprocessingDocument;
             document.AddParagraph(body.TrimEnd('\r'));
             WordParagraph styled = document.AddParagraph("StyledTextboxMarker").SetStyle(WordParagraphStyles.Heading4);
             styled.Bold = true;
@@ -23,10 +24,11 @@ public partial class Word {
             WordParagraph normalParagraph = document.AddParagraph("NormalTextboxMarker").SetStyle(WordParagraphStyles.Normal);
             normalParagraph.Bold = true;
             normalParagraph.Italic = true;
-            Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
-            normal.StyleRunProperties = new StyleRunProperties(new Bold { Val = false }, new Italic { Val = false });
-            EnsureParagraphStyle(styles, WordParagraphStyles.Heading4.ToStringStyle()).StyleRunProperties = new StyleRunProperties(new Bold(), new Italic());
+            WordPartXml.EditStyles(document, styles => {
+                Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
+                normal.StyleRunProperties = new StyleRunProperties(new Bold { Val = false }, new Italic { Val = false });
+                EnsureParagraphStyle(styles, WordParagraphStyles.Heading4.ToStringStyle()).StyleRunProperties = new StyleRunProperties(new Bold(), new Italic());
+            });
             document.Save(source);
         }
         byte[] bytes = RewriteNativeRunToggleOperands(File.ReadAllBytes(source), (byte)operand, minimumChanges: 2);
@@ -44,18 +46,16 @@ public partial class Word {
             }
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(package.ToArray()));
-        _ = loaded._wordprocessingDocument;
         AssertTextbox(loaded);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(loaded.ToBytes()));
-        _ = reopened._wordprocessingDocument;
         AssertTextbox(reopened);
 
         void AssertTextbox(WordDocument document) {
             WordTextBox box = Assert.Single(document.TextBoxes);
-            Paragraph[] paragraphs = box.SdkTextBoxContent().Elements<Paragraph>().ToArray();
+            OfficeXmlNode[] paragraphs = box.BoxContentNode.Children(WordXml.W, "p").ToList().ToArray();
             Assert.Equal(2, paragraphs.Length);
-            var styled = new WordParagraph(document, paragraphs[0], newRun: false);
-            var normal = new WordParagraph(document, paragraphs[1], newRun: false);
+            WordParagraph styled = WordParagraph.Wrap(document, paragraphs[0]);
+            WordParagraph normal = WordParagraph.Wrap(document, paragraphs[1]);
             WordParagraph styledRun = Assert.Single(styled.GetRuns());
             WordParagraph normalRun = Assert.Single(normal.GetRuns());
             Assert.Equal("StyledTextboxMarker", styledRun.Text);
@@ -93,12 +93,13 @@ public partial class Word {
             Seed(endnote.AddParagraph("LaterEndnoteToggleMarker"));
             body.AddComment("OfficeIMO", "OI", "CommentToggleMarker");
             Seed(document.Comments.Single().Paragraphs.Single());
-            Styles styles = document._wordprocessingDocument!.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
-            normal.StyleRunProperties = new StyleRunProperties(new Bold { Val = inherited }, new Italic { Val = inherited });
-            Style heading = EnsureParagraphStyle(styles, WordParagraphStyles.Heading4.ToStringStyle());
-            heading.BasedOn = new BasedOn { Val = "Normal" };
-            heading.StyleRunProperties = new StyleRunProperties();
+            WordPartXml.EditStyles(document, styles => {
+                Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
+                normal.StyleRunProperties = new StyleRunProperties(new Bold { Val = inherited }, new Italic { Val = inherited });
+                Style heading = EnsureParagraphStyle(styles, WordParagraphStyles.Heading4.ToStringStyle());
+                heading.BasedOn = new BasedOn { Val = "Normal" };
+                heading.StyleRunProperties = new StyleRunProperties();
+            });
             document.Save(source);
 
             static void Seed(WordParagraph paragraph) {

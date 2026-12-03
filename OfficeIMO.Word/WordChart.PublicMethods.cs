@@ -210,17 +210,17 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="legendPosition">Desired legend position.</param>
         public WordChartLegend AddLegend(OfficeChartLegendPosition legendPosition) {
-            if (_chart.IsNone) throw new InvalidOperationException("The legend could not be attached.");
-            OfficeXmlNode existing = _chart.Child(NsC, "legend");
+            if (ChartNode.IsNone) throw new InvalidOperationException("The legend could not be attached.");
+            OfficeXmlNode existing = ChartNode.Child(NsC, "legend");
             if (!existing.IsNone) existing.Remove();
-            OfficeXmlNode legend = NewC(_chart, "legend");
+            OfficeXmlNode legend = NewC(ChartNode, "legend");
             AddC(legend, "legendPos", legendPosition.ToOpenXmlToken());
             AddC(legend, "overlay", false);
 
             // Insert legend in correct position according to OpenXML schema
             // Legend should come after PlotArea but before other elements like PlotVisibleOnly;
             // without PlotVisibleOnly it goes at the end.
-            legend = _chart.InsertBefore(legend, _chart.Child(NsC, "plotVisOnly"));
+            legend = ChartNode.InsertBefore(legend, ChartNode.Child(NsC, "plotVisOnly"));
             return new WordChartLegend(this, legend);
         }
 
@@ -302,7 +302,7 @@ namespace OfficeIMO.Word {
         /// <summary>The series of every chart group the native series colors apply to, in group-kind order.</summary>
         private List<OfficeXmlNode> ColorableSeries() {
             var series = new List<OfficeXmlNode>();
-            OfficeXmlNode plot = PlotAreaOf(_chart);
+            OfficeXmlNode plot = PlotAreaOf(ChartNode);
             if (plot.IsNone) return series;
             foreach (string group in ColorableGroups) {
                 foreach (OfficeXmlNode chartGroup in plot.Children(NsC, group)) {
@@ -446,7 +446,7 @@ namespace OfficeIMO.Word {
         }
 
         private WordChart ApplyPaletteToSeries(OfficeIMO.OfficeColor[] palette, bool semanticOutcomes, Dictionary<string, OfficeIMO.OfficeColor>? overrides) {
-            if (PlotAreaOf(_chart).IsNone) return this;
+            if (PlotAreaOf(ChartNode).IsNone) return this;
             var map = OutcomeColors(overrides);
 
             int idxPal = 0;

@@ -9,66 +9,93 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_StructuralRows_RejectsFormulaBackedPivotSourceHeaderDeletion() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = CreatePivotSheet(document);
-            WorksheetSource source = Assert.Single(
-                sheet.WorksheetPart.PivotTableParts).PivotTableCacheDefinitionPart!
-                .PivotCacheDefinition!.CacheSource!.WorksheetSource!;
-            source.Reference = null;
-            source.Sheet = null;
-            source.Name = "PivotSource";
-            var definedName = new DefinedName("OFFSET(Data!$A$1,0,0,3,2)") {
-                Name = "PivotSource"
-            };
-            document.WorkbookRoot.DefinedNames = new DefinedNames(definedName);
+            using var original = ExcelDocument.Create(new MemoryStream());
+            string sheetName = CreatePivotSheet(original).Name;
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                WorksheetSource source = Assert.Single(
+                    workbookPart.WorksheetParts.SelectMany(part => part.PivotTableParts)).PivotTableCacheDefinitionPart!
+                    .PivotCacheDefinition!.CacheSource!.WorksheetSource!;
+                source.Reference = null;
+                source.Sheet = null;
+                source.Name = "PivotSource";
+                workbookPart.Workbook.DefinedNames = new DefinedNames(new DefinedName("OFFSET(Data!$A$1,0,0,3,2)") {
+                    Name = "PivotSource"
+                });
+            });
+            ExcelSheet sheet = document[sheetName];
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.DeleteRows(1));
 
             Assert.Contains("header row", exception.Message);
-            Assert.Equal("OFFSET(Data!$A$1,0,0,3,2)", definedName.Text);
+            using (var snapshot = SdkPackageSnapshot.Open(document)) {
+                DefinedName definedName = Assert.Single(snapshot.WorkbookPart.Workbook.DefinedNames!.Elements<DefinedName>());
+                Assert.Equal("OFFSET(Data!$A$1,0,0,3,2)", definedName.Text);
+            }
             Assert.Equal("Region", sheet.Cell(1, 1).GetValue<string>());
         }
 
         [Fact]
         public void Test_StructuralRows_RewritesSharedChartPartOnlyOnce() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = document.AddSheet("Data");
-            data.Cell(5, 1).SetValue(1);
-            ExcelSheet firstOwner = CreateChartOwner(document, "First owner");
-            ExcelSheet secondOwner = CreateChartOwner(document, "Second owner");
-
-            ChartPart sharedChartPart = Assert.Single(firstOwner.WorksheetPart.DrawingsPart!.ChartParts);
-            C.Formula formula = sharedChartPart.ChartSpace.Descendants<C.Formula>().First();
-            formula.Text = "Data!A5";
-            DrawingsPart secondDrawings = secondOwner.WorksheetPart.DrawingsPart!;
-            ChartPart replacedPart = Assert.Single(secondDrawings.ChartParts);
-            string relationshipId = secondDrawings.GetIdOfPart(replacedPart);
-            secondDrawings.DeletePart(replacedPart);
-            secondDrawings.AddPart(sharedChartPart, relationshipId);
+            using var source = ExcelDocument.Create(new MemoryStream());
+            source.AddSheet("Data").Cell(5, 1).SetValue(1);
+            CreateChartOwner(source, "First owner");
+            CreateChartOwner(source, "Second owner");
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                WorksheetPart Owner(string name) {
+                    Sheet entry = package.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().First(candidate => candidate.Name?.Value == name);
+                    return (WorksheetPart)package.WorkbookPart.GetPartById(entry.Id!.Value!);
+                }
+                ChartPart sharedChartPart = Assert.Single(Owner("First owner").DrawingsPart!.ChartParts);
+                sharedChartPart.ChartSpace.Descendants<C.Formula>().First().Text = "Data!A5";
+                DrawingsPart secondDrawings = Owner("Second owner").DrawingsPart!;
+                ChartPart replacedPart = Assert.Single(secondDrawings.ChartParts);
+                string relationshipId = secondDrawings.GetIdOfPart(replacedPart);
+                secondDrawings.DeletePart(replacedPart);
+                secondDrawings.AddPart(sharedChartPart, relationshipId);
+            });
+            ExcelSheet data = document["Data"];
 
             data.InsertRows(5);
 
-            Assert.Equal("Data!A6", formula.Text);
-            Assert.Same(sharedChartPart, Assert.Single(secondDrawings.ChartParts));
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            ChartPart sharedChartPart = Assert.Single(snapshot.Worksheet("First owner").DrawingsPart!.ChartParts);
+            Assert.Equal("Data!A6", sharedChartPart.ChartSpace.Descendants<C.Formula>().First().Text);
+            Assert.Equal(sharedChartPart.Uri, Assert.Single(snapshot.Worksheet("Second owner").DrawingsPart!.ChartParts).Uri);
         }
 
         [Fact]
         public void Test_StructuralRows_ClampsCompletelyDeletedTwoCellAnchor() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = CreateDrawingSheet(document);
-            Xdr.TwoCellAnchor anchor = ReplaceWithTwoCellAnchor(
-                sheet,
-                fromRow: 4,
-                toRow: 10,
-                toRowOffset: "0",
-                Xdr.EditAsValues.TwoCell);
+            using var source = ExcelDocument.Create(new MemoryStream());
+            string sheetName = CreateDrawingSheet(source).Name;
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                Xdr.WorksheetDrawing drawing = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing!;
+                Xdr.OneCellAnchor oneCellAnchor = Assert.Single(drawing.Elements<Xdr.OneCellAnchor>());
+                drawing.Append(new Xdr.TwoCellAnchor(
+                    new Xdr.FromMarker(
+                        new Xdr.ColumnId("3"),
+                        new Xdr.ColumnOffset("0"),
+                        new Xdr.RowId("4"),
+                        new Xdr.RowOffset("0")),
+                    new Xdr.ToMarker(
+                        new Xdr.ColumnId("8"),
+                        new Xdr.ColumnOffset("0"),
+                        new Xdr.RowId("10"),
+                        new Xdr.RowOffset("0")),
+                    oneCellAnchor.GetFirstChild<Xdr.GraphicFrame>()!.CloneNode(true),
+                    new Xdr.ClientData()) {
+                    EditAs = Xdr.EditAsValues.TwoCell
+                });
+                oneCellAnchor.Remove();
+            });
+            ExcelSheet sheet = document[sheetName];
 
             sheet.DeleteRows(5, 6);
 
+            using var snapshot = SdkPackageSnapshot.Open(document);
             Xdr.TwoCellAnchor retained = Assert.Single(
-                sheet.WorksheetPart.DrawingsPart!.WorksheetDrawing!.Elements<Xdr.TwoCellAnchor>());
-            Assert.Same(anchor, retained);
+                snapshot.Worksheet(sheetName).DrawingsPart!.WorksheetDrawing!.Elements<Xdr.TwoCellAnchor>());
             Assert.Equal("4", retained.FromMarker!.RowId!.Text);
             Assert.Equal("4", retained.ToMarker!.RowId!.Text);
             Assert.Empty(document.ValidateOpenXml());

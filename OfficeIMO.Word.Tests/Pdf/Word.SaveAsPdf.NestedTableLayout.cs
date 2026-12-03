@@ -20,7 +20,7 @@ public partial class Word {
         inner.Rows[0].Cells[0].Paragraphs[0].Text = "INNERLEFT";
         inner.Rows[0].Cells[1].Paragraphs[0].Text = "INNERRIGHT";
         cell.AddParagraph("AFTERINNER");
-        string sourceXml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string sourceXml = WordPartXml.Document(document).OuterXml;
 
         var result = document.ConvertToPdfWithEvidence();
         using PdfPigDocument pdf = PdfPigDocument.Open(result.ToBytes());
@@ -30,7 +30,7 @@ public partial class Word {
         var before = Assert.Single(words, word => word.Text == "BEFOREINNER");
         var after = Assert.Single(words, word => word.Text == "AFTERINNER");
 
-        Assert.Equal(sourceXml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(sourceXml, WordPartXml.Document(document).OuterXml);
         Assert.Equal(left.BoundingBox.Bottom, right.BoundingBox.Bottom, precision: 2);
         Assert.True(right.BoundingBox.Left > left.BoundingBox.Right,
             "Distinct inner columns must retain their horizontal placement.");
@@ -79,7 +79,7 @@ public partial class Word {
         }
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "INNERPEER");
         ConfigureNestedLayoutParagraph(host.AddParagraph(), "NESTAFTER");
-        string original = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
@@ -117,7 +117,7 @@ public partial class Word {
             }
         }
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -135,9 +135,10 @@ public partial class Word {
             new W.Paragraph(RichNoteRun("NOTEAFTER")));
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement notes = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
-        string original = main.Document.OuterXml + notes.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml
+            + (endnote ? WordPartXml.Endnotes(document)!.OuterXml : WordPartXml.Footnotes(document)!.OuterXml)
+            + WordPartXml.Styles(document).OuterXml;
+        string original = SourceXml();
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -158,7 +159,7 @@ public partial class Word {
         Assert.True(FindRichNoteToken(letters, "LINKTARGET")[0].StartBaseLine.Y > left[0].StartBaseLine.Y);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code is "native-nested-table-layout-approximated" or
             "native-footnote-placement-approximated" or "native-endnote-content-approximated" or "native-endnote-continuation-approximated");
-        Assert.Equal(original, main.Document.OuterXml + notes.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(original, SourceXml());
         Assert.Empty(document.ValidateDocument());
     }
 
@@ -173,7 +174,7 @@ public partial class Word {
         inner.Rows[0].Cells[1].Paragraphs[0].Text = "FALLBACKRIGHT";
         outer.Rows[0].Cells[1].Paragraphs[0].Text = "UPPERPEER";
         outer.Rows[1].Cells[1].Paragraphs[0].Text = "LOWERPEER";
-        string original = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -184,13 +185,12 @@ public partial class Word {
             item => item.Code == "native-nested-table-layout-approximated");
         Assert.Equal(OfficeConversionLossKind.Approximation, warning.LossKind);
         Assert.True(result.HasLoss);
-        Assert.Equal(original, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml);
     }
 
     [Fact]
     public void SaveAsPdf_NestedTableAfterWrappedPicturePreservesContentAndReportsLayoutFallback() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordParagraph anchorParagraph = document.AddParagraph();
         ConfigureNestedLayoutParagraph(anchorParagraph, "PICTUREANCHOR");
         using var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 2));
@@ -199,12 +199,14 @@ public partial class Word {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(120L * 12700L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0L);
-        DW.Anchor pictureAnchor = image.SdkDrawing().Anchor!;
-        pictureAnchor.DistanceFromLeft = pictureAnchor.DistanceFromRight = 0U;
-        pictureAnchor.DistanceFromTop = pictureAnchor.DistanceFromBottom = 0U;
-        pictureAnchor.BehindDoc = false;
-        foreach (DW.EffectExtent extent in pictureAnchor.Descendants<DW.EffectExtent>())
-            extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = 0L;
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, image.ImageDrawingNode, drawing => {
+            DW.Anchor pictureAnchor = drawing.Anchor!;
+            pictureAnchor.DistanceFromLeft = pictureAnchor.DistanceFromRight = 0U;
+            pictureAnchor.DistanceFromTop = pictureAnchor.DistanceFromBottom = 0U;
+            pictureAnchor.BehindDoc = false;
+            foreach (DW.EffectExtent extent in pictureAnchor.Descendants<DW.EffectExtent>())
+                extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = 0L;
+        });
 
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(outer, 6000, 6000);
@@ -217,9 +219,9 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(host.AddParagraph(), "WRAPAFTER");
         ConfigureNestedLayoutParagraph(document.AddParagraph(), "BODYAFTER");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml +
-            main.DocumentSettingsPart!.Settings!.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml;
+        string original = SourceXml();
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
@@ -241,8 +243,7 @@ public partial class Word {
             "native-anchored-image-wrap-approximated");
         Assert.Single(result.Warnings, item => item.Code == "native-nested-table-layout-approximated");
         Assert.True(result.HasLoss);
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml +
-            main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(original, SourceXml());
     }
 
     [Fact]
@@ -262,7 +263,7 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(nested.Rows[0].Cells[0].Paragraphs[0], "NestedPeer");
         ConfigureNestedLayoutParagraph(nestedHost.AddParagraph(), "NestedAfter");
         ConfigureNestedLayoutParagraph(outer.Rows[0].Cells[2].Paragraphs[0], "ShortPeer");
-        string original = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(200D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
@@ -275,7 +276,7 @@ public partial class Word {
         foreach (string token in new[] { "NestedBefore", "NestedPeer", "NestedAfter", "ShortPeer" })
             Assert.Single(words, word => word.Text == token);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml);
     }
 
     private static (double BeforeX, double InnerX, double ColumnDistance) MeasureNestedTableFrame(
@@ -295,7 +296,7 @@ public partial class Word {
         }
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "LEFT");
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "RIGHT");
-        string original = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)),
@@ -309,7 +310,7 @@ public partial class Word {
         var right = Assert.Single(words, word => word.Text == "RIGHT");
         Assert.Equal(left.BoundingBox.Bottom, right.BoundingBox.Bottom, precision: 2);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(document).OuterXml);
         return (before.BoundingBox.Left, left.BoundingBox.Left, right.BoundingBox.Left - left.BoundingBox.Left);
     }
 

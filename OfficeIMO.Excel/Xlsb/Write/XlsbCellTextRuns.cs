@@ -47,8 +47,6 @@ internal sealed class XlsbCellTextRuns {
                 return decoded.ToString();
             case "str":
                 return Utilities.ExcelSanitizer.DecodeXString(rawValue);
-            case "e" when cell.Attribute("vm") != null && cell.SdkElement is ExcelGridCell richError:
-                return sheet.GetCellText(richError);
             default:
                 return rawValue;
         }

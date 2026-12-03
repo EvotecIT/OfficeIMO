@@ -16,19 +16,18 @@ public partial class Word {
     [InlineData("footer", "character")]
     public void SaveAsPdf_DocumentHiddenDefaultControlsTextVisibility(string location, string visibleOverride) {
         using WordDocument document = CreateDocumentHiddenDefaultFixture();
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.Append(new W.Style(new W.StyleName { Val = "Visible Override" },
+        WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Visible Override" },
             new W.BasedOn { Val = "Normal" }, new W.StyleRunProperties(new W.Vanish { Val = false })) {
             StyleId = "VisibleOverride", Type = visibleOverride == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character
-        });
+        }));
         WordParagraph paragraph = AddDocumentHiddenDefaultParagraph(document, location);
         if (visibleOverride == "paragraph") paragraph.SetStyleId("VisibleOverride");
-        paragraph._paragraph.Append(new W.Run(new W.Text("SECRET")));
+        paragraph.Edit(paragraphXml => paragraphXml.Append(new W.Run(new W.Text("SECRET"))));
         var overrideProperties = new W.RunProperties();
         if (visibleOverride == "character") overrideProperties.AddChild(new W.RunStyle { Val = "VisibleOverride" }, true);
         if (visibleOverride == "direct") overrideProperties.AddChild(new W.Vanish { Val = false }, true);
-        paragraph._paragraph.Append(new W.Run(overrideProperties, new W.Text("OVERRIDE")),
-            new W.Run(new W.RunProperties(new W.Vanish { Val = false }), new W.Text("VISIBLE")));
+        paragraph.Edit(paragraphXml => paragraphXml.Append(new W.Run(overrideProperties, new W.Text("OVERRIDE")),
+            new W.Run(new W.RunProperties(new W.Vanish { Val = false }), new W.Text("VISIBLE"))));
         HideJoinMark(paragraph, false);
         Assert.Empty(document.ValidateDocument());
         using var pdf = OpenJoinedParagraphPdf(document);
@@ -56,7 +55,7 @@ public partial class Word {
             WordParagraph alpha = Add("A"); alpha.Hidden = false; HideJoinMark(alpha, false);
             if (includeBlank) {
                 WordParagraph blank = Add(string.Empty);
-                blank._paragraph.RemoveAllChildren<W.Run>();
+                blank.Edit(paragraphXml => paragraphXml.RemoveAllChildren<W.Run>());
                 if (visibleMark) HideJoinMark(blank, false);
             }
             WordParagraph beta = Add("B"); beta.Hidden = false; HideJoinMark(beta, false);
@@ -81,7 +80,7 @@ public partial class Word {
         WordParagraph alpha = Add("ALPHA"); alpha.Hidden = false;
         if (visibleMark) HideJoinMark(alpha, false);
         WordParagraph beta = Add("BETA"); beta.Hidden = false; HideJoinMark(beta, false);
-        string source = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string source = WordPartXml.Document(document).OuterXml;
         Assert.Empty(document.ValidateDocument());
         using var pdf = OpenJoinedParagraphPdf(document);
         var letters = pdf.GetPage(1).Letters;
@@ -89,13 +88,13 @@ public partial class Word {
             Assert.Single(letters, letter => letter.Value == "B").StartBaseLine.Y;
         if (visibleMark) Assert.True(gap > 0D);
         else Assert.Equal(0D, gap, 3);
-        Assert.Equal(source, document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml);
+        Assert.Equal(source, WordPartXml.Document(document).OuterXml);
     }
 
     private static WordDocument CreateDocumentHiddenDefaultFixture() {
         WordDocument document = CreateJoinedParagraphDocument();
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.AddChild(new W.Vanish(), true);
+        WordPartXml.EditStyles(document, styles => styles
+            .DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.AddChild(new W.Vanish(), true));
         return document;
     }
 
@@ -106,7 +105,7 @@ public partial class Word {
             "table" => document.AddTable(1, 1).Rows[0].Cells[0].AddParagraph(removeExistingParagraphs: true),
             _ => document.AddParagraph()
         };
-        paragraph._paragraph.RemoveAllChildren<W.Run>();
+        paragraph.Edit(paragraphXml => paragraphXml.RemoveAllChildren<W.Run>());
         return paragraph;
     }
 }

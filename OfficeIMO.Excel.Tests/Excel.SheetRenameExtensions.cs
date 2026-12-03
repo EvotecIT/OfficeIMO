@@ -143,15 +143,12 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void RenameWorksheetPersistsRegisteredWorksheetExtensionFormulasAndPreservesVendorMarkup() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet data = document.AddSheet("Data");
-            data.Cell(1, 1).SetValue(1);
-            data.Cell(2, 1).SetValue(2);
-            ExcelSheet summary = document.AddSheet("Summary");
+            using var original = ExcelDocument.Create();
+            ExcelSheet originalData = original.AddSheet("Data");
+            originalData.Cell(1, 1).SetValue(1);
+            originalData.Cell(2, 1).SetValue(2);
+            ExcelSheet summary = original.AddSheet("Summary");
             summary.AddSparklines("'Data'!A1:A2", "A1");
-            var worksheet = summary.WorksheetPart.Worksheet;
-            var group = Assert.Single(worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.SparklineGroup>());
-            group.Formula = new OfficeFormula("'Data'!$A$1:$A$2");
             const string validationUri = "{CCE6A557-97BC-4B89-ADB6-D9C93CAAB3DF}";
             const string conditionalUri = "{78C0D931-6437-407D-A8EE-F0AAD7539E65}";
             const string vendorValidation = "urn:officeimo:opaque-validation";
@@ -166,20 +163,27 @@ namespace OfficeIMO.Tests {
                 + "<x14:cfvo type='formula'><xne:f>Data!$A$2</xne:f></x14:cfvo><x14:cfvo type='max'/>"
                 + "<x14:fillColor rgb='FFFF0000'/></x14:dataBar></x14:cfRule>"
                 + "<xne:sqref>C1</xne:sqref></x14:conditionalFormatting></x14:conditionalFormattings>";
-            var extensions = worksheet.GetFirstChild<WorksheetExtensionList>()!;
-            AddExtension("{F7C9EE02-42E1-4005-9D12-6889AFFD525C}",
-                "<x15:webExtensions><x15:webExtension appRef='Binding'><xne:f>Data!$A$1</xne:f></x15:webExtension></x15:webExtensions>");
-            AddExtension(validationUri, validation);
-            AddExtension(vendorValidation, validation);
-            AddExtension(conditionalUri, conditional);
-            AddExtension(vendorConditional, conditional);
-            void AddExtension(string uri, string payload) => extensions.AppendChild(new WorksheetExtension(
-                "<x:ext xmlns:x='http://schemas.openxmlformats.org/spreadsheetml/2006/main' "
-                + "xmlns:x14='http://schemas.microsoft.com/office/spreadsheetml/2009/9/main' "
-                + "xmlns:x15='http://schemas.microsoft.com/office/spreadsheetml/2010/11/main' "
-                + "xmlns:xne='http://schemas.microsoft.com/office/excel/2006/main' uri='" + uri + "'>"
-                + payload + "</x:ext>"));
-            worksheet.Save();
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                Sheet summaryEntry = package.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().Single(entry => entry.Name == "Summary");
+                var worksheet = ((WorksheetPart)package.WorkbookPart.GetPartById(summaryEntry.Id!.Value!)).Worksheet;
+                var group = Assert.Single(worksheet.Descendants<DocumentFormat.OpenXml.Office2010.Excel.SparklineGroup>());
+                group.Formula = new OfficeFormula("'Data'!$A$1:$A$2");
+                var extensions = worksheet.GetFirstChild<WorksheetExtensionList>()!;
+                AddExtension("{F7C9EE02-42E1-4005-9D12-6889AFFD525C}",
+                    "<x15:webExtensions><x15:webExtension appRef='Binding'><xne:f>Data!$A$1</xne:f></x15:webExtension></x15:webExtensions>");
+                AddExtension(validationUri, validation);
+                AddExtension(vendorValidation, validation);
+                AddExtension(conditionalUri, conditional);
+                AddExtension(vendorConditional, conditional);
+                void AddExtension(string uri, string payload) => extensions.AppendChild(new WorksheetExtension(
+                    "<x:ext xmlns:x='http://schemas.openxmlformats.org/spreadsheetml/2006/main' "
+                    + "xmlns:x14='http://schemas.microsoft.com/office/spreadsheetml/2009/9/main' "
+                    + "xmlns:x15='http://schemas.microsoft.com/office/spreadsheetml/2010/11/main' "
+                    + "xmlns:xne='http://schemas.microsoft.com/office/excel/2006/main' uri='" + uri + "'>"
+                    + payload + "</x:ext>"));
+                worksheet.Save();
+            });
+            ExcelSheet data = document["Data"];
 
             data.Name = "Renamed Data";
 

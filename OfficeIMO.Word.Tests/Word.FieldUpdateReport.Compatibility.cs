@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument source = WordDocument.Create()) {
                 WordTable table = source.AddTable(2, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "2";
-                table.Rows[1].Cells[0].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale"));
+                table.Rows[1].Cells[0].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(ABOVE) ", "stale")));
                 bytes = source.ToBytes();
             }
 
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
                 source.CustomProperties["Amount"] = new WordCustomProperty(1234);
-                source.AddParagraph()._paragraph.Append(BuildSimpleField(" DOCPROPERTY Amount ", "stale"));
+                source.AddParagraph().Edit(p => p.Append(BuildSimpleField(" DOCPROPERTY Amount ", "stale")));
                 bytes = source.ToBytes();
             }
 
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
                 if (date) source.Properties.Created = new DateTime(2024, 2, 3, 4, 5, 6, DateTimeKind.Utc);
                 else source.Properties.Title = "Seed title";
                 string instruction = date ? " CREATEDATE \\@ \"yyyy-MM-dd HH:mm:ss\" " : " TITLE ";
-                source.AddParagraph()._paragraph.Append(BuildSimpleField(instruction, "stale"));
+                source.AddParagraph().Edit(p => p.Append(BuildSimpleField(instruction, "stale")));
                 bytes = source.ToBytes();
             }
 

@@ -59,26 +59,29 @@ public partial class Word {
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
         AssertWord69NotePackage(reopened, new[] { "Fřtnote", "", "Edited footnote" }, "Edited endnote");
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
+        Assert.Empty(reopened.ValidateDocument());
 
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        string defaults = styles.DocDefaults!.OuterXml;
+        string defaults = WordPartXml.Styles(document).DocDefaults!.OuterXml;
         foreach (bool endnote in new[] { false, true }) {
             string prefix = endnote ? "Endnote" : "Footnote";
             string baseId = endnote ? "Heading2" : "Heading1";
-            W.Style noteStyle = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == prefix + "Text");
-            noteStyle.BasedOn!.Val = baseId;
-            string authoredStyle = noteStyle.OuterXml;
-            foreach (W.Style dependency in styles.Elements<W.Style>()
-                         .Where(style => style.StyleId?.Value == baseId || style.StyleId?.Value == baseId + "Char").ToArray()) {
-                dependency.Remove();
-            }
+            string authoredStyle = string.Empty;
+            WordPartXml.EditStyles(document, edited => {
+                W.Style noteStyle = edited.Elements<W.Style>().Single(style => style.StyleId?.Value == prefix + "Text");
+                noteStyle.BasedOn!.Val = baseId;
+                authoredStyle = noteStyle.OuterXml;
+                foreach (W.Style dependency in edited.Elements<W.Style>()
+                             .Where(style => style.StyleId?.Value == baseId || style.StyleId?.Value == baseId + "Char").ToArray()) {
+                    dependency.Remove();
+                }
+            });
 
             WordParagraph added = document.AddParagraph("Later " + prefix);
             if (endnote) added.AddEndNote("Later endnote");
             else added.AddFootNote("Later footnote");
 
-            Assert.Equal(authoredStyle, noteStyle.OuterXml);
+            W.Styles styles = WordPartXml.Styles(document);
+            Assert.Equal(authoredStyle, styles.Elements<W.Style>().Single(style => style.StyleId?.Value == prefix + "Text").OuterXml);
             Assert.Single(styles.Elements<W.Style>(), style => style.StyleId?.Value == baseId);
             Assert.Single(styles.Elements<W.Style>(), style => style.StyleId?.Value == baseId + "Char");
         }
@@ -97,14 +100,13 @@ public partial class Word {
         document.Save(output);
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
-        var main = reopened._wordprocessingDocument.MainDocumentPart!;
-        W.Footnote footnote = Assert.Single(main.FootnotesPart!.Footnotes.Elements<W.Footnote>(), note => note.Id?.Value > 0);
-        W.Endnote endnote = Assert.Single(main.EndnotesPart!.Endnotes.Elements<W.Endnote>(), note => note.Id?.Value > 0);
+        W.Footnote footnote = Assert.Single(WordPartXml.Footnotes(reopened)!.Elements<W.Footnote>(), note => note.Id?.Value > 0);
+        W.Endnote endnote = Assert.Single(WordPartXml.Endnotes(reopened)!.Elements<W.Endnote>(), note => note.Id?.Value > 0);
         Assert.Equal("", Assert.Single(footnote.Elements<W.Paragraph>()).InnerText);
         Assert.Equal(new[] { "21 literal note text", "Second paragraph", "" }, endnote.Elements<W.Paragraph>().Select(paragraph => paragraph.InnerText));
-        Assert.Single(main.Document.Descendants<W.FootnoteReference>());
-        Assert.Single(main.Document.Descendants<W.EndnoteReference>());
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
+        Assert.Single(WordPartXml.Document(reopened).Descendants<W.FootnoteReference>());
+        Assert.Single(WordPartXml.Document(reopened).Descendants<W.EndnoteReference>());
+        Assert.Empty(reopened.ValidateDocument());
     }
 
     [Theory]
@@ -170,10 +172,10 @@ public partial class Word {
         Assert.Contains(reopened.EndNotes[0].Paragraphs!, paragraph => paragraph.Text == "Eøndnote");
         if (invariant == "custom-mark") {
             Assert.Empty(reopened.FootNotes);
-            Assert.Contains("*", reopened._wordprocessingDocument.MainDocumentPart!.Document.Body!.InnerText);
+            Assert.Contains("*", WordPartXml.Body(reopened).InnerText);
         }
         if (invariant == "note-table-controls") {
-            W.Footnote retained = Assert.Single(reopened._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes.Elements<W.Footnote>(),
+            W.Footnote retained = Assert.Single(WordPartXml.Footnotes(reopened)!.Elements<W.Footnote>(),
                 note => note.Id?.Value > 0);
             Assert.Equal(new[] { "", "Cell" }, retained.Elements<W.Paragraph>().Select(paragraph => paragraph.InnerText));
         }
@@ -193,8 +195,8 @@ public partial class Word {
         document.Save(output);
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
-        W.SimpleField footnote = Assert.Single(reopened._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes.Descendants<W.SimpleField>());
-        W.SimpleField endnote = Assert.Single(reopened._wordprocessingDocument.MainDocumentPart.EndnotesPart!.Endnotes.Descendants<W.SimpleField>());
+        W.SimpleField footnote = Assert.Single(WordPartXml.Footnotes(reopened)!.Descendants<W.SimpleField>());
+        W.SimpleField endnote = Assert.Single(WordPartXml.Endnotes(reopened)!.Descendants<W.SimpleField>());
         Assert.Equal(new[] { "foot.doc", "end.doc" }, new[] { footnote.InnerText, endnote.InnerText });
         Assert.All(new[] { footnote, endnote }, field => {
             Assert.Equal("FILENAME", field.Instruction!.Value!.Trim());
@@ -243,9 +245,9 @@ public partial class Word {
     }
 
     private static void AssertWord69NotePackage(WordDocument document, string[] footnoteParagraphs, string endnoteText) {
-        W.Body body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+        W.Body body = WordPartXml.Body(document);
         // The fixture uses automatic text color in both note stories.
-        W.Color? defaultColor = document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!
+        W.Color? defaultColor = WordPartXml.Styles(document)
             .DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle?.Color;
         if (defaultColor != null) {
             Assert.Equal("auto", defaultColor.Val?.Value);
@@ -259,9 +261,9 @@ public partial class Word {
             _ => ""
         }));
         Assert.Equal("Before [F] between [E] after", anchors);
-        W.Footnote footnote = Assert.Single(document._wordprocessingDocument.MainDocumentPart.FootnotesPart!.Footnotes.Elements<W.Footnote>(),
+        W.Footnote footnote = Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(),
             note => note.Id?.Value > 0);
-        W.Endnote endnote = Assert.Single(document._wordprocessingDocument.MainDocumentPart.EndnotesPart!.Endnotes.Elements<W.Endnote>(),
+        W.Endnote endnote = Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(),
             note => note.Id?.Value > 0);
         Assert.Equal(footnote.Id!.Value, Assert.Single(paragraph.Descendants<W.FootnoteReference>()).Id!.Value);
         Assert.Equal(endnote.Id!.Value, Assert.Single(paragraph.Descendants<W.EndnoteReference>()).Id!.Value);

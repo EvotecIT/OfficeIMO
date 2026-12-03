@@ -77,6 +77,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return false;
             }
 
+            if (ExcelBinaryMarkup.HasUnsupportedFeatureContent(validations)) {
+                reason = "data validation markup content";
+                return false;
+            }
+
             foreach (OfficeXmlAttribute attribute in validations.Attributes()) {
                 if (!string.IsNullOrEmpty(attribute.NamespaceUri)
                     || !IsSupportedDataValidationCollectionAttribute(attribute.LocalName)) {

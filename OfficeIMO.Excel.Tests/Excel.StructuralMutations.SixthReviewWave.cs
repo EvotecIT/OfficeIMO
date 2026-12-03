@@ -12,26 +12,30 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.SetComment("A1", "Legacy", "Tester");
             ExcelThreadedCommentResult threaded = sheet.AddThreadedComment("B1", "Threaded", "Tester");
-            WorksheetCommentsPart legacyPart = sheet.WorksheetPart.WorksheetCommentsPart!;
-            WorksheetThreadedCommentsPart threadedPart = Assert.Single(sheet.WorksheetPart.WorksheetThreadedCommentsParts);
-            VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-            string legacyRelationshipId = sheet.WorksheetPart.GetIdOfPart(legacyPart);
-            string threadedRelationshipId = sheet.WorksheetPart.GetIdOfPart(threadedPart);
-            string vmlRelationshipId = sheet.WorksheetPart.GetIdOfPart(vmlPart);
+            var worksheetPart = sheet.WorksheetPart;
+            var legacyPart = worksheetPart.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.WorksheetComments);
+            Assert.True(legacyPart.Exists);
+            var threadedPart = Assert.Single(worksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.ThreadedComments));
+            var vmlPart = Assert.Single(worksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.VmlDrawing));
+            string? legacyRelationshipId = worksheetPart.GetIdOfPart(legacyPart);
+            string? threadedRelationshipId = worksheetPart.GetIdOfPart(threadedPart);
+            string? vmlRelationshipId = worksheetPart.GetIdOfPart(vmlPart);
             using var cancellation = new CancellationTokenSource();
 
             Assert.Throws<OperationCanceledException>(() => sheet.ApplyTransactionalMutation(_ => {
                 sheet.ClearComment("A1");
                 Assert.True(sheet.RemoveThreadedComment(threaded.Id));
-                Assert.Null(sheet.WorksheetPart.WorksheetCommentsPart);
-                Assert.Empty(sheet.WorksheetPart.WorksheetThreadedCommentsParts);
-                Assert.Empty(sheet.WorksheetPart.VmlDrawingParts);
+                Assert.False(sheet.WorksheetPart.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.WorksheetComments).Exists);
+                Assert.Empty(sheet.WorksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.ThreadedComments));
+                Assert.Empty(sheet.WorksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.VmlDrawing));
                 cancellation.Cancel();
             }, 0, new ExcelMutationPlanOptions(), cancellation.Token));
 
-            Assert.Equal(legacyRelationshipId, sheet.WorksheetPart.GetIdOfPart(sheet.WorksheetPart.WorksheetCommentsPart!));
-            Assert.Equal(threadedRelationshipId, sheet.WorksheetPart.GetIdOfPart(Assert.Single(sheet.WorksheetPart.WorksheetThreadedCommentsParts)));
-            Assert.Equal(vmlRelationshipId, sheet.WorksheetPart.GetIdOfPart(Assert.Single(sheet.WorksheetPart.VmlDrawingParts)));
+            Assert.NotNull(legacyRelationshipId);
+            WorksheetPart saved = sheet.SdkWorksheetPart();
+            Assert.Equal(legacyRelationshipId, saved.GetIdOfPart(saved.WorksheetCommentsPart!));
+            Assert.Equal(threadedRelationshipId, saved.GetIdOfPart(Assert.Single(saved.WorksheetThreadedCommentsParts)));
+            Assert.Equal(vmlRelationshipId, saved.GetIdOfPart(Assert.Single(saved.VmlDrawingParts)));
             Assert.Equal("Legacy", Assert.Single(sheet.GetComments()).Text);
             Assert.Equal("Threaded", Assert.Single(sheet.GetThreadedComments()).Text);
             Assert.Empty(document.ValidateDocument());
@@ -70,32 +74,35 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralColumns_RejectsEmptyBoundaryColumnDefinition() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            var columns = new Columns(new Column {
-                Min = (uint)ExcelA1.MaxColumns,
-                Max = (uint)ExcelA1.MaxColumns,
-                Width = 12D,
-                CustomWidth = true,
+            using var created = ExcelDocument.Create();
+            created.AddSheet("Data");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
+                var columns = new Columns(new Column {
+                    Min = (uint)ExcelA1.MaxColumns,
+                    Max = (uint)ExcelA1.MaxColumns,
+                    Width = 12D,
+                    CustomWidth = true,
+                });
+                worksheet.InsertBefore(columns, worksheet.GetFirstChild<SheetData>());
             });
-            sheet.WorksheetPart.Worksheet.InsertBefore(columns, sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>());
+            ExcelSheet sheet = document.GetSheet("Data");
 
             Assert.Throws<InvalidOperationException>(() => sheet.PlanInsertColumns(1));
 
-            Column column = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<Column>());
+            Column column = Assert.Single(sheet.SdkWorksheetPart().Worksheet.Descendants<Column>());
             Assert.Equal((uint)ExcelA1.MaxColumns, column.Max!.Value);
         }
 
         [Fact]
         public void Test_SparklineType_LineDefaultDoesNotSplitImportedGroup() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.AddSparklines("A1:C2", "D1:D2");
-            X14.SparklineGroup group = Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<X14.SparklineGroup>());
-            group.Type = null;
+            using var created = ExcelDocument.Create();
+            created.AddSheet("Data").AddSparklines("A1:C2", "D1:D2");
+            using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data",
+                worksheet => Assert.Single(worksheet.Descendants<X14.SparklineGroup>()).Type = null);
+            ExcelSheet sheet = document.GetSheet("Data");
 
             Assert.Equal(0, sheet.SetSparklineType("D1", ExcelSparklineType.Line));
-            Assert.Single(sheet.WorksheetPart.Worksheet.Descendants<X14.SparklineGroup>());
+            Assert.Single(sheet.SdkWorksheetPart().Worksheet.Descendants<X14.SparklineGroup>());
             Assert.Equal(2, sheet.GetSparklines().Count);
         }
 
@@ -131,7 +138,7 @@ namespace OfficeIMO.Tests {
 
             sheet.DeleteColumnsTransactional(3);
             Assert.Equal(new[] { 4 }, sheet.GetManualColumnPageBreaks());
-            ColumnBreaks columnBreaks = sheet.WorksheetPart.Worksheet.GetFirstChild<ColumnBreaks>()!;
+            ColumnBreaks columnBreaks = sheet.SdkWorksheetPart().Worksheet.GetFirstChild<ColumnBreaks>()!;
             Assert.Equal(1U, columnBreaks.Count!.Value);
             Assert.Equal(1U, columnBreaks.ManualBreakCount!.Value);
         }

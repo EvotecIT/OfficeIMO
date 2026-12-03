@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests
             textBox.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
             Assert.Equal(WordParagraphAlignment.Center, paragraph.ParagraphAlignment);
             Assert.Equal(WordUnderlineStyle.Double, paragraph.Underline);
-            Assert.Contains(paragraph._paragraph.Descendants<Break>(), item => item.Type?.Value == BreakValues.Page);
+            Assert.Contains(paragraph.Xml().Descendants<Break>(), item => item.Type?.Value == BreakValues.Page);
             Assert.Equal(WordTableVerticalAlignment.Bottom, cell.VerticalAlignment);
             Assert.Equal(WordTextDirection.TopToBottomRightToLeft, cell.TextDirection);
             cell.TextDirection = null;
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests
                 paragraph1.AddBreak(WordBreakType.Column);
             }
 
-            var mainDocument = document._wordprocessingDocument.MainDocumentPart?.Document;
+            var mainDocument = WordPartXml.Document(document);
             Assert.Equal(UnderlineValues.WavyDouble, mainDocument?.Descendants<Underline>().Last().Val?.Value);
             Assert.Equal(BreakValues.Column, mainDocument?.Descendants<Break>().Last().Type?.Value);
         }

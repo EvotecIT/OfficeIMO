@@ -21,9 +21,11 @@ public sealed class WordMarkdownLoadedTypesTests {
         source.AddParagraph("Before");
         WordParagraph empty = source.AddParagraph();
         source.AddParagraph("After");
-        empty._paragraph.PrependChild(new W.ParagraphProperties(
-            new W.ParagraphBorders(new W.BottomBorder { Val = W.BorderValues.Single })));
-        empty._paragraph.AppendChild(RubyFieldRun(inCompatibilityBranch));
+        empty.Edit(p => {
+            p.PrependChild(new W.ParagraphProperties(
+                new W.ParagraphBorders(new W.BottomBorder { Val = W.BorderValues.Single })));
+            p.AppendChild(RubyFieldRun(inCompatibilityBranch));
+        });
 
         using WordDocument document = Reload(source);
         string markdown = document.ToMarkdown().ToMarkdown();
@@ -38,7 +40,7 @@ public sealed class WordMarkdownLoadedTypesTests {
         using var source = WordDocument.Create();
         source.AddParagraph("Body text");
         WordParagraph header = source.PageSetup.Header.AddParagraph();
-        header._paragraph.AppendChild(RubyFieldRun(inCompatibilityBranch));
+        header.Edit(p => p.AppendChild(RubyFieldRun(inCompatibilityBranch)));
 
         using WordDocument document = Reload(source);
         string markdown = document.ToMarkdown(new WordMarkdownExportOptions { FailOnLoss = true }).ToMarkdown();
@@ -61,7 +63,7 @@ public sealed class WordMarkdownLoadedTypesTests {
             "<c:chartSpace xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">" +
             (inCompatibilityBranch ? CompatibilityBranch("<c:chart/>") : "<c:chart/>") + "</c:chartSpace>" +
             "</a:graphicData></a:graphic></wp:inline></w:drawing>";
-        source.AddParagraph()._paragraph.AppendChild(run);
+        source.AddParagraph().Edit(p => p.AppendChild(run));
 
         using WordDocument document = Reload(source);
         var options = new WordMarkdownExportOptions { UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder };
@@ -76,14 +78,14 @@ public sealed class WordMarkdownLoadedTypesTests {
         source.AddParagraph("Before");
         WordParagraph empty = source.AddParagraph();
         source.AddParagraph("After");
-        empty._paragraph.PrependChild(new W.ParagraphProperties(
-            new W.ParagraphBorders(new W.BottomBorder { Val = W.BorderValues.Single })));
+        empty.Edit(p => p.PrependChild(new W.ParagraphProperties(
+            new W.ParagraphBorders(new W.BottomBorder { Val = W.BorderValues.Single }))));
         var run = new W.Run();
         run.InnerXml =
             $"<w:ruby xmlns:w=\"{WordNamespace}\"><w:rubyPr/><w:rt>" +
             "<m:acc xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:e>" +
             "<w:fldSimple w:instr=\"PAGE\"/></m:e></m:acc></w:rt><w:rubyBase/></w:ruby>";
-        empty._paragraph.AppendChild(run);
+        empty.Edit(p => p.AppendChild(run));
 
         using WordDocument document = Reload(source);
         string markdown = document.ToMarkdown().ToMarkdown();
@@ -105,7 +107,7 @@ public sealed class WordMarkdownLoadedTypesTests {
             "xmlns:c=\"http://schemas.openxmlformats.org/drawingml/2006/chart\">" +
             "<c:chart xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\" r:id=\"rIdMissing\"/>" +
             "</mc:Choice></mc:AlternateContent></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:rt><w:rubyBase/></w:ruby>";
-        source.AddParagraph()._paragraph.AppendChild(run);
+        source.AddParagraph().Edit(p => p.AppendChild(run));
 
         using WordDocument document = Reload(source);
         var options = new WordMarkdownExportOptions { UnsupportedContentMode = WordMarkdownUnsupportedContentMode.Placeholder };

@@ -12,15 +12,14 @@ public partial class Word {
     [Fact]
     public void VmlSmallCapsRetainsInheritedFullSizeForOriginalCapitals() {
         using WordDocument document = WordDocument.Create();
-        var styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" })));
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
+            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" }))));
         var paragraph = new Paragraph(new Run(new RunProperties(new SmallCaps()), new Text("aB")));
         var shape = new V.Shape(new V.TextBox(new TextBoxContent(paragraph))) {
             Id = "InheritedSmallCaps", Type = "#_x0000_t202",
             Style = "position:absolute;left:72pt;top:72pt;width:360pt;height:120pt"
         };
-        document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape)))));
+        WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape))))));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -38,10 +37,10 @@ public partial class Word {
         var properties = new RunProperties(new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" });
         var paragraph = new Paragraph(new Run(properties, new Text("MMMMX")));
         if (inherited) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(new StyleRunProperties(new Spacing { Val = spacingTwips }, new CharacterScale { Val = scale })) {
                     StyleId = "VmlRunSpacing", Type = StyleValues.Paragraph
-                });
+                }));
             paragraph.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = "VmlRunSpacing" });
         } else {
             properties.AddChild(new Spacing { Val = spacingTwips }, true);
@@ -51,7 +50,7 @@ public partial class Word {
             Id = "VmlSpacingText", Type = "#_x0000_t202",
             Style = "position:absolute;left:72pt;top:72pt;width:360pt;height:120pt"
         };
-        document._document.Body!.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape)))));
+        WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(new Paragraph(new Run(new Picture(shape))))));
         document.AddParagraph("Body");
         Assert.Empty(document.ValidateDocument());
         // The expected 9.996-point advance belongs to the portable Helvetica fixture.

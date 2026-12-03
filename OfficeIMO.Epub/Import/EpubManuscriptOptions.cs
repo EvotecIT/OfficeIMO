@@ -14,6 +14,8 @@ public sealed class EpubManuscriptOptions {
     public string? Creator { get; set; }
     /// <summary>Proposes chapters at headings of this level or higher; document-local relationships keep connected content together. Zero keeps one chapter.</summary>
     public int ChapterHeadingLevel { get; set; } = 1;
+    // Explicit source anchors let structured converters choose chapter starts independently of heading tags.
+    internal IReadOnlyDictionary<string, string>? ChapterStarts { get; set; }
     /// <summary>Bounds retained package content independently of HTML input limits.</summary>
     public EpubPublicationLoadOptions RetentionLimits { get; set; } = new EpubPublicationLoadOptions();
     /// <summary>Adds a small responsive stylesheet for reflowable images, tables and prose.</summary>
@@ -30,7 +32,7 @@ public sealed class EpubManuscriptOptions {
     public int MaxResourceCount { get; set; } = 256;
     /// <summary>Creates an independent configuration snapshot for one publishing operation.</summary>
     public EpubManuscriptOptions Clone() => new EpubManuscriptOptions {
-        Title = Title, Language = Language, Identifier = Identifier, Creator = Creator, ChapterHeadingLevel = ChapterHeadingLevel,
+        Title = Title, Language = Language, Identifier = Identifier, Creator = Creator, ChapterHeadingLevel = ChapterHeadingLevel, ChapterStarts = ChapterStarts,
         IncludeDefaultStyles = IncludeDefaultStyles, TypographyProfile = TypographyProfile, ResourceResolver = ResourceResolver, MaxResourceBytes = MaxResourceBytes,
         MaxTotalResourceBytes = MaxTotalResourceBytes, MaxResourceCount = MaxResourceCount,
         RetentionLimits = RetentionLimits == null ? throw new InvalidOperationException("Retention limits are required.") : new EpubPublicationLoadOptions {

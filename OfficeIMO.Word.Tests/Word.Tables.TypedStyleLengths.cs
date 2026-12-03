@@ -32,7 +32,7 @@ public partial class Word {
         var border = actual.GetBorderProperties(WordTableBorderSide.Top);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.25), border.Size);
         Assert.Equal(OfficeColor.Parse("FF0000"), border.Color);
-        TableProperties native = loaded.Tables[0]._table.TableProperties!;
+        TableProperties native = loaded.Tables[0].Xml().TableProperties!;
         Assert.Equal("1", native.TableCellMarginDefault!.TopMargin!.Width!.Value);
         Assert.Equal("0", native.TableCellMarginDefault.BottomMargin!.Width!.Value);
         Assert.Null(native.TableCellMarginDefault.TableCellRightMargin);
@@ -53,7 +53,7 @@ public partial class Word {
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         WordTableStyleDetails details = table.StyleDetails!;
         details.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(1), global::OfficeIMO.OfficeColor.Blue);
-        string before = table._table.OuterXml;
+        string before = table.Xml().OuterXml;
         var negative = global::OfficeIMO.OfficeLength.Emus(-1);
         var oversizedMargin = global::OfficeIMO.OfficeLength.Points(32768 / 20D);
         var oversizedIndent = global::OfficeIMO.OfficeLength.Emus(((long)int.MaxValue + 1) * 635);
@@ -70,7 +70,7 @@ public partial class Word {
             WordBorderStyle.Single, oversizedBorder, global::OfficeIMO.OfficeColor.Blue));
         Assert.Throws<ArgumentOutOfRangeException>(() => details.SetCustomBorders(
             topSize: global::OfficeIMO.OfficeLength.Points(2), insideVSize: negative));
-        Assert.Equal(before, table._table.OuterXml);
+        Assert.Equal(before, table.Xml().OuterXml);
     }
 
     [Fact]

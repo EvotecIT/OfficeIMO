@@ -1,4 +1,4 @@
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.LegacyXls.Model;
@@ -41,7 +41,7 @@ public sealed class ExcelLegacyCalculationSaveTests {
         if (mode == "clear") Assert.Equal(string.Empty, loaded.Sheets[0].GetCellText(cell));
         else Assert.Equal(mode == "evaluate" ? "3" : "99", cell.ValueText);
         if (mode != "evaluate") {
-            Assert.True(loaded.Sheets[0].WorksheetPart.Worksheet!.GetFirstChild<SheetCalculationProperties>()?.FullCalculationOnLoad?.Value);
+            Assert.True(loaded.Sheets[0].WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetCalcPr").BooleanAttribute("fullCalcOnLoad"));
             var records = BiffRecordReader.ReadRecords(nativeWorkbook.SourceCompoundFile!.Streams["Workbook"], new());
             var formula = records.First(record => record.Type == 0x0006 && BiffRecordReader.ReadUInt16(record.Payload, 0) == 199 && BiffRecordReader.ReadUInt16(record.Payload, 2) == 3);
             Assert.Equal(1, formula.Payload[14] & 3);
@@ -55,7 +55,7 @@ public sealed class ExcelLegacyCalculationSaveTests {
         byte[] cleared = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls,  ClearCachedFormulaResultsBeforeSave = true });
         using var blank = ExcelDocument.Load(new MemoryStream(cleared));
         Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].TryGetExistingCell(1, 1)!));
-        Assert.True(blank.Sheets[0].WorksheetPart.Worksheet!.GetFirstChild<SheetCalculationProperties>()?.FullCalculationOnLoad?.Value);
+        Assert.True(blank.Sheets[0].WorksheetMetadataRoot.Child(OfficeXmlNamespaces.SpreadsheetML, "sheetCalcPr").BooleanAttribute("fullCalcOnLoad"));
         blank.Calculation.EvaluateFormulasBeforeSave = true;
         using var calculated = ExcelDocument.Load(new MemoryStream(blank.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         Assert.Equal(3D, calculated.Sheets[0].Cell(1, 1).GetValue<double>());

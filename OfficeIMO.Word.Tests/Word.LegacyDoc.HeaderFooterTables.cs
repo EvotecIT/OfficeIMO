@@ -68,9 +68,11 @@ public partial class Word {
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.AddHyperLink("TABLELINK", target);
         if (contentControl) {
-            Hyperlink link = Assert.Single(paragraph._paragraph.Elements<Hyperlink>());
-            link.Remove();
-            paragraph._paragraph.Append(new SdtRun(new SdtContentRun(link)));
+            paragraph.Edit(p => {
+                Hyperlink link = Assert.Single(p.Elements<Hyperlink>());
+                link.Remove();
+                p.Append(new SdtRun(new SdtContentRun(link)));
+            });
         }
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordHeaderFooter restoredStory = footer ? restored.PageSetup.GetFooter(WordHeaderFooterType.Default) : restored.PageSetup.GetHeader(WordHeaderFooterType.Default);
@@ -148,13 +150,15 @@ public partial class Word {
         source.AddParagraph("BODY"); _ = source.PageSetup.Header;
         WordHeaderFooter story = footer ? source.PageSetup.GetFooter(WordHeaderFooterType.Default) : source.PageSetup.GetHeader(WordHeaderFooterType.Default);
         WordParagraph paragraph = story.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0];
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        paragraph._paragraph.Append(new BookmarkStart { Id = "51", Name = "StoryCellBookmark" },
-            new Run(new Text("MARKED")), new BookmarkEnd { Id = "51" });
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            p.Append(new BookmarkStart { Id = "51", Name = "StoryCellBookmark" },
+                new Run(new Text("MARKED")), new BookmarkEnd { Id = "51" });
+        });
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordHeaderFooter restoredStory = footer ? restored.PageSetup.GetFooter(WordHeaderFooterType.Default) : restored.PageSetup.GetHeader(WordHeaderFooterType.Default);
         Paragraph restoredParagraph = Assert.Single(Assert.Single(restoredStory.Tables).Rows[0].Cells[0].Paragraphs,
-            candidate => candidate.Bookmark?.Name == "StoryCellBookmark")._paragraph;
+            candidate => candidate.Bookmark?.Name == "StoryCellBookmark").Xml();
         BookmarkStart start = Assert.Single(restoredParagraph.Elements<BookmarkStart>());
         Assert.Equal("StoryCellBookmark", start.Name!.Value);
         Assert.Equal(start.Id!.Value, Assert.Single(restoredParagraph.Elements<BookmarkEnd>()).Id!.Value);

@@ -22,10 +22,7 @@ namespace OfficeIMO.Excel {
         internal string? Resolve(uint index, string? fallback) =>
             fallback != null && _errors.TryGetValue(index, out string? error) ? error : fallback;
 
-        internal static RichValueErrorLookup FromWorkbook(object? workbook, int maximumPartBytes = MaximumPartBytes) =>
-            FromWorkbook(ExcelPartRef.FromSdk(workbook), maximumPartBytes);
-
-        internal static RichValueErrorLookup FromWorkbook(ExcelPartRef workbook, int maximumPartBytes) {
+        internal static RichValueErrorLookup FromWorkbook(ExcelPartRef workbook, int maximumPartBytes = MaximumPartBytes) {
             ExcelPartRef metadata = workbook.FindWorkbookPart(ExcelReadWorkbookParts.Metadata);
             ExcelPartRef values = workbook.FindWorkbookPart(ExcelReadWorkbookParts.RichValues);
             ExcelPartRef structures = workbook.FindWorkbookPart(ExcelReadWorkbookParts.RichStructures);
@@ -40,9 +37,6 @@ namespace OfficeIMO.Excel {
         internal static void CheckPartLength(long length, int maximumPartBytes) {
             if (length > maximumPartBytes) throw new InvalidDataException($"Rich-value metadata exceeds its {maximumPartBytes}-byte part limit.");
         }
-
-        internal static RichValueErrorLookup FromRoots(object? metadata, object? values, object? structures) =>
-            FromRoots(OfficeXmlNode.FromSdk(metadata), OfficeXmlNode.FromSdk(values), OfficeXmlNode.FromSdk(structures));
 
         internal static RichValueErrorLookup FromRoots(OfficeXmlNode metadata, OfficeXmlNode values, OfficeXmlNode structures) {
             if (!metadata.Is(Spreadsheet, "metadata") || !values.Is(RichData, "rvData") || !structures.Is(RichData, "rvStructures")) return Empty;

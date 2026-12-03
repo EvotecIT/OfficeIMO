@@ -13,14 +13,15 @@ public sealed class WordAllSeverityBatch15SecurityTests {
         using WordDocument document = WordDocument.Create();
         WordTable outer = document.AddTable(1, 1);
         WordTableCell cell = outer.Rows[0].Cells[0];
-        Paragraph paragraph = cell.Paragraphs[0]._paragraph;
-        paragraph.Append(new BookmarkStart { Name = "marker", Id = "1" });
-        paragraph.Append(new BookmarkEnd { Id = "1" });
+        cell.Paragraphs[0].Edit(paragraph => {
+            paragraph.Append(new BookmarkStart { Name = "marker", Id = "1" });
+            paragraph.Append(new BookmarkEnd { Id = "1" });
+        });
 
         cell.AddTable(1, 1);
 
-        Assert.Single(cell.SdkCell().Descendants<BookmarkStart>());
-        Assert.Single(cell.SdkCell().Descendants<BookmarkEnd>());
+        Assert.Single(cell.Xml().Descendants<BookmarkStart>());
+        Assert.Single(cell.Xml().Descendants<BookmarkEnd>());
     }
 
     [Fact]

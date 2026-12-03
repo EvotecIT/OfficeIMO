@@ -17,27 +17,30 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Gray125");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#EEEEEE"));
 
-                    Stylesheet stylesheet = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-                    ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
-                    uint baseStyleIndex = cell.StyleIndex ?? 0U;
-                    CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
-                    var gray125Fill = new Fill(new PatternFill {
-                        PatternType = PatternValues.Gray125,
-                        ForegroundColor = new ForegroundColor { Rgb = "FF123456" },
-                        BackgroundColor = new BackgroundColor { Rgb = "FFABCDEF" }
+                    uint baseStyleIndex = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single().StyleIndex ?? 0U;
+                    uint gray125StyleIndex = 0U;
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                        CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
+                        var gray125Fill = new Fill(new PatternFill {
+                            PatternType = PatternValues.Gray125,
+                            ForegroundColor = new ForegroundColor { Rgb = "FF123456" },
+                            BackgroundColor = new BackgroundColor { Rgb = "FFABCDEF" }
+                        });
+
+                        stylesheet.Fills!.Append(gray125Fill);
+                        stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
+                        var gray125Format = (CellFormat)baseFormat.CloneNode(true);
+                        gray125Format.FillId = stylesheet.Fills.Count!.Value - 1;
+                        gray125Format.ApplyFill = true;
+                        stylesheet.CellFormats.Append(gray125Format);
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        gray125StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
                     });
+                    ExcelGridCell cell = ExcelWorksheetScan.Cells(edited.Sheets[0].GetOrCreateSheetData()).Single();
+                    cell.StyleIndex = gray125StyleIndex;
 
-                    stylesheet.Fills!.Append(gray125Fill);
-                    stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
-                    var gray125Format = (CellFormat)baseFormat.CloneNode(true);
-                    gray125Format.FillId = stylesheet.Fills.Count!.Value - 1;
-                    gray125Format.ApplyFill = true;
-                    stylesheet.CellFormats.Append(gray125Format);
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-                    stylesheet.Save();
-
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
@@ -56,7 +59,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("FFABCDEF", backgroundColor);
 
                 ExcelGridCell projectedCell = ExcelWorksheetScan.Cells(result.Document.Sheets[0].GetOrCreateSheetData()).Single();
-                Stylesheet projectedStylesheet = result.Document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                Stylesheet projectedStylesheet = result.Document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!;
                 CellFormat projectedFormat = projectedStylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)projectedCell.StyleIndex!.Value);
                 Fill projectedFill = projectedStylesheet.Fills!.Elements<Fill>().ElementAt((int)projectedFormat.FillId!.Value);
                 Assert.Equal(PatternValues.Gray125, projectedFill.PatternFill!.PatternType!.Value);

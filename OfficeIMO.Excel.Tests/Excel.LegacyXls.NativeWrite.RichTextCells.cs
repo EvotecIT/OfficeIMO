@@ -211,33 +211,34 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("Shared Rich Cells");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("Shared Rich Cells");
                     sheet.Cell(1, 1).SetValue("Shared rich text");
 
-                    SharedStringTablePart sharedStringPart = document.WorkbookPartRoot.SharedStringTablePart
-                        ?? document.WorkbookPartRoot.AddNewPart<SharedStringTablePart>();
-                    sharedStringPart.SharedStringTable = new SharedStringTable(
-                        new SharedStringItem(
-                            new Run(
-                                new RunProperties(
-                                    new Italic(),
-                                    new Color { Rgb = "FF654321" },
-                                    new RunFont { Val = "Calibri" },
-                                    new FontSize { Val = 12D }),
-                                new Text("Shared ")),
-                            new Run(
-                                new RunProperties(new Bold()),
-                                new Text("cell"))));
-                    sharedStringPart.SharedStringTable.Save();
-
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                        SharedStringTablePart sharedStringPart = package.WorkbookPart!.SharedStringTablePart
+                            ?? package.WorkbookPart!.AddNewPart<SharedStringTablePart>();
+                        sharedStringPart.SharedStringTable = new SharedStringTable(
+                            new SharedStringItem(
+                                new Run(
+                                    new RunProperties(
+                                        new Italic(),
+                                        new Color { Rgb = "FF654321" },
+                                        new RunFont { Val = "Calibri" },
+                                        new FontSize { Val = 12D }),
+                                    new Text("Shared ")),
+                                new Run(
+                                    new RunProperties(new Bold()),
+                                    new Text("cell"))));
+                        sharedStringPart.SharedStringTable.Save();
+                    });
+                    sheet = document.Sheets[0];
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                         .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
                     cell.ValueType = ExcelCellValueType.SharedString;
                     cell.ValueText = null;
                     cell.InlineString = default;
                     cell.ValueText = "0";
-                    sheet.WorksheetPart.Worksheet.Save();
 
                     document.Save(xlsOutputPath);
                 }

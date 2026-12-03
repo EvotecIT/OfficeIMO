@@ -435,7 +435,7 @@ public partial class Word {
             new[] { PdfCore.PdfPageRange.From(2, 2) });
         using OfficeWordDocument document = (logical.ConvertToWordWithEvidence()).Value;
 
-        Body body = document._wordprocessingDocument!.MainDocumentPart!.Document.Body!;
+        Body body = WordPartXml.Body(document);
         string text = string.Concat(body.Descendants<Text>().Select(item => item.Text));
         Assert.DoesNotContain("Loaded First Page Marker", text, StringComparison.Ordinal);
         Assert.Contains("Loaded Second Page", text, StringComparison.Ordinal);

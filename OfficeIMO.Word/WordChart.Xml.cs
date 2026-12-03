@@ -47,7 +47,7 @@ namespace OfficeIMO.Word {
         private static OfficeXmlNode PlotAreaOf(OfficeXmlNode chart) => SelectedChild(chart, NsC, "plotArea");
 
         /// <summary>The first child of the chart's plot area with this name, looking through <c>mc:AlternateContent</c>; or none.</summary>
-        private OfficeXmlNode PlotChild(string localName) => SelectedChild(PlotAreaOf(_chart), NsC, localName);
+        private OfficeXmlNode PlotChild(string localName) => SelectedChild(PlotAreaOf(ChartNode), NsC, localName);
 
         /// <summary>
         /// The chart for reading as a whole: the chart itself, or, when its markup holds <c>mc:AlternateContent</c>, a

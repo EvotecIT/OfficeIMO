@@ -131,6 +131,10 @@
       "family": "books"
     },
     {
+      "name": "AZW3",
+      "family": "books"
+    },
+    {
       "name": "Comic book ZIP",
       "family": "books"
     },
@@ -1087,6 +1091,23 @@
       ]
     },
     {
+      "id": "docx-azw3",
+      "source": "DOCX",
+      "target": "AZW3",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.docx -OutputPath ./book.azw3"
+    },
+    {
       "id": "docx-epub",
       "source": "DOCX",
       "target": "EPUB",
@@ -1907,6 +1928,71 @@
       ]
     },
     {
+      "id": "epub-azw3",
+      "source": "EPUB",
+      "target": "AZW3",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./book.azw3"
+    },
+    {
+      "id": "epub-docx",
+      "source": "EPUB",
+      "target": "DOCX",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Editable",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.docx"
+    },
+    {
+      "id": "epub-epub",
+      "source": "EPUB",
+      "target": "EPUB",
+      "package": "OfficeIMO.Epub",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio"
+      ]
+    },
+    {
+      "id": "epub-html",
+      "source": "EPUB",
+      "target": "HTML",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.epub -OutputPath ./out.html"
+    },
+    {
       "id": "epub-jpeg",
       "source": "EPUB",
       "target": "JPEG",
@@ -2039,6 +2125,23 @@
       "surfaces": [
         "dotnet"
       ]
+    },
+    {
+      "id": "html-azw3",
+      "source": "HTML",
+      "target": "AZW3",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.html -OutputPath ./book.azw3"
     },
     {
       "id": "html-confluence",
@@ -2483,6 +2586,23 @@
       ],
       "cmdlet": "Convert-OfficeDocument",
       "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./out.adoc"
+    },
+    {
+      "id": "markdown-azw3",
+      "source": "Markdown",
+      "target": "AZW3",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.md -OutputPath ./book.azw3"
     },
     {
       "id": "markdown-confluence",
@@ -3350,6 +3470,23 @@
       "example": "Convert-OfficeDocument -Path ./in.odt -OutputPath ./out.docx"
     },
     {
+      "id": "odt-epub",
+      "source": "ODT",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.odt -OutputPath ./out.epub"
+    },
+    {
       "id": "odt-jpeg",
       "source": "ODT",
       "target": "JPEG",
@@ -4140,6 +4277,23 @@
       "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.docx"
     },
     {
+      "id": "rtf-epub",
+      "source": "RTF",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.rtf -OutputPath ./out.epub"
+    },
+    {
       "id": "rtf-html",
       "source": "RTF",
       "target": "HTML",
@@ -4401,6 +4555,23 @@
       "surfaces": [
         "dotnet"
       ]
+    },
+    {
+      "id": "txt-epub",
+      "source": "Plain text",
+      "target": "EPUB",
+      "package": "OfficeIMO.Workflows",
+      "support": "Targeted",
+      "fidelity": "Semantic",
+      "api": "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)",
+      "surfaces": [
+        "dotnet",
+        "cli",
+        "studio",
+        "powershell"
+      ],
+      "cmdlet": "Convert-OfficeDocument",
+      "example": "Convert-OfficeDocument -Path ./in.txt -OutputPath ./out.epub"
     },
     {
       "id": "txt-pdf",

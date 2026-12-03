@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
                 index < 0) return default;
 
             foreach ((_, ExcelPartRef part) in ExcelPartRef.Workbook(_excelDocument).Parts) {
-                if (part.RelationshipType != OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings") continue;
+                if (part.NormalizedRelationshipType != OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "sharedStrings") continue;
                 foreach (OfficeXmlNode item in part.Root.Children(spreadsheet, "si")) {
                     if (index-- == 0) return item;
                 }

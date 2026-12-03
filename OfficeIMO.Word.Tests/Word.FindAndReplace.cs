@@ -126,24 +126,23 @@ namespace OfficeIMO.Tests {
             var shared = source.AddSection();
             source.Sections[0].PageSetup.Header.AddParagraph("Unrelated first header");
             later.PageSetup.Header.AddParagraph("TOKEN later header");
-            later.PageSetup.Header._header!.Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
-                new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN header table")))))));
+            later.PageSetup.Header.Edit(source, header => header.Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
+                new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN header table"))))))));
             later.PageSetup.Footer.AddParagraph("TO").AddText("KEN later footer").SetBold();
             // A second explicit reference to the same part must not count as a second story.
-            shared._sectionProperties.AddChild(later._sectionProperties.Elements<HeaderReference>().Single().CloneNode(true), true);
+            HeaderReference laterHeader = WordPartXml.SectionProperties(later).Elements<HeaderReference>().Single();
+            WordPartXml.EditSectionProperties(shared, properties => properties.AddChild(laterHeader.CloneNode(true), true));
 
             using var input = new MemoryStream();
             source.Save(input);
             input.Position = 0;
             using var document = WordDocument.Load(input, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
 
-            var headerTable = document._wordprocessingDocument.MainDocumentPart!.HeaderParts
-                .SelectMany(part => part.Header!.Descendants<Table>()).Single();
-            var headerCell = headerTable.Descendants<TableCell>().Single();
-            Assert.Null(headerCell.TableCellProperties);
-            string originalTable = headerTable.OuterXml;
+            Table HeaderTable() => WordPartXml.Headers(document).SelectMany(header => header.Descendants<Table>()).Single();
+            Assert.Null(HeaderTable().Descendants<TableCell>().Single().TableCellProperties);
+            string originalTable = HeaderTable().OuterXml;
             Assert.Equal(0, document.Find("missing").MatchCount);
-            Assert.Equal(originalTable, headerTable.OuterXml);
+            Assert.Equal(originalTable, HeaderTable().OuterXml);
 
             foreach (WordSearchResult result in new[] { document.Find("TOKEN"), document.Find(new Regex("^TOKEN")) }) {
                 Assert.Equal(3, result.MatchCount);
@@ -154,7 +153,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(3, document.Sections[2].Find("TOKEN").MatchCount);
             // Keep the original token in the replacement so a duplicate edit is observable.
             Assert.Equal(3, document.ReplaceAll("TOKEN", "TOKEN filled"));
-            Assert.Null(headerCell.TableCellProperties);
+            Assert.Null(HeaderTable().Descendants<TableCell>().Single().TableCellProperties);
 
             using var output = new MemoryStream();
             document.Save(output);
@@ -174,23 +173,22 @@ namespace OfficeIMO.Tests {
             source.AddParagraph("First reference").AddFootNote("TOKEN alpha");
             source.AddParagraph("Second reference").AddFootNote("beta TOKEN");
             source.AddParagraph("Endnote reference").AddEndNote("TOKEN endnote");
-            var footnotes = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
-            var separator = footnotes.Elements<Footnote>().First(note => note.Type?.Value == FootnoteEndnoteValues.Separator);
-            separator.Elements<Paragraph>().Single().Append(new Run(new Text("TOKEN separator")));
-            footnotes.Elements<Footnote>().Single(note => note.InnerText.Contains("TOKEN alpha"))
-                .Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
-                    new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN table")))))));
+            WordPartXml.EditFootnotes(source, footnotes => {
+                var separator = footnotes.Elements<Footnote>().First(note => note.Type?.Value == FootnoteEndnoteValues.Separator);
+                separator.Elements<Paragraph>().Single().Append(new Run(new Text("TOKEN separator")));
+                footnotes.Elements<Footnote>().Single(note => note.InnerText.Contains("TOKEN alpha"))
+                    .Append(new Table(new TableProperties(), new TableGrid(new GridColumn()),
+                        new TableRow(new TableCell(new Paragraph(new Run(new Text("TOKEN table")))))));
+            });
 
             using var input = new MemoryStream();
             source.Save(input);
             input.Position = 0;
             using var document = WordDocument.Load(input, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
 
-            var noteTable = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
-                .Descendants<Table>().Single();
-            string originalTable = noteTable.OuterXml;
+            string originalTable = WordPartXml.Footnotes(document)!.Descendants<Table>().Single().OuterXml;
             Assert.Equal(0, document.Find("missing").MatchCount);
-            Assert.Equal(originalTable, noteTable.OuterXml);
+            Assert.Equal(originalTable, WordPartXml.Footnotes(document)!.Descendants<Table>().Single().OuterXml);
 
             foreach (WordSearchResult result in new[] { document.Find("TOKEN"), document.Find(new Regex("TOKEN")) }) {
                 Assert.Equal(4, result.MatchCount);
@@ -206,7 +204,7 @@ namespace OfficeIMO.Tests {
             using var reopened = WordDocument.Load(output, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             Assert.Equal(new[] { "filled alpha", "filled table", "beta filled", "filled endnote" },
                 reopened.Find("filled").Paragraphs.Select(paragraph => paragraph.Text));
-            var reopenedFootnotes = reopened._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
+            var reopenedFootnotes = WordPartXml.Footnotes(reopened)!;
             Assert.Contains("TOKEN separator", reopenedFootnotes.InnerText);
             Assert.Null(reopenedFootnotes.Descendants<TableCell>().Single().TableCellProperties);
         }
@@ -220,10 +218,10 @@ namespace OfficeIMO.Tests {
             inner.Rows[0].Cells[0].Paragraphs[0].Text = "TOKEN inner";
             inner.Rows[0].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "TOKEN deepest";
             // A nested table can also sit inside a block content control in the cell.
-            outer.Rows[0].Cells[0].SdkCell().Append(new SdtBlock(new SdtContentBlock(
+            outer.Rows[0].Cells[0].Edit(cellXml => cellXml.Append(new SdtBlock(new SdtContentBlock(
                 new Table(new TableGrid(new GridColumn()),
                     new TableRow(new TableCell(new Paragraph(
-                        new Run(new Text("TOKEN wrapped")))))))));
+                        new Run(new Text("TOKEN wrapped"))))))))));
             WordTable headerTable = document.Sections[0].PageSetup.Header.AddTable(1, 1);
             headerTable.Rows[0].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "TOKEN header inner";
 
@@ -277,8 +275,8 @@ namespace OfficeIMO.Tests {
             int replaced = document.ReplaceAll("KEY", "VALUE", new OfficeTextSearchOptions { MatchCase = true });
 
             Assert.Equal(1, replaced);
-            Assert.Equal("Before VALUE after", string.Concat(paragraph._paragraph.Descendants<Text>().Select(text => text.Text)));
-            var runs = paragraph._paragraph.Elements<Run>().ToList();
+            Assert.Equal("Before VALUE after", string.Concat(paragraph.Xml().Descendants<Text>().Select(text => text.Text)));
+            var runs = paragraph.Xml().Elements<Run>().ToList();
             Assert.Equal(3, runs.Count);
             Assert.NotNull(runs[1].RunProperties?.Bold);
         }

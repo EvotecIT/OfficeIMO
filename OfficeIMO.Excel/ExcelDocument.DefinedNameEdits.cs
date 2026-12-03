@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Defined-name edits change workbook.xml, and each one marks every formula cell for recalculation and may
         /// save the workbook part. Consecutive edits repeat that work for nothing, so the marks and the save wait
-        /// until something else reaches the package. Every such route goes through <see cref="_spreadSheetDocument"/>,
+        /// until something else reaches the package. Every such route goes through <see cref="Package"/>,
         /// the workbook part field or the part fields of <see cref="ExcelSheet"/>, as for pending row deletes, and
         /// applies them first; only the thread inside a defined-name edit passes without applying them.
         /// </summary>

@@ -13,13 +13,16 @@ public sealed class ExcelChartRadialLayoutTests {
     [InlineData("invalid", "50")]
     [InlineData("9999999999999", "50")]
     public void RadialGeometry_MalformedNativeValuesFailTrySnapshot(string angle, string hole) {
-        using ExcelDocument document = ExcelDocument.Create();
-        var chart = document.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Status", new[] { 1d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        var part = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single(p => p.DrawingsPart != null).DrawingsPart!.ChartParts.Single();
-        chart.SetRadialLayout(OfficeChartRadialLayout.Default);
-        var native = part.ChartSpace.Descendants<C.DoughnutChart>().Single();
-        native.GetFirstChild<C.FirstSliceAngle>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", angle));
-        native.GetFirstChild<C.HoleSize>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", hole));
+        using ExcelDocument created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Status", new[] { 1d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 })
+            .SetRadialLayout(OfficeChartRadialLayout.Default);
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+            var part = package.WorkbookPart!.WorksheetParts.Single(p => p.DrawingsPart != null).DrawingsPart!.ChartParts.Single();
+            var native = part.ChartSpace.Descendants<C.DoughnutChart>().Single();
+            native.GetFirstChild<C.FirstSliceAngle>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", angle));
+            native.GetFirstChild<C.HoleSize>()!.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "val", "", hole));
+        });
+        var chart = document.Sheets.Single(sheet => sheet.Name == "Results").Charts.Single();
         Assert.False(chart.TryGetSnapshot(out _));
     }
 

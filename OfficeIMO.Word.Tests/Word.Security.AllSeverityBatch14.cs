@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -24,10 +23,11 @@ public sealed class WordAllSeverityBatch14SecurityTests {
         endnote.Image!.Remove();
         comment.Image!.Remove();
 
-        MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
-        Assert.DoesNotContain(main.FootnotesPart!.Parts, pair => pair.OpenXmlPart is ImagePart);
-        Assert.DoesNotContain(main.EndnotesPart!.Parts, pair => pair.OpenXmlPart is ImagePart);
-        Assert.DoesNotContain(main.WordprocessingCommentsPart!.Parts, pair => pair.OpenXmlPart is ImagePart);
+        OfficeIMO.Word.OpenXml.WordPartView main = WordPartXml.MainPart(document);
+        foreach (string notes in new[] { OfficeIMO.Word.OpenXml.WordPackageView.FootnotesRelationshipType,
+            OfficeIMO.Word.OpenXml.WordPackageView.EndnotesRelationshipType, OfficeIMO.Word.OpenXml.WordPackageView.CommentsRelationshipType }) {
+            Assert.Empty(main.FirstPart(notes)!.Parts(OfficeIMO.Word.OpenXml.WordPackageView.ImageRelationshipType));
+        }
     }
 
     [Fact]

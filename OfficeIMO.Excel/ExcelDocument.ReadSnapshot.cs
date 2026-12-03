@@ -75,13 +75,11 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// The same state lets Save write <see cref="_unchangedPackageBytes"/> verbatim, so those bytes
-        /// are the workbook; a file-backed package is its temporary file. Exposed SDK access can change
-        /// either without reporting a change.
+        /// are the workbook; a file-backed package is its temporary file.
         /// </summary>
         private object? ReadSnapshotIdentity {
             get {
                 if (!_readSnapshotAllowed
-                    || _openXmlDocumentExposed
                     || _sharedStringTableDirty
                     || _directDataSetSaveCandidate != null
                     || HasPendingDirectCellValues) {
@@ -124,11 +122,10 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// The package an edited document last matched. The document only changes a worksheet through its
-        /// root, but exposed SDK access can feed a part directly, so then a part's state says nothing about these bytes.
+        /// The package an edited document last matched. The document only changes a worksheet through its root.
         /// </summary>
         private byte[]? EditedPackageBaseline =>
-            _readSnapshotAllowed && !_openXmlDocumentExposed ? _packageBaselineBytes : null;
+            _readSnapshotAllowed ? _packageBaselineBytes : null;
 
         private ExcelPackageReadSnapshot? AcquireReadSnapshot() => AcquireSnapshot(ReadSnapshotIdentity);
 

@@ -1,10 +1,11 @@
 using OfficeIMO.Ocr;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Workflows;
 
 /// <summary>Determines how selected PDF pages are represented in the generated EPUB.</summary>
 public enum PdfEpubLayout {
-    /// <summary>Uses reflow when all selected pages have recoverable body text, otherwise preserves the selected pages as images.</summary>
+    /// <summary>Uses reflow for pages with recoverable body text and preserves unresolved pages as fixed-layout images.</summary>
     Auto,
     /// <summary>Reconstructs a reflowable book from native and optionally recognized text.</summary>
     Reflowable,
@@ -14,7 +15,7 @@ public enum PdfEpubLayout {
 
 /// <summary>Options for the registered PDF-to-EPUB route.</summary>
 public sealed class PdfEpubOptions {
-    /// <summary>Layout selection. Auto checks selected pages before choosing one layout for the book.</summary>
+    /// <summary>Layout selection. Auto selects the layout for each page.</summary>
     public PdfEpubLayout Layout { get; set; }
     /// <summary>Publication title, overriding PDF metadata and the input filename.</summary>
     public string? Title { get; set; }
@@ -30,6 +31,16 @@ public sealed class PdfEpubOptions {
     public IOcrEngine? OcrEngine { get; set; }
     /// <summary>Optional language or provider-specific language expression passed to the OCR engine.</summary>
     public string? OcrLanguage { get; set; }
+
+    /// <summary>Optional one-based source pages eligible for OCR. Only selected pages without body text are recognized.</summary>
+    public PdfPageSelection? OcrPages { get; set; }
+    /// <summary>Rasterization resolution for OCR recognition.</summary>
+    public double OcrDpi { get; set; } = 150;
+    /// <summary>Optional callback to inspect and edit proposed chapter starts when the source has no bookmarks.
+    /// The callback runs synchronously before writing, on reflowable content. Remove a start to keep it
+    /// in the preceding chapter, change its title, or add a start at a valid block. Fixed-layout pages, and
+    /// the first reflowable page after one, always start their own chapter and are not part of the plan.</summary>
+    public Action<IList<PdfEpubChapterStart>>? EditChapterPlan { get; set; }
 
     internal PdfEpubOptions Clone() => (PdfEpubOptions)MemberwiseClone();
 }

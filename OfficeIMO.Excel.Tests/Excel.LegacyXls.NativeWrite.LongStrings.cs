@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
                     cell.ValueText = null;
                     cell.InlineString = default;
                     cell.ValueText = cachedText;
-                    sheet.WorksheetPart.Worksheet.Save();
+                    sheet.MarkRequiresSavePreparation();
                     document.Save(xlsOutputPath);
                 }
 

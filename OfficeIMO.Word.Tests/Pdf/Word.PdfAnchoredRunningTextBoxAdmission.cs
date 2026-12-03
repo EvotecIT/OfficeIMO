@@ -40,7 +40,6 @@ public partial class Word {
     public void SaveAsPdf_PageAnchoredTextBoxAdmitsFittingMixedRunSizes() {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
-        _ = document._wordprocessingDocument;
         WordTextBox textBox = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single();
         DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.ChildElements
             .SelectMany(child => child.Descendants<DW.Anchor>()).Single();
@@ -48,7 +47,7 @@ public partial class Word {
         textBox.Height = OfficeLength.Emus(571500L); // Authored 45pt frame, not 20% of the margin height.
         anchor.Descendants<A.Transform2D>().Single().Extents!.Cy = 571500L;
         WordParagraph inner = textBox.Paragraphs.Single();
-        foreach (W.Break lineBreak in inner._paragraph.Descendants<W.Break>().ToArray()) lineBreak.Remove();
+        inner.Edit(p => { foreach (W.Break lineBreak in p.Descendants<W.Break>().ToArray()) lineBreak.Remove(); });
         inner.Text = "small";
         inner.FontFamily = "Arial";
         inner.FontSize = global::OfficeIMO.OfficeLength.Points(6);

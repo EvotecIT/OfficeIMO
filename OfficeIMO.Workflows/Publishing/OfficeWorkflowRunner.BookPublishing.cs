@@ -4,9 +4,11 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class OfficeWorkflowRunner {
     private static (byte[] Bytes, bool HasLoss) ExportBookProject(byte[] input, long maximumOutputBytes,
-        List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
+        OfficeConversionOptions? conversion, List<OfficeWorkflowDiagnostic> diagnostics, CancellationToken token) {
         BookProject project = BookProject.LoadProject(input, token);
         EpubWriteResult result = project.Export(new EpubSaveOptions {
+            ReaderProfile = conversion?.EpubReaderProfile ?? EpubReaderProfile.Standard,
+            GrayscaleImages = conversion?.EpubGrayscale == true,
             MaxOutputBytes = Math.Min(maximumOutputBytes, 128L * 1024 * 1024)
         }, token);
         bool hasLoss = false;

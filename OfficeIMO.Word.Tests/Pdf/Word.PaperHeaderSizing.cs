@@ -120,10 +120,10 @@ public sealed class WordPaperHeaderSizingTests {
         style.SetCellText(table.Rows[0].Cells[0], new string('W', 120));
         style.SetCellText(table.Rows[0].Cells[1], "TLS-RPT");
         style.ApplyTable(table);
-        string before = table._table.OuterXml;
+        string before = table.Xml().OuterXml;
         InvalidOperationException failure = Assert.Throws<InvalidOperationException>(() => style.FitTableColumnsToHeaders(table, 1, 1));
         Assert.Contains("horizontal padding require", failure.Message);
         Assert.Contains("available", failure.Message);
-        Assert.Equal(before, table._table.OuterXml);
+        Assert.Equal(before, table.Xml().OuterXml);
     }
 }

@@ -4,6 +4,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using SharedMath = OfficeIMO.Drawing.OfficeMath;
 using M = DocumentFormat.OpenXml.Math;
 using W14 = DocumentFormat.OpenXml.Office2010.Word;
@@ -143,30 +144,33 @@ namespace OfficeIMO.Tests {
         public void SharedMathReplacementKeepsLegacyEqFieldAtItsInlinePosition(bool complexField) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
-            paragraph._paragraph.Append(new Run(new Text("before ") { Space = SpaceProcessingModeValues.Preserve }));
-            if (complexField) {
-                paragraph._paragraph.Append(
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                    new Run(new FieldCode(" EQ x ") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                    new Run(new Text("old")),
-                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            } else {
-                var field = new SimpleField { Instruction = " EQ x " };
-                field.Append(new Run(new Text("old")));
-                paragraph._paragraph.Append(field);
-            }
-            paragraph._paragraph.Append(new Run(new Text(" after") { Space = SpaceProcessingModeValues.Preserve }));
+            paragraph.Edit(p => {
+                p.Append(new Run(new Text("before ") { Space = SpaceProcessingModeValues.Preserve }));
+                if (complexField) {
+                    p.Append(
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                        new Run(new FieldCode(" EQ x ") { Space = SpaceProcessingModeValues.Preserve }),
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                        new Run(new Text("old")),
+                        new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                } else {
+                    var field = new SimpleField { Instruction = " EQ x " };
+                    field.Append(new Run(new Text("old")));
+                    p.Append(field);
+                }
+                p.Append(new Run(new Text(" after") { Space = SpaceProcessingModeValues.Preserve }));
+            });
 
             WordEquation equation = Assert.Single(document.Equations);
             WordEquation returned = equation.SetExpression(SharedMath.Identifier("x"));
 
-            OpenXmlElement[] children = paragraph._paragraph.ChildElements.ToArray();
+            Paragraph updated = paragraph.Xml();
+            OpenXmlElement[] children = updated.ChildElements.ToArray();
             int before = Array.FindIndex(children, child => child.Descendants<Text>().Any(text => text.Text == "before "));
             int math = Array.FindIndex(children, child => child is M.OfficeMath);
             int after = Array.FindIndex(children, child => child.Descendants<Text>().Any(text => text.Text == " after"));
             Assert.True(before < math && math < after);
-            Assert.Equal("before x after", string.Concat(paragraph._paragraph.Descendants()
+            Assert.Equal("before x after", string.Concat(updated.Descendants()
                 .Where(descendant => descendant.LocalName == "t")
                 .Select(descendant => descendant.InnerText)));
             Assert.Same(equation, returned);
@@ -249,7 +253,7 @@ namespace OfficeIMO.Tests {
             const string omml = "<m:oMathPara xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:oMathParaPr><m:jc m:val=\"center\"/></m:oMathParaPr><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></m:oMathPara>";
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddEquation(omml).Paragraph;
-            OpenXmlElement mathParagraph = Assert.Single(paragraph._paragraph.Descendants(),
+            OpenXmlElement mathParagraph = Assert.Single(paragraph.Xml().Descendants(),
                 element => element.LocalName == "oMathPara");
             OpenXmlElement properties = Assert.Single(mathParagraph.ChildElements,
                 element => element.LocalName == "oMathParaPr");
@@ -258,6 +262,8 @@ namespace OfficeIMO.Tests {
             Assert.Single(document.Equations).SetExpression(SharedMath.Fraction(
                 SharedMath.Identifier("a"), SharedMath.Identifier("b")));
 
+            mathParagraph = Assert.Single(paragraph.Xml().Descendants(),
+                element => element.LocalName == "oMathPara");
             Assert.Equal(originalProperties, Assert.Single(mathParagraph.ChildElements,
                 element => element.LocalName == "oMathParaPr").OuterXml);
             Assert.Single(mathParagraph.ChildElements, element => element.LocalName == "oMath");
@@ -477,15 +483,15 @@ namespace OfficeIMO.Tests {
                 Id = "2",
                 Author = "Reviewer"
             };
-            paragraph._paragraph.Append(insertedRun, moveToRun);
+            paragraph.Edit(p => p.Append(insertedRun, moveToRun));
             paragraph.AddText(" after");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
-            List<OpenXmlElement> paragraphChildren = paragraph._paragraph.ChildElements.ToList();
+            List<OpenXmlElement> paragraphChildren = paragraph.Xml().ChildElements.ToList();
 
             Assert.Equal(new[] { "inserted", "moved" }, occurrences.Select(occurrence => occurrence.Equation.Text));
             Assert.Equal(
-                new[] { paragraphChildren.IndexOf(insertedRun), paragraphChildren.IndexOf(moveToRun) },
+                new[] { paragraphChildren.FindIndex(child => child is InsertedRun), paragraphChildren.FindIndex(child => child is MoveToRun) },
                 occurrences.Select(occurrence => occurrence.StartChildIndex));
             Assert.Empty(document.ValidateDocument());
         }
@@ -505,11 +511,11 @@ namespace OfficeIMO.Tests {
             var contentControl = new SdtRun(
                 new SdtProperties(new SdtId { Val = 2076 }),
                 content);
-            paragraph._paragraph.Append(contentControl);
+            paragraph.Edit(p => p.Append(contentControl));
             paragraph.AddText(" after");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
-            int contentControlIndex = paragraph._paragraph.ChildElements.ToList().IndexOf(contentControl);
+            int contentControlIndex = paragraph.Xml().ChildElements.ToList().FindIndex(child => child is SdtRun);
 
             Assert.Equal(new[] { "omml", "simple", "complex" }, occurrences.Select(occurrence => occurrence.Equation.Text));
             Assert.All(occurrences, occurrence => Assert.Equal(contentControlIndex, occurrence.StartChildIndex));
@@ -527,27 +533,29 @@ namespace OfficeIMO.Tests {
                 new Run(new Text(" link-suffix"))) {
                 Anchor = "equation-target"
             };
-            paragraph._paragraph.Append(hyperlink);
+            paragraph.Edit(p => p.Append(hyperlink));
             paragraph.AddText(" after");
+            OfficeXmlNode hyperlinkNode = paragraph.ParagraphNode.Child(WordXml.W, "hyperlink");
+            OfficeXmlNode.ChildList hyperlinkRuns = hyperlinkNode.Children(WordXml.W, "r");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
             WordEquationOccurrence occurrence = Assert.Single(occurrences);
             IReadOnlyList<WordEquationContentSegment> segments =
-                WordEquation.GetVisibleContentSegments(OfficeXmlNode.FromSdk(hyperlink), occurrences);
+                WordEquation.GetVisibleContentSegments(hyperlinkNode, occurrences);
 
             Assert.Equal("linked", occurrence.Equation.Text);
             Assert.Collection(
                 segments,
                 segment => {
                     Assert.Equal("link-prefix ", segment.Text);
-                    Assert.Same(hyperlink.Elements<Run>().First(), segment.SourceElement.SdkElement);
+                    Assert.Equal(hyperlinkRuns.First(), segment.SourceElement);
                 },
                 segment => Assert.Same(occurrence.Equation, segment.Equation),
                 segment => {
                     Assert.Equal(" link-suffix", segment.Text);
-                    Assert.Same(hyperlink.Elements<Run>().Last(), segment.SourceElement.SdkElement);
+                    Assert.Equal(hyperlinkRuns.Last(), segment.SourceElement);
                 });
-            Assert.Equal("link-prefix linked link-suffix", WordEquation.GetVisibleTextWithEquations(OfficeXmlNode.FromSdk(hyperlink), occurrences));
+            Assert.Equal("link-prefix linked link-suffix", WordEquation.GetVisibleTextWithEquations(hyperlinkNode, occurrences));
             WordParagraph equationParagraph = Assert.Single(document.ParagraphsEquations);
             Assert.True(equationParagraph.IsHyperLink);
             Assert.Equal("linked", equationParagraph.Equation!.Text);
@@ -566,28 +574,30 @@ namespace OfficeIMO.Tests {
                 new Run(new Text("suffix"))) {
                 Anchor = "equation-target"
             };
-            paragraph._paragraph.Append(hyperlink);
+            paragraph.Edit(p => p.Append(hyperlink));
+            OfficeXmlNode hyperlinkNode = paragraph.ParagraphNode.Child(WordXml.W, "hyperlink");
+            OfficeXmlNode breakRunNode = hyperlinkNode.Child(WordXml.W, "r").NextSiblingNamed(WordXml.W, "r");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
-            IReadOnlyList<WordEquationContentSegment> segments = WordEquation.GetVisibleContentSegments(OfficeXmlNode.FromSdk(hyperlink), occurrences);
+            IReadOnlyList<WordEquationContentSegment> segments = WordEquation.GetVisibleContentSegments(hyperlinkNode, occurrences);
 
             Assert.Collection(
                 segments,
                 segment => Assert.Equal("prefix", segment.Text),
                 segment => {
                     Assert.Equal("linked", segment.Equation?.Text);
-                    Assert.Same(hyperlink, segment.SourceElement.SdkElement);
+                    Assert.Equal(hyperlinkNode, segment.SourceElement);
                     Assert.True(segment.CreateSourceParagraph(document, paragraph.ParagraphNode, paragraph).IsHyperLink);
                 },
                 segment => Assert.Equal("before-break", segment.Text),
                 segment => {
                     Assert.True(segment.IsRunArtifact);
-                    Assert.Same(breakRun, segment.SourceElement.SdkElement);
-                    Assert.IsType<Break>(segment.ArtifactElement.SdkElement);
+                    Assert.Equal(breakRunNode, segment.SourceElement);
+                    Assert.True(segment.ArtifactElement.Is(WordXml.W, "br"));
                 },
                 segment => Assert.Equal("after-break", segment.Text),
                 segment => Assert.Equal("suffix", segment.Text));
-            Assert.Equal("prefixlinkedbefore-break\nafter-breaksuffix", WordEquation.GetVisibleTextWithEquations(OfficeXmlNode.FromSdk(hyperlink), occurrences));
+            Assert.Equal("prefixlinkedbefore-break\nafter-breaksuffix", WordEquation.GetVisibleTextWithEquations(hyperlinkNode, occurrences));
         }
 
         [Fact]
@@ -601,14 +611,16 @@ namespace OfficeIMO.Tests {
                     new M.OfficeMath(new M.Run(new M.Text("nested-linked"))),
                     new Run(new Text("suffix"))));
             var hyperlink = new Hyperlink(contentControl) { Anchor = "nested-equation-target" };
-            paragraph._paragraph.Append(hyperlink);
+            paragraph.Edit(p => p.Append(hyperlink));
+            OfficeXmlNode hyperlinkNode = paragraph.ParagraphNode.Child(WordXml.W, "hyperlink");
+            OfficeXmlNode contentControlNode = hyperlinkNode.Child(WordXml.W, "sdt");
 
             WordEquationOccurrence occurrence = Assert.Single(WordEquation.GetOccurrences(document, paragraph.ParagraphNode));
             WordEquationContentSegment equationSegment = Assert.Single(
-                WordEquation.GetVisibleContentSegments(OfficeXmlNode.FromSdk(hyperlink), new[] { occurrence }),
+                WordEquation.GetVisibleContentSegments(hyperlinkNode, new[] { occurrence }),
                 segment => segment.Equation != null);
 
-            Assert.Same(contentControl, equationSegment.SourceElement.SdkElement);
+            Assert.Equal(contentControlNode, equationSegment.SourceElement);
             WordParagraph source = equationSegment.CreateSourceParagraph(document, paragraph.ParagraphNode, paragraph);
             Assert.True(source.IsStructuredDocumentTag);
             Assert.True(source.IsHyperLink);
@@ -672,16 +684,18 @@ namespace OfficeIMO.Tests {
                 new SdtContentRun(
                     new Run(drawing),
                     new M.OfficeMath(new M.Run(new M.Text("pictured")))));
-            paragraph._paragraph.Append(contentControl);
+            paragraph.Edit(p => p.Append(contentControl));
+            OfficeXmlNode contentControlNode = paragraph.ParagraphNode.Child(WordXml.W, "sdt");
+            OfficeXmlNode drawingNode = contentControlNode.Child(WordXml.W, "sdtContent").Child(WordXml.W, "r").Child(WordXml.W, "drawing");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
-            IReadOnlyList<WordEquationContentSegment> segments = WordEquation.GetVisibleContentSegments(OfficeXmlNode.FromSdk(contentControl), occurrences);
+            IReadOnlyList<WordEquationContentSegment> segments = WordEquation.GetVisibleContentSegments(contentControlNode, occurrences);
 
             Assert.Collection(
                 segments,
                 segment => {
                     Assert.True(segment.IsRunArtifact);
-                    Assert.Same(drawing, segment.ArtifactElement.SdkElement);
+                    Assert.Equal(drawingNode, segment.ArtifactElement);
                 },
                 segment => Assert.Equal("pictured", segment.Equation?.Text));
         }

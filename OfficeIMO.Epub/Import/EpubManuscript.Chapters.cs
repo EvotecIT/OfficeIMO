@@ -10,9 +10,9 @@ public static partial class EpubManuscript {
         internal bool HasReadableContent;
     }
 
-    private static List<Chapter> SplitChapters(XElement body, int headingLevel, string title,
+    private static List<Chapter> SplitChapters(XElement body, EpubManuscriptOptions options, string title,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-        HashSet<XElement> boundaries = PlanChapterBoundaries(body, headingLevel, diagnostics, token);
+        HashSet<XElement> boundaries = PlanChapterBoundaries(body, options, diagnostics, token);
         var chapters = new List<Chapter>();
         var ancestors = new List<XElement>();
         var targets = new List<XElement>();
@@ -33,10 +33,9 @@ public static partial class EpubManuscript {
         void Append(XNode node) {
             token.ThrowIfCancellationRequested();
             if (node is XElement element) {
-                int level = HeadingLevel(element);
-                if (boundaries.Contains(element) || !current.HasReadableContent && headingLevel != 0 &&
-                    level != 0 && level <= headingLevel && ancestors.All(IsChapterContainer)) {
-                    string label = element.Value.Trim();
+                string? label = ChapterStartTitle(element, options);
+                if (label != null && (boundaries.Contains(element) ||
+                    !current.HasReadableContent && ancestors.All(IsChapterContainer))) {
                     if (current.HasReadableContent) {
                         current = new Chapter { Title = label.Length == 0 ? title : label, Body = new XElement(body.Name, body.Attributes()) };
                         chapters.Add(current);
@@ -58,6 +57,13 @@ public static partial class EpubManuscript {
                 if (!string.IsNullOrWhiteSpace(text.Value)) current.HasReadableContent = true;
             }
         }
+    }
+
+    private static string? ChapterStartTitle(XElement element, EpubManuscriptOptions options) {
+        if (options.ChapterStarts is { } starts && (string?)element.Attribute("id") is string id &&
+            starts.TryGetValue(id, out string? title)) return title;
+        int level = HeadingLevel(element);
+        return level != 0 && level <= options.ChapterHeadingLevel ? element.Value.Trim() : null;
     }
 
     private static bool IsChapterContainer(XElement element) => element.Name.Namespace == Xhtml &&

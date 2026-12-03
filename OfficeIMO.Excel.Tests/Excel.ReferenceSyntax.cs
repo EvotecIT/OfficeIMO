@@ -172,26 +172,31 @@ namespace OfficeIMO.Tests {
                 .Where(cell => cell.CellFormula != null).ToArray();
             formulaCells.Single(cell => cell.Reference == "A1").CellMetadataIndex = 1U;
             formulaCells.Single(cell => cell.Reference == "B1").CellMetadataIndex = 2U;
-            CellMetadataPart metadataPart = document.WorkbookPartRoot.AddNewPart<CellMetadataPart>();
-            metadataPart.Metadata = new Metadata {
-                InnerXml =
-                    "<x:metadataTypes xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"2\"><x:metadataType name=\"XLDAPR\" minSupportedVersion=\"120000\"/><x:metadataType name=\"OTHER\" minSupportedVersion=\"120000\"/></x:metadataTypes>" +
-                    "<x:futureMetadata xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" name=\"XLDAPR\" count=\"2\"><x:bk><x:extLst><x:ext uri=\"{BDBB8CDC-FA1E-496E-A857-3C3F30C029C3}\"><xda:dynamicArrayProperties xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\" fDynamic=\"1\" fCollapsed=\"0\"/></x:ext></x:extLst></x:bk><x:bk><x:extLst><x:ext uri=\"{BDBB8CDC-FA1E-496E-A857-3C3F30C029C3}\"><xda:dynamicArrayProperties xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\" fDynamic=\"1\" fCollapsed=\"1\"/></x:ext></x:extLst></x:bk></x:futureMetadata>" +
-                    "<x:cellMetadata xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"2\"><x:bk><x:rc t=\"1\" v=\"0\"/></x:bk><x:bk><x:rc t=\"2\" v=\"1\"/></x:bk></x:cellMetadata>"
-            };
-            MetadataBlock dynamicCellBlock = metadataPart.Metadata.GetFirstChild<CellMetadata>()!
-                .Elements<MetadataBlock>().First();
-            MetadataRecord dynamicRecord = Assert.Single(dynamicCellBlock.Elements<MetadataRecord>());
-            Assert.Equal(1U, dynamicRecord.TypeIndex!.Value);
-            Assert.Equal("XLDAPR", metadataPart.Metadata.GetFirstChild<MetadataTypes>()!
-                .Elements<MetadataType>().First().Name!.Value);
-            FutureMetadataBlock dynamicFutureBlock = metadataPart.Metadata.Elements<FutureMetadata>()
-                .Single().Elements<FutureMetadataBlock>().First();
-            Assert.Contains(dynamicFutureBlock.Descendants(), item => item.LocalName == "dynamicArrayProperties");
+            string metadataXml = string.Empty;
+            using ExcelDocument loaded = SdkPackageSnapshot.EditAndLoad(document, package => {
+                CellMetadataPart metadataPart = package.WorkbookPart!.AddNewPart<CellMetadataPart>();
+                metadataPart.Metadata = new Metadata {
+                    InnerXml =
+                        "<x:metadataTypes xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"2\"><x:metadataType name=\"XLDAPR\" minSupportedVersion=\"120000\"/><x:metadataType name=\"OTHER\" minSupportedVersion=\"120000\"/></x:metadataTypes>" +
+                        "<x:futureMetadata xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" name=\"XLDAPR\" count=\"2\"><x:bk><x:extLst><x:ext uri=\"{BDBB8CDC-FA1E-496E-A857-3C3F30C029C3}\"><xda:dynamicArrayProperties xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\" fDynamic=\"1\" fCollapsed=\"0\"/></x:ext></x:extLst></x:bk><x:bk><x:extLst><x:ext uri=\"{BDBB8CDC-FA1E-496E-A857-3C3F30C029C3}\"><xda:dynamicArrayProperties xmlns:xda=\"http://schemas.microsoft.com/office/spreadsheetml/2017/dynamicarray\" fDynamic=\"1\" fCollapsed=\"1\"/></x:ext></x:extLst></x:bk></x:futureMetadata>" +
+                        "<x:cellMetadata xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"2\"><x:bk><x:rc t=\"1\" v=\"0\"/></x:bk><x:bk><x:rc t=\"2\" v=\"1\"/></x:bk></x:cellMetadata>"
+                };
+                MetadataBlock dynamicCellBlock = metadataPart.Metadata.GetFirstChild<CellMetadata>()!
+                    .Elements<MetadataBlock>().First();
+                MetadataRecord dynamicRecord = Assert.Single(dynamicCellBlock.Elements<MetadataRecord>());
+                Assert.Equal(1U, dynamicRecord.TypeIndex!.Value);
+                Assert.Equal("XLDAPR", metadataPart.Metadata.GetFirstChild<MetadataTypes>()!
+                    .Elements<MetadataType>().First().Name!.Value);
+                FutureMetadataBlock dynamicFutureBlock = metadataPart.Metadata.Elements<FutureMetadata>()
+                    .Single().Elements<FutureMetadataBlock>().First();
+                Assert.Contains(dynamicFutureBlock.Descendants(), item => item.LocalName == "dynamicArrayProperties");
+                metadataXml = metadataPart.Metadata.OuterXml;
+            });
+            sheet = loaded.Sheets[0];
 
             ExcelFormulaCellInfo dynamic = sheet.GetFormulaCells().Single(item => item.CellReference == "A1");
             ExcelFormulaCellInfo ordinary = sheet.GetFormulaCells().Single(item => item.CellReference == "B1");
-            Assert.True(dynamic.Array!.IsDynamic, metadataPart.Metadata.OuterXml);
+            Assert.True(dynamic.Array!.IsDynamic, metadataXml);
             Assert.False(dynamic.Array.IsCollapsed);
             Assert.False(ordinary.Array!.IsDynamic);
             Assert.False(ordinary.Array.IsCollapsed);

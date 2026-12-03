@@ -163,16 +163,23 @@ public sealed class ExcelXlsbConditionalFormattingTests {
                 DifferentialFillColorArgb = "FFFFEB9C",
                 DifferentialBorder = new ExcelCellBorderInfo(left: new ExcelBorderSideInfo("thin", "FF0000FF"), top: new ExcelBorderSideInfo("double", "FF00B050"))
             });
-            // Number format, alignment and protection have no rule-model setters; attach them to a second rule's dxf.
-            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        });
+        // Number format, alignment and protection have no rule-model setters; attach them to a second rule's dxf.
+        uint addedFormat = 0;
+        using (ExcelDocument document = ExcelDocument.Load(new MemoryStream(SdkPackageSnapshot.Edit(xlsx, package => {
+            Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
             styles.DifferentialFormats!.Append(new DifferentialFormat(
                 new NumberingFormat { NumberFormatId = 170U, FormatCode = "0.000\"x\"" },
                 new Alignment { Horizontal = HorizontalAlignmentValues.Center, Vertical = VerticalAlignmentValues.Top, WrapText = true, Indent = 2U },
                 new Protection { Locked = false, Hidden = true }));
+            addedFormat = (uint)styles.DifferentialFormats.Elements<DifferentialFormat>().Count() - 1;
+        })))) {
+            ExcelSheet sheet = document["Data"];
             ExcelConditionalFormattingInfo second = sheet.Range("C1:C4").ConditionalFormat().Formula("C1<0");
-            second.DifferentialFormatId = (uint)styles.DifferentialFormats.Elements<DifferentialFormat>().Count() - 1;
+            second.DifferentialFormatId = addedFormat;
             sheet.UpdateConditionalFormattingRule(second);
-        });
+            xlsx = document.ToBytes();
+        }
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
         ExcelConditionalFormattingInfo[] rules = reloaded["Data"].GetConditionalFormattingRules().OrderBy(rule => rule.Range).ToArray();
@@ -190,7 +197,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
         Assert.Equal("double", styled.DifferentialBorder.Top!.Style);
         Assert.Equal("FF00B050", styled.DifferentialBorder.Top.ColorArgb);
 
-        Stylesheet stylesheet = reloaded.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+        Stylesheet stylesheet = reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         DifferentialFormat projected = stylesheet.DifferentialFormats!.Elements<DifferentialFormat>().ElementAt((int)styled.DifferentialFormatId!.Value);
         Assert.Equal(new[] { "b", "i", "strike", "u", "sz", "color", "name" }, projected.Font!.ChildElements.Select(child => child.LocalName));
         Assert.Equal(new[] { "left", "top" }, projected.Border!.ChildElements.Select(child => child.LocalName));
@@ -210,13 +217,14 @@ public sealed class ExcelXlsbConditionalFormattingTests {
     [InlineData("<![CDATA[opaque]]>")]
     [InlineData("<x:font><x:b><vendor:item xmlns:vendor=\"urn:xlsb:test\" /></x:b></x:font>")]
     public void Native_save_refuses_unrepresentable_differential_format_content(string content) {
-        using ExcelDocument document = ExcelDocument.Create();
-        ExcelSheet sheet = AddData(document);
-        sheet.Range("A1:A10").ConditionalFormat().Formula("A1>1", Fill);
-        Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-        DifferentialFormat old = Assert.Single(styles.DifferentialFormats!.Elements<DifferentialFormat>());
-        var changed = new DifferentialFormat($"<x:dxf xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">{content}</x:dxf>");
-        styles.DifferentialFormats.ReplaceChild(changed, old);
+        using ExcelDocument created = ExcelDocument.Create();
+        AddData(created).Range("A1:A10").ConditionalFormat().Formula("A1>1", Fill);
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+            Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+            DifferentialFormat old = Assert.Single(styles.DifferentialFormats!.Elements<DifferentialFormat>());
+            var changed = new DifferentialFormat($"<x:dxf xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">{content}</x:dxf>");
+            styles.DifferentialFormats.ReplaceChild(changed, old);
+        });
 
         var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
 
@@ -301,19 +309,23 @@ public sealed class ExcelXlsbConditionalFormattingTests {
     [InlineData("rule")]
     [InlineData("threshold")]
     public void Array_constants_in_conditional_formatting_formulas_are_refused(string place) {
-        byte[] xlsx = CreateXlsx(document => {
-            ExcelSheet sheet = AddData(document);
+        byte[] built = CreateXlsx(document => AddData(document));
+        byte[] edited = SdkPackageSnapshot.Edit(built, package => {
             ConditionalFormattingRule rule = place == "rule"
                 ? new ConditionalFormattingRule(new Formula("SUM({1,2,3})>A1")) { Type = ConditionalFormatValues.Expression, Priority = 1 }
                 : new ConditionalFormattingRule(new ColorScale(
                     new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Formula, Val = "SUM({1,2})" },
                     new ConditionalFormatValueObject { Type = ConditionalFormatValueObjectValues.Max },
                     new Color { Rgb = "FFF8696B" }, new Color { Rgb = "FF63BE7B" })) { Type = ConditionalFormatValues.ColorScale, Priority = 1 };
-            sheet.WorksheetPart.Worksheet!.Append(new ConditionalFormatting(rule) {
+            package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new ConditionalFormatting(rule) {
                 SequenceOfReferences = new DocumentFormat.OpenXml.ListValue<DocumentFormat.OpenXml.StringValue> { InnerText = "A1:A10" }
             });
-            sheet.EnsureWorksheetElementOrder();
         });
+        byte[] xlsx;
+        using (ExcelDocument document = ExcelDocument.Load(new MemoryStream(edited))) {
+            document["Data"].EnsureWorksheetElementOrder();
+            xlsx = document.ToBytes();
+        }
 
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => SaveAsXlsb(xlsx));
         Assert.Contains("array constants", error.Message, StringComparison.Ordinal);

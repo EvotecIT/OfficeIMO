@@ -32,26 +32,28 @@ public sealed class WordPdfCrossRunKerningTests {
 
     private static Letter[] Render(string route, bool split, bool differentColors) {
         using var document = WordDocument.Create();
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults =
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults =
             new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
                 new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
-                new FontSize { Val = "40" }, new Kern { Val = 2 })));
+                new FontSize { Val = "40" }, new Kern { Val = 2 }))));
         WordParagraph paragraph = route switch {
             "cell" => document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0],
             "header" => document.PageSetup.Header.AddParagraph(),
             "footer" => document.PageSetup.Footer.AddParagraph(),
             _ => document.AddParagraph()
         };
-        paragraph._paragraph.RemoveAllChildren<Run>();
-        int index = 0;
-        foreach (string text in split ? new[] { "A", "V", "A" } : new[] { "AVA" }) {
-            var properties = new RunProperties(
-                new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
-                new FontSize { Val = "40" }, new Kern { Val = 2 });
-            if (differentColors) properties.Color = new Color { Val = index % 2 == 0 ? "CC0000" : "0000CC" };
-            paragraph._paragraph.Append(new Run(properties, new Text(text)));
-            index++;
-        }
+        paragraph.Edit(p => {
+            p.RemoveAllChildren<Run>();
+            int index = 0;
+            foreach (string text in split ? new[] { "A", "V", "A" } : new[] { "AVA" }) {
+                var properties = new RunProperties(
+                    new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
+                    new FontSize { Val = "40" }, new Kern { Val = 2 });
+                if (differentColors) properties.Color = new Color { Val = index % 2 == 0 ? "CC0000" : "0000CC" };
+                p.Append(new Run(properties, new Text(text)));
+                index++;
+            }
+        });
         if (route is "header" or "footer") document.AddParagraph("Body").FontFamily = "Courier";
         var options = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(20D) };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,

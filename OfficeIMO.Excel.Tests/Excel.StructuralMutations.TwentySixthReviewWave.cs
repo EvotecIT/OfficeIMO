@@ -59,9 +59,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Existing", sheet.Cell(1, 1).GetValue<string>());
             Assert.Equal("preserve", sheet.Cell(1, 3).GetValue<string>());
-            Assert.Single(sheet.WorksheetPart.TableDefinitionParts);
+            Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts);
             Assert.Empty(document.GetQueryBackedTables());
-            Assert.Null(document.WorkbookPartRoot.ConnectionsPart);
+            Assert.Null(document.SdkWorkbookPart().ConnectionsPart);
             Assert.Empty(document.ValidateOpenXml());
         }
 
@@ -92,14 +92,14 @@ namespace OfficeIMO.Tests {
                 ColumnNames = new[] { "Value" },
                 RefreshOnOpen = true
             });
-            Assert.Contains(document.WorkbookPartRoot.ConnectionsPart!.Connections!.Elements<Connection>(),
+            Assert.Contains(document.SdkWorkbookPart().ConnectionsPart!.Connections!.Elements<Connection>(),
                 connection => connection.Id?.Value == query.ConnectionId);
 
             document.RemoveWorksheet(sheet.Name);
 
             Assert.Empty(document.GetQueryBackedTables());
-            Assert.True(document.WorkbookPartRoot.ConnectionsPart == null
-                || !document.WorkbookPartRoot.ConnectionsPart.Connections!.Elements<Connection>()
+            Assert.True(document.SdkWorkbookPart().ConnectionsPart == null
+                || !document.SdkWorkbookPart().ConnectionsPart.Connections!.Elements<Connection>()
                     .Any(connection => connection.Id?.Value == query.ConnectionId));
             Assert.Empty(document.ValidateOpenXml());
         }
@@ -120,8 +120,8 @@ namespace OfficeIMO.Tests {
             sheet.Range(filterInfo.Range).AutoFilter().Column(0U).Blanks();
             sheet.Range(filterInfo.Range).AutoFilter().Column(1U).TopBottom(1);
 
-            Assert.Null(sheet.WorksheetPart.Worksheet.GetFirstChild<AutoFilter>());
-            Table table = sheet.WorksheetPart.TableDefinitionParts.Single().Table!;
+            Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<AutoFilter>());
+            Table table = sheet.SdkWorksheetPart().TableDefinitionParts.Single().Table!;
             AutoFilter tableFilter = table.GetFirstChild<AutoFilter>()!;
             Assert.True(tableFilter.Elements<FilterColumn>().Single(column => column.ColumnId?.Value == 0U)
                 .GetFirstChild<Filters>()!.Blank!.Value);
@@ -158,9 +158,9 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_ModernChart_RemovePreservesSharedChartExRelationship() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Dashboard");
-            ExcelModernChart chart = sheet.AddModernChart(
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet createdSheet = created.AddSheet("Dashboard");
+            ExcelModernChart chart = createdSheet.AddModernChart(
                 new ExcelChartData(
                     new[] { "A", "B" },
                     new[] { new ExcelChartSeries("Value", new[] { 1d, 2d }) }),
@@ -168,16 +168,19 @@ namespace OfficeIMO.Tests {
                 1,
                 ExcelModernChartType.Funnel,
                 "Shared");
-            DrawingsPart drawingsPart = sheet.WorksheetPart.DrawingsPart!;
-            Xdr.OneCellAnchor original = drawingsPart.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>().Single();
-            var duplicate = (Xdr.OneCellAnchor)original.CloneNode(true);
-            Xdr.NonVisualDrawingProperties duplicateProperties = duplicate
-                .Descendants<Xdr.NonVisualDrawingProperties>().Single();
-            duplicateProperties.Id = 99U;
-            duplicateProperties.Name = "Shared modern chart copy";
-            drawingsPart.WorksheetDrawing.Append(duplicate);
-            drawingsPart.WorksheetDrawing.Save();
             ExcelChartDataRange dataRange = chart.DataRange!;
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                DrawingsPart editedDrawings = StructuralReviewWorksheet(package, "Dashboard").WorksheetPart!.DrawingsPart!;
+                Xdr.OneCellAnchor original = editedDrawings.WorksheetDrawing!.Elements<Xdr.OneCellAnchor>().Single();
+                var duplicate = (Xdr.OneCellAnchor)original.CloneNode(true);
+                Xdr.NonVisualDrawingProperties duplicateProperties = duplicate
+                    .Descendants<Xdr.NonVisualDrawingProperties>().Single();
+                duplicateProperties.Id = 99U;
+                duplicateProperties.Name = "Shared modern chart copy";
+                editedDrawings.WorksheetDrawing.Append(duplicate);
+                editedDrawings.WorksheetDrawing.Save();
+            });
+            ExcelSheet sheet = document["Dashboard"];
 
             ExcelModernChart[] wrappers = sheet.ModernCharts.ToArray();
             Assert.Equal(2, wrappers.Length);
@@ -185,13 +188,14 @@ namespace OfficeIMO.Tests {
 
             ExcelModernChart remaining = Assert.Single(sheet.ModernCharts);
             Assert.Equal("Shared", remaining.Title);
-            Assert.Single(drawingsPart.ExtendedChartParts);
+            Assert.Single(sheet.SdkWorksheetPart().DrawingsPart!.ExtendedChartParts);
             Assert.Equal("A", document[dataRange.SheetName]
                 .Cell(dataRange.CategoryStartRow, dataRange.CategoryStartColumn).GetValue<string>());
             Assert.Empty(document.ValidateOpenXml());
 
-            remaining.Remove();
-            Assert.Null(sheet.WorksheetPart.DrawingsPart);
+            // Saving the snapshot re-reads the drawing, so take the wrapper again.
+            Assert.Single(sheet.ModernCharts).Remove();
+            Assert.Null(sheet.SdkWorksheetPart().DrawingsPart);
             Assert.Empty(document.ValidateOpenXml());
         }
     }

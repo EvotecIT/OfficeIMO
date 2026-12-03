@@ -23,14 +23,13 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.NotNull(document._document);
-                var body = document._document!.Body;
-                Assert.NotNull(body);
-                Assert.Contains(body!.Descendants<InsertedRun>(), run => run.InnerText == "Added");
+                var body = WordPartXml.Body(document);
+                Assert.Contains(body.Descendants<InsertedRun>(), run => run.InnerText == "Added");
                 Assert.Contains(body.Descendants<DeletedRun>(), run => run.InnerText == "Removed");
 
                 document.AcceptRevisions();
 
+                body = WordPartXml.Body(document);
                 Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.InnerText == "Added");
                 Assert.DoesNotContain(body.Descendants<DeletedRun>(), run => run.InnerText == "Removed");
                 Assert.Contains(document.Paragraphs, p => p.Text == "Before");
@@ -52,10 +51,8 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.RejectRevisions();
-                Assert.NotNull(document._document);
-                var body = document._document!.Body;
-                Assert.NotNull(body);
-                Assert.DoesNotContain(body!.Descendants<InsertedRun>(), run => run.InnerText == "Added");
+                var body = WordPartXml.Body(document);
+                Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.InnerText == "Added");
                 Assert.DoesNotContain(body.Descendants<DeletedRun>(), run => run.InnerText == "Removed");
                 Assert.Contains(document.Paragraphs, p => p.Text == "Removed");
             }
@@ -92,10 +89,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.ConvertRevisionsToMarkup();
 
-                Assert.NotNull(document._document);
-                var body = document._document!.Body;
-                Assert.NotNull(body);
-                Assert.DoesNotContain(body!.Descendants<InsertedRun>(), r => r.InnerText == "Added");
+                var body = WordPartXml.Body(document);
+                Assert.DoesNotContain(body.Descendants<InsertedRun>(), r => r.InnerText == "Added");
                 Assert.DoesNotContain(body.Descendants<DeletedRun>(), r => r.InnerText == "Removed");
 
                 var insertedRun = body.Descendants<Run>().FirstOrDefault(r => r.InnerText == "Added");
@@ -121,15 +116,13 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph();
-                paragraph._paragraph.Append(new Inserted() { Id = "1", Author = "Codex" });
+                paragraph.Edit(markup => markup.Append(new Inserted() { Id = "1", Author = "Codex" }));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.AcceptRevisions();
-                Assert.NotNull(document._document);
-                var body = document._document.Body;
-                Assert.NotNull(body);
+                var body = WordPartXml.Body(document);
                 Assert.Empty(body.Descendants<Inserted>());
             }
         }
@@ -151,11 +144,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.AcceptRevisions("Alice");
 
-                Assert.NotNull(document._document);
-                var body = document._document!.Body;
-                Assert.NotNull(body);
+                var body = WordPartXml.Body(document);
 
-                Assert.DoesNotContain(body!.Descendants<InsertedRun>(), run => run.Author?.Value == "Alice");
+                Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.Author?.Value == "Alice");
                 Assert.DoesNotContain(body.Descendants<DeletedRun>(), run => run.Author?.Value == "Alice");
                 Assert.Contains(body.Descendants<InsertedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "AddedByBob");
                 Assert.Contains(body.Descendants<DeletedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "RemovedByBob");
@@ -182,7 +173,7 @@ namespace OfficeIMO.Tests {
                     : Assert.Throws<ArgumentException>(() => document.RejectRevisions(authorName));
                 Assert.Equal("authorName", acceptError.ParamName);
                 Assert.Equal("authorName", rejectError.ParamName);
-                Assert.Contains(document._document.Body!.Descendants<InsertedRun>(), run => run.Author?.Value == "Alice");
+                Assert.Contains(WordPartXml.Body(document).Descendants<InsertedRun>(), run => run.Author?.Value == "Alice");
             }
         }
 
@@ -194,7 +185,7 @@ namespace OfficeIMO.Tests {
             DateTime revisionDate = new DateTime(2026, 6, 30, 12, 0, 0, DateTimeKind.Utc);
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph();
-                paragraph._paragraph.Append(new InsertedRun(
+                paragraph.Edit(markup => markup.Append(new InsertedRun(
                     new Run(new Text("AddedByAlice")),
                     new InsertedRun(new Run(new Text("NestedByBob"))) {
                         Author = "Bob",
@@ -204,7 +195,7 @@ namespace OfficeIMO.Tests {
                     Author = "Alice",
                     Date = revisionDate,
                     Id = "9101"
-                });
+                }));
                 document.Save();
             }
 
@@ -212,7 +203,7 @@ namespace OfficeIMO.Tests {
                 WordRevisionOperationReport report = document.AcceptRevisions(new WordRevisionFilter { Author = "Alice" });
 
                 Assert.Single(report.MatchedRevisions);
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
                 Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.Author?.Value == "Alice");
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "AddedByAlice");
                 Assert.Contains(body.Descendants<InsertedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "NestedByBob");
@@ -236,11 +227,9 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 document.RejectRevisions("Alice");
 
-                Assert.NotNull(document._document);
-                var body = document._document!.Body;
-                Assert.NotNull(body);
+                var body = WordPartXml.Body(document);
 
-                Assert.DoesNotContain(body!.Descendants<InsertedRun>(), run => run.Author?.Value == "Alice");
+                Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.Author?.Value == "Alice");
                 Assert.DoesNotContain(body.Descendants<DeletedRun>(), run => run.Author?.Value == "Alice");
                 Assert.Contains(body.Descendants<InsertedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "AddedByBob");
                 Assert.Contains(body.Descendants<DeletedRun>(), run => run.Author?.Value == "Bob" && run.InnerText == "RemovedByBob");
@@ -279,7 +268,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
 
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "RecentAlice");
                 Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.InnerText == "RecentAlice");
@@ -315,7 +304,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
 
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "RestoreThis");
                 Assert.DoesNotContain(body.Descendants<DeletedRun>(), run => run.InnerText == "RestoreThis");
@@ -355,7 +344,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
 
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "ParagraphOne");
                 Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.InnerText == "ParagraphOne");
@@ -373,18 +362,19 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(1, 1);
-                Paragraph paragraph = table.FirstRow.FirstCell.Paragraphs[0]._paragraph;
-                paragraph.RemoveAllChildren<Run>();
-                paragraph.Append(new InsertedRun(
-                    new Run(new Text("Outer ") { Space = SpaceProcessingModeValues.Preserve }),
-                    new InsertedRun(new Run(new Text("Inner"))) {
-                        Id = "9102",
+                table.FirstRow.FirstCell.Paragraphs[0].Edit(paragraph => {
+                    paragraph.RemoveAllChildren<Run>();
+                    paragraph.Append(new InsertedRun(
+                        new Run(new Text("Outer ") { Space = SpaceProcessingModeValues.Preserve }),
+                        new InsertedRun(new Run(new Text("Inner"))) {
+                            Id = "9102",
+                            Author = "Alice",
+                            Date = revisionDate
+                        }) {
+                        Id = "9101",
                         Author = "Alice",
                         Date = revisionDate
-                    }) {
-                    Id = "9101",
-                    Author = "Alice",
-                    Date = revisionDate
+                    });
                 });
                 document.Save();
             }
@@ -400,7 +390,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
 
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "Outer ");
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "Inner");
@@ -425,7 +415,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(acceptPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
 
                 Assert.DoesNotContain(body.Descendants<MoveToRun>(), run => run.InnerText == "Accept moved to");
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "Accept moved to");
@@ -447,7 +437,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(rejectPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
 
                 Assert.DoesNotContain(body.Descendants<MoveFromRun>(), run => run.InnerText == "Reject moved from");
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "Reject moved from");
@@ -497,7 +487,7 @@ namespace OfficeIMO.Tests {
                     revision.RevisionType == WordReviewRevisionType.Deletion &&
                     revision.AffectedText == "Word-authored deletion target");
 
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "Word-authored inserted revision");
                 Assert.Contains(body.Descendants<Text>(), text => text.Text == "Word-authored deletion target");
                 Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.InnerText == "Word-authored inserted revision");
@@ -549,7 +539,7 @@ namespace OfficeIMO.Tests {
                     revision.AffectedText == "Word COM deletion target");
                 Assert.Equal(2, review.CommentCount);
 
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
                 Assert.Contains(body.Descendants<Run>(), run => run.InnerText == "Word COM inserted body revision");
                 Assert.Contains(body.Descendants<Text>(), text => text.Text == "Word COM deletion target");
                 Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.InnerText == "Word COM inserted body revision");
@@ -699,7 +689,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = document._document.Body!;
+                Body body = WordPartXml.Body(document);
                 Assert.DoesNotContain(body.Descendants<MoveToRun>(), run => run.InnerText == "Word-authored move source");
                 Assert.DoesNotContain(body.Descendants<MoveFromRun>(), run => run.InnerText == "Word-authored move source");
                 Assert.True(body.Descendants<Run>().Count(run => run.InnerText == "Word-authored move source") >= 2);
@@ -907,35 +897,41 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(path);
 
             WordParagraph runParagraph = document.AddParagraph(label + " run formatting target");
-            Run run = runParagraph._paragraph.Elements<Run>().First();
-            run.RunProperties = new RunProperties(new Bold());
-            run.RunProperties.RunPropertiesChange = new RunPropertiesChange(
-                new PreviousRunProperties(new Italic())) {
-                Id = "8201",
-                Author = author,
-                Date = revisionDate
-            };
+            runParagraph.Edit(markup => {
+                Run run = markup.Elements<Run>().First();
+                run.RunProperties = new RunProperties(new Bold());
+                run.RunProperties.RunPropertiesChange = new RunPropertiesChange(
+                    new PreviousRunProperties(new Italic())) {
+                    Id = "8201",
+                    Author = author,
+                    Date = revisionDate
+                };
+            });
 
             WordParagraph paragraph = document.AddParagraph(label + " paragraph formatting target");
-            paragraph._paragraph.ParagraphProperties = new ParagraphProperties(
-                new Justification { Val = JustificationValues.Center });
-            paragraph._paragraph.ParagraphProperties.ParagraphPropertiesChange = new ParagraphPropertiesChange(
-                new PreviousParagraphProperties(new Justification { Val = JustificationValues.Right })) {
-                Id = "8202",
-                Author = author,
-                Date = revisionDate
-            };
+            paragraph.Edit(markup => {
+                markup.ParagraphProperties = new ParagraphProperties(
+                    new Justification { Val = JustificationValues.Center });
+                markup.ParagraphProperties.ParagraphPropertiesChange = new ParagraphPropertiesChange(
+                    new PreviousParagraphProperties(new Justification { Val = JustificationValues.Right })) {
+                    Id = "8202",
+                    Author = author,
+                    Date = revisionDate
+                };
+            });
 
             WordTable table = document.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].SetText(label + " table formatting target");
             table.CheckTableProperties();
-            table._table.TableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };
-            table._table.TableProperties.TablePropertiesChange = new TablePropertiesChange(
-                new PreviousTableProperties(new TableWidth { Width = "2500", Type = TableWidthUnitValues.Pct })) {
-                Id = "8203",
-                Author = author,
-                Date = revisionDate
-            };
+            table.Edit(markup => {
+                markup.TableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };
+                markup.TableProperties.TablePropertiesChange = new TablePropertiesChange(
+                    new PreviousTableProperties(new TableWidth { Width = "2500", Type = TableWidthUnitValues.Pct })) {
+                    Id = "8203",
+                    Author = author,
+                    Date = revisionDate
+                };
+            });
 
             WordTableRow row = table.Rows[0];
             var rowProperties = row.AddTableRowProperties();
@@ -949,26 +945,30 @@ namespace OfficeIMO.Tests {
 
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.AddTableCellProperties();
-            cell.SdkCell().TableCellProperties!.RemoveAllChildren<TableCellWidth>();
-            cell.SdkCell().TableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
-            cell.SdkCell().TableCellProperties.Append(new TableCellPropertiesChange(
-                new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
-                Id = "8205",
-                Author = author,
-                Date = revisionDate
-            });
-
-            SectionProperties sectionProperties = document._document.Body!.Elements<SectionProperties>().FirstOrDefault()
-                ?? document._document.Body.AppendChild(new SectionProperties());
-            sectionProperties.RemoveAllChildren();
-            sectionProperties.Append(
-                new PageSize { Width = 12240U, Height = 15840U },
-                new SectionPropertiesChange(
-                    new PreviousSectionProperties(new PageSize { Width = 15840U, Height = 12240U })) {
-                    Id = "8206",
+            cell.Edit(markup => {
+                markup.TableCellProperties!.RemoveAllChildren<TableCellWidth>();
+                markup.TableCellProperties!.Append(new TableCellWidth { Width = "1800", Type = TableWidthUnitValues.Dxa });
+                markup.TableCellProperties.Append(new TableCellPropertiesChange(
+                    new PreviousTableCellProperties(new TableCellWidth { Width = "1200", Type = TableWidthUnitValues.Dxa })) {
+                    Id = "8205",
                     Author = author,
                     Date = revisionDate
                 });
+            });
+
+            WordPartXml.EditBody(document, body => {
+                SectionProperties sectionProperties = body.Elements<SectionProperties>().FirstOrDefault()
+                    ?? body.AppendChild(new SectionProperties());
+                sectionProperties.RemoveAllChildren();
+                sectionProperties.Append(
+                    new PageSize { Width = 12240U, Height = 15840U },
+                    new SectionPropertiesChange(
+                        new PreviousSectionProperties(new PageSize { Width = 15840U, Height = 12240U })) {
+                        Id = "8206",
+                        Author = author,
+                        Date = revisionDate
+                    });
+            });
 
             document.Save();
         }

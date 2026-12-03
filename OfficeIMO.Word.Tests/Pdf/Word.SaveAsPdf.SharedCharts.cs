@@ -15,15 +15,17 @@ public sealed class WordSharedChartPdfTests {
         using var document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Pie,new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Status", new[] { 7d, 3d }) }));
-        C.PlotArea plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        C.PieChart pie = plot.GetFirstChild<C.PieChart>()!;
-        var pie3d = new C.Pie3DChart();
-        foreach (var child in pie.ChildElements) pie3d.Append(child.CloneNode(true));
-        plot.ReplaceChild(pie3d, pie);
-        C.PieChartSeries series = pie3d.GetFirstChild<C.PieChartSeries>()!;
-        var point = new C.DataPoint(new C.Index { Val = 0 });
-        point.AddChild(new C.ChartShapeProperties(new A.Shape3DType(new A.BevelTop())), true);
-        series.AddChild(point, true);
+        WordChartXml.Edit(document, chart, space => {
+            C.PlotArea plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            C.PieChart pie = plot.GetFirstChild<C.PieChart>()!;
+            var pie3d = new C.Pie3DChart();
+            foreach (var child in pie.ChildElements) pie3d.Append(child.CloneNode(true));
+            plot.ReplaceChild(pie3d, pie);
+            C.PieChartSeries series = pie3d.GetFirstChild<C.PieChartSeries>()!;
+            var point = new C.DataPoint(new C.Index { Val = 0 });
+            point.AddChild(new C.ChartShapeProperties(new A.Shape3DType(new A.BevelTop())), true);
+            series.AddChild(point, true);
+        });
 
         MethodInfo factory = typeof(WordPdfConverterExtensions).GetMethod("TryCreateNativeWordChartSnapshot",
             BindingFlags.NonPublic | BindingFlags.Static)!;
@@ -63,14 +65,16 @@ public sealed class WordSharedChartPdfTests {
         OfficeIMO.Pdf.PdfConversionReport conversionReport;
         using var document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Count", new[] { 4d }) }));
-        C.Chart native = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!;
-        native.PlotArea!.AddChild(new C.DataTable(), true);
-        C.Legend legend = native.GetFirstChild<C.Legend>()!;
-        var properties = new C.ChartShapeProperties();
-        if (appearance != "empty") properties.Append(new A.NoFill());
-        if (appearance == "noFillOutline") properties.Append(new A.Outline(new A.NoFill()));
-        if (appearance == "emptyEffectList") properties.Append(new A.EffectList());
-        legend.AddChild(properties, true);
+        WordChartXml.Edit(document, chart, space => {
+            C.Chart native = space.GetFirstChild<C.Chart>()!;
+            native.PlotArea!.AddChild(new C.DataTable(), true);
+            C.Legend legend = native.GetFirstChild<C.Legend>()!;
+            var properties = new C.ChartShapeProperties();
+            if (appearance != "empty") properties.Append(new A.NoFill());
+            if (appearance == "noFillOutline") properties.Append(new A.Outline(new A.NoFill()));
+            if (appearance == "emptyEffectList") properties.Append(new A.EffectList());
+            legend.AddChild(properties, true);
+        });
 
         MethodInfo factory = typeof(WordPdfConverterExtensions).GetMethod("TryCreateNativeWordChartSnapshot",
             BindingFlags.NonPublic | BindingFlags.Static)!;

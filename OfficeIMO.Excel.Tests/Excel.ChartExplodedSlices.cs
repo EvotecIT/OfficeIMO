@@ -11,12 +11,15 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelChartExplodedSlicesTests {
     [Fact]
     public void PieWithoutThemePartUsesSpreadsheetDefaultAccentPalette() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        WorkbookPart workbook = document.OpenXmlDocument.WorkbookPart!;
-        if (workbook.ThemePart is ThemePart theme) workbook.DeletePart(theme);
+        using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+            WorkbookPart workbook = package.WorkbookPart!;
+            if (workbook.ThemePart is ThemePart theme) workbook.DeletePart(theme);
+        });
+        ExcelChart chart = OnlyChart(document);
 
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo snapshot));
         Assert.Equal(OfficeColor.Parse("#4F81BD"), snapshot.Style!.Palette[0]);
@@ -78,7 +81,7 @@ public sealed class ExcelChartExplodedSlicesTests {
         chart.UpdateData(new ExcelChartData(new[] { "A", "B" }, new[] {
             new ExcelChartSeries("Status", new[] { 8d, 2d })
         }));
-        C.PieChartSeries native = reopened.OpenXmlDocument.WorkbookPart!.WorksheetParts
+        C.PieChartSeries native = reopened.SdkSnapshot().WorkbookPart!.WorksheetParts
             .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
             .ChartSpace!.Descendants<C.PieChartSeries>().Single();
         Assert.Equal((uint)25, native.Elements<C.DataPoint>()
@@ -106,14 +109,13 @@ public sealed class ExcelChartExplodedSlicesTests {
 
     [Fact]
     public void DataPointExplosion_ExplicitZeroOverridesInheritedSeriesOffset() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.PieChartSeries native = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.PieChartSeries>().Single();
-        native.AddChild(new C.Explosion { Val = 10U }, true);
+        using ExcelDocument document = EditChartSpace(created, space =>
+            space.Descendants<C.PieChartSeries>().Single().AddChild(new C.Explosion { Val = 10U }, true));
+        ExcelChart chart = OnlyChart(document);
         chart.SetDataPointExplosion(0, 0, 0);
         Assert.True(chart.TryGetSnapshot(out ExcelChartInfo reset));
         Assert.Equal(new[] { 0, 10 }, reset.Data.Series.Single().PointExplosions);
@@ -124,27 +126,28 @@ public sealed class ExcelChartExplodedSlicesTests {
 
     [Fact]
     public void UnsupportedNativeExplosion_RejectsStaticSnapshotWithoutChangingNativeXml() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.PieChartSeries native = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.PieChartSeries>().Single();
-        native.AddChild(new C.Explosion { Val = 401U }, true);
+        using ExcelDocument document = EditChartSpace(created, space =>
+            space.Descendants<C.PieChartSeries>().Single().AddChild(new C.Explosion { Val = 401U }, true));
+        ExcelChart chart = OnlyChart(document);
         Assert.False(chart.TryGetSnapshot(out _));
+        using var saved = SdkPackageSnapshot.Open(document);
+        C.PieChartSeries native = OnlyChartSpace(saved.Document).Descendants<C.PieChartSeries>().Single();
         Assert.Equal((uint)401, native.GetFirstChild<C.Explosion>()!.Val!.Value);
     }
 
     [Fact]
     public void UnsupportedNativeExplosion_BestEffortExportDrawsTheChartAndReportsTheApproximation() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.PieChartSeries>().Single().AddChild(new C.Explosion { Val = 401U }, true);
+        using ExcelDocument document = EditChartSpace(created, space =>
+            space.Descendants<C.PieChartSeries>().Single().AddChild(new C.Explosion { Val = 401U }, true));
+        ExcelChart chart = OnlyChart(document);
 
         NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(OfficeImageExportFormat.Png));
         Assert.Contains("point explosion", strict.Message, StringComparison.Ordinal);
@@ -162,16 +165,17 @@ public sealed class ExcelChartExplodedSlicesTests {
 
     [Fact]
     public void ErrorBarsOnALogarithmicAxis_AreReadAndDrawn() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 30d, 500d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.ChartSpace space = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
-        C.LineChartSeries series = space.Descendants<C.LineChartSeries>().Single();
-        series.InsertBefore(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Both },
-            new C.ErrorBarValueType { Val = C.ErrorValues.FixedValue }, new C.ErrorBarValue { Val = 1D }), series.GetFirstChild<C.CategoryAxisData>());
-        space.Descendants<C.ValueAxis>().Single().Scaling!.InsertAt(new C.LogBase { Val = 10D }, 0);
+        using ExcelDocument document = EditChartSpace(created, space => {
+            C.LineChartSeries series = space.Descendants<C.LineChartSeries>().Single();
+            series.InsertBefore(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Both },
+                new C.ErrorBarValueType { Val = C.ErrorValues.FixedValue }, new C.ErrorBarValue { Val = 1D }), series.GetFirstChild<C.CategoryAxisData>());
+            space.Descendants<C.ValueAxis>().Single().Scaling!.InsertAt(new C.LogBase { Val = 10D }, 0);
+        });
+        ExcelChart chart = OnlyChart(document);
 
         Assert.True(chart.TryGetData(out ExcelChartData data));
         Assert.Equal(new[] { 7d, 30d, 500d }, data.Series.Single().Values);
@@ -182,18 +186,19 @@ public sealed class ExcelChartExplodedSlicesTests {
 
     [Fact]
     public void CustomErrorBarDashTheRendererCannotDraw_StrictSkipsAndBestEffortReportsIt() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d, 5d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.LineChartSeries series = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        series.InsertBefore(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Both },
-                new C.ErrorBarValueType { Val = C.ErrorValues.FixedValue }, new C.ErrorBarValue { Val = 1D },
-                new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(new DocumentFormat.OpenXml.Drawing.CustomDash(
-                    new DocumentFormat.OpenXml.Drawing.DashStop { DashLength = 300000, SpaceLength = 100000 })))),
-            series.GetFirstChild<C.CategoryAxisData>());
+        using ExcelDocument document = EditChartSpace(created, space => {
+            C.LineChartSeries series = space.Descendants<C.LineChartSeries>().Single();
+            series.InsertBefore(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Both },
+                    new C.ErrorBarValueType { Val = C.ErrorValues.FixedValue }, new C.ErrorBarValue { Val = 1D },
+                    new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(new DocumentFormat.OpenXml.Drawing.CustomDash(
+                        new DocumentFormat.OpenXml.Drawing.DashStop { DashLength = 300000, SpaceLength = 100000 })))),
+                series.GetFirstChild<C.CategoryAxisData>());
+        });
+        ExcelChart chart = OnlyChart(document);
 
         NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(OfficeImageExportFormat.Png));
         Assert.Contains("The error bar dash pattern cannot be projected.", strict.Message, StringComparison.Ordinal);
@@ -205,18 +210,19 @@ public sealed class ExcelChartExplodedSlicesTests {
 
     [Fact]
     public void TrendlineDashTheRendererCannotDraw_StrictSkipsAndBestEffortReportsIt() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d, 5d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.LineChartSeries series = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        series.InsertBefore(new C.Trendline(
-                new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(
-                    new DocumentFormat.OpenXml.Drawing.PresetDash { Val = DocumentFormat.OpenXml.Drawing.PresetLineDashValues.SystemDot })),
-                new C.TrendlineType { Val = C.TrendlineValues.Linear }),
-            series.GetFirstChild<C.CategoryAxisData>());
+        using ExcelDocument document = EditChartSpace(created, space => {
+            C.LineChartSeries series = space.Descendants<C.LineChartSeries>().Single();
+            series.InsertBefore(new C.Trendline(
+                    new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(
+                        new DocumentFormat.OpenXml.Drawing.PresetDash { Val = DocumentFormat.OpenXml.Drawing.PresetLineDashValues.SystemDot })),
+                    new C.TrendlineType { Val = C.TrendlineValues.Linear }),
+                series.GetFirstChild<C.CategoryAxisData>());
+        });
+        ExcelChart chart = OnlyChart(document);
 
         Assert.True(chart.TryGetData(out _));
         NotSupportedException strict = Assert.Throws<NotSupportedException>(() => chart.ToImage(OfficeImageExportFormat.Png));
@@ -230,18 +236,19 @@ public sealed class ExcelChartExplodedSlicesTests {
 
     [Fact]
     public void HiddenTrendlineWithADashIsDrawnInStrict() {
-        using var document = ExcelDocument.Create();
-        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
+        using var created = ExcelDocument.Create();
+        created.AddSheet("Results").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
                 new OfficeSeries("Status", new[] { 7d, 3d, 5d })
             }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
-        C.LineChartSeries series = document.OpenXmlDocument.WorkbookPart!.WorksheetParts
-            .Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()
-            .ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        series.InsertBefore(new C.Trendline(
-                new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(new DocumentFormat.OpenXml.Drawing.NoFill(),
-                    new DocumentFormat.OpenXml.Drawing.PresetDash { Val = DocumentFormat.OpenXml.Drawing.PresetLineDashValues.SystemDot })),
-                new C.TrendlineType { Val = C.TrendlineValues.Linear }, new C.DisplayEquation { Val = true }),
-            series.GetFirstChild<C.CategoryAxisData>());
+        using ExcelDocument document = EditChartSpace(created, space => {
+            C.LineChartSeries series = space.Descendants<C.LineChartSeries>().Single();
+            series.InsertBefore(new C.Trendline(
+                    new C.ChartShapeProperties(new DocumentFormat.OpenXml.Drawing.Outline(new DocumentFormat.OpenXml.Drawing.NoFill(),
+                        new DocumentFormat.OpenXml.Drawing.PresetDash { Val = DocumentFormat.OpenXml.Drawing.PresetLineDashValues.SystemDot })),
+                    new C.TrendlineType { Val = C.TrendlineValues.Linear }, new C.DisplayEquation { Val = true }),
+                series.GetFirstChild<C.CategoryAxisData>());
+        });
+        ExcelChart chart = OnlyChart(document);
 
         OfficeImageExportResult image = chart.ToImage(OfficeImageExportFormat.Png);
 
@@ -264,4 +271,13 @@ public sealed class ExcelChartExplodedSlicesTests {
         Assert.NotEmpty(chart.ToImage(OfficeImageExportFormat.Svg).Bytes);
         Assert.Empty(document.ValidateDocument());
     }
+
+    private static ExcelChart OnlyChart(ExcelDocument document) =>
+        document.Sheets.Single(sheet => sheet.Name == "Results").Charts.Single();
+
+    private static C.ChartSpace OnlyChartSpace(DocumentFormat.OpenXml.Packaging.SpreadsheetDocument package) =>
+        package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace!;
+
+    private static ExcelDocument EditChartSpace(ExcelDocument document, Action<C.ChartSpace> edit) =>
+        SdkPackageSnapshot.EditAndLoad(document, package => edit(OnlyChartSpace(package)));
 }

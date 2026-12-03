@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -91,9 +90,11 @@ public partial class Word {
         // their existing projected text and caller-configured positioning.
         W.HeaderFooterValues kind = emptyVariant == 0 ? W.HeaderFooterValues.First
             : emptyVariant == 1 ? W.HeaderFooterValues.Even : W.HeaderFooterValues.Default;
-        foreach (var reference in document.Sections[0]._sectionProperties.ChildElements.Where(element =>
-            footer ? element is W.FooterReference f && f.Type?.Value == kind
-                : element is W.HeaderReference h && h.Type?.Value == kind).ToArray()) reference.Remove();
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => {
+            foreach (var reference in properties.ChildElements.Where(element =>
+                footer ? element is W.FooterReference f && f.Type?.Value == kind
+                    : element is W.HeaderReference h && h.Type?.Value == kind).ToArray()) reference.Remove();
+        });
         using WordDocument withoutDocument = WordDocument.Load(new MemoryStream(document.ToBytes()));
         using var withoutImplicit = PdfPigDocument.Open(withoutDocument.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(3, withoutImplicit.NumberOfPages);
@@ -127,23 +128,24 @@ public partial class Word {
         (double Baseline, int Lines) Render(string kind) {
             const string family = "OfficeIMO Tall Implicit Story";
             using WordDocument document = CreateEmptyRunningStoryDocument(kind, footer);
-            W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-            normal.StyleRunProperties = new W.StyleRunProperties(
-                new W.RunFonts { Ascii = family, HighAnsi = family }, new W.FontSize { Val = "48" });
-            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
-                Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
-            });
-            styles.AppendChild(new W.Style(new W.StyleName { Val = "Independent Body" },
-                new W.BasedOn { Val = "Normal" }, new W.StyleRunProperties(
-                    new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "22" })) {
-                Type = W.StyleValues.Paragraph, StyleId = "IndependentBody"
+            WordPartXml.EditStyles(document, styles => {
+                W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+                normal.StyleRunProperties = new W.StyleRunProperties(
+                    new W.RunFonts { Ascii = family, HighAnsi = family }, new W.FontSize { Val = "48" });
+                normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
+                    Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
+                });
+                styles.AppendChild(new W.Style(new W.StyleName { Val = "Independent Body" },
+                    new W.BasedOn { Val = "Normal" }, new W.StyleRunProperties(
+                        new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "22" })) {
+                    Type = W.StyleValues.Paragraph, StyleId = "IndependentBody"
+                });
             });
             WordParagraph body = document.AddParagraph("A");
             body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(footer ? 364 : 240) * 635)));
             body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             body.KeepLinesTogether = false; body.AvoidWidowAndOrphan = false;
-            body._paragraph.ParagraphProperties!.ParagraphStyleId = new W.ParagraphStyleId { Val = "IndependentBody" };
+            body.Edit(p => p.ParagraphProperties!.ParagraphStyleId = new W.ParagraphStyleId { Val = "IndependentBody" });
             if (footer) for (int index = 1; index < 40; index++) body.AddBreak().AddText("A");
             WordPdfExportOptions options = EmptyRunningOptions();
             options.PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
@@ -170,19 +172,20 @@ public partial class Word {
     [InlineData(true, 36D)]
     public void SaveAsPdf_EmptyRunningHeaderInheritsDocumentMarkVisibility(bool visibleNormal, double expectedShift) {
         using WordDocument document = CreateEmptyRunningStoryDocument("implicit", footer: false);
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.AddChild(new W.Vanish(), true);
-        if (visibleNormal) {
-            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-            normal.StyleRunProperties ??= new W.StyleRunProperties();
-            normal.StyleRunProperties.AddChild(new W.Vanish { Val = false }, true);
-        }
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.AddChild(new W.Vanish(), true);
+            if (visibleNormal) {
+                W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+                normal.StyleRunProperties ??= new W.StyleRunProperties();
+                normal.StyleRunProperties.AddChild(new W.Vanish { Val = false }, true);
+            }
+        });
         WordParagraph body = document.AddParagraph("A");
         body.Hidden = false;
         body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
         body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        body._paragraph.ParagraphProperties!.ParagraphMarkRunProperties =
-            new W.ParagraphMarkRunProperties(new W.Vanish { Val = false });
+        body.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties =
+            new W.ParagraphMarkRunProperties(new W.Vanish { Val = false }));
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         double baseline = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y;
@@ -194,16 +197,17 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_EmptyRunningHeaderRetainsSpacingBefore(bool documentDefault) {
         using WordDocument document = CreateEmptyRunningStoryDocument("implicit", footer: false);
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        W.SpacingBetweenLines spacing = normal.StyleParagraphProperties!.GetFirstChild<W.SpacingBetweenLines>()!;
-        if (documentDefault) {
-            spacing.Before = null;
-            W.ParagraphPropertiesBaseStyle defaults = styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!;
-            if (defaults.GetFirstChild<W.SpacingBetweenLines>() == null) defaults.AddChild(new W.SpacingBetweenLines(), true);
-            spacing = defaults.GetFirstChild<W.SpacingBetweenLines>()!;
-        }
-        spacing.Before = "400";
+        WordPartXml.EditStyles(document, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+            W.SpacingBetweenLines spacing = normal.StyleParagraphProperties!.GetFirstChild<W.SpacingBetweenLines>()!;
+            if (documentDefault) {
+                spacing.Before = null;
+                W.ParagraphPropertiesBaseStyle defaults = styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!;
+                if (defaults.GetFirstChild<W.SpacingBetweenLines>() == null) defaults.AddChild(new W.SpacingBetweenLines(), true);
+                spacing = defaults.GetFirstChild<W.SpacingBetweenLines>()!;
+            }
+            spacing.Before = "400";
+        });
         WordParagraph body = document.AddParagraph("A");
         body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
         body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
@@ -233,17 +237,19 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_MissingRunningHeaderVariantDoesNotReserveAnEmptyStory() {
         using WordDocument source = CreateEmptyRunningStoryDocument("absent", footer: false);
-        MainDocumentPart main = source._wordprocessingDocument.MainDocumentPart!;
-        source.Sections[0]._sectionProperties.RemoveAllChildren<W.TitlePage>();
-        source.Sections[0]._sectionProperties.AddChild(new W.TitlePage(), true);
-        main.DocumentSettingsPart!.Settings.RemoveAllChildren<W.EvenAndOddHeaders>();
-        main.DocumentSettingsPart!.Settings.AddChild(new W.EvenAndOddHeaders(), true);
+        WordPartXml.EditSectionProperties(source.Sections[0], properties => {
+            properties.RemoveAllChildren<W.TitlePage>();
+            properties.AddChild(new W.TitlePage(), true);
+        });
+        WordPartXml.EditSettings(source, settings => {
+            settings.RemoveAllChildren<W.EvenAndOddHeaders>();
+            settings.AddChild(new W.EvenAndOddHeaders(), true);
+        });
         foreach (W.HeaderFooterValues variant in new[] { W.HeaderFooterValues.First, W.HeaderFooterValues.Even }) {
-            HeaderPart part = main.AddNewPart<HeaderPart>();
-            part.Header = new W.Header();
-            source.Sections[0]._sectionProperties.PrependChild(new W.HeaderReference {
-                Type = variant, Id = main.GetIdOfPart(part)
-            });
+            string id = WordPartXml.AddHeader(source);
+            WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.PrependChild(new W.HeaderReference {
+                Type = variant, Id = id
+            }));
         }
         for (int index = 0; index < 3; index++) {
             WordParagraph body = source.AddParagraph("A");
@@ -271,9 +277,9 @@ public partial class Word {
         WordParagraph body = document.AddParagraph("A");
         body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
         body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        string before = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.FirstOrDefault()?.Header.OuterXml ?? "";
+        string before = WordPartXml.Headers(document).FirstOrDefault()?.OuterXml ?? "";
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart!.HeaderParts.FirstOrDefault()?.Header.OuterXml ?? "");
+        Assert.Equal(before, WordPartXml.Headers(document).FirstOrDefault()?.OuterXml ?? "");
         Assert.Equal(1, pdf.NumberOfPages);
         return Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y;
     }
@@ -283,28 +289,26 @@ public partial class Word {
         source.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
         source.Sections[0].PageSetup.Margins.Top = source.Sections[0].PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(30D);
         source.Sections[0].PageSetup.Margins.HeaderDistance = source.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(36D);
-        W.Style normal = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "400", Line = "600", LineRule = W.LineSpacingRuleValues.Exact
+        WordPartXml.EditStyles(source, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
+                Before = "0", After = "400", Line = "600", LineRule = W.LineSpacingRuleValues.Exact
+            });
         });
         if (kind != "absent") {
             W.Paragraph? paragraph = kind == "implicit" ? null : new W.Paragraph();
             if (kind == "hidden") paragraph!.ParagraphProperties = new W.ParagraphProperties(
                 new W.ParagraphMarkRunProperties(new W.Vanish()));
-            MainDocumentPart main = source._wordprocessingDocument.MainDocumentPart!;
             if (footer) {
-                FooterPart part = main.AddNewPart<FooterPart>();
-                part.Footer = paragraph == null ? new W.Footer() : new W.Footer(paragraph);
-                source.Sections[0]._sectionProperties.AddChild(new W.FooterReference {
-                    Type = W.HeaderFooterValues.Default, Id = main.GetIdOfPart(part)
-                }, true);
+                string id = WordPartXml.AddFooter(source, paragraph == null ? new W.Footer() : new W.Footer(paragraph));
+                WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.AddChild(new W.FooterReference {
+                    Type = W.HeaderFooterValues.Default, Id = id
+                }, true));
             } else {
-                HeaderPart part = main.AddNewPart<HeaderPart>();
-                part.Header = paragraph == null ? new W.Header() : new W.Header(paragraph);
-                source.Sections[0]._sectionProperties.AddChild(new W.HeaderReference {
-                    Type = W.HeaderFooterValues.Default, Id = main.GetIdOfPart(part)
-                }, true);
+                string id = WordPartXml.AddHeader(source, paragraph == null ? new W.Header() : new W.Header(paragraph));
+                WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.AddChild(new W.HeaderReference {
+                    Type = W.HeaderFooterValues.Default, Id = id
+                }, true));
             }
         }
         return WordDocument.Load(new MemoryStream(source.ToBytes()));

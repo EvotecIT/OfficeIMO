@@ -63,19 +63,23 @@ public partial class Word {
             foreach (var child in story.ChildElements.ToArray()) child.Remove();
         // Creating first/even stories also creates header peers. This control
         // isolates footer admission from those implicit header line boxes.
-        source.Sections[0]._sectionProperties.RemoveAllChildren<W.HeaderReference>();
+        WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.RemoveAllChildren<W.HeaderReference>());
         W.HeaderFooterValues footerKind = variant == 0 ? W.HeaderFooterValues.First
             : variant == 1 ? W.HeaderFooterValues.Even : W.HeaderFooterValues.Default;
         bool absent = kind == "absent";
         if (absent)
-            foreach (var reference in source.Sections[0]._sectionProperties.Elements<W.FooterReference>()
-                .Where(reference => reference.Type?.Value == footerKind).ToArray()) reference.Remove();
+            WordPartXml.EditSectionProperties(source.Sections[0], properties => {
+                foreach (var reference in properties.Elements<W.FooterReference>()
+                    .Where(reference => reference.Type?.Value == footerKind).ToArray()) reference.Remove();
+            });
         else if (kind == "explicit" || kind == "hidden") {
             WordParagraph empty = stories[variant].AddParagraph();
             if (kind == "hidden") {
-                empty._paragraph.ParagraphProperties = new W.ParagraphProperties(
-                    new W.ParagraphMarkRunProperties(new W.Vanish()));
-                empty._paragraph.Append(new W.Run(new W.RunProperties(new W.Vanish()), new W.Text("HIDDEN")));
+                empty.Edit(paragraphXml => {
+                    paragraphXml.ParagraphProperties = new W.ParagraphProperties(
+                        new W.ParagraphMarkRunProperties(new W.Vanish()));
+                    paragraphXml.Append(new W.Run(new W.RunProperties(new W.Vanish()), new W.Text("HIDDEN")));
+                });
             }
         }
         int targetLines = absent ? 60 : 40;
@@ -90,7 +94,7 @@ public partial class Word {
         // Reload reference changes so the importer observes the actual file,
         // including a missing default alongside present first/even siblings.
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         WordPdfExportOptions options = EmptyRunningOptions();
         options.IncludePageNumbers = true;
         options.PageNumberFormat = "NUMBER {page}/{pages}";
@@ -108,7 +112,7 @@ public partial class Word {
                 Assert.DoesNotContain("HIDDEN", page.Text);
             }
         }
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -142,8 +146,10 @@ public partial class Word {
         using var withImplicit = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         W.HeaderFooterValues kind = emptyVariant == 0 ? W.HeaderFooterValues.First
             : emptyVariant == 1 ? W.HeaderFooterValues.Even : W.HeaderFooterValues.Default;
-        foreach (var reference in document.Sections[0]._sectionProperties.Elements<W.FooterReference>()
-            .Where(reference => reference.Type?.Value == kind).ToArray()) reference.Remove();
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => {
+            foreach (var reference in properties.Elements<W.FooterReference>()
+                .Where(reference => reference.Type?.Value == kind).ToArray()) reference.Remove();
+        });
         using WordDocument withoutDocument = WordDocument.Load(new MemoryStream(document.ToBytes()));
         using var withoutImplicit = PdfPigDocument.Open(withoutDocument.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(3, withImplicit.NumberOfPages);

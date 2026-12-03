@@ -13,67 +13,71 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("StyleParent");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("StyleParent");
                     sheet.Cell(1, 1).SetValue(45291d);
 
-                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
-                    Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                    EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
+                    uint childFormatIndex = 0;
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                        WorkbookStylesPart stylesPart = package.WorkbookPart!.WorkbookStylesPart ?? package.WorkbookPart!.AddNewPart<WorkbookStylesPart>();
+                        Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
+                        EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
 
-                    stylesheet.Fonts!.Append(new Font(new Bold(), new FontName { Val = "Arial" }));
-                    stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
-                    uint parentFontId = stylesheet.Fonts.Count!.Value - 1;
+                        stylesheet.Fonts!.Append(new Font(new Bold(), new FontName { Val = "Arial" }));
+                        stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
+                        uint parentFontId = stylesheet.Fonts.Count!.Value - 1;
 
-                    stylesheet.Fills!.Append(new Fill(new PatternFill {
-                        PatternType = PatternValues.Solid,
-                        ForegroundColor = new ForegroundColor { Rgb = "FFABCDEF" },
-                        BackgroundColor = new BackgroundColor { Indexed = 64U }
-                    }));
-                    stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
-                    uint parentFillId = stylesheet.Fills.Count!.Value - 1;
+                        stylesheet.Fills!.Append(new Fill(new PatternFill {
+                            PatternType = PatternValues.Solid,
+                            ForegroundColor = new ForegroundColor { Rgb = "FFABCDEF" },
+                            BackgroundColor = new BackgroundColor { Indexed = 64U }
+                        }));
+                        stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
+                        uint parentFillId = stylesheet.Fills.Count!.Value - 1;
 
-                    stylesheet.Borders!.Append(new Border(
-                        new LeftBorder(new Color { Rgb = "FF336699" }) { Style = BorderStyleValues.Thin },
-                        new RightBorder(),
-                        new TopBorder(),
-                        new BottomBorder()));
-                    stylesheet.Borders.Count = (uint)stylesheet.Borders.Count();
-                    uint parentBorderId = stylesheet.Borders.Count!.Value - 1;
+                        stylesheet.Borders!.Append(new Border(
+                            new LeftBorder(new Color { Rgb = "FF336699" }) { Style = BorderStyleValues.Thin },
+                            new RightBorder(),
+                            new TopBorder(),
+                            new BottomBorder()));
+                        stylesheet.Borders.Count = (uint)stylesheet.Borders.Count();
+                        uint parentBorderId = stylesheet.Borders.Count!.Value - 1;
 
-                    uint parentFormatId = stylesheet.CellStyleFormats!.Count?.Value ?? (uint)stylesheet.CellStyleFormats.Count();
-                    stylesheet.CellStyleFormats.Append(new CellFormat {
-                        NumberFormatId = 14U,
-                        FontId = parentFontId,
-                        FillId = parentFillId,
-                        BorderId = parentBorderId,
-                        ApplyNumberFormat = true,
-                        ApplyFont = true,
-                        ApplyFill = true,
-                        ApplyBorder = true,
-                        ApplyAlignment = true,
-                        ApplyProtection = true,
-                        QuotePrefix = true,
-                        Alignment = new Alignment {
-                            Horizontal = HorizontalAlignmentValues.Center,
-                            WrapText = true
-                        },
-                        Protection = new Protection {
-                            Locked = false,
-                            Hidden = true
-                        }
+                        uint parentFormatId = stylesheet.CellStyleFormats!.Count?.Value ?? (uint)stylesheet.CellStyleFormats.Count();
+                        stylesheet.CellStyleFormats.Append(new CellFormat {
+                            NumberFormatId = 14U,
+                            FontId = parentFontId,
+                            FillId = parentFillId,
+                            BorderId = parentBorderId,
+                            ApplyNumberFormat = true,
+                            ApplyFont = true,
+                            ApplyFill = true,
+                            ApplyBorder = true,
+                            ApplyAlignment = true,
+                            ApplyProtection = true,
+                            QuotePrefix = true,
+                            Alignment = new Alignment {
+                                Horizontal = HorizontalAlignmentValues.Center,
+                                WrapText = true
+                            },
+                            Protection = new Protection {
+                                Locked = false,
+                                Hidden = true
+                            }
+                        });
+                        stylesheet.CellStyleFormats.Count = (uint)stylesheet.CellStyleFormats.Count();
+
+                        stylesheet.CellFormats!.Append(new CellFormat {
+                            FormatId = parentFormatId
+                        });
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        childFormatIndex = stylesheet.CellFormats.Count!.Value - 1;
+
+                        stylesheet.Save();
                     });
-                    stylesheet.CellStyleFormats.Count = (uint)stylesheet.CellStyleFormats.Count();
-
-                    stylesheet.CellFormats!.Append(new CellFormat {
-                        FormatId = parentFormatId
-                    });
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    uint childFormatIndex = stylesheet.CellFormats.Count!.Value - 1;
-
+                    sheet = document.Sheets[0];
                     ExcelGridCell openXmlCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                     openXmlCell.StyleIndex = childFormatIndex;
-                    stylesheet.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -118,29 +122,34 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("StyledBlank");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("StyledBlank");
                     sheet.Cell(2, 2).SetValue("temporary");
 
-                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
-                    Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                    EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
+                    uint blankStyleIndex = 0;
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                        WorkbookStylesPart stylesPart = package.WorkbookPart!.WorkbookStylesPart ?? package.WorkbookPart!.AddNewPart<WorkbookStylesPart>();
+                        Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
+                        EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
 
-                    stylesheet.Fills!.Append(new Fill(new PatternFill {
-                        PatternType = PatternValues.Solid,
-                        ForegroundColor = new ForegroundColor { Rgb = "FF00AA88" },
-                        BackgroundColor = new BackgroundColor { Indexed = 64U }
-                    }));
-                    stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
-                    uint fillId = stylesheet.Fills.Count!.Value - 1;
+                        stylesheet.Fills!.Append(new Fill(new PatternFill {
+                            PatternType = PatternValues.Solid,
+                            ForegroundColor = new ForegroundColor { Rgb = "FF00AA88" },
+                            BackgroundColor = new BackgroundColor { Indexed = 64U }
+                        }));
+                        stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
+                        uint fillId = stylesheet.Fills.Count!.Value - 1;
 
-                    stylesheet.CellFormats!.Append(new CellFormat {
-                        FillId = fillId,
-                        ApplyFill = true
+                        stylesheet.CellFormats!.Append(new CellFormat {
+                            FillId = fillId,
+                            ApplyFill = true
+                        });
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        blankStyleIndex = stylesheet.CellFormats.Count!.Value - 1;
+
+                        stylesheet.Save();
                     });
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    uint blankStyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-
+                    sheet = document.Sheets[0];
                     ExcelGridCell blankCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                         .Single(cell => string.Equals(cell.Reference, "B2", StringComparison.OrdinalIgnoreCase));
                     blankCell.StyleIndex = blankStyleIndex;
@@ -148,7 +157,6 @@ namespace OfficeIMO.Tests {
                     blankCell.ValueText = null;
                     blankCell.InlineString = default;
                     blankCell.CellFormula = null;
-                    stylesheet.Save();
 
                     document.Save(xlsOutputPath);
                 }
@@ -179,29 +187,34 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("EmptyString");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("EmptyString");
                     sheet.Cell(2, 2).SetValue("temporary");
 
-                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
-                    Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                    EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
+                    uint blankStyleIndex = 0;
+                    using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                        WorkbookStylesPart stylesPart = package.WorkbookPart!.WorkbookStylesPart ?? package.WorkbookPart!.AddNewPart<WorkbookStylesPart>();
+                        Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
+                        EnsureLegacyXlsNativeWriteStyleCollections(stylesheet);
 
-                    stylesheet.Fills!.Append(new Fill(new PatternFill {
-                        PatternType = PatternValues.Solid,
-                        ForegroundColor = new ForegroundColor { Rgb = "FFAA5500" },
-                        BackgroundColor = new BackgroundColor { Indexed = 64U }
-                    }));
-                    stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
-                    uint fillId = stylesheet.Fills.Count!.Value - 1;
+                        stylesheet.Fills!.Append(new Fill(new PatternFill {
+                            PatternType = PatternValues.Solid,
+                            ForegroundColor = new ForegroundColor { Rgb = "FFAA5500" },
+                            BackgroundColor = new BackgroundColor { Indexed = 64U }
+                        }));
+                        stylesheet.Fills.Count = (uint)stylesheet.Fills.Count();
+                        uint fillId = stylesheet.Fills.Count!.Value - 1;
 
-                    stylesheet.CellFormats!.Append(new CellFormat {
-                        FillId = fillId,
-                        ApplyFill = true
+                        stylesheet.CellFormats!.Append(new CellFormat {
+                            FillId = fillId,
+                            ApplyFill = true
+                        });
+                        stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
+                        blankStyleIndex = stylesheet.CellFormats.Count!.Value - 1;
+
+                        stylesheet.Save();
                     });
-                    stylesheet.CellFormats.Count = (uint)stylesheet.CellFormats.Count();
-                    uint blankStyleIndex = stylesheet.CellFormats.Count!.Value - 1;
-
+                    sheet = document.Sheets[0];
                     ExcelGridCell blankCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                         .Single(cell => string.Equals(cell.Reference, "B2", StringComparison.OrdinalIgnoreCase));
                     blankCell.StyleIndex = blankStyleIndex;
@@ -210,7 +223,6 @@ namespace OfficeIMO.Tests {
                     blankCell.InlineString = default;
                     blankCell.CellFormula = null;
                     blankCell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(string.Empty)).OuterXml);
-                    stylesheet.Save();
 
                     document.Save(xlsOutputPath);
                 }

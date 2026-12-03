@@ -89,15 +89,15 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void LegacyXls_DirectTabularSave_DoesNotBypassUnsupportedPackagePartPreflight() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
+            using ExcelDocument original = ExcelDocument.Create();
+            ExcelSheet sheet = original.AddSheet("Data");
             sheet.Cell(1, 1).SetValue("Value");
             sheet.Cell(2, 1).SetValue(42);
-            CustomXmlPart customXmlPart = document._spreadSheetDocument.WorkbookPart!
-                .AddCustomXmlPart(CustomXmlPartType.CustomXml);
-            using (var stream = new MemoryStream(Encoding.UTF8.GetBytes("<metadata />"))) {
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                CustomXmlPart customXmlPart = package.WorkbookPart!.AddCustomXmlPart(CustomXmlPartType.CustomXml);
+                using var stream = new MemoryStream(Encoding.UTF8.GetBytes("<metadata />"));
                 customXmlPart.FeedData(stream);
-            }
+            });
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(
                 () => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));

@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             byte[] bytes = destination.ToArray();
             XDocument theme = XDocument.Parse(System.Text.Encoding.UTF8.GetString(ReadPackageEntry(bytes, "xl/theme/theme1.xml")));
             Assert.True(XNode.DeepEquals(source, theme));
-            Assert.Empty(new OpenXmlValidator().Validate(document.WorkbookPartRoot.ThemePart!.Theme!));
+            Assert.Empty(new OpenXmlValidator().Validate(document.SdkWorkbookPart().ThemePart!.Theme!));
             XNamespace package = "http://schemas.openxmlformats.org/package/2006/relationships";
             XDocument relationships = XDocument.Parse(System.Text.Encoding.UTF8.GetString(ReadPackageEntry(bytes, "xl/_rels/workbook.bin.rels")));
             XElement link = Assert.Single(relationships.Root!.Elements(package + "Relationship"), item =>
@@ -65,7 +65,9 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Data").Cell(1, 1).SetValue("Theme evidence");
             document.EnsureWorkbookTheme();
-            document.WorkbookPartRoot.ThemePart!.AddExternalRelationship("urn:unsupported-theme-carrier", new Uri("https://example.invalid/inert"));
+            OfficeIMO.Excel.OpenXml.ExcelPartRef theme = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document).Theme;
+            Assert.True(theme.Exists);
+            theme.AddExternalReference("urn:unsupported-theme-carrier", new Uri("https://example.invalid/inert"), "rIdInertCarrier");
             using var destination = new MemoryStream();
             destination.WriteByte(42);
             Assert.Throws<NotSupportedException>(() => XlsbNewPackageWriter.Write(document, destination));

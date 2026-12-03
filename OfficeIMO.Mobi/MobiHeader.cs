@@ -4,7 +4,7 @@ using static OfficeIMO.Mobi.PalmDatabase;
 namespace OfficeIMO.Mobi;
 
 internal sealed class MobiHeader {
-    private const int MaximumExpandedText = 16 * 1024 * 1024;
+    internal const int MaximumExpandedText = 16 * 1024 * 1024;
     private readonly Dictionary<int, List<byte[]>> _metadata = new();
 
     internal MobiHeader(PalmDatabase db, int record, CancellationToken token) {

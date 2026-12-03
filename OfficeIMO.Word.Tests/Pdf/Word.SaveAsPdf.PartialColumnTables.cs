@@ -37,10 +37,14 @@ public partial class Word {
             paragraph.Text=string.Join("\n", Enumerable.Range(1, lines).Select(index => $"Cell{index:D3}"));
             ConfigurePartialColumnParagraph(paragraph); paragraph.KeepLinesTogetherOverride=keepTogether;
             document.AddSection(WordSectionBreakType.Continuous).ColumnCount=1;
-            var terminatorProperties = (DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties)columns._sectionProperties.Parent!;
-            terminatorProperties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.SpacingBetweenLines {
-                Line = "400", LineRule = DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues.Exact, After = "0"
-            }, true);
+            // The columns section ends in the second paragraph-held section break of the body.
+            WordPartXml.EditBody(document, body => {
+                var terminatorProperties = (DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties)body
+                    .Descendants<DocumentFormat.OpenXml.Wordprocessing.SectionProperties>().ElementAt(1).Parent!;
+                terminatorProperties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.SpacingBetweenLines {
+                    Line = "400", LineRule = DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues.Exact, After = "0"
+                }, true);
+            });
             ConfigurePartialColumnParagraph(document.AddParagraph("AfterContinuous"));
             source=document.ToBytes(format);
         }

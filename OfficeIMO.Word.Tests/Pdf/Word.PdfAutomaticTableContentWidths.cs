@@ -21,17 +21,17 @@ public partial class Word {
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Auto;
         table.GridColumnWidth = new List<int> { firstGridTwips, secondGridTwips }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
-        table._table.TableProperties.TableLayout = new W.TableLayout { Type = W.TableLayoutValues.Autofit };
+        table.Edit(tableXml => tableXml.TableProperties.TableLayout = new W.TableLayout { Type = W.TableLayoutValues.Autofit });
         if (spacingTwips > 0) {
-            table._table.TableProperties.TableCellSpacing = new W.TableCellSpacing {
+            table.Edit(tableXml => tableXml.TableProperties.TableCellSpacing = new W.TableCellSpacing {
                 Type = W.TableWidthUnitValues.Dxa, Width = spacingTwips.ToString(System.Globalization.CultureInfo.InvariantCulture)
-            };
+            });
         }
-        table._table.TableProperties.TableCellMarginDefault = new W.TableCellMarginDefault(
+        table.Edit(tableXml => tableXml.TableProperties.TableCellMarginDefault = new W.TableCellMarginDefault(
             new W.TopMargin { Type = W.TableWidthUnitValues.Dxa, Width = "0" },
             new W.BottomMargin { Type = W.TableWidthUnitValues.Dxa, Width = "0" },
             new W.TableCellLeftMargin { Type = W.TableWidthValues.Dxa, Width = 240 },
-            new W.TableCellRightMargin { Type = W.TableWidthValues.Dxa, Width = 240 });
+            new W.TableCellRightMargin { Type = W.TableWidthValues.Dxa, Width = 240 }));
         string[,] text = { { longWord ? "AlphaBetaGammaDeltaEpsilon" : "Alpha Bravo", "Z" }, { "Row two", "Second cell" } };
         for (int row = 0; row < 2; row++) {
             for (int column = 0; column < 2; column++) {

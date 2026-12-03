@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using SVG = DocumentFormat.OpenXml.Office2019.Drawing.SVG;
@@ -53,10 +54,11 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         WordParagraph host = fixture.AddParagraph();
         host.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        Paragraph paragraph = host._paragraph;
-        Run picture = Assert.Single(paragraph.Elements<Run>(), run => run.Descendants<A.Blip>().Any());
-        picture.Remove();
-        paragraph.Append(new Run(new Text("Before")), new InsertedRun(picture) { Id = "1", Author = "Editor" }, new Run(new Text("After")));
+        host.Edit(paragraph => {
+            Run picture = Assert.Single(paragraph.Elements<Run>(), run => run.Descendants<A.Blip>().Any());
+            picture.Remove();
+            paragraph.Append(new Run(new Text("Before")), new InsertedRun(picture) { Id = "1", Author = "Editor" }, new Run(new Text("After")));
+        });
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         Assert.Single(document.Images).Paragraph.Remove();
@@ -64,7 +66,7 @@ public partial class Word {
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(reopened.Images);
         Assert.Equal(new[] { "Before", "After" }, reopened.Paragraphs.Select(p => p.Text).Where(text => text.Length != 0));
-        Assert.Empty(reopened._wordprocessingDocument.MainDocumentPart!.ImageParts);
+        Assert.Empty(WordPartXml.MainPart(reopened).Parts(WordPackageView.ImageRelationshipType));
     }
 
     [Fact]
@@ -88,7 +90,7 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         fixture.AddParagraph("Keep");
         fixture.AddParagraph().AddCheckBox(tag: "approval");
-        int originalCount = fixture._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Count();
+        int originalCount = WordPartXml.Body(fixture).Elements<Paragraph>().Count();
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         Assert.Single(document.Paragraphs, p => p.CheckBox?.Tag == "approval").Remove();
@@ -124,13 +126,14 @@ public partial class Word {
         byte[] expected = System.Text.Encoding.UTF8.GetBytes(markup);
         using var fixture = WordDocument.Create();
         fixture.AddParagraph().AddImage(new MemoryStream(expected), "square.svg", OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        MainDocumentPart original = fixture._wordprocessingDocument.MainDocumentPart!;
-        SVG.SVGBlip svg = Assert.Single(original.Document.Descendants<SVG.SVGBlip>());
-        OpenXmlCompositeElement extension = (OpenXmlCompositeElement)svg.Parent!;
-        svg.Remove();
-        var choice = new AlternateContentChoice(svg) { Requires = "asvg" };
-        choice.AddNamespaceDeclaration("asvg", svgNamespace);
-        extension.Append(new AlternateContent(choice, new AlternateContentFallback()));
+        WordPartXml.EditDocument(fixture, root => {
+            SVG.SVGBlip svg = Assert.Single(root.Descendants<SVG.SVGBlip>());
+            OpenXmlCompositeElement extension = (OpenXmlCompositeElement)svg.Parent!;
+            svg.Remove();
+            var choice = new AlternateContentChoice(svg) { Requires = "asvg" };
+            choice.AddNamespaceDeclaration("asvg", svgNamespace);
+            extension.Append(new AlternateContent(choice, new AlternateContentFallback()));
+        });
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         if (!remove) {
@@ -189,9 +192,11 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         fixture.AddParagraph("Source").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
             OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        var blip = Assert.Single(fixture._wordprocessingDocument.MainDocumentPart!.Document.Descendants<A.Blip>());
-        blip.Append(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--picture comment-->"));
-        blip.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?picture keep?>"));
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(fixture, Assert.Single(fixture.Images).ImageDrawingNode, drawing => {
+            var blip = Assert.Single(drawing.Descendants<A.Blip>());
+            blip.Append(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--picture comment-->"));
+            blip.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?picture keep?>"));
+        });
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         using var other = otherDocument ? WordDocument.Create() : null;
@@ -210,11 +215,10 @@ public partial class Word {
 
     private static byte[] TextBoxTableFixture() {
         using var source = WordDocument.Create();
-        _ = source._wordprocessingDocument;
         WordTextBox box = source.AddTextBox("Box text");
-        box.SdkTextBoxContent().Append(new Table(new TableProperties(),
+        WordNodeXml.Edit<TextBoxContent>(source, box.BoxContentNode, content => content.Append(new Table(new TableProperties(),
             new TableGrid(new GridColumn { Width = "1600" }),
-            new TableRow(new TableCell(new Paragraph(new Run(new Text("Original")))))));
+            new TableRow(new TableCell(new Paragraph(new Run(new Text("Original"))))))));
         return source.ToBytes();
     }
 

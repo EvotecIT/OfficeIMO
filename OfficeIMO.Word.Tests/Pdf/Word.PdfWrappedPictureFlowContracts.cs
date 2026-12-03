@@ -208,9 +208,17 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30L * 12700L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus((long)(verticalOffset * 12700D));
-        var main = word._wordprocessingDocument!.MainDocumentPart!;
-        var anchor = main.Document!.Descendants<DW.Anchor>()
-            .Concat(main.HeaderParts.SelectMany(part => part.Header!.Descendants<DW.Anchor>())).Single();
+        int bodyAnchors = WordPartXml.Document(word).Descendants<DW.Anchor>().Count();
+        Assert.Equal(1, bodyAnchors + WordPartXml.Headers(word).Sum(header => header.Descendants<DW.Anchor>().Count()));
+        if (bodyAnchors == 1) {
+            WordPartXml.EditDocument(word, root => SetAnchorDistance(root.Descendants<DW.Anchor>().Single(), distance));
+        } else {
+            // The header picture is anchored in the header paragraph that received it.
+            paragraph.Edit(xml => SetAnchorDistance(xml.Descendants<DW.Anchor>().Single(), distance));
+        }
+    }
+
+    private static void SetAnchorDistance(DW.Anchor anchor, double distance) {
         anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = (uint)(distance * 12700D);
         foreach (var extent in anchor.Descendants<DW.EffectExtent>()) extent.LeftEdge = extent.TopEdge = extent.RightEdge = extent.BottomEdge = 0L;
     }
@@ -226,9 +234,8 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
     private static void AssertAdmitted(PdfDocumentConversionResult result) => Assert.DoesNotContain(result.Warnings,
         warning => warning.Code is "native-anchored-image-flowed" or "native-anchored-image-wrap-approximated");
     private static string SourceXml(WordDocument word) {
-        var main = word._wordprocessingDocument!.MainDocumentPart!;
-        return main.Document!.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml +
-            string.Concat(main.HeaderParts.Select(part => part.Header!.OuterXml));
+        return WordPartXml.Document(word).OuterXml + WordPartXml.Styles(word).OuterXml +
+            string.Concat(WordPartXml.Headers(word).Select(header => header.OuterXml));
     }
     private static byte[] Save(string name, WordDocument word, PdfDocumentConversionResult result) {
         byte[] bytes = result.ToBytes();

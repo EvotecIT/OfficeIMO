@@ -3,8 +3,8 @@ using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.ComponentModel;
 using System.Text;
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Spreadsheet;
+using OfficeIMO.OpenXml.Internal;
+using SpreadsheetNamespaces = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
@@ -306,7 +306,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 DirectWorksheetMetadata? preservedMetadata = sheetModel.Metadata;
-                bool hasExistingTablePart = preserveExistingWorksheetStructure && sheet.WorksheetPart.TableDefinitionParts.Any();
+                bool hasExistingTablePart = preserveExistingWorksheetStructure && ExcelPartRef.Worksheet(sheet).PartsOfKind(ExcelPartKind.Table).Any();
                 bool preserveWorksheet = preserveExistingWorksheetStructure;
                 if (!preserveWorksheet) {
                     if (TryCaptureDirectWorksheetMetadata(sheetModel, out DirectWorksheetMetadata? sheetMetadata, out _, allowDrawings: true, allowUnsupportedOverlayStyles: true)) {
@@ -325,7 +325,7 @@ namespace OfficeIMO.Excel {
                             sheet,
                             sheetModel,
                             sheetData,
-                            ReadWorkbookStyles(ExcelPartRef.FromSdk(_spreadSheetDocument.WorkbookPart)),
+                            ReadWorkbookStyles(ExcelPartRef.WorkbookIfPresent(this)),
                             allowUnsupportedOverlayStyles: true,
                             out overlayCells,
                             out _);
@@ -454,51 +454,55 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            Worksheet worksheet = sheet.WorksheetRoot;
+            OfficeXmlNode worksheet = sheet.WorksheetMetadataRoot;
             if (!string.IsNullOrEmpty(metadata.SheetPropertiesXml)) {
-                InsertWorksheetMetadataElement(worksheet, new SheetProperties(metadata.SheetPropertiesXml!), typeof(SheetDimension), typeof(SheetViews), typeof(SheetFormatProperties), typeof(Columns), typeof(SheetData));
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "sheetPr", metadata.SheetPropertiesXml!), "dimension", "sheetViews", "sheetFormatPr", "cols", "sheetData");
             }
 
             if (!string.IsNullOrEmpty(metadata.SheetViewsXml)) {
-                InsertWorksheetMetadataElement(worksheet, new SheetViews(metadata.SheetViewsXml!), typeof(SheetFormatProperties), typeof(Columns), typeof(SheetData));
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "sheetViews", metadata.SheetViewsXml!), "sheetFormatPr", "cols", "sheetData");
             }
 
             if (!string.IsNullOrEmpty(metadata.SheetFormatPropertiesXml)) {
-                InsertWorksheetMetadataElement(worksheet, CreateElementWithAttributes<SheetFormatProperties>(metadata.SheetFormatPropertiesXml!), typeof(Columns), typeof(SheetData));
+                InsertWorksheetMetadataElement(worksheet, CreateElementWithAttributes(worksheet, "sheetFormatPr", metadata.SheetFormatPropertiesXml!), "cols", "sheetData");
             }
 
             if (!string.IsNullOrEmpty(metadata.SheetProtectionXml)) {
-                InsertWorksheetMetadataElement(worksheet, CreateElementWithAttributes<SheetProtection>(metadata.SheetProtectionXml!), typeof(AutoFilter), typeof(DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting), typeof(DataValidations), typeof(TableParts));
+                InsertWorksheetMetadataElement(worksheet, CreateElementWithAttributes(worksheet, "sheetProtection", metadata.SheetProtectionXml!), "autoFilter", "conditionalFormatting", "dataValidations", "tableParts");
             }
 
             if (!string.IsNullOrEmpty(metadata.AutoFilterXml)) {
-                InsertWorksheetMetadataElement(worksheet, new AutoFilter(metadata.AutoFilterXml!), typeof(DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting), typeof(DataValidations), typeof(TableParts));
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "autoFilter", metadata.AutoFilterXml!), "conditionalFormatting", "dataValidations", "tableParts");
             }
 
             foreach (var conditionalFormattingXml in metadata.ConditionalFormattingXml) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (worksheet.Elements<DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting>()
-                    .Any(existing => string.Equals(existing.OuterXml, conditionalFormattingXml, StringComparison.Ordinal))) {
-                    continue;
+                bool present = false;
+                foreach (OfficeXmlNode existing in worksheet.Children(SpreadsheetNamespaces.SpreadsheetML, "conditionalFormatting")) {
+                    if (string.Equals(Encoding.UTF8.GetString(existing.OuterXml()), conditionalFormattingXml, StringComparison.Ordinal)) {
+                        present = true;
+                        break;
+                    }
                 }
+                if (present) continue;
 
-                InsertWorksheetMetadataElement(worksheet, new DocumentFormat.OpenXml.Spreadsheet.ConditionalFormatting(conditionalFormattingXml), false, typeof(DataValidations), typeof(TableParts));
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "conditionalFormatting", conditionalFormattingXml), false, "dataValidations", "tableParts");
             }
 
             if (!string.IsNullOrEmpty(metadata.DataValidationsXml)) {
-                InsertWorksheetMetadataElement(worksheet, new DataValidations(metadata.DataValidationsXml!), typeof(TableParts));
+                InsertWorksheetMetadataElement(worksheet, CreateWorksheetMetadataElement(worksheet, "dataValidations", metadata.DataValidationsXml!), "tableParts");
             }
 
             foreach (var xml in metadata.PostDataValidationXml) {
                 cancellationToken.ThrowIfCancellationRequested();
-                var element = CreatePostDataValidationElement(xml);
-                if (element != null) {
-                    InsertWorksheetMetadataElement(worksheet, element, typeof(TableParts));
+                OfficeXmlNode element = CreatePostDataValidationElement(worksheet, xml);
+                if (element.Exists) {
+                    InsertWorksheetMetadataElement(worksheet, element, "tableParts");
                 }
             }
 
             if (!string.IsNullOrEmpty(metadata.DrawingXml)) {
-                InsertWorksheetMetadataElement(worksheet, CreateElementWithAttributes<DocumentFormat.OpenXml.Spreadsheet.Drawing>(metadata.DrawingXml!), typeof(TableParts));
+                InsertWorksheetMetadataElement(worksheet, CreateElementWithAttributes(worksheet, "drawing", metadata.DrawingXml!), "tableParts");
             }
 
             ApplyCapturedDirectOverlayCells(
@@ -654,20 +658,22 @@ namespace OfficeIMO.Excel {
             MaterializeDeferredDataSetImportLocked(CancellationToken.None, preserveFastSaveModel: true);
         }
 
-        private static void InsertWorksheetMetadataElement(Worksheet worksheet, DocumentFormat.OpenXml.OpenXmlElement element, params Type[] beforeTypes) {
-            InsertWorksheetMetadataElement(worksheet, element, removeExistingSameType: true, beforeTypes);
+        private static void InsertWorksheetMetadataElement(OfficeXmlNode worksheet, OfficeXmlNode element, params string[] beforeNames) {
+            InsertWorksheetMetadataElement(worksheet, element, removeExistingSameType: true, beforeNames);
         }
 
-        private static void InsertWorksheetMetadataElement(Worksheet worksheet, DocumentFormat.OpenXml.OpenXmlElement element, bool removeExistingSameType, params Type[] beforeTypes) {
+        /// <summary>
+        /// Inserts a worksheet child before the first child named in <paramref name="beforeNames"/>, or last. Names are
+        /// SpreadsheetML local names.
+        /// </summary>
+        private static void InsertWorksheetMetadataElement(OfficeXmlNode worksheet, OfficeXmlNode element, bool removeExistingSameType, params string[] beforeNames) {
             if (removeExistingSameType) {
-                foreach (var existing in worksheet.ChildElements.Where(child => child.GetType() == element.GetType()).ToList()) {
-                    worksheet.RemoveChild(existing);
-                }
+                worksheet.RemoveChildren(element.NamespaceId, element.LocalName);
             }
 
-            foreach (var child in worksheet.ChildElements) {
-                for (int i = 0; i < beforeTypes.Length; i++) {
-                    if (beforeTypes[i].IsInstanceOfType(child)) {
+            for (OfficeXmlNode child = worksheet.FirstChild; child.Exists; child = child.NextSibling) {
+                for (int i = 0; i < beforeNames.Length; i++) {
+                    if (child.Is(SpreadsheetNamespaces.SpreadsheetML, beforeNames[i])) {
                         worksheet.InsertBefore(element, child);
                         return;
                     }
@@ -677,22 +683,18 @@ namespace OfficeIMO.Excel {
             worksheet.Append(element);
         }
 
-        private static DocumentFormat.OpenXml.OpenXmlElement? CreatePostDataValidationElement(string xml) {
-            return GetXmlRootLocalName(xml) switch {
-                "printOptions" => CreateElementWithAttributes<PrintOptions>(xml),
-                "pageMargins" => CreateElementWithAttributes<PageMargins>(xml),
-                "pageSetup" => CreateElementWithAttributes<PageSetup>(xml),
-                "headerFooter" => new HeaderFooter(xml),
-                "rowBreaks" => new RowBreaks(xml),
-                "colBreaks" => new ColumnBreaks(xml),
-                "cellWatches" => new CellWatches(xml),
-                "ignoredErrors" => new DocumentFormat.OpenXml.Spreadsheet.IgnoredErrors(xml),
-                _ => null
+        private static OfficeXmlNode CreatePostDataValidationElement(OfficeXmlNode worksheet, string xml) {
+            string localName = GetXmlRootLocalName(xml);
+            return localName switch {
+                "printOptions" or "pageMargins" or "pageSetup" => CreateElementWithAttributes(worksheet, localName, xml),
+                "headerFooter" or "rowBreaks" or "colBreaks" or "cellWatches" or "ignoredErrors" => CreateWorksheetMetadataElement(worksheet, localName, xml),
+                _ => default
             };
         }
 
-        private static T CreateElementWithAttributes<T>(string xml) where T : DocumentFormat.OpenXml.OpenXmlElement, new() {
-            var element = new T();
+        /// <summary>Creates the SpreadsheetML worksheet child with this name, carrying only the root attributes of <paramref name="xml"/>.</summary>
+        private static OfficeXmlNode CreateElementWithAttributes(OfficeXmlNode worksheet, string localName, string xml) {
+            OfficeXmlNode element = worksheet.CreateElement(SpreadsheetNamespaces.SpreadsheetML, localName);
             using var reader = System.Xml.XmlReader.Create(new StringReader(xml), new System.Xml.XmlReaderSettings {
                 DtdProcessing = System.Xml.DtdProcessing.Prohibit,
                 IgnoreComments = true,
@@ -710,11 +712,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
 
-                    element.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute(
-                        reader.Prefix,
-                        reader.LocalName,
-                        reader.NamespaceURI,
-                        reader.Value));
+                    SetMarkupAttribute(element, reader.Prefix, reader.LocalName, reader.NamespaceURI, reader.Value);
                 }
             }
 

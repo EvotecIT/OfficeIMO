@@ -131,3 +131,7 @@ OfficeIMO.OfficeDocumentValidationOptions.WordAccessibility.get -> OfficeIMO.Wor
 OfficeIMO.OfficeDocumentValidationOptions.WordAccessibility.set -> void
 static OfficeIMO.OfficeDocument.SupportsAccessibility(string! path) -> bool
 static OfficeIMO.OfficeDocument.InspectAccessibility(object! document, OfficeIMO.OfficeAccessibilityPolicyProfile profile = OfficeIMO.OfficeAccessibilityPolicyProfile.Default, string? password = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeAccessibilityReport!
+OfficeIMO.OfficeConversionOptions.EpubGrayscale.get -> bool
+OfficeIMO.OfficeConversionOptions.EpubGrayscale.set -> void
+OfficeIMO.OfficeConversionOptions.EpubReaderProfile.get -> OfficeIMO.Epub.EpubReaderProfile
+OfficeIMO.OfficeConversionOptions.EpubReaderProfile.set -> void

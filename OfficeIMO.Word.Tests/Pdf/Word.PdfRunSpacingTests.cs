@@ -75,14 +75,38 @@ public sealed class WordPdfRunSpacingTests {
 
     private static Letter[] Render(string route, string level, bool styled, bool mixed = false) {
         using WordDocument document = WordDocument.Create();
-        Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" })));
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
+                new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = "24" })));
+            if (!styled) return;
+            RunPropertiesBaseStyle defaults = styles.DocDefaults.RunPropertiesDefault!.RunPropertiesBaseStyle!;
+            if (level is "document" or "paragraph" or "character" or "direct") {
+                defaults.Spacing = new Spacing { Val = 20 };
+                defaults.CharacterScale = new CharacterScale { Val = 50 };
+            }
+            if (level is "paragraph" or "character" or "direct") {
+                styles.Append(new Style(new StyleRunProperties(new Spacing { Val = -10 }, new CharacterScale { Val = 200 })) {
+                    Type = StyleValues.Paragraph, StyleId = "WideText"
+                });
+                styles.Append(new Style(new BasedOn { Val = "WideText" }) { Type = StyleValues.Paragraph, StyleId = "DerivedWide" });
+            }
+            if (level is "character" or "direct") {
+                styles.Append(new Style(new StyleRunProperties(new Spacing { Val = 0 }, new CharacterScale { Val = 100 })) {
+                    Type = StyleValues.Character, StyleId = "NaturalText"
+                });
+            }
+            if (level == "conditional") {
+                styles.Append(new Style(new StyleRunProperties(new Spacing { Val = -10 }, new CharacterScale { Val = 200 }),
+                    new TableStyleProperties(new RunPropertiesBaseStyle(new Spacing { Val = 20 }, new CharacterScale { Val = 50 })) {
+                        Type = TableStyleOverrideValues.FirstRow
+                    }) { Type = StyleValues.Table, StyleId = "FittedTable" });
+            }
+        });
         WordParagraph paragraph;
         WordTable? table = null;
         if (route == "cell") {
             table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = null;
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = null);
             paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "ABCD";
         } else if (route is "header" or "footer") {
@@ -96,38 +120,26 @@ public sealed class WordPdfRunSpacingTests {
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         paragraph.FontFamily = "Arial";
         if (styled) {
-            RunPropertiesBaseStyle defaults = styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!;
-            if (level is "document" or "paragraph" or "character" or "direct") {
-                defaults.Spacing = new Spacing { Val = 20 };
-                defaults.CharacterScale = new CharacterScale { Val = 50 };
-            }
             if (level is "paragraph" or "character" or "direct") {
-                styles.Append(new Style(new StyleRunProperties(new Spacing { Val = -10 }, new CharacterScale { Val = 200 })) {
-                    Type = StyleValues.Paragraph, StyleId = "WideText"
+                paragraph.Edit(paragraphXml => {
+                    paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+                    paragraphXml.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = "DerivedWide" };
                 });
-                styles.Append(new Style(new BasedOn { Val = "WideText" }) { Type = StyleValues.Paragraph, StyleId = "DerivedWide" });
-                paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-                paragraph._paragraph.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = "DerivedWide" };
             }
             if (level is "character" or "direct") {
-                styles.Append(new Style(new StyleRunProperties(new Spacing { Val = 0 }, new CharacterScale { Val = 100 })) {
-                    Type = StyleValues.Character, StyleId = "NaturalText"
-                });
-                paragraph._paragraph.Descendants<Run>().Last().RunProperties!.RunStyle = new RunStyle { Val = "NaturalText" };
+                paragraph.Edit(paragraphXml => paragraphXml.Descendants<Run>().Last().RunProperties!.RunStyle = new RunStyle { Val = "NaturalText" });
             }
             if (level == "conditional") {
-                styles.Append(new Style(new StyleRunProperties(new Spacing { Val = -10 }, new CharacterScale { Val = 200 }),
-                    new TableStyleProperties(new RunPropertiesBaseStyle(new Spacing { Val = 20 }, new CharacterScale { Val = 50 })) {
-                        Type = TableStyleOverrideValues.FirstRow
-                    }) { Type = StyleValues.Table, StyleId = "FittedTable" });
-                table!._table.TableProperties!.TableStyle = new TableStyle { Val = "FittedTable" };
+                table!.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "FittedTable" });
                 table.ConditionalFormattingFirstRow = true;
             }
             if (level == "direct") {
-                Run run = paragraph._paragraph.Descendants<Run>().Last();
-                run.RunProperties ??= new RunProperties();
-                run.RunProperties.Spacing = new Spacing { Val = 20 };
-                run.RunProperties.CharacterScale = new CharacterScale { Val = 50 };
+                paragraph.Edit(paragraphXml => {
+                    Run run = paragraphXml.Descendants<Run>().Last();
+                    run.RunProperties ??= new RunProperties();
+                    run.RunProperties.Spacing = new Spacing { Val = 20 };
+                    run.RunProperties.CharacterScale = new CharacterScale { Val = 50 };
+                });
             }
         }
         if (mixed) {

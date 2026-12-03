@@ -52,21 +52,21 @@ namespace OfficeIMO.Tests {
         public void Test_TableLookConditionalFormatting_UsesNativeDefaultsAndCollectiveExpandedFlags() {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(2, 2);
-            table._table.TableProperties!.TableLook = null;
+            table.Edit(t => t.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TableProperties>()!.TableLook = null);
             Assert.True(table.ConditionalFormattingFirstRow);
             Assert.False(table.ConditionalFormattingLastRow);
             Assert.True(table.ConditionalFormattingFirstColumn);
             Assert.False(table.ConditionalFormattingLastColumn);
             Assert.False(table.ConditionalFormattingNoHorizontalBand);
             Assert.True(table.ConditionalFormattingNoVerticalBand);
-            Assert.Null(table._table.TableProperties.TableLook);
+            Assert.Null(table.Xml().GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TableProperties>()!.TableLook);
             table.ConditionalFormattingLastRow = true;
-            Assert.Equal("04E0", table._table.TableProperties.TableLook!.Val!.Value);
+            Assert.Equal("04E0", table.Xml().GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TableProperties>()!.TableLook!.Val!.Value);
 
             // Sparse expanded attributes replace packed val and leave all omitted flags on.
-            table._table.TableProperties.TableLook = new DocumentFormat.OpenXml.Wordprocessing.TableLook {
+            table.Edit(t => t.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TableProperties>()!.TableLook = new DocumentFormat.OpenXml.Wordprocessing.TableLook {
                 Val = "0000", FirstRow = false, FirstColumn = true, NoVerticalBand = true
-            };
+            });
             Assert.False(table.ConditionalFormattingFirstRow);
             Assert.True(table.ConditionalFormattingLastRow);
             Assert.True(table.ConditionalFormattingFirstColumn);
@@ -88,10 +88,10 @@ namespace OfficeIMO.Tests {
                 Assert.Null(look.LastRow);
             }
 
-            table._table.TableProperties.TableLook = new DocumentFormat.OpenXml.Wordprocessing.TableLook {
+            table.Edit(t => t.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.TableProperties>()!.TableLook = new DocumentFormat.OpenXml.Wordprocessing.TableLook {
                 Val = "07E0", FirstRow = false, LastRow = false, FirstColumn = false,
                 LastColumn = false, NoHorizontalBand = false, NoVerticalBand = false
-            };
+            });
             Assert.False(table.ConditionalFormattingFirstRow);
             Assert.False(table.ConditionalFormattingLastRow);
             Assert.False(table.ConditionalFormattingFirstColumn);

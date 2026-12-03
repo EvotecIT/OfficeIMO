@@ -27,10 +27,8 @@ public partial class Word {
         }
         string[] before = AnchoredRunningStoryXml(document);
         string[] controlBefore = AnchoredRunningStoryXml(control);
-        string settingsBefore = document._wordprocessingDocument.MainDocumentPart!
-            .DocumentSettingsPart!.Settings!.OuterXml;
-        string controlSettingsBefore = control._wordprocessingDocument.MainDocumentPart!
-            .DocumentSettingsPart!.Settings!.OuterXml;
+        string settingsBefore = WordPartXml.Settings(document)!.OuterXml;
+        string controlSettingsBefore = WordPartXml.Settings(control)!.OuterXml;
         WordPdfExportOptions options = EmptyRunningOptions();
         options.Margins = exportMargins;
         WordPdfExportOptions controlOptions = EmptyRunningOptions();
@@ -53,9 +51,7 @@ public partial class Word {
         Assert.DoesNotContain("{sectionpages}", pdf.GetPage(3).Text);
         Assert.Equal(before, AnchoredRunningStoryXml(document));
         Assert.Equal(controlBefore, AnchoredRunningStoryXml(control));
-        Assert.Equal(settingsBefore, document._wordprocessingDocument.MainDocumentPart!
-            .DocumentSettingsPart!.Settings!.OuterXml);
-        Assert.Equal(controlSettingsBefore, control._wordprocessingDocument.MainDocumentPart!
-            .DocumentSettingsPart!.Settings!.OuterXml);
+        Assert.Equal(settingsBefore, WordPartXml.Settings(document)!.OuterXml);
+        Assert.Equal(controlSettingsBefore, WordPartXml.Settings(control)!.OuterXml);
     }
 }

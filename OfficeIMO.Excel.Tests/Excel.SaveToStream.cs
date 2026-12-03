@@ -200,10 +200,8 @@ namespace OfficeIMO.Tests {
                 using var document = ExcelDocument.Create(sourcePath);
                 document.AddSheet("Broken");
 
-                var brokenSheet = document._spreadSheetDocument.WorkbookPart!.Workbook.Sheets!
-                    .OfType<Sheet>()
-                    .Single();
-                brokenSheet.Name = null;
+                // A sheet entry without its required name, as a damaged workbook would carry it.
+                document.Sheets.Single().SheetEntryMarkup.SetAttribute("name", null);
 
                 Assert.Throws<InvalidOperationException>(() =>
                     document.Save(destinationPath, new ExcelSaveOptions { ValidateOpenXml = true }));

@@ -29,21 +29,41 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_RangeMove_RemapsCellBackedConnectionParameter() {
-            using var document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(5, 1).SetValue(1);
-            Parameter parameter = AttachCellBackedConnection(document, sheet, "A5");
+            using var source = ExcelDocument.Create();
+            source.AddSheet("Data").Cell(5, 1).SetValue(1);
+            using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                ConnectionsPart connectionsPart = package.WorkbookPart!.AddNewPart<ConnectionsPart>();
+                connectionsPart.Connections = new Connections(
+                    new Connection(
+                        new Parameters(new Parameter {
+                            Name = "Input",
+                            ParameterType = ParameterValues.Cell,
+                            Cell = "A5"
+                        }) { Count = 1U }) {
+                        Id = 1U,
+                        Name = "Query",
+                        Type = 5U,
+                        RefreshedVersion = 7
+                    });
+                QueryTablePart queryTablePart = package.WorkbookPart.WorksheetParts.Single().AddNewPart<QueryTablePart>();
+                queryTablePart.QueryTable = new QueryTable {
+                    Name = "Query",
+                    ConnectionId = 1U
+                };
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.Range("A5").MoveTo("B5");
 
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            Parameter parameter = snapshot.WorkbookPart.ConnectionsPart!.Connections!.Descendants<Parameter>().Single();
             Assert.Equal("B5", parameter.Cell!.Value);
         }
 
         [Fact]
         public void Test_CellInsertion_PreflightsDrawingMarkerCapacity() {
-            using (var document = ExcelDocument.Create()) {
-                ExcelSheet sheet = document.AddSheet("Data");
-                AppendDrawingMarker(sheet, row: 1, column: ExcelA1.MaxColumns);
+            using (var document = CreateWithDrawingMarker(row: 1, column: ExcelA1.MaxColumns)) {
+                ExcelSheet sheet = document["Data"];
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                     () => sheet.PlanInsertCells("A1", ExcelCellShiftDirection.Right));
@@ -51,9 +71,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("column limit", exception.Message);
             }
 
-            using (var document = ExcelDocument.Create()) {
-                ExcelSheet sheet = document.AddSheet("Data");
-                AppendDrawingMarker(sheet, row: ExcelA1.MaxRows, column: 1);
+            using (var document = CreateWithDrawingMarker(row: ExcelA1.MaxRows, column: 1)) {
+                ExcelSheet sheet = document["Data"];
 
                 InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                     () => sheet.PlanInsertCells("A1", ExcelCellShiftDirection.Down));
@@ -156,14 +175,18 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new uint[] { 0U, 2U }, filter.Columns.Select(column => column.ColumnOffset).OrderBy(value => value));
         }
 
-        private static void AppendDrawingMarker(ExcelSheet sheet, int row, int column) {
-            DrawingsPart drawingsPart = sheet.WorksheetPart.AddNewPart<DrawingsPart>();
-            drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing(
-                new Xdr.FromMarker(
-                    new Xdr.ColumnId((column - 1).ToString()),
-                    new Xdr.ColumnOffset("0"),
-                    new Xdr.RowId((row - 1).ToString()),
-                    new Xdr.RowOffset("0")));
+        private static ExcelDocument CreateWithDrawingMarker(int row, int column) {
+            using var source = ExcelDocument.Create();
+            source.AddSheet("Data");
+            return SdkPackageSnapshot.EditAndLoad(source, package => {
+                DrawingsPart drawingsPart = package.WorkbookPart!.WorksheetParts.Single().AddNewPart<DrawingsPart>();
+                drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing(
+                    new Xdr.FromMarker(
+                        new Xdr.ColumnId((column - 1).ToString()),
+                        new Xdr.ColumnOffset("0"),
+                        new Xdr.RowId((row - 1).ToString()),
+                        new Xdr.RowOffset("0")));
+            });
         }
     }
 }

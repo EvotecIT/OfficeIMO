@@ -25,14 +25,17 @@ public sealed class WordMarkdownModelMarkupTests {
         document.AddParagraph("Before");
         WordParagraph placeholder = document.AddParagraph("PLACEHOLDER");
         placeholder.AddBookmark("Content");
-        W.Paragraph paragraph = placeholder._paragraph;
-        var choice = new AlternateContentChoice { Requires = "w14" };
-        paragraph.InsertBeforeSelf(new AlternateContent(choice));
-        paragraph.Remove();
-        choice.AppendChild(paragraph);
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph paragraph = body.Elements<W.Paragraph>().Single(item => item.InnerText == "PLACEHOLDER");
+            var choice = new AlternateContentChoice { Requires = "w14" };
+            paragraph.InsertBeforeSelf(new AlternateContent(choice));
+            paragraph.Remove();
+            choice.AppendChild(paragraph);
+        });
 
         Import(document, "Inserted text", new MarkdownWordExportOptions { BookmarkName = "Content" });
 
+        AlternateContentChoice choice = WordPartXml.Body(document).Descendants<AlternateContentChoice>().Single();
         Assert.Contains(choice.Elements<W.Paragraph>(), item => item.InnerText == "Inserted text");
     }
 
@@ -75,14 +78,20 @@ public sealed class WordMarkdownModelMarkupTests {
         document.AddParagraph("Before");
         document.AddParagraph("PLACEHOLDER").AddBookmark("Content");
         document.AddParagraph("After");
-        W.Body body = document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!;
-        body.PrependChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!-- note -->"));
+        WordPartXml.EditBody(document, body => body.PrependChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!-- note -->")));
+        Assert.Contains("<!-- note -->", WordPackageXml.Text(WordPackageXml.Main(document)));
 
         Import(document, "[TOC]\n\n# Heading", new MarkdownWordExportOptions { BookmarkName = "Content" });
-        int expected = body.ChildElements.ToList().IndexOf(document.TableOfContent!.SdtBlock);
+        int expected = TableOfContentIndex(document);
         document.RegenerateTableOfContent();
 
-        Assert.Equal(expected, body.ChildElements.ToList().IndexOf(document.TableOfContent!.SdtBlock));
+        Assert.True(expected >= 0);
+        Assert.Equal(expected, TableOfContentIndex(document));
+
+        static int TableOfContentIndex(WordDocument document) {
+            string control = document.TableOfContent!.Xml().InnerXml;
+            return WordPartXml.Body(document).ChildElements.ToList().FindIndex(item => item is W.SdtBlock && item.InnerXml == control);
+        }
     }
 
     [Theory]
@@ -93,13 +102,15 @@ public sealed class WordMarkdownModelMarkupTests {
         WordParagraph paragraph = document.AddParagraph("Before ");
         paragraph.AddEquation(MathMarkup);
         paragraph.AddStructuredDocumentTag("Control text");
-        W.SdtRun control = paragraph._paragraph.Elements<W.SdtRun>().Single();
-        // A date control: the equation walker hands content controls of this kind back as their own segment.
-        control.SdtProperties!.AppendChild(new W.SdtContentDate());
-        control.Remove();
-        OpenXmlCompositeElement conflict = conflictName == "conflictIns" ? new RunConflictInsertion() : new RunConflictDeletion();
-        conflict.AppendChild(control);
-        paragraph._paragraph.AppendChild(conflict);
+        paragraph.Edit(paragraphXml => {
+            W.SdtRun control = paragraphXml.Elements<W.SdtRun>().Single();
+            // A date control: the equation walker hands content controls of this kind back as their own segment.
+            control.SdtProperties!.AppendChild(new W.SdtContentDate());
+            control.Remove();
+            OpenXmlCompositeElement conflict = conflictName == "conflictIns" ? new RunConflictInsertion() : new RunConflictDeletion();
+            conflict.AppendChild(control);
+            paragraphXml.AppendChild(conflict);
+        });
 
         string markdown = document.ToMarkdown().ToMarkdown();
 

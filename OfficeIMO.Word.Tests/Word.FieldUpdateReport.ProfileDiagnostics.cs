@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_UpdateFieldsAndGetReport_MapsLocaleSensitiveFormulaProfile() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(BuildSimpleField(" = 12.5 \\# \"0.00 €\" ", "preserved"));
+            document.AddParagraph().Edit(p => p.Append(BuildSimpleField(" = 12.5 \\# \"0.00 €\" ", "preserved")));
 
             WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
 
@@ -23,12 +23,12 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "10";
-            table.Rows[0].Cells[0].SdkCell().Append(
+            table.Rows[0].Cells[0].Edit(cell => cell.Append(
                 new Table(
                     new TableRow(
                         new TableCell(
-                            new Paragraph(new Run(new Text("99")))))));
-            table.Rows[0].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(LEFT) ", "preserved"));
+                            new Paragraph(new Run(new Text("99"))))))));
+            table.Rows[0].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(LEFT) ", "preserved")));
 
             WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
 
@@ -44,15 +44,15 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "10";
-            table.Rows[0].Cells[0].SdkCell().Append(
+            table.Rows[0].Cells[0].Edit(cell => cell.Append(
                 new SdtBlock(
                     new SdtProperties(new SdtAlias { Val = "Nested table wrapper" }),
                     new SdtContentBlock(
                         new Table(
                             new TableRow(
                                 new TableCell(
-                                    new Paragraph(new Run(new Text("99")))))))));
-            table.Rows[0].Cells[1].Paragraphs[0]._paragraph.Append(BuildSimpleField(" = SUM(LEFT) ", "preserved"));
+                                    new Paragraph(new Run(new Text("99"))))))))));
+            table.Rows[0].Cells[1].Paragraphs[0].Edit(p => p.Append(BuildSimpleField(" = SUM(LEFT) ", "preserved")));
 
             WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
 
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
                 new Run(new Text(" outer suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
                 Instruction = " QUOTE \"outer\" "
             };
-            document.AddParagraph()._paragraph.Append(outer);
+            document.AddParagraph().Edit(p => p.Append(outer));
 
             WordFieldUpdateResult nestedResult = Assert.Single(
                 document.UpdateFieldsAndGetReport().Results,
@@ -89,8 +89,7 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsAndGetReport_MapsRelatedPartPageLayoutRequirement() {
             using WordDocument document = WordDocument.Create();
             _ = document.PageSetup.Header;
-            Header header = document._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-            header.Append(new Paragraph(BuildSimpleField(" PAGE ", "preserved")));
+            document.PageSetup.Header!.Edit(document, header => header.Append(new Paragraph(BuildSimpleField(" PAGE ", "preserved"))));
 
             WordFieldUpdateResult result = Assert.Single(document.UpdateFieldsAndGetReport().Results);
 

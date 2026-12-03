@@ -54,12 +54,13 @@ public partial class Word {
         string target = source + ".pdf";
         using (WordDocument document = WordDocument.Create(source)) {
             WordTable table = CreatePaginationTable(document, 6);
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
             if (sourceLevel == "document") {
-                var defaults = styles.DocDefaults!.GetFirstChild<ParagraphPropertiesDefault>()!;
-                var properties = defaults.GetFirstChild<ParagraphPropertiesBaseStyle>()!;
-                properties.RemoveAllChildren<WidowControl>();
-                properties.Append(new WidowControl());
+                WordPartXml.EditStyles(document, styles => {
+                    var defaults = styles.DocDefaults!.GetFirstChild<ParagraphPropertiesDefault>()!;
+                    var properties = defaults.GetFirstChild<ParagraphPropertiesBaseStyle>()!;
+                    properties.RemoveAllChildren<WidowControl>();
+                    properties.Append(new WidowControl());
+                });
             } else {
                 var tableStyle = new Style(new StyleName { Val = "Cell pagination" },
                     new StyleParagraphProperties(new WidowControl { Val = sourceLevel == "conditional" })) {
@@ -71,14 +72,18 @@ public partial class Word {
                     });
                     table.ConditionalFormattingLastRow = true;
                 }
-                styles.Append(tableStyle);
-                table._table.TableProperties!.TableStyle = new TableStyle { Val = tableStyle.StyleId };
+                WordPartXml.EditStyles(document, styles => {
+                    styles.Append(tableStyle);
+                    if (sourceLevel is "paragraph" or "direct") {
+                        styles.Append(new Style(new StyleName { Val = "Cell paragraph" }, new StyleParagraphProperties(new WidowControl())) {
+                            Type = StyleValues.Paragraph, StyleId = "CellPaginationParagraph"
+                        });
+                    }
+                });
+                table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = tableStyle.StyleId });
                 if (sourceLevel is "paragraph" or "direct") {
-                    styles.Append(new Style(new StyleName { Val = "Cell paragraph" }, new StyleParagraphProperties(new WidowControl())) {
-                        Type = StyleValues.Paragraph, StyleId = "CellPaginationParagraph"
-                    });
                     foreach (WordTableRow row in table.Rows) {
-                        row.Cells[0].Paragraphs[0]._paragraph.ParagraphProperties!.ParagraphStyleId = new ParagraphStyleId { Val = "CellPaginationParagraph" };
+                        row.Cells[0].Paragraphs[0].Edit(p => p.ParagraphProperties!.ParagraphStyleId = new ParagraphStyleId { Val = "CellPaginationParagraph" });
                     }
                 }
             }

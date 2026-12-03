@@ -13,11 +13,11 @@ public sealed class WordLogicalTableMutationAtomicityTests {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "ANCHOR";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "NEIGHBOR";
         WrapBeyondLimit(table.Rows[1].Cells[1].CellNode);
-        string before = table._table.OuterXml;
+        string before = table.Xml().OuterXml;
 
         Assert.Throws<InvalidDataException>(() => table.MergeCells(0, 0, 2, 2, copyParagraphs: true));
 
-        Assert.Equal(before, table._table.OuterXml);
+        Assert.Equal(before, table.Xml().OuterXml);
     }
 
     [Fact]
@@ -25,11 +25,11 @@ public sealed class WordLogicalTableMutationAtomicityTests {
         using WordDocument document = WordDocument.Create();
         var table = document.AddTable(2, 1);
         WrapBeyondLimit(table!.Rows[1].RowNode);
-        string before = table._table.OuterXml;
+        string before = table.Xml().OuterXml;
 
         Assert.Throws<InvalidDataException>(() => table.InsertRow(0, "NEW"));
 
-        Assert.Equal(before, table._table.OuterXml);
+        Assert.Equal(before, table.Xml().OuterXml);
     }
 
     [Theory]
@@ -59,7 +59,7 @@ public sealed class WordLogicalTableMutationAtomicityTests {
         }
         OfficeXmlNode target = direction == "vertical-row" ? table.Rows[2].RowNode : last.CellNode;
         WrapBeyondLimit(target);
-        string before = table._table.OuterXml;
+        string before = table.Xml().OuterXml;
 
         Assert.Throws<InvalidDataException>(() => {
             if (direction == "horizontal") {
@@ -71,7 +71,7 @@ public sealed class WordLogicalTableMutationAtomicityTests {
             }
         });
 
-        Assert.Equal(before, table._table.OuterXml);
+        Assert.Equal(before, table.Xml().OuterXml);
     }
 
     private static void WrapBeyondLimit(OfficeXmlNode target) {

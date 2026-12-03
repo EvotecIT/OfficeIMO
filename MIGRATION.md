@@ -8,6 +8,8 @@
 - **`WordDocument.DocumentValidationErrors`.** Enumerate the schema errors from that test or build validator.
 - **`WordDocument.DocumentIsValid`.** Check that the schema validator returns no errors in your test or build. To check a document generated at runtime, pass the saved package to a separate schema validation tool. Word schema checks report that they are unavailable. For package admission, use `OfficeDocument.Validate(path, new[] { OfficeDocumentCheck.Security })` or `Test-OfficeDocument -Path $path -Check Security`.
 
+- **PST writer checkpoints.** If `EmailStorePstWriter.Resume` reports that a legacy checkpoint uses Free Map or Free Page Map space, finish the previous job with the OfficeIMO.Email version that created the checkpoint or restart the export from the source with a new checkpoint. Start a fresh export to apply the updated writer to messages already staged by an older version.
+
 ## ChartForgeX 5 in Office visual adapters
 
 Update the ChartForgeX packages in an application that uses `OfficeIMO.ChartForgeX` or `OfficeIMO.ChartForgeX.Markdown` to the same 5.x version and rebuild. `OfficeVisualDocumentStyle.CreateContext` now takes `ChartForgeX.ThemeMode`. Replace `VisualThemeMode.Light` and `VisualThemeMode.Dark` with `ThemeMode.Light` and `ThemeMode.Dark`. The default remains `Light`. The [ChartForgeX migration guide](https://github.com/EvotecIT/ChartForgeX/blob/main/docs/v2/migration.md) covers the related model and fluent API changes.
@@ -9654,11 +9656,21 @@ Excel package-metadata creation methods return `ExcelPackagePartInfo`. Use its
 `RelationshipId`, `Uri`, `ContentType`, and `RelationshipType` properties to
 identify the part.
 
-`ExcelDocument.OpenXmlDocument` is internal in OfficeIMO 4.0. Use
+`OfficeIMO.Excel` no longer depends on `DocumentFormat.OpenXml`, and
+`ExcelDocument` has no Open XML SDK package behind it. Use
 `ExcelDocument.Sheets` to edit worksheets and `ExcelDocument.Inspect()` to
 read workbook metadata. Use `AddWorkbookMetadataPart` or
 `AddWorksheetMetadataPart` to attach custom XML. For other low-level edits,
-save the workbook first and open the saved package separately.
+save the workbook with `ToBytes()`, open those bytes with the package library of
+your choice, and load the edited result as a new `ExcelDocument`. Projects that
+used SDK types through the OfficeIMO.Excel package reference
+`DocumentFormat.OpenXml` directly.
+
+`ExcelDocumentReader` reports a corrupted package container with
+`InvalidDataException` where it used to throw `System.IO.FileFormatException`.
+`ExcelDocument.Load` of a ZIP that has no `[Content_Types].xml` throws the
+same `IOException` as `ExcelDocumentReader` instead of
+`InvalidOperationException`.
 
 `ExcelSheet.BeginNoLock()` is no longer public. Use `ExcelSheet.Batch(...)` to
 group worksheet mutations under one write lock.

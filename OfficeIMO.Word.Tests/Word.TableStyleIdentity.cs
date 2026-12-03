@@ -16,20 +16,19 @@ public sealed class WordTableStyleIdentityTests {
     public void CaseDistinctNormalTableStyleRetainsItsInheritedShading() {
         using MemoryStream input = CreateCaseDistinctNormalTableDocument();
         using WordDocument document = WordDocument.Load(input);
-        string before = document.MainDocumentPartRoot.Document.OuterXml;
-
         WordTable table = Assert.Single(document.Tables);
+        string before = WordPartXml.Document(document).OuterXml;
         Assert.Null(table.Style);
         Assert.Equal("FF0000", WordRunFormatting.ResolveTableShading(table).WAttr("fill"));
 
-        Assert.Equal(before, document.MainDocumentPartRoot.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     [Fact]
     public void NativePdfPaintsCaseDistinctNormalTableStyle() {
         using MemoryStream input = CreateCaseDistinctNormalTableDocument();
         using WordDocument document = WordDocument.Load(input);
-        string before = document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.OuterXml;
+        string before = WordPartXml.Styles(document).OuterXml;
 
         using var model = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -42,7 +41,7 @@ public sealed class WordTableStyleIdentityTests {
             path.GetBoundingRectangle() is { } bounds && bounds.Left <= firstLetter.StartBaseLine.X &&
             bounds.Right >= firstLetter.StartBaseLine.X && bounds.Bottom <= firstLetter.StartBaseLine.Y &&
             bounds.Top >= firstLetter.StartBaseLine.Y);
-        Assert.Equal(before, document.MainDocumentPartRoot.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(before, WordPartXml.Styles(document).OuterXml);
     }
 
     private static MemoryStream CreateCaseDistinctNormalTableDocument() {

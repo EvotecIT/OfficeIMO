@@ -50,9 +50,13 @@ internal static partial class OfficeBatchExecutor {
         if (options.HtmlLoad != null || options.ExcelLoad?.Progress != null || options.PdfLoad?.Pipeline != null || options.PdfLoad?.AesCryptographyProvider != null)
             throw new NotSupportedException("Custom source parsers, semantic stages and runtime providers require an ordinary batch without checkpoints.");
         string? registered = OfficeConverter.CaptureRegisteredConfiguration(routeId, options);
-        if (!OfficeConverter.IsBuiltinRoute(routeId))
-            return Hash((registered ?? throw new NotSupportedException("The registered route cannot fingerprint its runtime configuration."))
-                + "\n" + settings.MaximumXmlCharactersInPart.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (!OfficeConverter.IsBuiltinRoute(routeId)) {
+            string identity = (registered ?? throw new NotSupportedException("The registered route cannot fingerprint its runtime configuration."))
+                + "\n" + settings.MaximumXmlCharactersInPart.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (options.EpubReaderProfile != Epub.EpubReaderProfile.Standard)
+                identity += "\nEpubReaderProfile=" + options.EpubReaderProfile + "\nEpubGrayscale=" + options.EpubGrayscale;
+            return Hash(identity);
+        }
         using var hash = SHA256.Create();
         using (var stream = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write)) {
             JsonSerializer.Serialize(stream, new OfficeBatchRenderingConfiguration(routeId, settings.OutputProfile, OfficeBatchRendererSettings.Capture(options),

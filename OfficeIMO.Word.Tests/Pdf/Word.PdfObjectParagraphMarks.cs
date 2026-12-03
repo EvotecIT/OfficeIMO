@@ -132,9 +132,10 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_ExtremeHiddenShapeInColumnsFailsWithoutUnboundedPagination() {
         using WordDocument document = WordDocument.Create();
-        var section = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!.GetFirstChild<W.SectionProperties>()!;
-        section.RemoveAllChildren<W.Columns>();
-        section.Append(new W.Columns { ColumnCount = 2, EqualWidth = true, Space = "720" });
+        WordPartXml.EditSectionProperties(document.Sections[0], section => {
+            section.RemoveAllChildren<W.Columns>();
+            section.Append(new W.Columns { ColumnCount = 2, EqualWidth = true, Space = "720" });
+        });
         WordShape shape = document.AddParagraph().AddShape(OfficeLength.Points(48), OfficeLength.Points(36), OfficeColor.Parse("#00A060"));
         shape.Hidden = true;
         shape.Height = OfficeLength.Emus(long.MaxValue);
@@ -168,16 +169,17 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         SetObjectMarkNormalStyle(document);
         if (columns) {
-            var section = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!.GetFirstChild<W.SectionProperties>()!;
-            section.RemoveAllChildren<W.Columns>();
-            section.Append(new W.Columns { ColumnCount = 2, EqualWidth = true, Space = "720" });
+            WordPartXml.EditSectionProperties(document.Sections[0], section => {
+                section.RemoveAllChildren<W.Columns>();
+                section.Append(new W.Columns { ColumnCount = 2, EqualWidth = true, Space = "720" });
+            });
         }
         var first = document.AddParagraph("A");
         if (!wide) first.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(610D);
         var p = document.AddParagraph();
-        p._paragraph.ParagraphProperties = wide
+        p.Edit(xml => xml.ParagraphProperties = wide
             ? new W.ParagraphProperties(new W.SpacingBetweenLines { Line = "1600", LineRule = W.LineSpacingRuleValues.AtLeast })
-            : new W.ParagraphProperties(new W.KeepNext());
+            : new W.ParagraphProperties(new W.KeepNext()));
         using var image = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(64, 32, OfficeColor.Green), OfficeImageExportFormat.Png));
         p.AddImage(image, "boundary.png", OfficeIMO.OfficeLength.Pixels(wide ? 1000D * 96D / 72D : 64D), OfficeIMO.OfficeLength.Pixels(wide ? 100D * 96D / 72D : 32D));
@@ -200,11 +202,11 @@ public partial class Word {
             WordParagraph p = document.AddParagraph();
             if (spaced) {
                 if (inherited) {
-                    document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.Append(new W.Style {
+                    WordPartXml.EditStyles(document, styles => styles.Append(new W.Style {
                         StyleId = "ObjectSpacing", Type = W.StyleValues.Paragraph, CustomStyle = true,
                         StyleName = new W.StyleName { Val = "Object Spacing" }, BasedOn = new W.BasedOn { Val = "Normal" },
                         StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines { Before = "400", After = "400" })
-                    });
+                    }));
                     p.SetStyleId("ObjectSpacing");
                 } else {
                     p.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(20D);
@@ -214,15 +216,17 @@ public partial class Word {
             if (minimumHeight > 0D) {
                 var spacing = new W.SpacingBetweenLines { Line = (minimumHeight * 20D).ToString(System.Globalization.CultureInfo.InvariantCulture), LineRule = W.LineSpacingRuleValues.AtLeast };
                 if (inherited) {
-                    document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart!.Styles!.Append(new W.Style {
+                    WordPartXml.EditStyles(document, styles => styles.Append(new W.Style {
                         StyleId = "ObjectMinimum", Type = W.StyleValues.Paragraph, CustomStyle = true,
                         StyleName = new W.StyleName { Val = "Object Minimum" }, BasedOn = new W.BasedOn { Val = "Normal" },
                         StyleParagraphProperties = new W.StyleParagraphProperties(spacing)
-                    });
+                    }));
                     p.SetStyleId("ObjectMinimum");
                 } else {
-                    p._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-                    p._paragraph.ParagraphProperties.SpacingBetweenLines = spacing;
+                    p.Edit(xml => {
+                        xml.ParagraphProperties ??= new W.ParagraphProperties();
+                        xml.ParagraphProperties.SpacingBetweenLines = spacing;
+                    });
                 }
             }
             if (kind.StartsWith("group", StringComparison.Ordinal)) {
@@ -269,13 +273,14 @@ public partial class Word {
     }
 
     private static void SetObjectMarkNormalStyle(WordDocument document) {
-        W.Style normal = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Elements<W.Style>().Single(s => s.StyleId?.Value == "Normal");
-        normal.StyleRunProperties = new W.StyleRunProperties(
-            new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
-            new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" });
-        normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
-            Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
+        WordPartXml.EditStyles(document, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(s => s.StyleId?.Value == "Normal");
+            normal.StyleRunProperties = new W.StyleRunProperties(
+                new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
+                new W.FontSize { Val = "24" }, new W.FontSizeComplexScript { Val = "24" });
+            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines {
+                Before = "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto
+            });
         });
     }
 }

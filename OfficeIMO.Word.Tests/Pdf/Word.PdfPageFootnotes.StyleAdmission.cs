@@ -26,11 +26,10 @@ public partial class Word {
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string bodyBefore = main.Document.OuterXml;
-        string notesBefore = main.FootnotesPart!.Footnotes!.OuterXml;
-        string stylesBefore = main.StyleDefinitionsPart!.Styles!.OuterXml;
-        string settingsBefore = main.DocumentSettingsPart!.Settings!.OuterXml;
+        string bodyBefore = WordPartXml.Document(document).OuterXml;
+        string notesBefore = WordPartXml.Footnotes(document)!.OuterXml;
+        string stylesBefore = WordPartXml.Styles(document).OuterXml;
+        string settingsBefore = WordPartXml.Settings(document)!.OuterXml;
         var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
 
         for (int serialization = 0; serialization < 2; serialization++) {
@@ -47,10 +46,10 @@ public partial class Word {
                 FindRichNoteToken(letters, "LASTBODY")[0].StartBaseLine.Y,
                 "Supported keep-with-next must preserve the page-note area below the body.");
         }
-        Assert.Equal(bodyBefore, main.Document.OuterXml);
-        Assert.Equal(notesBefore, main.FootnotesPart.Footnotes.OuterXml);
-        Assert.Equal(stylesBefore, main.StyleDefinitionsPart.Styles.OuterXml);
-        Assert.Equal(settingsBefore, main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(bodyBefore, WordPartXml.Document(document).OuterXml);
+        Assert.Equal(notesBefore, WordPartXml.Footnotes(document)!.OuterXml);
+        Assert.Equal(stylesBefore, WordPartXml.Styles(document).OuterXml);
+        Assert.Equal(settingsBefore, WordPartXml.Settings(document)!.OuterXml);
         Assert.Empty(document.ValidateDocument());
     }
 
@@ -64,50 +63,52 @@ public partial class Word {
         if (story == "continuation") source.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
         SetPageFootnoteAdmissionKeepNext(source, story, inherited: true, directOverride: false);
         Assert.Empty(source.ValidateDocument());
-        var main = source._wordprocessingDocument.MainDocumentPart!;
-        string notesBefore = main.FootnotesPart!.Footnotes!.OuterXml;
-        string settingsBefore = main.DocumentSettingsPart!.Settings!.OuterXml;
+        string notesBefore = WordPartXml.Footnotes(source)!.OuterXml;
+        string settingsBefore = WordPartXml.Settings(source)!.OuterXml;
         var result = source.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "NOTEBODY"));
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
-        Assert.Equal(notesBefore, main.FootnotesPart.Footnotes.OuterXml);
-        Assert.Equal(settingsBefore, main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(notesBefore, WordPartXml.Footnotes(source)!.OuterXml);
+        Assert.Equal(settingsBefore, WordPartXml.Settings(source)!.OuterXml);
         Assert.Empty(source.ValidateDocument());
     }
 
     private static void SetPageFootnoteAdmissionKeepNext(WordDocument document, string story, bool inherited, bool? directOverride) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Footnotes notes = main.FootnotesPart!.Footnotes!;
-        W.Footnote note = story switch {
-            "note" => notes.Elements<W.Footnote>().First(item => item.Id?.Value > 0),
-            "separator" => notes.Elements<W.Footnote>().Single(item => item.Type?.Value == W.FootnoteEndnoteValues.Separator),
-            "continuation" => notes.Elements<W.Footnote>().Single(item => item.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator),
-            _ => throw new ArgumentOutOfRangeException(nameof(story))
-        };
+        long id = 0;
+        WordPartXml.EditFootnotes(document, notes => {
+            W.Footnote note = story switch {
+                "note" => notes.Elements<W.Footnote>().First(item => item.Id?.Value > 0),
+                "separator" => notes.Elements<W.Footnote>().Single(item => item.Type?.Value == W.FootnoteEndnoteValues.Separator),
+                "continuation" => notes.Elements<W.Footnote>().Single(item => item.Type?.Value == W.FootnoteEndnoteValues.ContinuationSeparator),
+                _ => throw new ArgumentOutOfRangeException(nameof(story))
+            };
+            id = note.Id!.Value;
+            W.ParagraphProperties properties = note.Elements<W.Paragraph>().First().ParagraphProperties ??= new W.ParagraphProperties();
+            if (inherited) properties.ParagraphStyleId = new W.ParagraphStyleId { Val = "NoteKeepChild" };
+            else properties.KeepNext = new W.KeepNext();
+            if (directOverride.HasValue) properties.KeepNext = new W.KeepNext { Val = directOverride.Value };
+        });
         if (story != "note") {
             // Admission must inspect a loaded special story, rather than an
             // unregistered stored definition replaced by the implicit default.
-            W.Settings settings = main.DocumentSettingsPart!.Settings!;
-            W.FootnoteDocumentWideProperties? footnotes = settings.GetFirstChild<W.FootnoteDocumentWideProperties>();
-            if (footnotes == null) {
-                footnotes = new W.FootnoteDocumentWideProperties();
-                settings.AddChild(footnotes, true);
-            }
-            long id = note.Id!.Value;
-            if (!footnotes.Elements<W.FootnoteSpecialReference>().Any(reference => reference.Id?.Value == id))
-                footnotes.Append(new W.FootnoteSpecialReference { Id = id });
+            WordPartXml.EditSettings(document, settings => {
+                W.FootnoteDocumentWideProperties? footnotes = settings.GetFirstChild<W.FootnoteDocumentWideProperties>();
+                if (footnotes == null) {
+                    footnotes = new W.FootnoteDocumentWideProperties();
+                    settings.AddChild(footnotes, true);
+                }
+                if (!footnotes.Elements<W.FootnoteSpecialReference>().Any(reference => reference.Id?.Value == id))
+                    footnotes.Append(new W.FootnoteSpecialReference { Id = id });
+            });
         }
-        W.ParagraphProperties properties = note.Elements<W.Paragraph>().First().ParagraphProperties ??= new W.ParagraphProperties();
         if (inherited) {
-            main.StyleDefinitionsPart!.Styles!.Append(new W.Style(new W.StyleName { Val = "Note keep parent" },
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleName { Val = "Note keep parent" },
                 new W.StyleParagraphProperties(new W.KeepNext())) { Type = W.StyleValues.Paragraph, StyleId = "NoteKeepParent" },
                 new W.Style(new W.StyleName { Val = "Note keep child" }, new W.BasedOn { Val = "NoteKeepParent" }) {
                     Type = W.StyleValues.Paragraph, StyleId = "NoteKeepChild"
-                });
-            properties.ParagraphStyleId = new W.ParagraphStyleId { Val = "NoteKeepChild" };
-        } else properties.KeepNext = new W.KeepNext();
-        if (directOverride.HasValue) properties.KeepNext = new W.KeepNext { Val = directOverride.Value };
+                }));
+        }
     }
 }

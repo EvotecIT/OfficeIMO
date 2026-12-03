@@ -45,14 +45,13 @@ public sealed class WordPdfListMarkerKerningTests {
     private static void AssertMarkerAdvance(string route, uint? defaultThreshold, uint? markerThreshold,
         uint? paragraphMarkThreshold, bool fullOverride, double advance, bool tabSuffix = false) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults =
-            new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
                 new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
                 new FontSize { Val = "20" })));
-        if (defaultThreshold.HasValue)
-            document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart.Styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle.Kern =
-                new Kern { Val = defaultThreshold.Value };
+            if (defaultThreshold.HasValue)
+                styles.DocDefaults.RunPropertiesDefault!.RunPropertiesBaseStyle!.Kern = new Kern { Val = defaultThreshold.Value };
+        });
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
@@ -65,13 +64,18 @@ public sealed class WordPdfListMarkerKerningTests {
             new RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
             new FontSize { Val = "40" });
         if (markerThreshold.HasValue) markerProperties.Kern = new Kern { Val = markerThreshold.Value };
-        level.OpenXmlLevel().NumberingSymbolRunProperties = markerProperties;
-        if (fullOverride) {
-            var replacement = (Level)level.OpenXmlLevel().CloneNode(true);
-            level.OpenXmlLevel().NumberingSymbolRunProperties.Kern = new Kern { Val = markerThreshold == 0 ? 2U : 0U };
-            document._wordprocessingDocument.MainDocumentPart.NumberingDefinitionsPart!.Numbering!
-                .Elements<NumberingInstance>().Single().Append(new LevelOverride(replacement) { LevelIndex = 0 });
-        }
+        WordPartXml.EditNumbering(document, numbering => {
+            NumberingInstance instance = numbering.Elements<NumberingInstance>().Single();
+            Level openXmlLevel = numbering.Elements<AbstractNum>()
+                .Single(item => item.AbstractNumberId?.Value == instance.AbstractNumId!.Val!.Value)
+                .Elements<Level>().Single(item => item.LevelIndex?.Value == 0);
+            openXmlLevel.NumberingSymbolRunProperties = markerProperties;
+            if (fullOverride) {
+                var replacement = (Level)openXmlLevel.CloneNode(true);
+                openXmlLevel.NumberingSymbolRunProperties.Kern = new Kern { Val = markerThreshold == 0 ? 2U : 0U };
+                instance.Append(new LevelOverride(replacement) { LevelIndex = 0 });
+            }
+        });
         WordParagraph paragraph = route switch {
             "cell" => document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0],
             "header" => document.PageSetup.Header.AddParagraph("B"),
@@ -81,12 +85,14 @@ public sealed class WordPdfListMarkerKerningTests {
         paragraph.Text = "B";
         paragraph.FontFamily = "Courier";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-        paragraph._paragraph.ParagraphProperties.NumberingProperties = new NumberingProperties(
-            new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
+        paragraph.Edit(p => {
+            p.ParagraphProperties ??= new ParagraphProperties();
+            p.ParagraphProperties.NumberingProperties = new NumberingProperties(
+                new NumberingLevelReference { Val = 0 }, new NumberingId { Val = list.NumberId });
+        });
         if (paragraphMarkThreshold.HasValue)
-            paragraph._paragraph.ParagraphProperties.ParagraphMarkRunProperties =
-                new ParagraphMarkRunProperties(new Kern { Val = paragraphMarkThreshold.Value });
+            paragraph.Edit(p => p.ParagraphProperties.ParagraphMarkRunProperties =
+                new ParagraphMarkRunProperties(new Kern { Val = paragraphMarkThreshold.Value }));
         if (route is "header" or "footer") document.AddParagraph("B").FontFamily = "Courier";
         var options = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D) };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName,

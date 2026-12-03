@@ -21,8 +21,13 @@ public partial class Word {
         WordList list = source.AddList(WordListStyle.Numbered);
         WordParagraph[] items = new[] { "NOTEBEFORE", "CELLITEMONE", "CELLITEMTWO", "NOTEAFTER" }
             .Select(text => list.AddItem(text)).ToArray();
-        foreach (WordParagraph item in items) item._paragraph.Remove();
-        items[0]._paragraph.InsertAfter(NoteBodyMarker(endnote), items[0]._paragraph.ParagraphProperties!);
+        W.Paragraph[] paragraphs = items.Select(item => (W.Paragraph)item.Xml().CloneNode(true)).ToArray();
+        string[] itemTexts = items.Select(item => item.Text).ToArray();
+        WordPartXml.EditBody(source, body => {
+            foreach (W.Paragraph paragraph in body.Elements<W.Paragraph>().Where(paragraph => itemTexts.Contains(paragraph.InnerText)).ToList())
+                paragraph.Remove();
+        });
+        paragraphs[0].InsertAfter(NoteBodyMarker(endnote), paragraphs[0].ParagraphProperties!);
         W.Table table = CreateNoteTable(new[] {
             new[] { "CELLHEADER", "OPPOSITEHEADER" }, new[] { "", "IMAGELEFT" }
         }, repeatHeader: true);
@@ -30,9 +35,9 @@ public partial class Word {
         table.GetFirstChild<W.TableProperties>()!.TableLook = new W.TableLook { FirstRow = true };
         W.TableCell[] cells = table.Elements<W.TableRow>().Last().Elements<W.TableCell>().ToArray();
         cells[0].RemoveAllChildren<W.Paragraph>();
-        cells[0].Append(items[1]._paragraph, items[2]._paragraph);
-        note.Append(items[0]._paragraph, table, items[3]._paragraph);
-        items[3].AddBookmark("NoteTableAnchor");
+        cells[0].Append(paragraphs[1], paragraphs[2]);
+        note.Append(paragraphs[0], table, paragraphs[3]);
+        new WordParagraph(source, paragraphs[3], paragraphs[3].Elements<W.Run>().First()).AddBookmark("NoteTableAnchor");
         var imageParagraph = new WordParagraph(source, cells[1].Elements<W.Paragraph>().Single());
         using (var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80)))
             imageParagraph.AddText(string.Empty).AddImage(pixels, "note-table.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
@@ -40,18 +45,16 @@ public partial class Word {
         cells[1].Append(linkParagraph);
         new WordParagraph(source, linkParagraph).AddHyperLink("CELLLINK", new Uri("https://example.test/note-table"));
         cells[1].Append(new W.Paragraph(new W.Hyperlink(RichNoteRun("CELLANCHORLINK")) { Anchor = "NoteTableAnchor" }));
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+        WordPartXml.EditStyles(source, styles => styles.Append(new W.Style(
             new W.StyleName { Val = "Note cell typography" },
             new W.TableStyleProperties(new W.RunPropertiesBaseStyle(
                 new W.RunFonts { Ascii = ManagedTextShapingTestAssets.FamilyName, HighAnsi = ManagedTextShapingTestAssets.FamilyName },
                 new W.Color { Val = "803040" }, new W.FontSize { Val = "26" })) { Type = W.TableStyleOverrideValues.FirstRow }) {
-                Type = W.StyleValues.Table, StyleId = "NoteCellTypography" });
+                Type = W.StyleValues.Table, StyleId = "NoteCellTypography" }));
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement loadedNotes = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
-        string original = main.Document.OuterXml + loadedNotes.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml + LoadedNoteTableNotes(document, endnote).OuterXml + WordPartXml.Styles(document).OuterXml;
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
         options.PdfOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(
             ManagedTextShapingTestAssets.FamilyName,
@@ -88,7 +91,7 @@ public partial class Word {
                 endnote ? "OfficeIMO.Endnote." : "OfficeIMO.Footnote.", StringComparison.Ordinal));
             Assert.DoesNotContain(result.Warnings, warning => warning.Code is
                 "native-footnote-placement-approximated" or "native-endnote-content-approximated" or "native-nested-table-layout-approximated");
-            Assert.Equal(original, main.Document.OuterXml + loadedNotes.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml);
+            Assert.Equal(original, WordPartXml.Document(document).OuterXml + LoadedNoteTableNotes(document, endnote).OuterXml + WordPartXml.Styles(document).OuterXml);
         }
         Assert.Empty(document.ValidateDocument());
     }
@@ -113,16 +116,16 @@ public partial class Word {
             new W.ParagraphProperties(new W.PageBreakBefore { Val = false });
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        OpenXmlCompositeElement loadedNotes = endnote ? main.EndnotesPart!.Endnotes! : main.FootnotesPart!.Footnotes!;
+        OpenXmlCompositeElement loadedNotes = LoadedNoteTableNotes(document, endnote);
         W.Table loadedTable = Assert.Single(loadedNotes.Descendants<W.Table>());
         W.TableProperties loadedProperties = Assert.IsType<W.TableProperties>(loadedTable.GetFirstChild<W.TableProperties>());
         Assert.Empty(loadedProperties.ChildElements);
         Assert.All(loadedTable.Elements<W.TableRow>(), row => Assert.Null(row.TableRowProperties));
         Assert.All(loadedTable.Descendants<W.TableCell>(), cell => Assert.Null(cell.TableCellProperties));
-        string original = loadedNotes.OuterXml;
+        // The notes part is read back as markup, so compare it independent of serializer spacing.
+        string original = LoadedNoteTableNotesXml(document, endnote);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
-        Assert.Equal(original, loadedNotes.OuterXml);
+        Assert.Equal(original, LoadedNoteTableNotesXml(document, endnote));
         for (int serialization = 0; serialization < 2; serialization++) {
             byte[] bytes = result.ToBytes();
             using var pdf = PdfPigDocument.Open(bytes);
@@ -135,7 +138,7 @@ public partial class Word {
             Assert.True(right[0].StartBaseLine.X > left[left.Length - 1].EndBaseLine.X);
             Assert.DoesNotContain(result.Warnings, warning => warning.Code is
                 "native-footnote-placement-approximated" or "native-endnote-content-approximated");
-            Assert.Equal(original, loadedNotes.OuterXml);
+            Assert.Equal(original, LoadedNoteTableNotesXml(document, endnote));
         }
         Assert.Empty(document.ValidateDocument());
     }
@@ -158,13 +161,11 @@ public partial class Word {
                 new W.Paragraph(RichNoteRun("NOTEEND")));
         } else {
             source.AddParagraph("BODYSTART");
-            source._wordprocessingDocument.MainDocumentPart!.Document.Body!.InsertBefore(table,
-                source._wordprocessingDocument.MainDocumentPart.Document.Body.Elements<W.SectionProperties>().Single());
+            WordPartXml.EditBody(source, body => body.InsertBefore(table, body.Elements<W.SectionProperties>().Single()));
         }
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.FootnotesPart?.Footnotes?.OuterXml + main.EndnotesPart?.Endnotes?.OuterXml;
+        string original = WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)?.OuterXml + WordPartXml.Endnotes(document)?.OuterXml;
         WordPdfExportOptions options = FootnoteDiagnosticOptions();
         options.PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(360D),OfficeIMO.OfficeLength.Points(260D));
         options.Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D));
@@ -188,7 +189,7 @@ public partial class Word {
             Assert.Contains(tagged.StructureElements, element => element.StructureType == "TH");
             foreach (string token in rows.Skip(1).SelectMany(row => row)) Assert.Single(Regex.Matches(text, token));
             Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
-            Assert.Equal(original, main.Document.OuterXml + main.FootnotesPart?.Footnotes?.OuterXml + main.EndnotesPart?.Endnotes?.OuterXml);
+            Assert.Equal(original, WordPartXml.Document(document).OuterXml + WordPartXml.Footnotes(document)?.OuterXml + WordPartXml.Endnotes(document)?.OuterXml);
         }
     }
 
@@ -206,16 +207,21 @@ public partial class Word {
         note.Append(table);
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        var notes = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
-        string original = notes.OuterXml;
+        string original = WordPartXml.Footnotes(document)!.OuterXml;
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
         using var pdf = PdfPigDocument.Open(result.ToBytes());
         string text = string.Concat(pdf.GetPages().Select(page => page.Text));
         Assert.Contains("UNSUPPORTEDTABLETEXT", text, StringComparison.Ordinal);
         Assert.Single(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
         Assert.True(result.HasLoss);
-        Assert.Equal(original, notes.OuterXml);
+        Assert.Equal(original, WordPartXml.Footnotes(document)!.OuterXml);
     }
+
+    private static OpenXmlCompositeElement LoadedNoteTableNotes(WordDocument document, bool endnote) =>
+        endnote ? WordPartXml.Endnotes(document)! : WordPartXml.Footnotes(document)!;
+
+    private static string LoadedNoteTableNotesXml(WordDocument document, bool endnote) =>
+        System.Xml.Linq.XElement.Parse(LoadedNoteTableNotes(document, endnote).OuterXml).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
 
     private static W.Table CreateNoteTable(IEnumerable<string[]> rows, bool repeatHeader) {
         var table = new W.Table(new W.TableProperties(new W.TableWidth { Type = W.TableWidthUnitValues.Pct, Width = "5000" },

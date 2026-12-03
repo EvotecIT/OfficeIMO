@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using Xunit;
@@ -63,53 +64,70 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_IgnoresSameNamedDefinitionsFromOtherSheetScopes() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet data = CreatePivotSheet(document);
-            document.AddSheet("Other");
-            WorksheetSource source = Assert.Single(
-                data.WorksheetPart.PivotTableParts).PivotTableCacheDefinitionPart!
-                .PivotCacheDefinition!.CacheSource!.WorksheetSource!;
-            source.Reference = null;
-            source.Sheet = null;
-            source.Name = "PivotSource";
-            var globalName = new DefinedName("'Data'!$A$5:$B$7") {
-                Name = "PivotSource"
-            };
-            var otherLocalName = new DefinedName("$A$2:$B$3") {
-                Name = "PivotSource",
-                LocalSheetId = 1U
-            };
-            document.WorkbookRoot.DefinedNames = new DefinedNames(
-                globalName,
-                otherLocalName);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet createdData = created.AddSheet("Data");
+            createdData.Cell(1, 1).SetValue("Region");
+            createdData.Cell(1, 2).SetValue("Sales");
+            createdData.Cell(2, 1).SetValue("East");
+            createdData.Cell(2, 2).SetValue(10);
+            createdData.Cell(3, 1).SetValue("West");
+            createdData.Cell(3, 2).SetValue(20);
+            createdData.AddPivotTable("A1:B3", "E10", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
+            created.AddSheet("Other");
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                WorkbookPart workbookPart = package.WorkbookPart!;
+                Sheet entry = workbookPart.Workbook.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name?.Value == "Data");
+                WorksheetSource source = Assert.Single(
+                    ((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).PivotTableParts).PivotTableCacheDefinitionPart!
+                    .PivotCacheDefinition!.CacheSource!.WorksheetSource!;
+                source.Reference = null;
+                source.Sheet = null;
+                source.Name = "PivotSource";
+                workbookPart.Workbook.RemoveAllChildren<DefinedNames>();
+                workbookPart.Workbook.InsertAfter(new DefinedNames(
+                    new DefinedName("'Data'!$A$5:$B$7") {
+                        Name = "PivotSource"
+                    },
+                    new DefinedName("$A$2:$B$3") {
+                        Name = "PivotSource",
+                        LocalSheetId = 1U
+                    }), workbookPart.Workbook.Sheets);
+            });
+            ExcelSheet data = document["Data"];
 
             data.DeleteRows(2);
 
-            Assert.Equal("'Data'!$A$4:$B$6", globalName.Text);
-            Assert.Equal("$A$2:$B$3", otherLocalName.Text);
+            DefinedName[] names = document.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>().ToArray();
+            Assert.Equal("'Data'!$A$4:$B$6", names.Single(name => name.LocalSheetId == null).Text);
+            Assert.Equal("$A$2:$B$3", names.Single(name => name.LocalSheetId?.Value == 1U).Text);
         }
 
         [Fact]
         public void Test_StructuralRows_PreservesActiveCellIdForSingleCellSelections() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            var selection = new Selection {
-                ActiveCell = "B6",
-                ActiveCellId = 1U,
-                SequenceOfReferences = new ListValue<StringValue> {
-                    InnerText = "A3 B6"
-                }
-            };
-            var views = new SheetViews(
-                new SheetView(selection) { WorkbookViewId = 0U });
-            SheetData sheetData = sheet.WorksheetPart.Worksheet.GetFirstChild<SheetData>()!;
-            sheet.WorksheetPart.Worksheet.InsertBefore(views, sheetData);
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data");
+            using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                var selection = new Selection {
+                    ActiveCell = "B6",
+                    ActiveCellId = 1U,
+                    SequenceOfReferences = new ListValue<StringValue> {
+                        InnerText = "A3 B6"
+                    }
+                };
+                var views = new SheetViews(
+                    new SheetView(selection) { WorkbookViewId = 0U });
+                Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
+                worksheet.RemoveAllChildren<SheetViews>();
+                worksheet.InsertBefore(views, worksheet.GetFirstChild<SheetData>());
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertRows(4);
 
-            Assert.Equal("B7", selection.ActiveCell!.Value);
-            Assert.Equal("A3 B7", selection.SequenceOfReferences!.InnerText);
-            Assert.Equal(1U, selection.ActiveCellId!.Value);
+            Selection saved = Assert.Single(sheet.SdkWorksheetPart().Worksheet.Descendants<Selection>());
+            Assert.Equal("B7", saved.ActiveCell!.Value);
+            Assert.Equal("A3 B7", saved.SequenceOfReferences!.InnerText);
+            Assert.Equal(1U, saved.ActiveCellId!.Value);
         }
     }
 }

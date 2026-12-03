@@ -198,6 +198,11 @@ namespace OfficeIMO.Excel {
         private void BindDeferredPageBreakHandles(ExcelPartRef part) {
             ExcelDeferredSheet? entry = _deferredEntry;
             if (entry == null || !DeferredPageBreaks.TryGetValue(entry, out var handles)) return;
+            if (handles.Count == 0) {
+                // Every break added through this sheet was removed again; there is nothing to bind, so the part stays unread.
+                DeferredPageBreaks.Remove(entry);
+                return;
+            }
             OfficeXmlNode worksheet = part.Root;
             foreach (var pair in handles) {
                 OfficeXmlNode collection = worksheet.Child(WorksheetMarkup, PageBreakCollectionName(pair.Key.Row));

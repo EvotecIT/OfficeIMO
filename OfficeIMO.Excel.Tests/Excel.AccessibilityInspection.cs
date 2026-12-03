@@ -160,14 +160,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void HyperlinkRangesCheckEveryLinkedCellAndAbsentCellsAreEmpty() {
-            using ExcelDocument document = ExcelDocument.Create();
-            ExcelSheet sheet = document.AddSheet("Links");
+            using ExcelDocument created = ExcelDocument.Create();
+            ExcelSheet sheet = created.AddSheet("Links");
             sheet.SetHyperlink("A1", "https://officeimo.com", "Documentation");
             sheet.Cell(2, 1).SetValue("click here");
-            DocumentFormat.OpenXml.Spreadsheet.Hyperlinks links = sheet.WorksheetPart.Worksheet!
-                .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Hyperlinks>()!;
-            links.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Hyperlink>()!.Reference = "A1:A2";
-            links.Append(new DocumentFormat.OpenXml.Spreadsheet.Hyperlink { Reference = "C7", Location = "Links!A1" });
+            using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+                DocumentFormat.OpenXml.Spreadsheet.Hyperlinks links = package.WorkbookPart!.WorksheetParts.Single().Worksheet!
+                    .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Hyperlinks>()!;
+                links.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Hyperlink>()!.Reference = "A1:A2";
+                links.Append(new DocumentFormat.OpenXml.Spreadsheet.Hyperlink { Reference = "C7", Location = "Links!A1" });
+            });
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel);
             Assert.Equal(new[] { "Links!A2", "Links!C7" }, findings.Select(finding => finding.Location));

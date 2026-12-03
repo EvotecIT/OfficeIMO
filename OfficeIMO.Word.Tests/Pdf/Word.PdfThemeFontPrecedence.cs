@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -17,38 +18,37 @@ public sealed class WordPdfThemeFontPrecedenceTests {
     [InlineData("defaults")]
     public void ThemeSelectorsOverrideLiteralFallbacksInPdf(string layer) {
         using WordDocument document = WordDocument.Create();
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.ThemePart!.Theme!.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "Times New Roman";
+        WordPartXml.EditTheme(document, theme => theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "Times New Roman");
         RunFonts fonts = new() { Ascii = "Arial", HighAnsi = "Arial", AsciiTheme = ThemeFontValues.MajorAscii, HighAnsiTheme = ThemeFontValues.MajorHighAnsi };
-        Styles styles = main.StyleDefinitionsPart!.Styles!;
         WordParagraph paragraph;
         if (layer is "table" or "conditional") {
             Style style = new(new StyleName { Val = "Themed table" }) { Type = StyleValues.Table, StyleId = "ThemedTable" };
             if (layer == "conditional") style.Append(new TableStyleProperties(new RunPropertiesBaseStyle(fonts)) { Type = TableStyleOverrideValues.FirstRow });
             else style.StyleRunProperties = new StyleRunProperties(fonts);
-            styles.Append(style);
+            WordPartXml.EditStyles(document, styles => styles.Append(style));
             WordTable table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = "ThemedTable" };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "ThemedTable" });
             table.ConditionalFormattingFirstRow = true;
             paragraph = table.Rows[0].Cells[0].Paragraphs[0]; paragraph.Text = "Theme font";
         } else {
             paragraph = document.AddParagraph("Theme font");
-            if (layer == "direct") paragraph._run!.RunProperties = new RunProperties(fonts);
-            else if (layer == "defaults") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = fonts;
+            if (layer == "direct") paragraph.EditRun(run => run.RunProperties = new RunProperties(fonts));
+            else if (layer == "defaults") WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = fonts);
             else {
-                styles.Append(new Style(new StyleName { Val = "Themed style" }, new StyleRunProperties(fonts)) {
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleName { Val = "Themed style" }, new StyleRunProperties(fonts)) {
                     Type = layer == "character" ? StyleValues.Character : StyleValues.Paragraph, StyleId = "ThemedStyle"
-                });
-                if (layer == "character") paragraph._run!.RunProperties = new RunProperties(new RunStyle { Val = "ThemedStyle" });
+                }));
+                if (layer == "character") paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunStyle { Val = "ThemedStyle" }));
                 else paragraph.SetStyleId("ThemedStyle");
             }
         }
-        string before = main.Document.OuterXml + styles.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml;
+        string before = SourceXml();
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal("Themefont", string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value)).Replace(" ",""));
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Times", letter.FontName, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(before, main.Document.OuterXml + styles.OuterXml);
+        Assert.Equal(before, SourceXml());
     }
 
     [Theory]
@@ -57,13 +57,14 @@ public sealed class WordPdfThemeFontPrecedenceTests {
     [InlineData(false, true, "Helvetica")]
     public void FontSelectionPreservesSlotOrderAndLiteralFallback(bool primaryLiteral, bool missingTheme, string expected) {
         using WordDocument document = WordDocument.Create();
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.ThemePart!.Theme!.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "Times New Roman";
-        if (missingTheme) main.DeletePart(main.ThemePart);
+        WordPartXml.EditTheme(document, theme => theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "Times New Roman");
+        if (missingTheme) {
+            WordPackageXml.DeletePart(document, WordPackageXml.Parts(document, WordPackageView.ThemeRelationshipType).Single());
+        }
         WordParagraph paragraph = document.AddParagraph("Font slot");
-        paragraph._run!.RunProperties = new RunProperties(new RunFonts {
+        paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunFonts {
             Ascii = primaryLiteral ? "Arial" : null, HighAnsi = "Arial", HighAnsiTheme = ThemeFontValues.MajorHighAnsi
-        });
+        }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -80,20 +81,21 @@ public sealed class WordPdfThemeFontPrecedenceTests {
     public void UnavailableAsciiFamilyRetainsUsableHighAnsiFallback(string story, bool themed) {
         using WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = "Courier New";
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.ThemePart!.Theme!.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "OfficeIMO Unavailable Font";
-        main.ThemePart.Theme.ThemeElements.FontScheme.MinorFont!.LatinFont!.Typeface = "Times New Roman";
+        WordPartXml.EditTheme(document, theme => {
+            theme.ThemeElements!.FontScheme!.MajorFont!.LatinFont!.Typeface = "OfficeIMO Unavailable Font";
+            theme.ThemeElements.FontScheme.MinorFont!.LatinFont!.Typeface = "Times New Roman";
+        });
         WordParagraph paragraph;
         if (story == "body") paragraph = document.AddParagraph("Fallback");
         else {
             document.AddParagraph("Body"); _ = document.PageSetup.Header;
             paragraph = (story == "footer" ? (WordHeaderFooter)document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default)).AddParagraph("Fallback");
         }
-        paragraph._run!.RunProperties = new RunProperties(new RunFonts {
+        paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunFonts {
             Ascii = "OfficeIMO Unavailable Font", HighAnsi = "Times New Roman",
             AsciiTheme = themed ? ThemeFontValues.MajorAscii : null,
             HighAnsiTheme = themed ? ThemeFontValues.MinorHighAnsi : null
-        });
+        }));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

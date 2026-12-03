@@ -58,15 +58,16 @@ public partial class Word {
         WordTable inner = parent.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, 2000 + 4 * childMarginTwips,
             900 + 2 * childMarginTwips, 2100 + 2 * childMarginTwips);
-        inner._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
+        inner.Edit(t => t.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa });
         if (separateBorders)
-            inner._table.TableProperties.TableCellSpacing = new W.TableCellSpacing { Width = "60", Type = W.TableWidthUnitValues.Dxa };
+            inner.Edit(t => t.TableProperties.TableCellSpacing = new W.TableCellSpacing { Width = "60", Type = W.TableWidthUnitValues.Dxa });
         foreach (WordTableCell cell in inner.Rows[0].Cells) cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points((childMarginTwips) / 20D);
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "X");
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "Y");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.DocumentSettingsPart!.Settings!.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml;
+        string original = SourceXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -78,7 +79,7 @@ public partial class Word {
         var right = Assert.Single(words, word => word.Text == "Y");
         Assert.Equal(left.BoundingBox.Bottom, right.BoundingBox.Bottom, precision: 2);
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml + main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(original, SourceXml());
         return right.BoundingBox.Left - left.BoundingBox.Left;
     }
 
@@ -105,14 +106,16 @@ public partial class Word {
         ConfigureNestedLayoutTable(inner, 3000, 900, 2100);
         inner.Width = WordTableWidth.Percent((2500) / 50d);
         inner.LayoutMode = automatic ? WordTableLayoutMode.AutoFit : WordTableLayoutMode.Fixed;
-        inner._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
-        inner._table.TableProperties.TableBorders = new W.TableBorders(
-            new W.TopBorder { Val = W.BorderValues.Single, Size = 8U },
-            new W.LeftBorder { Val = W.BorderValues.Single, Size = 8U },
-            new W.BottomBorder { Val = W.BorderValues.Single, Size = 8U },
-            new W.RightBorder { Val = W.BorderValues.Single, Size = 8U },
-            new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = 8U },
-            new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = 8U });
+        inner.Edit(t => {
+            t.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
+            t.TableProperties.TableBorders = new W.TableBorders(
+                new W.TopBorder { Val = W.BorderValues.Single, Size = 8U },
+                new W.LeftBorder { Val = W.BorderValues.Single, Size = 8U },
+                new W.BottomBorder { Val = W.BorderValues.Single, Size = 8U },
+                new W.RightBorder { Val = W.BorderValues.Single, Size = 8U },
+                new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = 8U },
+                new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = 8U });
+        });
         foreach (WordTableRow row in inner.Rows)
             foreach (WordTableCell cell in row.Cells) cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(2D);
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "X");
@@ -121,8 +124,9 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(inner.Rows[1].Cells[1].Paragraphs[0], "R2 A characteristically detailed description.");
         ConfigureNestedLayoutParagraph(document.AddParagraph(), "BODYAFTER");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.DocumentSettingsPart!.Settings!.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml;
+        string original = SourceXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -136,7 +140,7 @@ public partial class Word {
         Assert.Equal("FRAMEANCHORXR1Acharacteristicallydetaileddescription.YR2Acharacteristicallydetaileddescription.BODYAFTER",
             string.Concat(letters.Select(letter => letter.Value)).Replace(" ", ""));
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml + main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(original, SourceXml());
         return (right.BoundingBox.Left - left.BoundingBox.Left, letters.Select(letter =>
             (letter.Value, Math.Round(letter.BoundingBox.Left, 2), Math.Round(letter.BoundingBox.Bottom, 2))).ToArray());
     }
@@ -159,22 +163,25 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(parent.Paragraphs[0], "FRAMEANCHOR");
         WordTable inner = parent.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, declaredWidthTwips, 900, 2100);
-        inner._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
-        inner._table.TableProperties.TableCellSpacing = new W.TableCellSpacing { Width = "60", Type = W.TableWidthUnitValues.Dxa };
-        inner._table.TableProperties.TableBorders = new W.TableBorders(
-            new W.TopBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
-            new W.LeftBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
-            new W.BottomBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
-            new W.RightBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
-            new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
-            new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint });
+        inner.Edit(t => {
+            t.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
+            t.TableProperties.TableCellSpacing = new W.TableCellSpacing { Width = "60", Type = W.TableWidthUnitValues.Dxa };
+            t.TableProperties.TableBorders = new W.TableBorders(
+                new W.TopBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
+                new W.LeftBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
+                new W.BottomBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
+                new W.RightBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
+                new W.InsideHorizontalBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint },
+                new W.InsideVerticalBorder { Val = W.BorderValues.Single, Size = borderSizeEighthsOfPoint });
+        });
         if (percentage) { inner.Width = WordTableWidth.Percent((percentageFiftieths) / 50d); }
         foreach (WordTableCell cell in inner.Rows[0].Cells) cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(2D);
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "LEFT");
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "RIGHT");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string original = main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.DocumentSettingsPart!.Settings!.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml +
+            WordPartXml.Settings(document)!.OuterXml;
+        string original = SourceXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
@@ -185,7 +192,7 @@ public partial class Word {
         var left = Assert.Single(words, word => word.Text == "LEFT");
         var right = Assert.Single(words, word => word.Text == "RIGHT");
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
-        Assert.Equal(original, main.Document.OuterXml + main.StyleDefinitionsPart.Styles.OuterXml + main.DocumentSettingsPart.Settings.OuterXml);
+        Assert.Equal(original, SourceXml());
         return (left.BoundingBox.Left - anchor.BoundingBox.Left, right.BoundingBox.Left - left.BoundingBox.Left);
     }
 
@@ -200,7 +207,7 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(parent.Paragraphs[0], "FRAMEANCHOR");
         WordTable inner = parent.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, 3000, 900, 2100);
-        inner._table.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
+        inner.Edit(t => t.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa });
         if (percentage) {
             inner.Width = WordTableWidth.Percent((2500) / 50d);
         }
@@ -209,9 +216,8 @@ public partial class Word {
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[0].Paragraphs[0], "LEFT");
         ConfigureNestedLayoutParagraph(inner.Rows[0].Cells[1].Paragraphs[0], "RIGHT");
         Assert.Empty(document.ValidateDocument());
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        string SourceXml() => main.Document.OuterXml + main.StyleDefinitionsPart?.Styles?.OuterXml +
-            main.DocumentSettingsPart?.Settings?.OuterXml;
+        string SourceXml() => WordPartXml.Document(document).OuterXml + WordPartXml.StylesOrNull(document)?.OuterXml +
+            WordPartXml.Settings(document)?.OuterXml;
         string original = SourceXml();
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400D),OfficeIMO.OfficeLength.Points(500D)), Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),

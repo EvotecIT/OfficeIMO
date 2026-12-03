@@ -50,23 +50,30 @@ internal sealed partial class PstStoreWriterCore {
             .Where(item => item.Kind != EmailRecipientKind.ReplyTo).ToArray();
         var recipientRows = new List<PstWriterTableRow>(recipients.Length);
         for (int index = 0; index < recipients.Length; index++) {
-            MsgPropertyBuilder recipientBuilder = MsgWriter.CreateRecipientProperties(recipients[index], index);
-            recipientBuilder.Set(MapiKnownProperties.PidTag.Responsibility, false);
+            EmailRecipient recipient = recipients[index];
+            MsgPropertyBuilder recipientBuilder = MsgWriter.CreateRecipientProperties(recipient, index);
             recipientBuilder.Set(MapiKnownProperties.PidTag.RecordKey,
-                recipients[index].MapiProperties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.RecordKey) ??
+                recipient.MapiProperties.GetMapiValueOrDefault(MapiKnownProperties.PidTag.RecordKey) ??
                     CreateObjectKey(checked((uint)index + 1)));
-            recipientBuilder.Set(MapiKnownProperties.PidTag.DisplayNamePrintable, MapiPropertyType.String8,
-                recipients[index].Address.DisplayName ?? recipients[index].Address.Address);
-            recipientBuilder.Set(MapiKnownProperties.PidTag.SendRichInfo,
-                recipients[index].MapiProperties.GetNullableMapiValue(MapiKnownProperties.PidTag.SendRichInfo) ?? false);
+            // Existing Table Context rows are sparse. Supply defaults only for newly composed recipients.
+            if (recipient.MapiProperties.GetMapiProperty(MapiKnownProperties.PidTag.LtpRowId) == null) {
+                recipientBuilder.Set(MapiKnownProperties.PidTag.Responsibility,
+                    recipient.MapiProperties.GetNullableMapiValue(MapiKnownProperties.PidTag.Responsibility) ?? false);
+                if (recipient.MapiProperties.GetMapiProperty(MapiKnownProperties.PidTag.DisplayNamePrintable) == null) {
+                    recipientBuilder.Set(MapiKnownProperties.PidTag.DisplayNamePrintable, MapiPropertyType.String8,
+                        recipient.Address.DisplayName ?? recipient.Address.Address);
+                }
+                recipientBuilder.Set(MapiKnownProperties.PidTag.SendRichInfo,
+                    recipient.MapiProperties.GetNullableMapiValue(MapiKnownProperties.PidTag.SendRichInfo) ?? false);
+            }
             recipientRows.Add(new PstWriterTableRow(checked((uint)index + 1),
                 _namedProperties.Map(recipientBuilder.Properties, Report,
                     string.Concat("message/", FormatId(messageNid), "/recipient/",
                         index.ToString(CultureInfo.InvariantCulture)))));
         }
-        PstWriterContextResult recipientTable = PstTableContextWriter.Write(_file,
-            recipientRows, codePage, RecipientColumns, Report,
-            string.Concat("message/", FormatId(messageNid), "/recipients"));
+        string recipientLocation = string.Concat("message/", FormatId(messageNid), "/recipients");
+        PstWriterContextResult recipientTable = PstTableContextWriter.Write(_file, recipientRows, codePage,
+            GetRecipientColumns(recipientRows, recipientLocation), Report, recipientLocation);
         messageSubnodes.Add(new PstWriterSubnode(0x692,
             recipientTable.DataBid, recipientTable.SubnodeBid));
 
@@ -119,6 +126,30 @@ internal sealed partial class PstStoreWriterCore {
         return new WrittenMessage(context, tableProperties);
     }
 
+    private IEnumerable<MapiProperty> GetRecipientColumns(IReadOnlyList<PstWriterTableRow> rows, string location) {
+        var columns = RecipientColumns.ToDictionary(property => property.PropertyTag);
+        bool omitted = false;
+        // The table writer supplies LtpRowId and LtpRowVer as its two mandatory columns.
+        foreach (MapiProperty property in rows.SelectMany(row => row.Properties)) {
+            if (property.PropertyId == MapiKnownProperties.PidTag.LtpRowId.PropertyId ||
+                property.PropertyId == MapiKnownProperties.PidTag.LtpRowVer.PropertyId ||
+                columns.ContainsKey(property.PropertyTag)) continue;
+            if (columns.Count == PstTableContextWriter.MaximumColumns - 2) {
+                omitted = true;
+                continue;
+            }
+            columns.Add(property.PropertyTag, property);
+        }
+        if (omitted) {
+            Report(new EmailStoreDiagnostic("EMAIL_STORE_PST_RECIPIENT_COLUMNS_OMITTED",
+                "Some recipient properties exceeded the PST recipient table's 255-column limit.",
+                EmailStoreDiagnosticSeverity.Warning, location, operation: "write",
+                byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
+                EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed, suggestedAction: null));
+        }
+        return columns.Values;
+    }
+
     private WrittenAttachment WriteAttachment(EmailAttachment attachment, uint attachmentNid,
         int codePage, int parentDepth, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailDiagnostic>();
@@ -163,7 +194,7 @@ internal sealed partial class PstStoreWriterCore {
         } else if (method == 6) {
             if (TryWriteAttachmentPayload(attachment, out ulong contentBid,
                 out contentLength, cancellationToken)) {
-                const uint contentNid = 0x3F;
+                const uint contentNid = 0x29; // OLE object subnodes use NID type 0x09.
                 subnodes.Add(new PstWriterSubnode(contentNid, contentBid));
                 objectReferences[MapiKnownProperties.PidTag.AttachData.GetStandardPropertyId()] =
                     new PstWriterObjectReference(contentNid, contentLength);

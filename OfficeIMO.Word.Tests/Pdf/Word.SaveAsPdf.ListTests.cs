@@ -162,8 +162,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeListStyleIndent";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native List Style Indent" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new Indentation {
@@ -174,7 +173,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
@@ -229,8 +228,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "ListChainKeepWithNext";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "List Chain Keep With Next" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new KeepNext()))
@@ -238,7 +236,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph intro = document.AddParagraph("ListChainIntro");
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
@@ -279,8 +277,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "ParagraphListChainKeepWithNext";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Paragraph List Chain Keep With Next" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new KeepNext()))
@@ -288,7 +285,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph intro = document.AddParagraph("ParagraphListChainIntro");
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
@@ -409,15 +406,14 @@ namespace OfficeIMO.Tests {
                     styleParagraphProperties.Append(new ContextualSpacing());
                 }
 
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native List Spacing Style" },
                     styleParagraphProperties)
                 {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 bulletList.AddItem(firstMarker).SetStyleId(styleId);
@@ -447,15 +443,14 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeListExactLineCharacterStyle";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native List Exact Line Character Style" },
                     new StyleRunProperties(new FontSize { Val = "64" }))
                 {
                     Type = StyleValues.Character,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordParagraph item = bulletList.AddItem(string.Empty);
@@ -576,8 +571,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeListMarkerColor";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native List Marker Color" },
                     new BasedOn { Val = "Normal" },
                     new StyleRunProperties(new Color { Val = "C00000" }))
@@ -585,7 +579,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
@@ -618,8 +612,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeListMarkerBoldItalic";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native List Marker Bold Italic" },
                     new BasedOn { Val = "Normal" },
                     new StyleRunProperties(new Bold(), new Italic()))
@@ -627,7 +620,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
@@ -660,8 +653,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeListMarkerFont";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native List Marker Font" },
                     new BasedOn { Val = "Normal" },
                     new StyleRunProperties(new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }))
@@ -669,7 +661,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
@@ -707,12 +699,11 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeListLevelMarkerRunProperties.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-                numberedList.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+                WordNodeXml.Edit<Level>(document, numberedList.Numbering.Levels[0].Node, level => level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
                     new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" },
-                    new Color { Val = "C00000" });
+                    new Color { Val = "C00000" }));
                 numberedList.AddItem("LevelMarkerRunPropertiesBody");
 
                 document.Save();
@@ -743,11 +734,10 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeListLevelMarkerFontSize.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
-                numberedList.Numbering.Levels[0].OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-                    new FontSize { Val = "40" });
+                WordNodeXml.Edit<Level>(document, numberedList.Numbering.Levels[0].Node, level => level.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+                    new FontSize { Val = "40" }));
                 numberedList.AddItem("LevelMarkerFontSizeBody");
 
                 document.Save();
@@ -817,13 +807,12 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, fileNamePrefix + ".pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                _ = document._wordprocessingDocument;
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];
                 level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
                 level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
-                level.OpenXmlLevel().LevelJustification = new LevelJustification { Val = justification };
+                WordNodeXml.Edit<Level>(document, level.Node, xml => xml.LevelJustification = new LevelJustification { Val = justification });
                 numberedList.AddItem(bodyText);
 
                 document.Save();

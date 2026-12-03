@@ -115,8 +115,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "InheritedKeepWithNext";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Inherited Keep With Next" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new KeepNext()))
@@ -124,7 +123,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph intro = document.AddParagraph("IntroMarker");
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(70D);
@@ -156,8 +155,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "ChainKeepWithNext";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Chain Keep With Next" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new KeepNext()))
@@ -165,7 +163,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph intro = document.AddParagraph("ChainIntro");
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
@@ -201,8 +199,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "InheritedPageBreakBefore";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Inherited Page Break Before" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new PageBreakBefore()))
@@ -210,7 +207,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 document.AddParagraph("BeforeInheritedPageBreak");
                 document.AddParagraph("StyledPageBreakTarget").SetStyleId(styleId);
@@ -238,17 +235,19 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeBreakAndTextSameRun.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document._document.Body!.Append(
+                WordPartXml.EditBody(document, body => body.Append(
                     new Paragraph(
                         new Run(new Text("BodyBefore")),
-                        new Run(new Break(), new Text("BodyAfterSameRun"))));
+                        new Run(new Break(), new Text("BodyAfterSameRun")))));
 
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                table.Rows[0].Cells[0].SdkCell().RemoveAllChildren<Paragraph>();
-                table.Rows[0].Cells[0].SdkCell().Append(
-                    new Paragraph(
-                        new Run(new Text("CellBefore")),
-                        new Run(new Break(), new Text("CellAfterSameRun"))));
+                table.Rows[0].Cells[0].Edit(cellXml => {
+                    cellXml.RemoveAllChildren<Paragraph>();
+                    cellXml.Append(
+                        new Paragraph(
+                            new Run(new Text("CellBefore")),
+                            new Run(new Break(), new Text("CellAfterSameRun"))));
+                });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -301,13 +300,15 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_RejectsPathologicalParagraphSpacingBeforePagination(bool before) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Body text");
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
             var spacing = new SpacingBetweenLines();
             if (before) spacing.BeforeLines = int.MaxValue;
             else spacing.AfterLines = int.MaxValue;
-            paragraph._paragraph.ParagraphProperties.Append(spacing);
-            paragraph._paragraph.ParagraphProperties.Append(new SnapToGrid { Val = false });
-            document.Sections[0]._sectionProperties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = int.MaxValue });
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+                paragraphXml.ParagraphProperties.Append(spacing);
+                paragraphXml.ParagraphProperties.Append(new SnapToGrid { Val = false });
+            });
+            WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = int.MaxValue }));
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
                 document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false }));
@@ -395,8 +396,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeStylePanel";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Style Panel" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(
@@ -410,7 +410,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph paragraph = document.AddParagraph("Native styled panel paragraph");
                 paragraph.SetStyleId(styleId);
@@ -781,8 +781,7 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Maps_Paragraph_Style_TabStops() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeParagraphStyleTabStops.docx"));
             const string styleId = "NativeStyleTabStops";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Style Tab Stops" },
                 new BasedOn { Val = "Normal" },
                 new StyleParagraphProperties(
@@ -796,7 +795,7 @@ namespace OfficeIMO.Tests {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordParagraph paragraph = document.AddParagraph("Native style tab stops");
             paragraph.SetStyleId(styleId);
@@ -818,8 +817,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeRenderedStyleTabStops";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Rendered Style Tab Stops" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(
@@ -833,7 +831,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph paragraph = document.AddParagraph("StyleRevenue\t42");
                 paragraph.SetStyleId(styleId);
@@ -859,8 +857,7 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Applies_Paragraph_Style_Indentation() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeParagraphStyleIndentation.docx"));
             const string styleId = "NativeStyleIndentation";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Style Indentation" },
                 new BasedOn { Val = "Normal" },
                 new StyleParagraphProperties(new Indentation {
@@ -872,7 +869,7 @@ namespace OfficeIMO.Tests {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordParagraph paragraph = document.AddParagraph("Native style indentation");
             paragraph.SetStyleId(styleId);
@@ -889,8 +886,7 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Maps_Paragraph_Style_Alignment() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeParagraphStyleAlignment.docx"));
             const string styleId = "NativeStyleAlignment";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Style Alignment" },
                 new BasedOn { Val = "Normal" },
                 new StyleParagraphProperties(new Justification {
@@ -900,7 +896,7 @@ namespace OfficeIMO.Tests {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordParagraph styled = document.AddParagraph("Native centered style alignment");
             styled.SetStyleId(styleId);
@@ -921,8 +917,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeRenderedStyleAlignment";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Rendered Style Alignment" },
                     new BasedOn { Val = "Normal" },
                     new StyleParagraphProperties(new Justification {
@@ -932,7 +927,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph styled = document.AddParagraph("StyledCenterMarker");
                 styled.SetStyleId(styleId);
@@ -997,9 +992,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph bidiOff = document.AddParagraph("LeftBidiOffMarker");
-                (bidiOff._paragraph.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi { Val = false };
+                bidiOff.Edit(paragraphXml => (paragraphXml.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi { Val = false });
                 WordParagraph bidiOn = document.AddParagraph("RightBidiOnMarker");
-                (bidiOn._paragraph.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi();
+                bidiOn.Edit(paragraphXml => (paragraphXml.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi());
                 document.AddParagraph("LeftPlainMarker");
 
                 document.Save();
@@ -1030,7 +1025,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph bidiOff = document.AddParagraph("BidiOffMarker");
-                (bidiOff._paragraph.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi { Val = false };
+                bidiOff.Edit(paragraphXml => (paragraphXml.ParagraphProperties ??= new ParagraphProperties()).BiDi = new BiDi { Val = false });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
@@ -1068,8 +1063,7 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Maps_Paragraph_Style_Run_Formatting() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeParagraphStyleRunFormatting.docx"));
             const string styleId = "NativeStyleRunFormatting";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Style Run Formatting" },
                 new BasedOn { Val = "Normal" },
                 new StyleRunProperties(
@@ -1084,19 +1078,21 @@ namespace OfficeIMO.Tests {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordParagraph paragraph = document.AddParagraph("Native style run formatting");
             paragraph.SetStyleId(styleId);
             WordParagraph directOverride = document.AddParagraph("Native direct run override");
             directOverride.SetStyleId(styleId);
-            directOverride._run!.RunProperties ??= new RunProperties();
-            directOverride._run.RunProperties.Bold = new Bold { Val = false };
-            directOverride._run.RunProperties.Italic = new Italic { Val = false };
-            directOverride._run.RunProperties.Underline = new Underline { Val = UnderlineValues.None };
-            directOverride._run.RunProperties.DoubleStrike = new DoubleStrike { Val = false };
-            directOverride._run.RunProperties.Color = new Color { Val = "0000FF" };
-            directOverride._run.RunProperties.FontSize = new FontSize { Val = "20" };
+            directOverride.EditRun(runXml => {
+                runXml.RunProperties ??= new RunProperties();
+                runXml.RunProperties.Bold = new Bold { Val = false };
+                runXml.RunProperties.Italic = new Italic { Val = false };
+                runXml.RunProperties.Underline = new Underline { Val = UnderlineValues.None };
+                runXml.RunProperties.DoubleStrike = new DoubleStrike { Val = false };
+                runXml.RunProperties.Color = new Color { Val = "0000FF" };
+                runXml.RunProperties.FontSize = new FontSize { Val = "20" };
+            });
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeCellParagraphRuns", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph), typeof(WordPdfConverterExtensions).GetNestedType("NativeNoteNumbering", BindingFlags.NonPublic)! }, modifiers: null)!;
             var runs = Assert.IsAssignableFrom<IReadOnlyList<PdfTextRun>>(method.Invoke(null, new object?[] { paragraph, null }));
@@ -1128,8 +1124,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeRenderedStyleRunFormatting";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Rendered Style Run Formatting" },
                     new BasedOn { Val = "Normal" },
                     new StyleRunProperties(
@@ -1139,7 +1134,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph styled = document.AddParagraph("StyledRunFormatMarker");
                 styled.SetStyleId(styleId);
@@ -1168,8 +1163,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string hiddenStyleId = "NativeHiddenRunStyle";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Hidden Run Style" },
                     new BasedOn { Val = "Normal" },
                     new StyleRunProperties(new Vanish()))
@@ -1177,18 +1171,22 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = hiddenStyleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph mixed = document.AddParagraph();
                 mixed.AddText("VisibleStart");
                 WordParagraph hiddenRun = mixed.AddText("HiddenBodyRun");
-                hiddenRun._run!.RunProperties ??= new RunProperties();
-                hiddenRun._run.RunProperties.Vanish = new Vanish();
+                hiddenRun.EditRun(runXml => {
+                    runXml.RunProperties ??= new RunProperties();
+                    runXml.RunProperties.Vanish = new Vanish();
+                });
                 mixed.AddText("VisibleEnd");
 
                 WordParagraph hiddenOnly = document.AddParagraph("HiddenOnlyParagraph");
-                hiddenOnly._run!.RunProperties ??= new RunProperties();
-                hiddenOnly._run.RunProperties.Vanish = new Vanish();
+                hiddenOnly.EditRun(runXml => {
+                    runXml.RunProperties ??= new RunProperties();
+                    runXml.RunProperties.Vanish = new Vanish();
+                });
 
                 WordParagraph hiddenByStyle = document.AddParagraph("HiddenByStyle");
                 hiddenByStyle.SetStyleId(hiddenStyleId);
@@ -1217,8 +1215,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string capsStyleId = "NativeCapsRunStyle";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Caps Run Style" },
                     new BasedOn { Val = "Normal" },
                     new StyleRunProperties(new Caps()))
@@ -1226,13 +1223,15 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = capsStyleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph direct = document.AddParagraph();
                 direct.AddText("beforeCaps ");
                 WordParagraph capsRun = direct.AddText("capsBodyRun");
-                capsRun._run!.RunProperties ??= new RunProperties();
-                capsRun._run.RunProperties.Caps = new Caps();
+                capsRun.EditRun(runXml => {
+                    runXml.RunProperties ??= new RunProperties();
+                    runXml.RunProperties.Caps = new Caps();
+                });
                 direct.AddText(" afterCaps");
 
                 WordParagraph styled = document.AddParagraph("capsStyleRun");
@@ -1281,10 +1280,12 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Honors_Explicit_Paragraph_WidowControl_Off() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeExplicitWidowControlOff.docx"));
             WordParagraph paragraph = document.AddParagraph("Native explicit widow control off");
-            paragraph._paragraph.ParagraphProperties ??= new ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.WidowControl = new WidowControl {
-                Val = false
-            };
+            paragraph.Edit(paragraphXml => {
+                paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+                paragraphXml.ParagraphProperties.WidowControl = new WidowControl {
+                    Val = false
+                };
+            });
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle style = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { paragraph }));
@@ -1295,20 +1296,21 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SaveAsPdf_OfficeIMOEngine_Uses_Document_Default_Run_Font_Family() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeDocumentDefaultRunFont.docx"));
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.DocDefaults ??= new DocDefaults();
-            RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
-            RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
-            runProperties.RunFonts = new RunFonts {
-                Ascii = "Times New Roman",
-                HighAnsi = "Times New Roman"
-            };
-
             const string styleId = "NativeNoRunFontStyle";
-            styles.Append(new Style(new StyleName { Val = "Native No Run Font Style" }) {
-                Type = StyleValues.Paragraph,
-                StyleId = styleId,
-                CustomStyle = true
+            WordPartXml.EditStyles(document, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
+                RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
+                runProperties.RunFonts = new RunFonts {
+                    Ascii = "Times New Roman",
+                    HighAnsi = "Times New Roman"
+                };
+
+                styles.Append(new Style(new StyleName { Val = "Native No Run Font Style" }) {
+                    Type = StyleValues.Paragraph,
+                    StyleId = styleId,
+                    CustomStyle = true
+                });
             });
 
             WordParagraph paragraph = document.AddParagraph("Native document default font");
@@ -1324,14 +1326,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SaveAsPdf_OfficeIMOEngine_Reports_Document_Default_Font_Substitution() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeDocumentDefaultFontSubstitution.docx"));
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.DocDefaults ??= new DocDefaults();
-            RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
-            RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
-            runProperties.RunFonts = new RunFonts {
-                Ascii = "Calibri",
-                HighAnsi = "Calibri"
-            };
+            WordPartXml.EditStyles(document, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
+                RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
+                runProperties.RunFonts = new RunFonts {
+                    Ascii = "Calibri",
+                    HighAnsi = "Calibri"
+                };
+            });
             document.AddParagraph("Document default font diagnostic");
 
             PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
@@ -1354,14 +1357,15 @@ namespace OfficeIMO.Tests {
             const string sourceFamily = "OfficeIMO Document Default Source";
             const string targetFamily = "OfficeIMO Portable Default";
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeConfiguredDocumentDefaultSubstitution.docx"));
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.DocDefaults ??= new DocDefaults();
-            RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
-            RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
-            runProperties.RunFonts = new RunFonts {
-                Ascii = sourceFamily,
-                HighAnsi = sourceFamily
-            };
+            WordPartXml.EditStyles(document, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
+                RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
+                runProperties.RunFonts = new RunFonts {
+                    Ascii = sourceFamily,
+                    HighAnsi = sourceFamily
+                };
+            });
             document.AddParagraph("AB");
             document.AddParagraph("CD").SetFontFamily("Arial");
 
@@ -1406,14 +1410,15 @@ namespace OfficeIMO.Tests {
             const string sourceFamily = "OfficeIMO Document Default Source";
             const string targetFamily = "OfficeIMO Portable Default";
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeExplicitFontPrecedence.docx"));
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.DocDefaults ??= new DocDefaults();
-            RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
-            RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
-            runProperties.RunFonts = new RunFonts {
-                Ascii = sourceFamily,
-                HighAnsi = sourceFamily
-            };
+            WordPartXml.EditStyles(document, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
+                RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
+                runProperties.RunFonts = new RunFonts {
+                    Ascii = sourceFamily,
+                    HighAnsi = sourceFamily
+                };
+            });
             document.AddParagraph("AB");
 
             var configured = new PdfCreateOptions {
@@ -1490,14 +1495,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SaveAsPdf_OfficeIMOEngine_Preserves_Explicit_PdfOptions_Font_Profile_Over_Document_Defaults() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeConfiguredFontProfile.docx"));
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.DocDefaults ??= new DocDefaults();
-            RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
-            RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
-            runProperties.RunFonts = new RunFonts {
-                Ascii = "Calibri",
-                HighAnsi = "Calibri"
-            };
+            WordPartXml.EditStyles(document, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
+                RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
+                runProperties.RunFonts = new RunFonts {
+                    Ascii = "Calibri",
+                    HighAnsi = "Calibri"
+                };
+            });
             document.AddParagraph("Configured PDF font profile");
 
             Type nativeFontMapType = typeof(WordPdfConverterExtensions).GetNestedType("NativeFontMap", BindingFlags.NonPublic)!;
@@ -1533,19 +1539,20 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Preserves_Document_Typography_For_Fontless_Rendering_Profile() {
             using WordDocument document = WordDocument.Create(
                 Path.Combine(_directoryWithFiles, "PdfNativeFontlessRenderingProfile.docx"));
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.DocDefaults ??= new DocDefaults();
-            RunPropertiesDefault runDefaults =
-                styles.DocDefaults.GetFirstChild<RunPropertiesDefault>()
-                ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
-            RunPropertiesBaseStyle runProperties =
-                runDefaults.GetFirstChild<RunPropertiesBaseStyle>()
-                ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
-            runProperties.RunFonts = new RunFonts {
-                Ascii = "Times New Roman",
-                HighAnsi = "Times New Roman"
-            };
-            runProperties.FontSize = new FontSize { Val = "36" };
+            WordPartXml.EditStyles(document, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                RunPropertiesDefault runDefaults =
+                    styles.DocDefaults.GetFirstChild<RunPropertiesDefault>()
+                    ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
+                RunPropertiesBaseStyle runProperties =
+                    runDefaults.GetFirstChild<RunPropertiesBaseStyle>()
+                    ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
+                runProperties.RunFonts = new RunFonts {
+                    Ascii = "Times New Roman",
+                    HighAnsi = "Times New Roman"
+                };
+                runProperties.FontSize = new FontSize { Val = "36" };
+            });
             document.AddParagraph("Document typography");
 
             Type nativeFontMapType = typeof(WordPdfConverterExtensions)
@@ -1576,11 +1583,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SaveAsPdf_OfficeIMOEngine_Maps_Document_Default_Language_To_Pdf_Catalog() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeDocumentDefaultLanguage.docx"));
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.DocDefaults ??= new DocDefaults();
-            RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
-            RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
-            runProperties.Languages = new Languages { Val = "pl-PL" };
+            WordPartXml.EditStyles(document, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                RunPropertiesDefault runDefaults = styles.DocDefaults.GetFirstChild<RunPropertiesDefault>() ?? styles.DocDefaults.AppendChild(new RunPropertiesDefault());
+                RunPropertiesBaseStyle runProperties = runDefaults.GetFirstChild<RunPropertiesBaseStyle>() ?? runDefaults.AppendChild(new RunPropertiesBaseStyle());
+                runProperties.Languages = new Languages { Val = "pl-PL" };
+            });
             document.AddParagraph("Document language");
 
             byte[] bytes = document.ToPdf(new WordPdfExportOptions {
@@ -1771,8 +1779,7 @@ namespace OfficeIMO.Tests {
             directParagraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(6));
 
             const string styleId = "AtLeastLineSpacingStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "AtLeast Line Spacing Style" },
                 new StyleRunProperties(new FontSize { Val = "48" }),
                 new StyleParagraphProperties(new SpacingBetweenLines {
@@ -1783,7 +1790,7 @@ namespace OfficeIMO.Tests {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordParagraph styledParagraph = document.AddParagraph("Native style at least line spacing");
             styledParagraph.SetStyleId(styleId);
@@ -1844,15 +1851,14 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "NativeExactLineCharacterStyle";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Native Exact Line Character Style" },
                     new StyleRunProperties(new FontSize { Val = "64" }))
                 {
                     Type = StyleValues.Character,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("CharExactFirst").SetCharacterStyleId(styleId);
@@ -1880,8 +1886,7 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Maps_Paragraph_Style_Exact_Line_Spacing() {
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeParagraphStyleExactLineSpacing.docx"));
             const string styleId = "ExactLineSpacingStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Exact Line Spacing Style" },
                 new BasedOn { Val = "Normal" },
                 new StyleParagraphProperties(new SpacingBetweenLines {
@@ -1892,7 +1897,7 @@ namespace OfficeIMO.Tests {
                 Type = StyleValues.Paragraph,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordParagraph paragraph = document.AddParagraph("Native style exact line spacing");
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -1911,8 +1916,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string styleId = "RenderedLineUnitSpacingStyle";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new Style(
+                WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                     new StyleName { Val = "Rendered Line Unit Spacing Style" },
                     new BasedOn { Val = "Normal" },
                     new StyleRunProperties(new FontSize { Val = "24" }),
@@ -1924,7 +1928,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = styleId,
                     CustomStyle = true
-                });
+                }));
 
                 WordParagraph before = document.AddParagraph("LineUnitBefore");
                 before.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
@@ -1974,8 +1978,7 @@ namespace OfficeIMO.Tests {
             document.Settings.FontFamily = "Calibri";
             const string baseStyleId = "BaseExactLineSpacingStyle";
             const string derivedStyleId = "DerivedAutoLineSpacingStyle";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new Style(
                     new StyleName { Val = "Base Exact Line Spacing Style" },
                     new StyleParagraphProperties(new SpacingBetweenLines {
@@ -1998,7 +2001,7 @@ namespace OfficeIMO.Tests {
                     Type = StyleValues.Paragraph,
                     StyleId = derivedStyleId,
                     CustomStyle = true
-                });
+                }));
 
             WordParagraph paragraph = document.AddParagraph("Native derived style auto line spacing");
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -2134,8 +2137,8 @@ namespace OfficeIMO.Tests {
                     WordParagraph blank = document.AddParagraph();
                     blank.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(blankSpacingBefore);
                     blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                    blank._paragraph.ParagraphProperties!.ParagraphMarkRunProperties =
-                        new ParagraphMarkRunProperties(new FontSize { Val = "40" });
+                    blank.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphMarkRunProperties =
+                        new ParagraphMarkRunProperties(new FontSize { Val = "40" }));
                 }
 
                 WordParagraph after = document.AddParagraph(afterMarker);
@@ -2195,8 +2198,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 const string contextualStyleId = "NativeContextualSpacing";
                 const string otherStyleId = "NativeContextualSpacingOther";
-                Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(
+                WordPartXml.EditStyles(document, styles => styles.Append(
                     new Style(
                         new StyleName { Val = "Native Contextual Spacing" },
                         new StyleParagraphProperties(
@@ -2214,7 +2216,7 @@ namespace OfficeIMO.Tests {
                         Type = StyleValues.Paragraph,
                         StyleId = otherStyleId,
                         CustomStyle = true
-                    });
+                    }));
 
                 WordParagraph first = document.AddParagraph(firstMarker);
                 first.SetStyleId(contextualStyleId);

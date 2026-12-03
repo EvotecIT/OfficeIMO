@@ -10,7 +10,6 @@ namespace OfficeIMO.Tests {
             byte[] workbook = PivotWorkbook();
             for (int round = 0; round < 20; round++) {
                 using var document = ExcelDocument.Load(new MemoryStream(workbook, false));
-                _ = document.OpenXmlDocument;
                 using var start = new ManualResetEventSlim(false);
                 Task<int>[] readers = Enumerable.Range(0, 8).Select(_ => Task.Run(() => {
                     start.Wait();

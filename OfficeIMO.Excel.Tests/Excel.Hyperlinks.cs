@@ -182,5 +182,45 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(document.ValidateOpenXml());
             }
         }
+
+        [Fact]
+        [Trait("Category", "ExcelLinks")]
+        public void Excel_HyperlinkWithUnparseableTarget_ReadsAndSavesTheStoredText() {
+            // An unclosed IPv6 host does not parse as a URI on any runtime.
+            const string Malformed = "http://[bad";
+            const string Placeholder = "https://placeholder.example/";
+            byte[] source;
+            using (var created = ExcelDocument.Create()) {
+                created.AddSheet("Links").SetHyperlink("A1", Placeholder, "Contact desk");
+                source = created.ToBytes();
+            }
+            Assert.False(Uri.TryCreate(Malformed, UriKind.RelativeOrAbsolute, out _));
+            byte[] malformed = ReplaceStoredText(source, Placeholder, Malformed);
+
+            byte[] saved;
+            using (var loaded = ExcelDocument.Load(new MemoryStream(malformed))) {
+                ExcelSheet sheet = loaded["Links"];
+                Assert.Equal(Malformed, sheet.GetHyperlinks()["A1"].Target);
+                sheet.Cell(2, 1).SetValue("Edited");
+                saved = loaded.ToBytes();
+            }
+
+            using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
+            Assert.Equal(Malformed, reloaded["Links"].GetHyperlinks()["A1"].Target);
+        }
+
+        private static byte[] ReplaceStoredText(byte[] package, string from, string to) {
+            using var output = new MemoryStream();
+            using (var source = new System.IO.Compression.ZipArchive(new MemoryStream(package), System.IO.Compression.ZipArchiveMode.Read))
+            using (var target = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
+                foreach (System.IO.Compression.ZipArchiveEntry entry in source.Entries) {
+                    using var reader = new StreamReader(entry.Open());
+                    string text = reader.ReadToEnd();
+                    using var writer = new StreamWriter(target.CreateEntry(entry.FullName).Open());
+                    writer.Write(entry.FullName.EndsWith(".rels", StringComparison.Ordinal) ? text.Replace(from, to) : text);
+                }
+            }
+            return output.ToArray();
+        }
     }
 }

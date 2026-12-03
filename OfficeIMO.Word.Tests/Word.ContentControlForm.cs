@@ -162,16 +162,19 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithContentControlFormListItemValues.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                _ = document._wordprocessingDocument;
                 WordDropDownList country = document.AddParagraph("Country:").AddDropDownList(new[] { "United States" }, "Country Alias", "Country");
-                ListItem countryItem = ((SdtRun)country.Node.SdkElement!).SdtProperties!.GetFirstChild<SdtContentDropDownList>()!.Elements<ListItem>().Single();
-                countryItem.Value = "US";
-                countryItem.DisplayText = "United States";
+                WordNodeXml.Edit<SdtRun>(document, country.Node, control => {
+                    ListItem countryItem = control.SdtProperties!.GetFirstChild<SdtContentDropDownList>()!.Elements<ListItem>().Single();
+                    countryItem.Value = "US";
+                    countryItem.DisplayText = "United States";
+                });
 
                 WordComboBox status = document.AddParagraph("Status:").AddComboBox(new[] { "In progress" }, "Status Alias", "Status", defaultValue: "In progress");
-                ListItem statusItem = ((SdtRun)status.Node.SdkElement!).SdtProperties!.GetFirstChild<SdtContentComboBox>()!.Elements<ListItem>().Single();
-                statusItem.Value = "IP";
-                statusItem.DisplayText = "In progress";
+                WordNodeXml.Edit<SdtRun>(document, status.Node, control => {
+                    ListItem statusItem = control.SdtProperties!.GetFirstChild<SdtContentComboBox>()!.Elements<ListItem>().Single();
+                    statusItem.Value = "IP";
+                    statusItem.DisplayText = "In progress";
+                });
 
                 WordContentControlFormValidationResult validation = document.ValidateContentControlValues(new Dictionary<string, object?> {
                     ["Country"] = "US",
@@ -411,7 +414,9 @@ namespace OfficeIMO.Tests {
                                         checkBox),
                                     new SdtContentRun(
                                         new Run(new Text("Unchecked") { Space = SpaceProcessingModeValues.Preserve })))))));
-                document._document.Body!.Append(table);
+                WordPartXml.EditBody(document, body => body.Append(table));
+                // Reads return copies, so read the table back from the document after each change.
+                Table TableXml() => WordPartXml.Body(document).Elements<Table>().Single();
 
                 var invalidValues = new Dictionary<string, object?> {
                     ["TableAccepted"] = "Approved"
@@ -420,7 +425,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(WordContentControlFormIssueKind.InvalidBoolean, issue.Kind);
                 Assert.Equal("TableAccepted", issue.Key);
                 Assert.Equal(0, document.FillContentControlValues(invalidValues));
-                Assert.Equal("Unchecked", Assert.Single(table.Descendants<Text>()).Text);
+                Assert.Equal("Unchecked", Assert.Single(TableXml().Descendants<Text>()).Text);
 
                 WordContentControlFormValidationResult validation = document.ValidateContentControlValues(new Dictionary<string, object?> {
                     ["TableAccepted"] = true
@@ -434,8 +439,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, updated);
                 Dictionary<string, object?> values = document.ExtractContentControlValues();
                 Assert.True(Assert.IsType<bool>(values["TableAccepted"]));
-                Assert.Equal(W14.OnOffValues.One, checkBox.GetFirstChild<W14.Checked>()!.Val!.Value);
-                Assert.Equal("☑", Assert.Single(table.Descendants<Text>()).Text);
+                Assert.Equal(W14.OnOffValues.One, TableXml().Descendants<W14.SdtContentCheckBox>().Single().GetFirstChild<W14.Checked>()!.Val!.Value);
+                Assert.Equal("☑", Assert.Single(TableXml().Descendants<Text>()).Text);
             }
         }
 
@@ -444,12 +449,12 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithUnmappedPlainContentControl.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document._document.Body!.Append(new SdtBlock(
+                WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                     new SdtProperties(),
                     new SdtContentBlock(
                         new Paragraph(
                             new Run(
-                                new Text("Unmapped plain control") { Space = SpaceProcessingModeValues.Preserve })))));
+                                new Text("Unmapped plain control") { Space = SpaceProcessingModeValues.Preserve }))))));
 
                 WordContentControlFormValidationResult validation = document.ValidateContentControlValues(
                     new Dictionary<string, object?>(),

@@ -247,11 +247,13 @@ public partial class Excel {
 
         byte[] imageBytes = CreateMinimalRgbPng();
         byte[] bytes;
-        using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Images" })) {
-            // The placement assertions use Calibri 11 character-width units.
-            Font nativeFont = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet.Fonts!.Elements<Font>().First();
+        using (ExcelDocument created = ExcelDocument.Create(new MemoryStream(), new ExcelCreateOptions { FirstSheetName = "Images" }))
+        // The placement assertions use Calibri 11 character-width units.
+        using (ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
+            Font nativeFont = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet.Fonts!.Elements<Font>().First();
             nativeFont.FontName!.Val = "Calibri";
             nativeFont.FontSize!.Val = 11D;
+        })) {
             ExcelSheet sheet = document.Sheets[0];
             sheet.Cell(1, 1).SetValue("Label");
             sheet.Cell(1, 2).SetValue("Visual");
@@ -264,7 +266,7 @@ public partial class Excel {
                 Height = OfficeIMO.OfficeLength.Pixels(72),
                 Name = "Anchored Cell Image"
             });
-            document.Save();
+            document.Save(workbookPath);
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
                 IncludeSheetHeadings = false,

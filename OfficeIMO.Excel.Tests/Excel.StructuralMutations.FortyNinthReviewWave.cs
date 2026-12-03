@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
 using Xunit;
@@ -7,23 +8,26 @@ namespace OfficeIMO.Tests {
     public partial class Excel {
         [Fact]
         public void Test_InCellImageLookup_SelectsRichValueRecordInsideMetadataBlock() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Images");
-            sheet.SetInCellImage(1, 1, TinyPng, altText: "Later rich-value record");
-            Metadata metadata = document.WorkbookPartRoot.CellMetadataPart!.Metadata!;
-            MetadataTypes types = metadata.MetadataTypes!;
-            types.Append(new MetadataType {
-                Name = "OTHER",
-                MinSupportedVersion = 120000U,
-                Copy = true
+            using var original = ExcelDocument.Create(new MemoryStream());
+            original.AddSheet("Images").SetInCellImage(1, 1, TinyPng, altText: "Later rich-value record");
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                Metadata metadata = package.WorkbookPart!.CellMetadataPart!.Metadata!;
+                MetadataTypes types = metadata.MetadataTypes!;
+                types.Append(new MetadataType {
+                    Name = "OTHER",
+                    MinSupportedVersion = 120000U,
+                    Copy = true
+                });
+                types.Count = (uint)types.Elements<MetadataType>().Count();
+                MetadataBlock block = Assert.Single(metadata.GetFirstChild<ValueMetadata>()!
+                    .Elements<MetadataBlock>());
+                block.PrependChild(new MetadataRecord {
+                    TypeIndex = types.Count!.Value,
+                    Val = 0U
+                });
+                metadata.Save();
             });
-            types.Count = (uint)types.Elements<MetadataType>().Count();
-            MetadataBlock block = Assert.Single(metadata.GetFirstChild<ValueMetadata>()!
-                .Elements<MetadataBlock>());
-            block.PrependChild(new MetadataRecord {
-                TypeIndex = types.Count!.Value,
-                Val = 0U
-            });
+            ExcelSheet sheet = document.Sheets.Single();
 
             ExcelInCellImage image = Assert.Single(sheet.GetInCellImages());
 
@@ -102,20 +106,23 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_TableResize_RelocatesTotalsCommentsAndHyperlinks() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue(10d);
-            sheet.AddTable("A1:B4", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            Table table = Assert.Single(sheet.WorksheetPart.TableDefinitionParts).Table!;
-            table.TotalsRowShown = true;
-            table.TotalsRowCount = 1U;
-            table.AutoFilter!.Reference = "A1:B3";
+            using var original = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet originalSheet = original.AddSheet("Data");
+            originalSheet.Cell(1, 1).SetValue("Region");
+            originalSheet.Cell(1, 2).SetValue("Amount");
+            originalSheet.Cell(2, 1).SetValue("East");
+            originalSheet.Cell(2, 2).SetValue(10d);
+            originalSheet.AddTable("A1:B4", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+            using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                Table table = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts).Table!;
+                table.TotalsRowShown = true;
+                table.TotalsRowCount = 1U;
+                table.AutoFilter!.Reference = "A1:B3";
+                table.Save();
+            });
+            ExcelSheet sheet = document.Sheets.Single();
             sheet.Cell(4, 1).SetValue("Total");
             sheet.Cell(4, 2).SetFormula("SUBTOTAL(109,Sales[Amount])");
-            table.Save();
             sheet.SetComment("A4", "Legacy total", "Tester");
             sheet.AddThreadedComment("B4", "Threaded total", "Tester");
             sheet.SetHyperlinkReference(4, 1, "https://example.test/total", style: false);
@@ -127,7 +134,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("A6", Assert.Single(sheet.GetHyperlinks()).Key);
             Assert.False(sheet.HasComment(4, 1));
             Assert.DoesNotContain(sheet.GetThreadedComments(), comment => comment.CellReference == "B4");
-            Assert.Single(sheet.WorksheetPart.HyperlinkRelationships);
+            Assert.Single(sheet.SdkWorksheetPart().HyperlinkRelationships);
         }
 
         [Fact]
@@ -141,9 +148,11 @@ namespace OfficeIMO.Tests {
             sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
             sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5 });
 
-            C.LineChartSeries line = Assert.Single(sheet.WorksheetPart.DrawingsPart!.ChartParts
+            using var snapshot = SdkPackageSnapshot.Open(document);
+            DrawingsPart drawings = snapshot.Worksheet("Charts").DrawingsPart!;
+            C.LineChartSeries line = Assert.Single(drawings.ChartParts
                 .SelectMany(part => part.ChartSpace.Descendants<C.LineChartSeries>()));
-            C.ScatterChartSeries scatter = Assert.Single(sheet.WorksheetPart.DrawingsPart.ChartParts
+            C.ScatterChartSeries scatter = Assert.Single(drawings.ChartParts
                 .SelectMany(part => part.ChartSpace.Descendants<C.ScatterChartSeries>()));
             Assert.False(line.GetFirstChild<C.Smooth>()!.Val!.Value);
             Assert.False(scatter.GetFirstChild<C.Smooth>()!.Val!.Value);

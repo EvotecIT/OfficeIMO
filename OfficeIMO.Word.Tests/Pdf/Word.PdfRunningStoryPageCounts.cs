@@ -30,13 +30,13 @@ public partial class Word {
         }
         source.AddSection(WordSectionBreakType.Continuous);
         WordParagraph second = source.AddParagraph("S2A"); SetInheritedRunningControlStyle(second);
-        if (boundary == "new-page") second._paragraph.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true);
+        if (boundary == "new-page") second.Edit(xml => xml.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true));
         if (boundary is "both-two" or "empty-first") {
             second.AddBreak(WordBreakType.Page);
             SetInheritedRunningControlStyle(source.AddParagraph("S2B"));
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(boundary is "shared" or "empty-first" ? 2 : 3, pdf.NumberOfPages);
         Assert.Contains(boundary == "empty-first" ? "COUNT 1" : "COUNT 2", pdf.GetPage(1).Text);
@@ -44,7 +44,7 @@ public partial class Word {
         if (pdf.NumberOfPages == 3)
             Assert.Contains(boundary == "new-page" ? "COUNT 1" : "COUNT 2", pdf.GetPage(3).Text);
         Assert.Contains("S2A", pdf.GetPage(boundary == "empty-first" ? 1 : boundary == "new-page" ? 3 : 2).Text);
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     [Theory]
@@ -66,13 +66,13 @@ public partial class Word {
         SetInheritedRunningControlStyle(source.AddParagraph("S2A"));
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        string before = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string before = WordPartXml.Document(document).OuterXml;
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("S1A", pdf.GetPage(1).Text);
         Assert.Contains("COUNT 1", pdf.GetPage(1).Text);
         Assert.Contains("S2A", pdf.GetPage(2).Text);
         Assert.Contains("COUNT 2", pdf.GetPage(2).Text);
-        Assert.Equal(before, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 }

@@ -26,17 +26,22 @@ namespace OfficeIMO.Tests {
             paragraph.AddFootNote("FootnoteBody");
             paragraph.AddEndNote("EndnoteBody");
             if (context == "heading") paragraph.Style = WordParagraphStyles.Heading7;
-            foreach (var run in paragraph._paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>()) {
-                int size = run.Elements<DocumentFormat.OpenXml.Wordprocessing.FootnoteReference>().Any() ? 14 :
-                    run.Elements<DocumentFormat.OpenXml.Wordprocessing.EndnoteReference>().Any() ? 16 : 0;
-                if (size == 0) continue;
-                run.RunProperties ??= new DocumentFormat.OpenXml.Wordprocessing.RunProperties();
-                run.RunProperties.FontSize = new DocumentFormat.OpenXml.Wordprocessing.FontSize { Val = (size * 2).ToString() };
-            }
+            paragraph.Edit(p => {
+                foreach (var run in p.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>()) {
+                    int size = run.Elements<DocumentFormat.OpenXml.Wordprocessing.FootnoteReference>().Any() ? 14 :
+                        run.Elements<DocumentFormat.OpenXml.Wordprocessing.EndnoteReference>().Any() ? 16 : 0;
+                    if (size == 0) continue;
+                    run.RunProperties ??= new DocumentFormat.OpenXml.Wordprocessing.RunProperties();
+                    run.RunProperties.FontSize = new DocumentFormat.OpenXml.Wordprocessing.FontSize { Val = (size * 2).ToString() };
+                }
+            });
             if (context == "control") {
-                var content = new DocumentFormat.OpenXml.Wordprocessing.SdtContentBlock(paragraph._paragraph!.CloneNode(true));
-                paragraph._paragraph.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.SdtBlock(content));
-                paragraph._paragraph.Remove();
+                WordPartXml.EditBody(document, body => {
+                    var target = body.Elements<DocumentFormat.OpenXml.Wordprocessing.Paragraph>().Single(item => item.InnerText == "SameNumberMarker");
+                    var content = new DocumentFormat.OpenXml.Wordprocessing.SdtContentBlock(target.CloneNode(true));
+                    target.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.SdtBlock(content));
+                    target.Remove();
+                });
             }
             using var imported = nativeDoc ? WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }))) : null;
             (imported ?? document).SaveAsPdf(path, new WordPdfExportOptions { IncludePageNumbers = false });
@@ -107,17 +112,16 @@ namespace OfficeIMO.Tests {
                 endnoteParagraph.AddEndNote("Native endnote text");
                 document.AddParagraph("Native after notes");
                 document.Save();
-                long noteId = Assert.Single(endnoteParagraph._paragraph.Descendants<W.EndnoteReference>()).Id!.Value;
+                long noteId = Assert.Single(endnoteParagraph.Xml().Descendants<W.EndnoteReference>()).Id!.Value;
                 destinationName = "OfficeIMO.Endnote." + noteId;
-                var main = document._wordprocessingDocument.MainDocumentPart!;
-                string documentBefore = main.Document.OuterXml;
-                string notesBefore = main.EndnotesPart!.Endnotes!.OuterXml;
+                string documentBefore = WordPartXml.Document(document).OuterXml;
+                string notesBefore = WordPartXml.Endnotes(document)!.OuterXml;
                 byte[] sourceBefore = File.ReadAllBytes(docPath);
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false
                 });
-                Assert.Equal(documentBefore, main.Document.OuterXml);
-                Assert.Equal(notesBefore, main.EndnotesPart.Endnotes.OuterXml);
+                Assert.Equal(documentBefore, WordPartXml.Document(document).OuterXml);
+                Assert.Equal(notesBefore, WordPartXml.Endnotes(document)!.OuterXml);
                 Assert.Equal(sourceBefore, File.ReadAllBytes(docPath));
             }
 

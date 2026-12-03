@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml.Drawing.Diagrams;
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -15,27 +16,32 @@ namespace OfficeIMO.Tests {
             yield return new object[] { WordSmartArtType.CustomSmartArt2, "urn:microsoft.com/office/officeart/2005/8/layout/cycle2" };
         }
 
+        private const string SmartArtDiagramDataContentType = "application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml";
+        private const string SmartArtDiagramLayoutContentType = "application/vnd.openxmlformats-officedocument.drawingml.diagramLayout+xml";
+        private const string SmartArtDiagramColorsContentType = "application/vnd.openxmlformats-officedocument.drawingml.diagramColors+xml";
+        private const string SmartArtDiagramStyleContentType = "application/vnd.openxmlformats-officedocument.drawingml.diagramStyle+xml";
+
         [Fact]
         public void Test_AddSmartArt() {
             string filePath = Path.Combine(_directoryWithFiles, "SmartArtDocument.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddSmartArt(WordSmartArtType.BasicProcess);
-                var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                Assert.Single(mainPart.DiagramDataParts);
-                Assert.Single(mainPart.DiagramLayoutDefinitionParts);
-                Assert.Single(mainPart.DiagramStyleParts);
-                Assert.Single(mainPart.DiagramColorsParts);
+                WordPartView mainPart = WordPartXml.MainPart(document);
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Data)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Layout)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Style)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Colors)));
                 Assert.Single(document.SmartArts);
                 Assert.Single(document.Sections[0].SmartArts);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                Assert.Single(mainPart.DiagramDataParts);
-                Assert.Single(mainPart.DiagramLayoutDefinitionParts);
-                Assert.Single(mainPart.DiagramStyleParts);
-                Assert.Single(mainPart.DiagramColorsParts);
+                WordPartView mainPart = WordPartXml.MainPart(document);
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Data)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Layout)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Style)));
+                Assert.Single(mainPart.Parts(WordPartView.DiagramRelationship(WordDiagramPartKind.Colors)));
                 Assert.Single(document.SmartArts);
                 Assert.Single(document.Sections[0].SmartArts);
             }
@@ -62,11 +68,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var sa = document.AddSmartArt(WordSmartArtType.BasicProcess);
                 // Debug: ensure the SmartArt data part contains at least 1 editable node
-                var main = document._wordprocessingDocument.MainDocumentPart!;
-                var rel = sa.SdkDrawing().Descendants<DocumentFormat.OpenXml.Drawing.Diagrams.RelationshipIds>().First();
-                var dataPart = (DocumentFormat.OpenXml.Packaging.DiagramDataPart)main.GetPartById(rel.DataPart!);
-                using (var s = dataPart.GetStream(FileMode.Open, FileAccess.Read)) {
-                    var xdoc = System.Xml.Linq.XDocument.Load(s);
+                var main = WordPackageXml.Main(document);
+                var rel = sa.DrawingXml().Descendants<DocumentFormat.OpenXml.Drawing.Diagrams.RelationshipIds>().First();
+                var dataPart = main.GetPartById(rel.DataPart!)!;
+                Assert.Equal(SmartArtDiagramDataContentType, dataPart.ContentType);
+                {
+                    var xdoc = WordPackageXml.XDocument(dataPart);
                     var dgm = (System.Xml.Linq.XNamespace)"http://schemas.openxmlformats.org/drawingml/2006/diagram";
                     var a = (System.Xml.Linq.XNamespace)"http://schemas.openxmlformats.org/drawingml/2006/main";
                     var nodePts = xdoc.Descendants(dgm + "pt").Where(p => p.Attribute("type") == null && (p.Element(dgm + "t") != null || p.Element(dgm + "txBody") != null)).ToList();
@@ -96,36 +103,39 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var smartArt = document.AddSmartArt(type);
-                var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                var rel = smartArt.SdkDrawing().Descendants<RelationshipIds>().First();
+                var mainPart = WordPackageXml.Main(document);
+                var rel = smartArt.DrawingXml().Descendants<RelationshipIds>().First();
 
                 Assert.False(string.IsNullOrEmpty(rel.LayoutPart));
                 Assert.False(string.IsNullOrEmpty(rel.ColorPart));
                 Assert.False(string.IsNullOrEmpty(rel.StylePart));
                 Assert.False(string.IsNullOrEmpty(rel.DataPart));
 
-                var layoutPart = (DiagramLayoutDefinitionPart)mainPart.GetPartById(rel.LayoutPart!);
-                var colorsPart = (DiagramColorsPart)mainPart.GetPartById(rel.ColorPart!);
-                var stylePart = (DiagramStylePart)mainPart.GetPartById(rel.StylePart!);
-                var dataPart = (DiagramDataPart)mainPart.GetPartById(rel.DataPart!);
+                var layoutPart = mainPart.GetPartById(rel.LayoutPart!)!;
+                var colorsPart = mainPart.GetPartById(rel.ColorPart!)!;
+                var stylePart = mainPart.GetPartById(rel.StylePart!)!;
+                var dataPart = mainPart.GetPartById(rel.DataPart!)!;
+                Assert.Equal(SmartArtDiagramLayoutContentType, layoutPart.ContentType);
+                Assert.Equal(SmartArtDiagramColorsContentType, colorsPart.ContentType);
+                Assert.Equal(SmartArtDiagramStyleContentType, stylePart.ContentType);
+                Assert.Equal(SmartArtDiagramDataContentType, dataPart.ContentType);
 
-                Assert.Equal(expectedLayoutUid, layoutPart.LayoutDefinition?.UniqueId?.Value);
-                Assert.NotNull(colorsPart.ColorsDefinition);
-                Assert.NotNull(stylePart.StyleDefinition);
-                using (var dataStream = dataPart.GetStream()) {
-                    Assert.True(dataStream.Length > 0);
-                }
+                Assert.Equal(expectedLayoutUid, WordPartXml.ReadPart(layoutPart, xml => new LayoutDefinition(xml))?.UniqueId?.Value);
+                Assert.NotNull(WordPartXml.ReadPart(colorsPart, xml => new ColorsDefinition(xml)));
+                Assert.NotNull(WordPartXml.ReadPart(stylePart, xml => new StyleDefinition(xml)));
+                Assert.True(dataPart.ReadBytes().Length > 0);
 
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var smartArt = document.SmartArts.Single();
-                var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                var rel = smartArt.SdkDrawing().Descendants<RelationshipIds>().First();
-                var layoutPart = (DiagramLayoutDefinitionPart)mainPart.GetPartById(rel.LayoutPart!);
+                var mainPart = WordPackageXml.Main(document);
+                var rel = smartArt.DrawingXml().Descendants<RelationshipIds>().First();
+                var layoutPart = mainPart.GetPartById(rel.LayoutPart!)!;
 
-                Assert.Equal(expectedLayoutUid, layoutPart.LayoutDefinition?.UniqueId?.Value);
+                Assert.Equal(SmartArtDiagramLayoutContentType, layoutPart.ContentType);
+                Assert.Equal(expectedLayoutUid, WordPartXml.ReadPart(layoutPart, xml => new LayoutDefinition(xml))?.UniqueId?.Value);
             }
         }
     }
@@ -138,5 +148,9 @@ namespace OfficeIMO.Tests {
             _ = smartArt.Document._wordprocessingDocument;
             return (DocumentFormat.OpenXml.Wordprocessing.Drawing)smartArt.DrawingNode.SdkElement!;
         }
+
+        /// <summary>The SmartArt's drawing as the SDK types parse it, without moving the document onto the SDK.</summary>
+        internal static DocumentFormat.OpenXml.Wordprocessing.Drawing DrawingXml(this WordSmartArt smartArt) =>
+            WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(smartArt.DrawingNode);
     }
 }

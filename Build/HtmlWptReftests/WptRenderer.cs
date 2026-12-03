@@ -19,6 +19,9 @@ internal sealed class WptRenderer(string root) {
         if (!blank && !MarkupExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)) {
             throw new UnsupportedReftest($"Requires a non-HTML or server-generated document ({uri.AbsolutePath}).");
         }
+        if (!blank && (File.Exists(path + ".headers") || File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "__dir__.headers")))) {
+            throw new UnsupportedReftest($"Requires HTTP response headers ({uri.AbsolutePath}).");
+        }
         if (test.Metadata.TryGetProperty("viewport_size", out _) || test.Metadata.TryGetProperty("dpi", out _)) {
             throw new UnsupportedReftest("Declares a custom WPT viewport or DPI.");
         }
@@ -99,8 +102,8 @@ internal sealed class WptRenderer(string root) {
             }
             if (tag == "meta" && string.Equals(element.GetAttribute("name"), "flags", StringComparison.OrdinalIgnoreCase)
                 && (element.GetAttribute("content") ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-                    .Any(flag => flag is "interact" or "animated" or "userstyle" or "scroll" or "history")) {
-                throw new UnsupportedReftest($"Requires browser state, animation or user input ({uri.AbsolutePath}).");
+                    .Any(flag => flag is "interact" or "animated" or "userstyle" or "scroll" or "history" or "http")) {
+                throw new UnsupportedReftest($"Requires browser state, animation, user input or HTTP ({uri.AbsolutePath}).");
             }
             if ((element.GetAttribute("class") ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
                 .Contains("reftest-wait", StringComparer.Ordinal)) {

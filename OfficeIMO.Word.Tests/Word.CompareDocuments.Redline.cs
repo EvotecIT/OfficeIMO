@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.SourceText == "Status: Draft" && finding.TargetText == "Status: Approved");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Assert.Contains(body.Descendants<InsertedRun>(), run => run.InnerText == "Status: Approved" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(body.Descendants<DeletedRun>(), run => run.InnerText == "Status: Draft" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(body.Descendants<DeletedRun>(), run => run.Descendants<DeletedText>().Any(text => text.Text == "Status: Draft"));
@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Field);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.InnerText.Contains("TITLE", StringComparison.Ordinal));
             Assert.DoesNotContain(body.Descendants<DeletedRun>(), run => run.InnerText.Contains("AUTHOR", StringComparison.Ordinal));
             Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Field", StringComparison.Ordinal));
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 finding.SourceText == "Deleted stable footnote paragraph");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Footnotes footnotes = redline._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
+            Footnotes footnotes = WordPartXml.Footnotes(redline)!;
             Footnote insertedFootnote = footnotes.Elements<Footnote>().First(item => item.Id?.Value == 9);
             Footnote stableFootnote = footnotes.Elements<Footnote>().First(item => item.Id?.Value == 10);
 
@@ -188,7 +188,7 @@ namespace OfficeIMO.Tests {
                 finding.ChangeKind == WordComparisonChangeKind.Deleted);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Footnotes footnotes = redline._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
+            Footnotes footnotes = WordPartXml.Footnotes(redline)!;
             Footnote insertedFootnote = footnotes.Elements<Footnote>().First(item => item.Id?.Value == 9);
             Footnote stableFootnote = footnotes.Elements<Footnote>().First(item => item.Id?.Value == 10);
 
@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests {
                 finding.SourceText == "Deleted B row");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Table redlinedTable = Assert.Single(redline._document.Body!.Elements<Table>(), table => table.InnerText.Contains("Stable B", StringComparison.Ordinal));
+            Table redlinedTable = Assert.Single(WordPartXml.Body(redline).Elements<Table>(), table => table.InnerText.Contains("Stable B", StringComparison.Ordinal));
             Assert.Contains(redlinedTable.Descendants<DeletedRun>(), run => run.InnerText == "Deleted B row");
             Assert.DoesNotContain(redlinedTable.Descendants<DeletedRun>(), run => run.InnerText == "Earlier deleted table");
         }
@@ -255,7 +255,7 @@ namespace OfficeIMO.Tests {
                 finding.ChangeKind == WordComparisonChangeKind.Modified);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            SdtRow rowControl = Assert.Single(redline._document.Body!.Descendants<SdtRow>());
+            SdtRow rowControl = Assert.Single(WordPartXml.Body(redline).Descendants<SdtRow>());
             TableRow row = Assert.Single(rowControl.Descendants<TableRow>());
             TableCell[] cells = row.Elements<TableCell>().ToArray();
 
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Table stableTable = Assert.Single(redline._document.Body!.Elements<Table>(), table => table.InnerText.Contains("Stable row", StringComparison.Ordinal));
+            Table stableTable = Assert.Single(WordPartXml.Body(redline).Elements<Table>(), table => table.InnerText.Contains("Stable row", StringComparison.Ordinal));
             Assert.Contains(stableTable.Descendants<DeletedRun>(), run => run.InnerText == "Deleted stable cell");
             Assert.DoesNotContain(stableTable.Descendants<DeletedRun>(), run => run.InnerText.Contains("Legacy table", StringComparison.Ordinal));
         }
@@ -301,7 +301,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_same_ordinal_table_replace_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document._document.Body!.RemoveAllChildren<Paragraph>();
+                WordPartXml.EditBody(document, body => body.RemoveAllChildren<Paragraph>());
                 document.AddParagraph("Target body without tables");
                 WordTable headerTable = document.PageSetup.Header.AddTable(1, 2);
                 headerTable.Rows[0].Cells[0].Paragraphs[0].Text = "New table";
@@ -323,9 +323,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Table && finding.ChangeKind == WordComparisonChangeKind.Inserted);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            MainDocumentPart mainPart = redline._wordprocessingDocument.MainDocumentPart!;
-            Body body = mainPart.Document!.Body!;
-            Header header = Assert.Single(mainPart.HeaderParts.Select(part => part.Header));
+            Body body = WordPartXml.Body(redline);
+            Header header = Assert.Single(WordPartXml.Headers(redline));
             Assert.Contains(body.Descendants<DeletedRun>(), run => run.InnerText.Contains("Old table", StringComparison.Ordinal));
             Assert.Contains(header.Descendants<InsertedRun>(), run => run.InnerText.Contains("New table", StringComparison.Ordinal));
         }
@@ -334,20 +333,18 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesInPlaceTargetRedlineForDeletedInlineContentControlsAtTargetGap() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_inline_sdt_gap_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                Paragraph paragraph = document.AddParagraph()._paragraph;
-                paragraph.Append(
+                document.AddParagraph().Edit(paragraph => paragraph.Append(
                     CreateRunContentControl("Alpha", "A", "Alpha"),
                     CreateRunContentControl("Beta", "B", "Deleted beta"),
-                    CreateRunContentControl("Gamma", "C", "Gamma"));
+                    CreateRunContentControl("Gamma", "C", "Gamma")));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_deleted_inline_sdt_gap_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                Paragraph paragraph = document.AddParagraph()._paragraph;
-                paragraph.Append(
+                document.AddParagraph().Edit(paragraph => paragraph.Append(
                     CreateRunContentControl("Alpha", "A", "Alpha"),
-                    CreateRunContentControl("Gamma", "C", "Gamma"));
+                    CreateRunContentControl("Gamma", "C", "Gamma")));
                 document.Save();
             }
 
@@ -362,7 +359,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph paragraphWithControls = Assert.Single(redline._document.Body!.Elements<Paragraph>(), paragraph => paragraph.Descendants<SdtRun>().Any());
+            Paragraph paragraphWithControls = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>(), paragraph => paragraph.Descendants<SdtRun>().Any());
             SdtRun[] controls = paragraphWithControls.Elements<SdtRun>().ToArray();
 
             Assert.Equal(new[] { "Alpha", "Deleted beta", "Gamma" }, controls.Select(control => control.InnerText).ToArray());
@@ -398,7 +395,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.ContentControl);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             SdtRun innerControl = body.Descendants<SdtRun>().Last();
             Assert.Contains(innerControl.Descendants<InsertedRun>(), run => run.InnerText == "Fabrikam" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(innerControl.Descendants<DeletedRun>(), run => run.InnerText == "Contoso" && run.Author?.Value == "OfficeIMO Tests");
@@ -432,7 +429,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Hyperlink);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            string redlineText = string.Concat(redline._document.Body!.Descendants<Text>().Select(text => text.Text));
+            string redlineText = string.Concat(WordPartXml.Body(redline).Descendants<Text>().Select(text => text.Text));
             Assert.Contains("Tracked Review Changes", redlineText, StringComparison.Ordinal);
             Assert.Contains("Hyperlink", redlineText, StringComparison.Ordinal);
             Assert.Contains("https://example.com/target", redlineText, StringComparison.Ordinal);
@@ -463,7 +460,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(reviewResult.Findings, finding => finding.Scope == WordComparisonScope.Comment);
 
             using (WordDocument redline = WordDocument.Load(reviewOutputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+                Body body = WordPartXml.Body(redline);
                 Assert.Empty(body.Descendants<InsertedRun>());
                 Assert.Empty(body.Descendants<DeletedRun>());
                 Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Comment", StringComparison.Ordinal));
@@ -487,7 +484,7 @@ namespace OfficeIMO.Tests {
                 finding.Message == "Run formatting changed.");
 
             using (WordDocument redline = WordDocument.Load(formatOutputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+                Body body = WordPartXml.Body(redline);
                 Assert.Empty(body.Descendants<InsertedRun>());
                 Assert.Empty(body.Descendants<DeletedRun>());
                 Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Run formatting changed.", StringComparison.Ordinal));
@@ -521,7 +518,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Comment);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Assert.Contains(body.Descendants<InsertedRun>(), run => run.InnerText.Contains("Target note.", StringComparison.Ordinal));
             Assert.Contains(body.Descendants<DeletedRun>(), run => run.InnerText.Contains("Source note.", StringComparison.Ordinal));
         }
@@ -549,7 +546,7 @@ namespace OfficeIMO.Tests {
                 finding.Message == "Run formatting changed.");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Assert.Empty(body.Descendants<InsertedRun>());
             Assert.Empty(body.Descendants<DeletedRun>());
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
@@ -598,7 +595,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.SourceText == "Status: Draft" && finding.TargetText == "Status: Approved");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
             Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Quarterly report", StringComparison.Ordinal));
             Assert.Contains(body.Descendants<DeletedRun>(), run => run.InnerText == "Status: Draft" && run.Author?.Value == "OfficeIMO Tests");
@@ -638,7 +635,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(result.Findings, finding => finding.ChangeKind == WordComparisonChangeKind.Deleted && finding.SourceText == "Delete this clause.");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Assert.Contains(body.Descendants<DeletedRun>(), run => run.InnerText == "Delete this clause." && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Keep before.", StringComparison.Ordinal));
             Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Keep after.", StringComparison.Ordinal));
@@ -686,14 +683,14 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Footer note: Published");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Header header = redline._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
-            Footer footer = redline._wordprocessingDocument.MainDocumentPart!.FooterParts.Single().Footer!;
+            Header header = WordPartXml.Headers(redline).Single();
+            Footer footer = WordPartXml.Footers(redline).Single();
 
             Assert.Contains(header.Descendants<DeletedRun>(), run => run.InnerText == "Classification: Draft" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(header.Descendants<InsertedRun>(), run => run.InnerText == "Classification: Final" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(footer.Descendants<DeletedRun>(), run => run.InnerText == "Footer note: Internal" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(footer.Descendants<InsertedRun>(), run => run.InnerText == "Footer note: Published" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.DoesNotContain(redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<InsertedRun>(), run => run.InnerText.Contains("Classification", StringComparison.Ordinal));
+            Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText.Contains("Classification", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
@@ -739,11 +736,11 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Final");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Header header = redline._wordprocessingDocument.MainDocumentPart!.HeaderParts.Single().Header!;
+            Header header = WordPartXml.Headers(redline).Single();
             TableCell changedCell = header.Descendants<Table>().Single().Elements<TableRow>().ElementAt(1).Elements<TableCell>().ElementAt(0);
             Assert.Contains(changedCell.Descendants<DeletedRun>(), run => run.InnerText == "Draft" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(changedCell.Descendants<InsertedRun>(), run => run.InnerText == "Final" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.DoesNotContain(redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<InsertedRun>(), run => run.InnerText == "Final");
+            Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Final");
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
@@ -791,11 +788,11 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Escalation | Support");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Footer footer = redline._wordprocessingDocument.MainDocumentPart!.FooterParts.Single().Footer!;
+            Footer footer = WordPartXml.Footers(redline).Single();
             TableRow insertedRow = footer.Descendants<Table>().Single().Elements<TableRow>().ElementAt(1);
             Assert.Contains(insertedRow.Elements<TableCell>().ElementAt(0).Descendants<InsertedRun>(), run => run.InnerText == "Escalation" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(insertedRow.Elements<TableCell>().ElementAt(1).Descendants<InsertedRun>(), run => run.InnerText == "Support" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.DoesNotContain(redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<InsertedRun>(), run => run.InnerText == "Escalation");
+            Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Escalation");
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
@@ -838,8 +835,8 @@ namespace OfficeIMO.Tests {
                 finding.SourceText.Contains("Legacy", StringComparison.Ordinal));
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
-            Footer footer = redline._wordprocessingDocument.MainDocumentPart!.FooterParts.Single().Footer!;
+            Body body = WordPartXml.Body(redline);
+            Footer footer = WordPartXml.Footers(redline).Single();
             Table deletedTable = Assert.Single(footer.Descendants<Table>());
             Assert.Contains(deletedTable.Descendants<DeletedRun>(), run => run.InnerText == "Legacy" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(deletedTable.Descendants<DeletedRun>(), run => run.InnerText == "Annual" && run.Author?.Value == "OfficeIMO Tests");
@@ -886,9 +883,9 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Target endnote text");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
-            Footnotes footnotes = redline._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
-            Endnotes endnotes = redline._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!;
+            Body body = WordPartXml.Body(redline);
+            Footnotes footnotes = WordPartXml.Footnotes(redline)!;
+            Endnotes endnotes = WordPartXml.Endnotes(redline)!;
 
             Assert.Contains(footnotes.Descendants<DeletedRun>(), run => run.InnerText == "Source footnote text" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(footnotes.Descendants<InsertedRun>(), run => run.InnerText == "Target footnote text" && run.Author?.Value == "OfficeIMO Tests");
@@ -935,11 +932,11 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Compliance");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Footnotes footnotes = redline._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
+            Footnotes footnotes = WordPartXml.Footnotes(redline)!;
             TableCell changedCell = footnotes.Descendants<Table>().Single().Elements<TableRow>().ElementAt(1).Elements<TableCell>().ElementAt(1);
             Assert.Contains(changedCell.Descendants<DeletedRun>(), run => run.InnerText == "Legal" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(changedCell.Descendants<InsertedRun>(), run => run.InnerText == "Compliance" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.DoesNotContain(redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<InsertedRun>(), run => run.InnerText == "Compliance");
+            Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Compliance");
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
@@ -977,11 +974,11 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Escalation | Support");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Endnotes endnotes = redline._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!;
+            Endnotes endnotes = WordPartXml.Endnotes(redline)!;
             TableRow insertedRow = endnotes.Descendants<Table>().Single().Elements<TableRow>().ElementAt(1);
             Assert.Contains(insertedRow.Elements<TableCell>().ElementAt(0).Descendants<InsertedRun>(), run => run.InnerText == "Escalation" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(insertedRow.Elements<TableCell>().ElementAt(1).Descendants<InsertedRun>(), run => run.InnerText == "Support" && run.Author?.Value == "OfficeIMO Tests");
-            Assert.DoesNotContain(redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<InsertedRun>(), run => run.InnerText == "Escalation");
+            Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Escalation");
 
             var errors = redline.ValidateDocument();
             Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
@@ -1019,8 +1016,8 @@ namespace OfficeIMO.Tests {
                 finding.SourceText.Contains("Legacy", StringComparison.Ordinal));
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
-            Footnotes footnotes = redline._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!;
+            Body body = WordPartXml.Body(redline);
+            Footnotes footnotes = WordPartXml.Footnotes(redline)!;
             Table deletedTable = Assert.Single(footnotes.Descendants<Table>());
             Assert.Contains(deletedTable.Descendants<DeletedRun>(), run => run.InnerText == "Legacy" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(deletedTable.Descendants<DeletedRun>(), run => run.InnerText == "Annual" && run.Author?.Value == "OfficeIMO Tests");
@@ -1069,7 +1066,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text=Fabrikam", contentControlFinding.TargetText, StringComparison.Ordinal);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             SdtRun contentControl = Assert.Single(body.Descendants<SdtRun>());
             Assert.Contains(contentControl.Descendants<DeletedRun>(), run => run.InnerText == "Contoso" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(contentControl.Descendants<InsertedRun>(), run => run.InnerText == "Fabrikam" && run.Author?.Value == "OfficeIMO Tests");
@@ -1118,7 +1115,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text=Approved", contentControlFinding.TargetText, StringComparison.Ordinal);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             TextBoxContent textBoxContent = Assert.Single(body.Descendants<TextBoxContent>());
             SdtRun contentControl = Assert.Single(textBoxContent.Descendants<SdtRun>());
             Assert.Contains(contentControl.Descendants<DeletedRun>(), run => run.InnerText == "Pending" && run.Author?.Value == "OfficeIMO Tests");
@@ -1168,7 +1165,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text=Legal review approved", contentControlFinding.TargetText, StringComparison.Ordinal);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             TextBoxContent textBoxContent = Assert.Single(body.Descendants<TextBoxContent>());
             SdtBlock contentControl = Assert.Single(textBoxContent.Descendants<SdtBlock>());
             Assert.Contains(contentControl.Descendants<DeletedRun>(), run => run.InnerText == "Legal review pending" && run.Author?.Value == "OfficeIMO Tests");
@@ -1221,7 +1218,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text=Fabrikam", contentControlFinding.TargetText, StringComparison.Ordinal);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table rawTable = Assert.Single(body.Descendants<Table>());
             TableCell cell = Assert.Single(rawTable.Descendants<TableCell>());
             SdtRun contentControl = Assert.Single(cell.Descendants<SdtRun>());
@@ -1275,7 +1272,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text=Evidence approved", contentControlFinding.TargetText, StringComparison.Ordinal);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table rawTable = Assert.Single(body.Descendants<Table>());
             TableCell cell = Assert.Single(rawTable.Descendants<TableCell>());
             SdtBlock contentControl = Assert.Single(cell.Descendants<SdtBlock>());
@@ -1330,7 +1327,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text=Cell approved", contentControlFinding.TargetText, StringComparison.Ordinal);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table rawTable = Assert.Single(body.Descendants<Table>());
             SdtCell contentControl = Assert.Single(rawTable.Descendants<SdtCell>());
             TableCell cell = Assert.Single(contentControl.Descendants<TableCell>());
@@ -1385,7 +1382,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text=Row approved", contentControlFinding.TargetText, StringComparison.Ordinal);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table rawTable = Assert.Single(body.Descendants<Table>());
             SdtRow contentControl = Assert.Single(rawTable.Descendants<SdtRow>());
             TableRow row = Assert.Single(contentControl.Descendants<TableRow>());
@@ -1438,7 +1435,7 @@ namespace OfficeIMO.Tests {
                 finding.TargetText.Contains("text=Fabrikam", StringComparison.Ordinal));
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             SdtRun outerControl = Assert.Single(body.Descendants<SdtRun>(), control => !control.Ancestors<SdtRun>().Any());
             SdtRun innerControl = Assert.Single(outerControl.Descendants<SdtRun>());
             Assert.Contains(outerControl.SdtContentRun!.Elements<Run>(), run => run.InnerText == "Client: ");
@@ -1455,20 +1452,20 @@ namespace OfficeIMO.Tests {
         public void CompareStructureCreatesValidInPlaceTargetRedlineForDeletedBlockControlBeforeRunControl() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_deleted_block_before_run_control_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document._document.Body!.Append(new SdtBlock(
+                WordPartXml.EditBody(document, body => body.Append(new SdtBlock(
                     new SdtProperties(new SdtAlias { Val = "Deleted block" }, new Tag { Val = "DeletedBlock" }),
-                    new SdtContentBlock(new Paragraph(new Run(new Text("Deleted block value"))))));
-                document._document.Body!.Append(new Paragraph(
+                    new SdtContentBlock(new Paragraph(new Run(new Text("Deleted block value")))))));
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Stable prefix ") { Space = SpaceProcessingModeValues.Preserve }),
-                    CreateRunContentControl("Stable run", "StableRun", "Stable value")));
+                    CreateRunContentControl("Stable run", "StableRun", "Stable value"))));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_deleted_block_before_run_control_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Stable prefix ") { Space = SpaceProcessingModeValues.Preserve }),
-                    CreateRunContentControl("Stable run", "StableRun", "Stable value")));
+                    CreateRunContentControl("Stable run", "StableRun", "Stable value"))));
                 document.Save();
             }
 
@@ -1488,7 +1485,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             SdtBlock deletedBlock = Assert.Single(body.Elements<SdtBlock>());
             Assert.Contains(deletedBlock.Descendants<DeletedRun>(), run => run.InnerText == "Deleted block value");
             Paragraph stableParagraph = Assert.Single(body.Elements<Paragraph>());
@@ -1502,17 +1499,17 @@ namespace OfficeIMO.Tests {
         public void CompareStructureInPlaceParagraphRedlinePreservesNonTextRuns() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_mixed_paragraph_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Status: Draft") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(CreateNonImageDrawing())));
+                    new Run(CreateNonImageDrawing()))));
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_mixed_paragraph_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document._document.Body!.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new Text("Status: Approved") { Space = SpaceProcessingModeValues.Preserve }),
-                    new Run(CreateNonImageDrawing())));
+                    new Run(CreateNonImageDrawing()))));
                 document.Save();
             }
 
@@ -1527,7 +1524,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Paragraph paragraph = Assert.Single(body.Elements<Paragraph>());
             Assert.Contains(paragraph.Descendants<DeletedRun>(), run => run.InnerText == "Status: Draft");
             Assert.Contains(paragraph.Descendants<InsertedRun>(), run => run.InnerText == "Status: Approved");
@@ -1571,7 +1568,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image[0]", imageFinding.Location);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             InsertedRun insertedImage = Assert.Single(body.Descendants<InsertedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.Equal("OfficeIMO Tests", insertedImage.Author?.Value);
             Assert.NotEmpty(insertedImage.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
@@ -1593,7 +1590,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_inplace_image_non_image_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Before drawing");
-                document._document.Body!.Append(new Paragraph(new Run(CreateNonImageDrawing())));
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(new Run(CreateNonImageDrawing()))));
                 document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                 document.Save();
             }
@@ -1614,7 +1611,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             InsertedRun insertedImage = Assert.Single(body.Descendants<InsertedRun>(), run => run.Descendants<A.Blip>().Any());
             Assert.Equal("OfficeIMO Tests", insertedImage.Author?.Value);
             Assert.DoesNotContain(body.Descendants<InsertedRun>(), run =>
@@ -1646,7 +1643,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph paragraph = Assert.Single(redline._document.Body!.Elements<Paragraph>());
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>());
             InsertedRun insertedImage = Assert.Single(paragraph.Descendants<InsertedRun>(), run => run.Descendants<A.Blip>().Any());
             Assert.Empty(insertedImage.Descendants<Text>());
             Assert.Contains(paragraph.Elements<Run>(), run => run.InnerText == "Before  after");
@@ -1690,12 +1687,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image[0]", imageFinding.Location);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             DeletedRun deletedImage = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.Equal("OfficeIMO Tests", deletedImage.Author?.Value);
             Assert.NotEmpty(deletedImage.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>());
             Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
-            Assert.NotEmpty(redline._wordprocessingDocument.MainDocumentPart!.ImageParts);
+            Assert.NotEmpty(WordPartXml.MainPart(redline).Parts(WordPackageView.ImageRelationshipType));
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
@@ -1726,11 +1723,11 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph paragraph = Assert.Single(redline._document.Body!.Elements<Paragraph>());
+            Paragraph paragraph = Assert.Single(WordPartXml.Body(redline).Elements<Paragraph>());
             Assert.Contains(paragraph.Elements<Run>(), run => run.InnerText == "Before  after");
             DeletedRun deletedImage = Assert.Single(paragraph.Descendants<DeletedRun>(), run => run.Descendants<A.Blip>().Any());
             Assert.Empty(deletedImage.Descendants<DeletedText>());
-            Assert.DoesNotContain(redline._document.Body!.Elements<Paragraph>().Skip(1), item => item.Descendants<DeletedRun>().Any(run => run.Descendants<A.Blip>().Any()));
+            Assert.DoesNotContain(WordPartXml.Body(redline).Elements<Paragraph>().Skip(1), item => item.Descendants<DeletedRun>().Any(run => run.Descendants<A.Blip>().Any()));
         }
 
         [Fact]
@@ -1778,7 +1775,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Paragraph[] paragraphs = redline._document.Body!.Elements<Paragraph>().ToArray();
+            Paragraph[] paragraphs = WordPartXml.Body(redline).Elements<Paragraph>().ToArray();
             int deletedImageIndex = Array.FindIndex(paragraphs, paragraph => paragraph.Descendants<DeletedRun>().Any(run => run.Descendants<A.Blip>().Any()));
             int firstStableImageIndex = Array.FindIndex(paragraphs, paragraph =>
                 paragraph.Descendants<A.Blip>().Any() &&
@@ -1837,7 +1834,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Image payload changed.", imageFinding.Message);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             DeletedRun deletedImage = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             InsertedRun insertedImage = Assert.Single(body.Descendants<InsertedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
             Assert.Equal("OfficeIMO Tests", deletedImage.Author?.Value);
@@ -1846,7 +1843,7 @@ namespace OfficeIMO.Tests {
                 deletedImage.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single().Embed?.Value,
                 insertedImage.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single().Embed?.Value);
             Assert.DoesNotContain(body.Elements<Paragraph>().SelectMany(paragraph => paragraph.Elements<Run>()), run => run.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
-            Assert.True(redline._wordprocessingDocument.MainDocumentPart!.ImageParts.Count() >= 2);
+            Assert.True(WordPartXml.MainPart(redline).Parts(WordPackageView.ImageRelationshipType).Count() >= 2);
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
@@ -1890,7 +1887,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image[0]", imageFinding.Location);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             InsertedRun insertedImage = Assert.Single(body.Descendants<InsertedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Any());
             Assert.Equal("OfficeIMO Tests", insertedImage.Author?.Value);
             Assert.NotEmpty(insertedImage.Descendants<DocumentFormat.OpenXml.Vml.ImageData>());
@@ -1938,12 +1935,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal("image[0]", imageFinding.Location);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             DeletedRun deletedImage = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Any());
             Assert.Equal("OfficeIMO Tests", deletedImage.Author?.Value);
             Assert.NotEmpty(deletedImage.Descendants<DocumentFormat.OpenXml.Vml.ImageData>());
             Assert.DoesNotContain(body.Descendants<InsertedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Any());
-            Assert.NotEmpty(redline._wordprocessingDocument.MainDocumentPart!.ImageParts);
+            Assert.NotEmpty(WordPartXml.MainPart(redline).Parts(WordPackageView.ImageRelationshipType));
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
@@ -1988,7 +1985,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Image payload changed.", imageFinding.Message);
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             DeletedRun deletedImage = Assert.Single(body.Descendants<DeletedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Any());
             InsertedRun insertedImage = Assert.Single(body.Descendants<InsertedRun>(), run => run.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Any());
             Assert.Equal("OfficeIMO Tests", deletedImage.Author?.Value);
@@ -1997,7 +1994,7 @@ namespace OfficeIMO.Tests {
                 deletedImage.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Single().RelationshipId?.Value,
                 insertedImage.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Single().RelationshipId?.Value);
             Assert.DoesNotContain(body.Elements<Paragraph>().SelectMany(paragraph => paragraph.Elements<Run>()), run => run.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().Any());
-            Assert.True(redline._wordprocessingDocument.MainDocumentPart!.ImageParts.Count() >= 2);
+            Assert.True(WordPartXml.MainPart(redline).Parts(WordPackageView.ImageRelationshipType).Count() >= 2);
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
@@ -2043,7 +2040,7 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Compliance");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             TableCell changedCell = body.Descendants<Table>().First().Elements<TableRow>().ElementAt(1).Elements<TableCell>().ElementAt(1);
             Assert.Contains(changedCell.Descendants<DeletedRun>(), run => run.InnerText == "Legal" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(changedCell.Descendants<InsertedRun>(), run => run.InnerText == "Compliance" && run.Author?.Value == "OfficeIMO Tests");
@@ -2060,7 +2057,7 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.AddTable(1, 3);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "Deprecated";
-                table.Rows[0].Cells[1].SdkCell().GetFirstChild<TableCellProperties>()!.GridSpan = new GridSpan { Val = 2 };
+                table.Rows[0].Cells[1].Edit(cell => cell.GetFirstChild<TableCellProperties>()!.GridSpan = new GridSpan { Val = 2 });
                 table.Rows[0].Cells[2].Paragraphs[0].Text = "Owner";
                 document.Save();
             }
@@ -2089,7 +2086,7 @@ namespace OfficeIMO.Tests {
                 finding.SourceText == "Deprecated");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             TableRow row = body.Descendants<Table>().First().Elements<TableRow>().First();
             Assert.Equal(3, row.Elements<TableCell>().Count());
             TableCell deletedCell = row.Elements<TableCell>().ElementAt(1);
@@ -2120,7 +2117,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            TableRow row = Assert.Single(redline._document.Body!.Elements<Table>()).Elements<TableRow>().Single();
+            TableRow row = Assert.Single(WordPartXml.Body(redline).Elements<Table>()).Elements<TableRow>().Single();
             string[] cellTexts = row.Elements<TableCell>().Select(cell => cell.InnerText).ToArray();
 
             Assert.Equal(new[] { "X", "A", "B", "C" }, cellTexts);
@@ -2162,7 +2159,7 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Priority");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             TableRow row = body.Descendants<Table>().First().Elements<TableRow>().First();
             Assert.Equal(3, row.Elements<TableCell>().Count());
             Assert.Contains(row.Elements<TableCell>().ElementAt(1).Descendants<InsertedRun>(), run => run.InnerText == "Priority" && run.Author?.Value == "OfficeIMO Tests");
@@ -2212,7 +2209,7 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Escalation | Support");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             TableRow insertedRow = body.Descendants<Table>().First().Elements<TableRow>().ElementAt(1);
             Assert.Contains(insertedRow.Elements<TableCell>().ElementAt(0).Descendants<InsertedRun>(), run => run.InnerText == "Escalation" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(insertedRow.Elements<TableCell>().ElementAt(1).Descendants<InsertedRun>(), run => run.InnerText == "Support" && run.Author?.Value == "OfficeIMO Tests");
@@ -2262,7 +2259,7 @@ namespace OfficeIMO.Tests {
                 finding.SourceText == "Legacy | Operations");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             TableRow deletedRow = body.Descendants<Table>().First().Elements<TableRow>().ElementAt(1);
             Assert.Contains(deletedRow.Elements<TableCell>().ElementAt(0).Descendants<DeletedRun>(), run => run.InnerText == "Legacy" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(deletedRow.Elements<TableCell>().ElementAt(1).Descendants<DeletedRun>(), run => run.InnerText == "Operations" && run.Author?.Value == "OfficeIMO Tests");
@@ -2291,7 +2288,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Table table = Assert.Single(redline._document.Body!.Elements<Table>());
+            Table table = Assert.Single(WordPartXml.Body(redline).Elements<Table>());
             string[] rowTexts = table.Elements<TableRow>().Select(row => row.InnerText).ToArray();
 
             Assert.Equal(new[] { "X", "A", "B", "C" }, rowTexts);
@@ -2340,7 +2337,7 @@ namespace OfficeIMO.Tests {
                 finding.TargetText.Contains("Escalation", StringComparison.Ordinal));
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table insertedTable = body.Descendants<Table>().ElementAt(1);
             Assert.Contains(insertedTable.Descendants<InsertedRun>(), run => run.InnerText == "Escalation" && run.Author?.Value == "OfficeIMO Tests");
             Assert.Contains(insertedTable.Descendants<InsertedRun>(), run => run.InnerText == "Quarterly" && run.Author?.Value == "OfficeIMO Tests");
@@ -2392,7 +2389,7 @@ namespace OfficeIMO.Tests {
                 finding.SourceText.Contains("Legacy", StringComparison.Ordinal));
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Assert.Equal(2, body.Descendants<Table>().Count());
             Table deletedTable = body.Descendants<Table>().ElementAt(1);
             Assert.Contains(deletedTable.Descendants<DeletedRun>(), run => run.InnerText == "Legacy" && run.Author?.Value == "OfficeIMO Tests");
@@ -2442,7 +2439,7 @@ namespace OfficeIMO.Tests {
                 finding.TargetText.Contains("Escalation", StringComparison.Ordinal));
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table outerTable = Assert.Single(body.Elements<Table>());
             TableCell outerCell = Assert.Single(outerTable.Elements<TableRow>().Single().Elements<TableCell>());
             Table insertedNestedTable = Assert.Single(outerCell.Elements<Table>());
@@ -2500,7 +2497,7 @@ namespace OfficeIMO.Tests {
                 finding.TargetText == "Compliance");
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table outerTable = Assert.Single(body.Elements<Table>());
             TableCell outerCell = Assert.Single(outerTable.Elements<TableRow>().Single().Elements<TableCell>());
             Table nestedTable = Assert.Single(outerCell.Elements<Table>());
@@ -2553,7 +2550,7 @@ namespace OfficeIMO.Tests {
                 finding.SourceText.Contains("Legacy", StringComparison.Ordinal));
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table outerTable = Assert.Single(body.Elements<Table>());
             TableCell outerCell = Assert.Single(outerTable.Elements<TableRow>().Single().Elements<TableCell>());
             Table deletedNestedTable = Assert.Single(outerCell.Elements<Table>());
@@ -2609,7 +2606,7 @@ namespace OfficeIMO.Tests {
                 });
 
             using WordDocument redline = WordDocument.Load(outputPath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
-            Body body = redline._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            Body body = WordPartXml.Body(redline);
             Table outerTable = Assert.Single(body.Elements<Table>());
             TableRow mappedRow = outerTable.Elements<TableRow>().ElementAt(2);
             TableCell mappedCell = mappedRow.Elements<TableCell>().ElementAt(2);
@@ -2620,13 +2617,17 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WrapCellInCellContentControl(WordTableCell cell, string alias) {
-            TableCell wrappedCell = (TableCell)cell.SdkCell().CloneNode(true);
-            var contentControl = new SdtCell(
-                new SdtProperties(new SdtAlias { Val = alias }),
-                new SdtContentCell(wrappedCell));
+            int index = cell.Parent.Cells.FindIndex(candidate => candidate.CellNode.Equals(cell.CellNode));
+            Assert.True(index >= 0);
+            cell.Parent.Edit(row => {
+                TableCell target = row.Elements<TableCell>().ElementAt(index);
+                var contentControl = new SdtCell(
+                    new SdtProperties(new SdtAlias { Val = alias }),
+                    new SdtContentCell((TableCell)target.CloneNode(true)));
 
-            cell.SdkCell().InsertBeforeSelf(contentControl);
-            cell.SdkCell().Remove();
+                target.InsertBeforeSelf(contentControl);
+                target.Remove();
+            });
         }
 
         private static void WrapRowInRowContentControl(WordTableRow row, string alias) {
@@ -2639,10 +2640,10 @@ namespace OfficeIMO.Tests {
 
         private static void CreateDocumentWithTables(string path, params Table[] tables) {
             using WordDocument document = WordDocument.Create(path);
-            document._document.Body!.RemoveAllChildren<Paragraph>();
-            foreach (Table table in tables) {
-                document._document.Body!.Append(table);
-            }
+            WordPartXml.EditBody(document, body => {
+                body.RemoveAllChildren<Paragraph>();
+                foreach (Table table in tables) body.Append(table);
+            });
 
             document.Save();
         }
@@ -2763,52 +2764,60 @@ namespace OfficeIMO.Tests {
                     new Run(new Text("Client: ") { Space = SpaceProcessingModeValues.Preserve }),
                     innerControl));
 
-            document._document.Body!.Append(new Paragraph(outerControl));
+            WordPartXml.EditBody(document, body => body.Append(new Paragraph(outerControl)));
         }
 
         private static void AddTextBoxRunContentControl(WordDocument document, string value) {
             document.AddTextBox(value);
-            TextBoxContent textBoxContent = document._document.Body!.Descendants<TextBoxContent>().Last();
-            Paragraph paragraph = textBoxContent.Elements<Paragraph>().First();
-            paragraph.RemoveAllChildren<Run>();
-            paragraph.Append(new SdtRun(
-                new SdtProperties(
-                    new SdtAlias { Val = "Text box status" },
-                    new Tag { Val = "TextBoxStatus" }),
-                new SdtContentRun(new Run(new Text(value) { Space = SpaceProcessingModeValues.Preserve }))));
+            WordPartXml.EditBody(document, body => {
+                TextBoxContent textBoxContent = body.Descendants<TextBoxContent>().Last();
+                Paragraph paragraph = textBoxContent.Elements<Paragraph>().First();
+                paragraph.RemoveAllChildren<Run>();
+                paragraph.Append(new SdtRun(
+                    new SdtProperties(
+                        new SdtAlias { Val = "Text box status" },
+                        new Tag { Val = "TextBoxStatus" }),
+                    new SdtContentRun(new Run(new Text(value) { Space = SpaceProcessingModeValues.Preserve }))));
+            });
         }
 
         private static void AddTextBoxBlockContentControl(WordDocument document, string value) {
             document.AddTextBox(value);
-            TextBoxContent textBoxContent = document._document.Body!.Descendants<TextBoxContent>().Last();
-            textBoxContent.RemoveAllChildren();
-            textBoxContent.Append(new SdtBlock(
-                new SdtProperties(
-                    new SdtAlias { Val = "Text box review status" },
-                    new Tag { Val = "TextBoxReviewStatus" }),
-                new SdtContentBlock(
-                    new Paragraph(
-                        new Run(new Text(value) { Space = SpaceProcessingModeValues.Preserve })))));
+            WordPartXml.EditBody(document, body => {
+                TextBoxContent textBoxContent = body.Descendants<TextBoxContent>().Last();
+                textBoxContent.RemoveAllChildren();
+                textBoxContent.Append(new SdtBlock(
+                    new SdtProperties(
+                        new SdtAlias { Val = "Text box review status" },
+                        new Tag { Val = "TextBoxReviewStatus" }),
+                    new SdtContentBlock(
+                        new Paragraph(
+                            new Run(new Text(value) { Space = SpaceProcessingModeValues.Preserve })))));
+            });
         }
 
         private static void ReplaceLastFootnoteWithTable(WordDocument document, params string[][] rows) {
-            Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
-                .Elements<Footnote>()
-                .Where(item => item.Type == null || item.Type.Value == FootnoteEndnoteValues.Normal)
-                .Last();
-            footnote.RemoveAllChildren();
-            footnote.Append(new Paragraph(new Run(new FootnoteReferenceMark())));
-            footnote.Append(CreateRawTable(rows));
+            WordPartXml.EditFootnotes(document, footnotes => {
+                Footnote footnote = footnotes
+                    .Elements<Footnote>()
+                    .Where(item => item.Type == null || item.Type.Value == FootnoteEndnoteValues.Normal)
+                    .Last();
+                footnote.RemoveAllChildren();
+                footnote.Append(new Paragraph(new Run(new FootnoteReferenceMark())));
+                footnote.Append(CreateRawTable(rows));
+            });
         }
 
         private static void ReplaceLastEndnoteWithTable(WordDocument document, params string[][] rows) {
-            Endnote endnote = document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!
-                .Elements<Endnote>()
-                .Where(item => item.Type == null || item.Type.Value == FootnoteEndnoteValues.Normal)
-                .Last();
-            endnote.RemoveAllChildren();
-            endnote.Append(new Paragraph(new Run(new EndnoteReferenceMark())));
-            endnote.Append(CreateRawTable(rows));
+            WordPartXml.EditEndnotes(document, endnotes => {
+                Endnote endnote = endnotes
+                    .Elements<Endnote>()
+                    .Where(item => item.Type == null || item.Type.Value == FootnoteEndnoteValues.Normal)
+                    .Last();
+                endnote.RemoveAllChildren();
+                endnote.Append(new Paragraph(new Run(new EndnoteReferenceMark())));
+                endnote.Append(CreateRawTable(rows));
+            });
         }
 
         private static Table CreateRawTable(params string[][] rows) {

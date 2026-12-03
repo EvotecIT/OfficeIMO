@@ -35,16 +35,17 @@ public partial class Word {
         }
         input.Position = 0;
         using WordDocument source = WordDocument.Load(input);
-        MainDocumentPart sourceMain = source._wordprocessingDocument.MainDocumentPart!;
-        string sourceStylesXml = sourceMain.StyleDefinitionsPart!.Styles!.OuterXml;
-        string sourceBodyXml = sourceMain.Document.Body!.OuterXml;
+        // Reading the sections gives a body without final section properties Word's defaults, as loading it on the SDK does.
+        _ = source.Sections;
+        string sourceStylesXml = WordPartXml.Styles(source).OuterXml;
+        string sourceBodyXml = WordPartXml.Body(source).OuterXml;
         using WordDocument destination = WordDocument.Create();
         destination.AddParagraph("Destination text");
 
         destination.AppendDocument(source, new WordDocumentMergeOptions { StyleConflictMode = mode });
 
-        Assert.Equal(sourceStylesXml, sourceMain.StyleDefinitionsPart.Styles.OuterXml);
-        Assert.Equal(sourceBodyXml, sourceMain.Document.Body.OuterXml);
+        Assert.Equal(sourceStylesXml, WordPartXml.Styles(source).OuterXml);
+        Assert.Equal(sourceBodyXml, WordPartXml.Body(source).OuterXml);
         using var savedStream = new MemoryStream(destination.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
         MainDocumentPart savedMain = saved.MainDocumentPart!;
@@ -71,11 +72,14 @@ public partial class Word {
     public void MergeOverwriteReplacesEachDestinationStyleOnceInPlace(string byNameColor) {
         static WordDocument Create(Style[] styles, params (string Text, string StyleId)[] paragraphs) {
             WordDocument document = WordDocument.Create();
-            MainDocumentPart main = document._wordprocessingDocument.MainDocumentPart!;
-            foreach (Style style in styles) main.StyleDefinitionsPart!.Styles!.Append(style);
-            foreach ((string text, string styleId) in paragraphs) {
-                main.Document!.Body!.Append(new Paragraph(new ParagraphProperties(new ParagraphStyleId { Val = styleId }), new Run(new Text(text))));
-            }
+            WordPartXml.EditStyles(document, root => {
+                foreach (Style style in styles) root.Append(style);
+            });
+            WordPartXml.EditBody(document, body => {
+                foreach ((string text, string styleId) in paragraphs) {
+                    body.Append(new Paragraph(new ParagraphProperties(new ParagraphStyleId { Val = styleId }), new Run(new Text(text))));
+                }
+            });
             return document;
         }
         static Style Paragraph(string id, string name, string color) =>
@@ -96,14 +100,14 @@ public partial class Word {
 
         destination.AppendDocument(source, new WordDocumentMergeOptions { StyleConflictMode = WordStyleConflictMode.Overwrite });
 
-        Style[] styles = destination._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Elements<Style>().ToArray();
+        Style[] styles = WordPartXml.Styles(destination).Elements<Style>().ToArray();
         Style body = Assert.Single(styles, style => style.StyleId == "Body");
         Assert.Equal("Body", body.StyleName!.Val!.Value);
         Assert.Equal(styles.Length, styles.Select(style => style.StyleName?.Val?.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.DoesNotContain(styles, style => style.BasedOn?.Val?.Value == style.StyleId?.Value);
 
         // The first matching source style overwrites "Body"; the other is copied, so both source paragraphs keep their look.
-        Body merged = destination._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+        Body merged = WordPartXml.Body(destination);
         string ColorOf(string text) {
             string styleId = merged.Descendants<Paragraph>().Single(paragraph => paragraph.InnerText == text).ParagraphProperties!.ParagraphStyleId!.Val!.Value!;
             return styles.Single(style => style.StyleId == styleId).StyleRunProperties!.Color!.Val!.Value!;
@@ -115,6 +119,6 @@ public partial class Word {
 
         Assert.Equal(OfficeColor.Parse("#" + color), handle.Color);
         handle.Bold = true;
-        Assert.NotNull(body.StyleRunProperties.Bold);
+        Assert.NotNull(Assert.Single(WordPartXml.Styles(destination).Elements<Style>(), style => style.StyleId == "Body").StyleRunProperties!.Bold);
     }
 }

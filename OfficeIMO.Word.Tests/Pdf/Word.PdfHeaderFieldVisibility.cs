@@ -12,12 +12,12 @@ public partial class Word {
         document.AddParagraph("BODY");
         WordParagraph paragraph = document.PageSetup.Header.AddParagraph();
         for (int index = 0; index < 230; index++) {
-            paragraph._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+            paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
                 new W.Run(new W.FieldCode(" PAGE ")),
-                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }));
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate })));
         }
         for (int index = 0; index < 230; index++) {
-            paragraph._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+            paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
         }
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
@@ -32,17 +32,17 @@ public partial class Word {
     public void HeaderFieldSplitResultKeepsGeneratedTokenAndEffectiveVisibility(bool footer, bool hiddenResult, bool visibleOverride) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY");
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
-            new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Character, StyleId = "HiddenSplitResult" });
+        WordPartXml.EditStyles(document, styles => styles.Append(
+            new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Character, StyleId = "HiddenSplitResult" }));
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph start = story.AddParagraph("VISIBLE");
-        start._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
-            new W.Run(new W.FieldCode(" PAGE ")), new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }));
+        start.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+            new W.Run(new W.FieldCode(" PAGE ")), new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate })));
         WordParagraph result = story.AddParagraph();
         var properties = new W.RunProperties();
         if (hiddenResult) properties.AddChild(new W.RunStyle { Val = "HiddenSplitResult" }, true);
         if (visibleOverride) properties.AddChild(new W.Vanish { Val = false }, true);
-        result._paragraph.Append(new W.Run(properties, new W.Text("999")), new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+        result.Edit(p => p.Append(new W.Run(properties, new W.Text("999")), new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
         Assert.Empty(document.ValidateDocument());
         using var pdf = OpenJoinedParagraphPdf(document);
         string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -71,11 +71,12 @@ public partial class Word {
     public void HeaderFieldSerializationRespectsEffectiveVisibility(bool footer, string route, string hiddenSource, bool visibleOverride) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY");
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        if (hiddenSource == "document") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!
-            .AddChild(new W.Vanish(), true);
-        styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
-            Type = hiddenSource == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character, StyleId = "HiddenFieldText"
+        WordPartXml.EditStyles(document, styles => {
+            if (hiddenSource == "document") styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!
+                .AddChild(new W.Vanish(), true);
+            styles.Append(new W.Style(new W.StyleRunProperties(new W.Vanish())) {
+                Type = hiddenSource == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character, StyleId = "HiddenFieldText"
+            });
         });
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph paragraph = story.AddParagraph();
@@ -85,20 +86,20 @@ public partial class Word {
         if (hiddenSource == "direct") hiddenProperties.AddChild(new W.Vanish(), true);
         if (hiddenSource == "character") hiddenProperties.AddChild(new W.RunStyle { Val = "HiddenFieldText" }, true);
         if (visibleOverride) hiddenProperties.AddChild(new W.Vanish { Val = false }, true);
-        paragraph._paragraph.Append(Visible("VISIBLE"));
+        paragraph.Edit(p => p.Append(Visible("VISIBLE")));
         if (route == "literal") {
-            paragraph._paragraph.Append(new W.Run(hiddenProperties, new W.Text("SECRET")),
-                new W.SimpleField(Visible("999")) { Instruction = " PAGE " });
+            paragraph.Edit(p => p.Append(new W.Run(hiddenProperties, new W.Text("SECRET")),
+                new W.SimpleField(Visible("999")) { Instruction = " PAGE " }));
         } else if (route == "simple") {
-            paragraph._paragraph.Append(new W.SimpleField(new W.Run(hiddenProperties, new W.Text("999"))) { Instruction = " PAGE " });
+            paragraph.Edit(p => p.Append(new W.SimpleField(new W.Run(hiddenProperties, new W.Text("999"))) { Instruction = " PAGE " }));
         } else {
-            paragraph._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+            paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
                 new W.Run(new W.FieldCode(" PAGE ")),
                 new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
                 new W.Run(hiddenProperties, new W.Text("999")),
-                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
         }
-        paragraph._paragraph.Append(Visible("TAIL"));
+        paragraph.Edit(p => p.Append(Visible("TAIL")));
         Assert.Empty(document.ValidateDocument());
         using var pdf = OpenJoinedParagraphPdf(document);
         string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
@@ -120,15 +121,15 @@ public partial class Word {
         document.AddParagraph("BODY");
         WordParagraph paragraph = document.PageSetup.Header.AddParagraph("VISIBLE");
         if (hiddenParagraph) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
-                new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Paragraph, StyleId = "HiddenUncachedField" });
+            WordPartXml.EditStyles(document, styles => styles.Append(
+                new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Paragraph, StyleId = "HiddenUncachedField" }));
             paragraph.SetStyleId("HiddenUncachedField");
             paragraph.Hidden = false;
         }
-        if (complex) paragraph._paragraph.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+        if (complex) paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
             new W.Run(new W.FieldCode(" PAGE ")), new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
-        else paragraph._paragraph.Append(new W.SimpleField { Instruction = " PAGE " });
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
+        else paragraph.Edit(p => p.Append(new W.SimpleField { Instruction = " PAGE " }));
         Assert.Empty(document.ValidateDocument());
         using var pdf = OpenJoinedParagraphPdf(document);
         string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));

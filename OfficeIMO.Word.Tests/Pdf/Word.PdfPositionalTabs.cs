@@ -27,14 +27,15 @@ public partial class Word {
         paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(20D);
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
         paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph._run!.Append(new W.Text("Footer Left"), CreateNativeInputPositionalTab("center", false));
+        paragraph.EditRun(run => run.Append(new W.Text("Footer Left"), CreateNativeInputPositionalTab("center", false)));
         if (splitFormatting) {
+            // Kept on the SDK: a paragraph edit rewrites w:ind/@w:left as w:start, and the footer then loses its indent in PDF output.
             paragraph._paragraph.Append(
-                new W.Run((W.RunProperties)paragraph._run.RunProperties!.CloneNode(true), new W.Text("Footer ") { Space = SpaceProcessingModeValues.Preserve }),
+                new W.Run((W.RunProperties)paragraph._run!.RunProperties!.CloneNode(true), new W.Text("Footer ") { Space = SpaceProcessingModeValues.Preserve }),
                 new W.Run(new W.RunProperties(new W.Bold(), new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" }), new W.Text("Middle")),
                 new W.Run(CreateNativeInputPositionalTab("right", false)),
                 new W.SimpleField(new W.Run((W.RunProperties)paragraph._run.RunProperties.CloneNode(true), new W.Text("Footer Right"))) { Instruction = " QUOTE \"Footer Right\" " });
-        } else paragraph._run.Append(new W.Text("Footer Middle"), CreateNativeInputPositionalTab("right", false), new W.Text("Footer Right"));
+        } else paragraph.EditRun(run => run.Append(new W.Text("Footer Middle"), CreateNativeInputPositionalTab("right", false), new W.Text("Footer Right")));
         document.AddParagraph("BodyMarker");
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -80,22 +81,24 @@ public partial class Word {
         paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(20D);
         paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(rightIndent);
         if (rightIndent > 0) {
-            document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(
                 new W.StyleName { Val = "Positional inherited indent" },
                 new W.StyleParagraphProperties(new W.Indentation { Left = "400", Right = "600" })) {
                     Type = W.StyleValues.Paragraph, StyleId = "PositionalInheritedIndent"
-                });
-            paragraph._paragraph.ParagraphProperties!.Indentation = null;
-            paragraph._paragraph.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "PositionalInheritedIndent" };
+                }));
+            paragraph.Edit(p => {
+                p.ParagraphProperties!.Indentation = null;
+                p.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "PositionalInheritedIndent" };
+            });
         }
         paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
         paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph._run!.Append(new W.Text("LEFT"),
+        paragraph.EditRun(run => run.Append(new W.Text("LEFT"),
             CreateNativeInputPositionalTab("center", relativeToIndent), new W.Text("CENTER"),
-            CreateNativeInputPositionalTab("right", relativeToIndent), new W.Text("RIGHT"));
+            CreateNativeInputPositionalTab("right", relativeToIndent), new W.Text("RIGHT")));
         document.AddParagraph("BodyMarker");
         Assert.Contains("LEFT\tCENTER\tRIGHT", paragraph.Text);
-        string sourceXml = paragraph._paragraph.OuterXml;
+        string sourceXml = paragraph.Xml().OuterXml;
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var page = Assert.Single(pdf.GetPages());
@@ -109,7 +112,7 @@ public partial class Word {
         Assert.InRange(right.BoundingBox.Right, rightAnchor - 1D, rightAnchor + 1D);
         Assert.Equal(left.BoundingBox.Bottom, center.BoundingBox.Bottom, 2);
         Assert.Equal(left.BoundingBox.Bottom, right.BoundingBox.Bottom, 2);
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -127,9 +130,9 @@ public partial class Word {
         paragraph.Text = "BEFORE";
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph._paragraph.Append(
+        paragraph.Edit(p => p.Append(
             new W.Run(new W.RunProperties(new W.Vanish()), CreateNativeInputPositionalTab("right", false), new W.Text("HIDDEN")),
-            new W.Run(new W.Text("AFTER")));
+            new W.Run(new W.Text("AFTER"))));
         document.AddParagraph("BodyMarker");
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(NativeInputTableOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         var page = Assert.Single(pdf.GetPages());
@@ -150,10 +153,10 @@ public partial class Word {
         WordParagraph paragraph = story.AddParagraph();
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph._paragraph.Append(
+        paragraph.Edit(p => p.Append(
             new W.Run(new W.Text("Section")),
             new W.Run(CreateNativeInputPositionalTab("right", false)),
-            new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " });
+            new W.SimpleField(new W.Run(new W.Text("999"))) { Instruction = " PAGE " }));
         document.AddParagraph("FirstBody");
         document.AddParagraph().AddBreak(WordBreakType.Page);
         document.AddParagraph("SecondBody");

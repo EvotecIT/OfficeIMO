@@ -7,6 +7,8 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using PdfWord = UglyToad.PdfPig.Content.Word;
 using A = DocumentFormat.OpenXml.Drawing;
 using W = DocumentFormat.OpenXml.Wordprocessing;
+using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 
 namespace OfficeIMO.Tests;
 
@@ -190,19 +192,22 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_HeaderTextBoxWithPageBreakBeforeKeepsFlowedLayout(bool inherited) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
+        if (inherited) {
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(
+                new W.StyleParagraphProperties(new W.PageBreakBefore())) { Type = W.StyleValues.Paragraph, StyleId = "BreakBefore" }));
+        }
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "First", WordImageTextWrapping.InFrontOfText);
-        W.Paragraph second = (W.Paragraph)box.SdkTextBoxContent().Elements<W.Paragraph>().Single().CloneNode(true);
-        second.Descendants<W.Text>().Single().Text = "Second";
-        second.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove());
-        second.ParagraphProperties ??= new W.ParagraphProperties();
-        if (inherited) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
-                new W.StyleParagraphProperties(new W.PageBreakBefore())) { Type = W.StyleValues.Paragraph, StyleId = "BreakBefore" });
-            second.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "BreakBefore" };
-        } else second.ParagraphProperties.PageBreakBefore = new W.PageBreakBefore();
-        box.SdkTextBoxContent().Append(second);
+        WordNodeXml.Edit<W.TextBoxContent>(document, box.BoxContentNode, content => {
+            W.Paragraph second = (W.Paragraph)content.Elements<W.Paragraph>().Single().CloneNode(true);
+            second.Descendants<W.Text>().Single().Text = "Second";
+            second.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove());
+            second.ParagraphProperties ??= new W.ParagraphProperties();
+            if (inherited) {
+                second.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "BreakBefore" };
+            } else second.ParagraphProperties.PageBreakBefore = new W.PageBreakBefore();
+            content.Append(second);
+        });
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         using var pdf = PdfPigDocument.Open(result.Value.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -230,12 +235,12 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_OutlinedHeaderTextBoxCountsTheOutlineAgainstItsIndents() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Indented", WordImageTextWrapping.InFrontOfText, width: 75D);
-        var properties = box.SdkTextBoxShape();
-        properties.RemoveAllChildren<A.Outline>();
-        properties.Append(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 25400 });
+        WordNodeXml.Edit<Wps.ShapeProperties>(document, box.ShapePropertiesNode, properties => {
+            properties.RemoveAllChildren<A.Outline>();
+            properties.Append(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) { Width = 25400 });
+        });
         // 75pt less the 7.2pt default insets leaves 0.6pt beside 45pt and 15pt indents; the 2pt outline takes the rest.
         WordParagraph inner = box.Paragraphs.Single();
         inner.IndentationBefore = global::OfficeIMO.OfficeLength.Points(45);
@@ -281,7 +286,6 @@ public partial class Word {
     [InlineData(WordImageTextWrapping.InFrontOfText)]
     public void SaveAsPdf_HeaderTextBoxesInSeparateParagraphsStackByZOrder(WordImageTextWrapping wrap) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordHeader header = document.PageSetup.Header;
         WordTextBox front = AddPlacedHeaderBox(header.AddParagraph("First header paragraph"), "Red", wrap,
@@ -290,8 +294,8 @@ public partial class Word {
             left: 160D, top: 80D, width: 120D, height: 60D);
         front.FillColor = global::OfficeIMO.OfficeColor.Parse("FF0000");
         back.FillColor = global::OfficeIMO.OfficeColor.Parse("0000FF");
-        front.SdkTextBoxAnchor().RelativeHeight = 251659264U;
-        back.SdkTextBoxAnchor().RelativeHeight = 251658239U;
+        WordNodeXml.Edit<DW.Anchor>(document, front.AnchorNode, anchor => anchor.RelativeHeight = 251659264U);
+        WordNodeXml.Edit<DW.Anchor>(document, back.AnchorNode, anchor => anchor.RelativeHeight = 251658239U);
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
@@ -309,18 +313,20 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_UnpaintedSquareWrappedHeaderTextBoxStillPushesTextAside() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordParagraph line = document.PageSetup.Header.AddParagraph("Header words keep clear of the box and wrap beside it on the right side of the page");
         WordTextBox box = AddPlacedHeaderBox(line, "Box", WordImageTextWrapping.Square, left: 72D, top: 30D, height: 60D);
-        var properties = box.SdkTextBoxShape();
-        properties.RemoveAllChildren<A.SolidFill>();
-        properties.RemoveAllChildren<A.Outline>();
-        properties.Append(new A.NoFill(), new A.Outline(new A.NoFill()));
-        W.Paragraph inner = box.SdkTextBoxContent().Elements<W.Paragraph>().Single();
-        inner.RemoveAllChildren<W.Run>();
-        inner.ParagraphProperties ??= new W.ParagraphProperties();
-        inner.ParagraphProperties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(new W.Vanish());
+        WordNodeXml.Edit<Wps.ShapeProperties>(document, box.ShapePropertiesNode, properties => {
+            properties.RemoveAllChildren<A.SolidFill>();
+            properties.RemoveAllChildren<A.Outline>();
+            properties.Append(new A.NoFill(), new A.Outline(new A.NoFill()));
+        });
+        WordNodeXml.Edit<W.TextBoxContent>(document, box.BoxContentNode, content => {
+            W.Paragraph inner = content.Elements<W.Paragraph>().Single();
+            inner.RemoveAllChildren<W.Run>();
+            inner.ParagraphProperties ??= new W.ParagraphProperties();
+            inner.ParagraphProperties.ParagraphMarkRunProperties = new W.ParagraphMarkRunProperties(new W.Vanish());
+        });
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -332,14 +338,13 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_HeaderTextBoxLinksStayInsideTheVisibleFrame() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Shown ", WordImageTextWrapping.InFrontOfText, height: 22D);
         WordParagraph inner = box.Paragraphs.Single();
         inner.AddHyperLink("SHOWNLINK", new Uri("https://example.com/shown"));
-        W.Paragraph hidden = new W.Paragraph(new W.Run(new W.Text("Overflow ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
-        box.SdkTextBoxContent().Append(hidden);
-        new WordParagraph(document, hidden).AddHyperLink("OVERFLOWLINK", new Uri("https://example.com/overflow"));
+        WordNodeXml.Edit<W.TextBoxContent>(document, box.BoxContentNode, content => content.Append(
+            new W.Paragraph(new W.Run(new W.Text("Overflow ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
+        box.Paragraphs.Last().AddHyperLink("OVERFLOWLINK", new Uri("https://example.com/overflow"));
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -354,13 +359,13 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_HeaderTextBoxPaintDecidesThePlacedRouteBeforeLayout(bool gradient) {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "PAINTED", WordImageTextWrapping.InFrontOfText);
-        var properties = box.SdkTextBoxShape();
-        properties.RemoveAllChildren<A.SolidFill>();
-        properties.RemoveAllChildren<A.NoFill>();
-        OpenXmlElementFill(properties, gradient);
+        WordNodeXml.Edit<Wps.ShapeProperties>(document, box.ShapePropertiesNode, properties => {
+            properties.RemoveAllChildren<A.SolidFill>();
+            properties.RemoveAllChildren<A.NoFill>();
+            OpenXmlElementFill(properties, gradient);
+        });
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -374,7 +379,7 @@ public partial class Word {
         }
     }
 
-    private static void OpenXmlElementFill(DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties properties, bool gradient) {
+    private static void OpenXmlElementFill(Wps.ShapeProperties properties, bool gradient) {
         DocumentFormat.OpenXml.OpenXmlElement fill = gradient
             ? new A.GradientFill(new A.GradientStopList(
                 new A.GradientStop(new A.RgbColorModelHex { Val = "FFFFFF" }) { Position = 0 },

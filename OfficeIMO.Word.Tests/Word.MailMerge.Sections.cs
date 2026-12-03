@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
                             Right = UInt32Value.FromUInt32(uint.Parse(rightMargin, System.Globalization.CultureInfo.InvariantCulture))
                         })));
 
-            document._document.MainDocumentPart!.Document.Body!.Append(paragraph);
+            WordPartXml.EditBody(document, body => body.Append(paragraph));
         }
     }
 }

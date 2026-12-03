@@ -43,7 +43,7 @@ public sealed class WordPdfListJustificationTests {
         WordList list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("JLIST " + Filler + " JLISTEND").ParagraphAlignment = WordParagraphAlignment.Both;
         WordParagraph rightToLeft = list.AddItem("RTLITEM");
-        rightToLeft._paragraph.ParagraphProperties!.BiDi = new DocumentFormat.OpenXml.Wordprocessing.BiDi();
+        rightToLeft.Edit(p => p.ParagraphProperties!.BiDi = new DocumentFormat.OpenXml.Wordprocessing.BiDi());
 
         List<List<Letter>> lines = ConvertLines(document);
         double right = lines[0].Last().EndBaseLine.X;

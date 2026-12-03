@@ -22,13 +22,16 @@ public sealed class PdfTableCompatibilityPlacementTests {
         document.CompatibilitySettings.CompatibilityMode = mode;
         WordTable table = document.AddTable(1, 2);
         table.Alignment = alignment;
-        table._table.TableProperties!.TableIndentation = new TableIndentation { Width = indent, Type = TableWidthUnitValues.Dxa };
-        table._table.TableProperties.TableLayout = new DocumentFormat.OpenXml.Wordprocessing.TableLayout { Type = TableLayoutValues.Fixed };
-        table._table.TableProperties.TableWidth = new TableWidth { Width = "6480", Type = TableWidthUnitValues.Dxa };
-        table._table.TableProperties.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Nil },
-            new LeftBorder { Val = BorderValues.Nil }, new BottomBorder { Val = BorderValues.Nil },
-            new RightBorder { Val = BorderValues.Nil }, new InsideHorizontalBorder { Val = BorderValues.Nil },
-            new InsideVerticalBorder { Val = BorderValues.Nil });
+        table.Edit(t => {
+            TableProperties properties = t.GetFirstChild<TableProperties>()!;
+            properties.TableIndentation = new TableIndentation { Width = indent, Type = TableWidthUnitValues.Dxa };
+            properties.TableLayout = new DocumentFormat.OpenXml.Wordprocessing.TableLayout { Type = TableLayoutValues.Fixed };
+            properties.TableWidth = new TableWidth { Width = "6480", Type = TableWidthUnitValues.Dxa };
+            properties.TableBorders = new TableBorders(new TopBorder { Val = BorderValues.Nil },
+                new LeftBorder { Val = BorderValues.Nil }, new BottomBorder { Val = BorderValues.Nil },
+                new RightBorder { Val = BorderValues.Nil }, new InsideHorizontalBorder { Val = BorderValues.Nil },
+                new InsideVerticalBorder { Val = BorderValues.Nil });
+        });
         foreach (WordTableCell cell in table.Rows[0].Cells) {
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3240) * 635)));
             cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(5.4D);

@@ -57,10 +57,12 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_NumberingLabelPreservesInheritedStrikeDecoration(bool table) {
         using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Nothing, grid: false, wrapped: false, table);
-        foreach (Paragraph paragraph in source._wordprocessingDocument.MainDocumentPart!.Document.Descendants<Paragraph>()) {
-            (paragraph.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(new Strike());
-            foreach (Run run in paragraph.Elements<Run>()) (run.RunProperties ??= new RunProperties()).Append(new Strike());
-        }
+        WordPartXml.EditDocument(source, root => {
+            foreach (Paragraph paragraph in root.Descendants<Paragraph>()) {
+                (paragraph.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(new Strike());
+                foreach (Run run in paragraph.Elements<Run>()) (run.RunProperties ??= new RunProperties()).Append(new Strike());
+            }
+        });
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = NumberingMetricPdfOptions()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -81,8 +83,8 @@ public partial class Word {
         using WordDocument half = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid: false, wrapped: true);
         half.Paragraphs[0].LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(0.5);
         if (!numbered) {
-            full.Paragraphs[0]._paragraph.ParagraphProperties!.RemoveAllChildren<NumberingProperties>();
-            half.Paragraphs[0]._paragraph.ParagraphProperties!.RemoveAllChildren<NumberingProperties>();
+            full.Paragraphs[0].Edit(p => p.ParagraphProperties!.RemoveAllChildren<NumberingProperties>());
+            half.Paragraphs[0].Edit(p => p.ParagraphProperties!.RemoveAllChildren<NumberingProperties>());
         }
         var fullLetters = ReadNumberingMetricLetters(full);
         var halfLetters = ReadNumberingMetricLetters(half);
@@ -116,20 +118,21 @@ public partial class Word {
     [InlineData(true, true, "\t", 36D)]
     public void SaveAsPdf_EmptyNumberedItemRetainsItsParagraphMarkMetrics(bool grid, bool table, string whitespace, double expected) {
         using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, wrapped: false, table);
-        var main = source._wordprocessingDocument.MainDocumentPart!;
-        Text firstText = main.Document.Descendants<Text>().First();
-        if (whitespace == "\t") {
-            firstText.Parent!.Append(new TabChar());
-            firstText.Remove();
-        } else {
-            firstText.Text = whitespace;
-            firstText.Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve;
-        }
-        string original = main.Document.OuterXml;
+        WordPartXml.EditDocument(source, root => {
+            Text firstText = root.Descendants<Text>().First();
+            if (whitespace == "\t") {
+                firstText.Parent!.Append(new TabChar());
+                firstText.Remove();
+            } else {
+                firstText.Text = whitespace;
+                firstText.Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve;
+            }
+        });
+        string original = WordPartXml.Document(source).OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = NumberingMetricPdfOptions()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(original, main.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(source).OuterXml);
         var markers = pdf.GetPages().SelectMany(page => page.Letters).Where(letter => letter.Value == "g").ToArray();
         Assert.Equal(3, markers.Length);
         Assert.Equal(expected, markers[0].StartBaseLine.Y - markers[1].StartBaseLine.Y, 3);
@@ -145,9 +148,11 @@ public partial class Word {
         using WordDocument normal = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, false, table);
         using WordDocument marked = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, false, table);
         foreach (WordDocument source in new[] { normal, marked })
-            source._wordprocessingDocument.MainDocumentPart!.Document.Descendants<Text>().First().Text = string.Empty;
-        Paragraph paragraph = marked._wordprocessingDocument.MainDocumentPart!.Document.Descendants<Paragraph>().First();
-        (paragraph.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(new FontSize { Val = "48" });
+            WordPartXml.EditDocument(source, root => root.Descendants<Text>().First().Text = string.Empty);
+        WordPartXml.EditDocument(marked, root => {
+            Paragraph paragraph = root.Descendants<Paragraph>().First();
+            (paragraph.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(new FontSize { Val = "48" });
+        });
         var normalMarkers = ReadEmptyNumberingMarkers(normal, NumberingMetricPdfOptions());
         var markedMarkers = ReadEmptyNumberingMarkers(marked, NumberingMetricPdfOptions());
         Assert.Equal(firstShift, normalMarkers[0].StartBaseLine.Y - markedMarkers[0].StartBaseLine.Y, 3);
@@ -159,11 +164,13 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_EmptyNumberedItemUsesExplicitMarkFont(bool table) {
         using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, false, false, table);
-        Text firstText = source._wordprocessingDocument.MainDocumentPart!.Document.Descendants<Text>().First();
-        firstText.Text = string.Empty;
-        Paragraph paragraph = firstText.Ancestors<Paragraph>().First();
-        (paragraph.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(
-            new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" });
+        WordPartXml.EditDocument(source, root => {
+            Text firstText = root.Descendants<Text>().First();
+            firstText.Text = string.Empty;
+            Paragraph paragraph = firstText.Ancestors<Paragraph>().First();
+            (paragraph.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(
+                new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" });
+        });
         var options = NumberingMetricPdfOptions();
         options.EmbedStandardFont(PdfStandardFont.TimesRoman, ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(
             1000, -1000, 0, 1000, Enumerable.Range(32, 95).ToArray()), "OfficeIMO-Mark-DeepDescent");
@@ -173,11 +180,11 @@ public partial class Word {
     }
 
     private static UglyToad.PdfPig.Content.Letter[] ReadEmptyNumberingMarkers(WordDocument source, PdfCreateOptions options, int count = 3) {
-        string original = source._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(source).OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = options
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(original, source._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(source).OuterXml);
         var markers = pdf.GetPages().SelectMany(page => page.Letters).Where(letter => letter.Value == "g").ToArray();
         Assert.Equal(count, markers.Length);
         return markers;
@@ -190,11 +197,13 @@ public partial class Word {
     [InlineData(true, true, 62.75D)]
     public void SaveAsPdf_TrailingNumberedLineBreakRetainsTheMarkLine(bool grid, bool table, double expected) {
         using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, false, table);
-        Text firstText = source._wordprocessingDocument.MainDocumentPart!.Document.Descendants<Text>().First();
-        Run firstRun = (Run)firstText.Parent!;
-        firstRun.RunProperties!.FontSize = new FontSize { Val = "60" };
-        firstRun.Append(new Break());
-        firstText.Remove();
+        WordPartXml.EditDocument(source, root => {
+            Text firstText = root.Descendants<Text>().First();
+            Run firstRun = (Run)firstText.Parent!;
+            firstRun.RunProperties!.FontSize = new FontSize { Val = "60" };
+            firstRun.Append(new Break());
+            firstText.Remove();
+        });
         var markers = ReadEmptyNumberingMarkers(source, NumberingMetricPdfOptions());
         Assert.Equal(expected, markers[0].StartBaseLine.Y - markers[1].StartBaseLine.Y, 3);
         Assert.Equal(grid ? 36D : 25.5D, markers[1].StartBaseLine.Y - markers[2].StartBaseLine.Y, 3);
@@ -209,15 +218,18 @@ public partial class Word {
         using WordDocument empty = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, false, table);
         using WordDocument broken = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, false, table);
         foreach (WordDocument source in new[] { empty, broken }) {
-            Text firstText = source._wordprocessingDocument.MainDocumentPart!.Document.Descendants<Text>().First();
-            firstText.Ancestors<Paragraph>().First().ParagraphProperties!.RemoveAllChildren<NumberingProperties>();
-            firstText.Text = string.Empty;
-            if (source == broken) {
-                Run run = (Run)firstText.Parent!;
-                run.RunProperties!.FontSize = new FontSize { Val = "60" };
-                run.Append(new Break());
-                firstText.Remove();
-            }
+            bool addBreak = source == broken;
+            WordPartXml.EditDocument(source, root => {
+                Text firstText = root.Descendants<Text>().First();
+                firstText.Ancestors<Paragraph>().First().ParagraphProperties!.RemoveAllChildren<NumberingProperties>();
+                firstText.Text = string.Empty;
+                if (addBreak) {
+                    Run run = (Run)firstText.Parent!;
+                    run.RunProperties!.FontSize = new FontSize { Val = "60" };
+                    run.Append(new Break());
+                    firstText.Remove();
+                }
+            });
         }
         var emptyMarkers = ReadEmptyNumberingMarkers(empty, NumberingMetricPdfOptions(), 2);
         var brokenMarkers = ReadEmptyNumberingMarkers(broken, NumberingMetricPdfOptions(), 2);
@@ -231,11 +243,13 @@ public partial class Word {
     [InlineData(true, true)]
     public void SaveAsPdf_TrailingInlineImageDoesNotReplaceVisibleBodyMetricsWithTheMark(bool grid, bool table) {
         using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, false, table);
-        Paragraph first = source._wordprocessingDocument.MainDocumentPart!.Document.Descendants<Paragraph>().First();
-        var paragraph = new WordParagraph(source, first, first.Elements<Run>().First());
+        WordParagraph paragraph = table ? source.Tables[0].Rows[0].Cells[0].Paragraphs[0] : source.Paragraphs[0];
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddText(string.Empty).AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
-        (first.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(new FontSize { Val = "80" });
+        WordPartXml.EditDocument(source, root => {
+            Paragraph first = root.Descendants<Paragraph>().First();
+            (first.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(new FontSize { Val = "80" });
+        });
         var letters = ReadNumberingMetricLetters(source);
         Assert.Equal(grid ? 36D : 25.5D, letters[0].StartBaseLine.Y - letters[1].StartBaseLine.Y, 3);
         Assert.Equal(grid ? 36D : 25.5D, letters[1].StartBaseLine.Y - letters[2].StartBaseLine.Y, 3);
@@ -244,15 +258,13 @@ public partial class Word {
     private static WordDocument CreateNumberingMetricDocument(double markerSize, WordListLevelSuffix suffix,
         bool grid, bool wrapped, bool table = false) {
         WordDocument source = WordDocument.Create();
-        _ = source._wordprocessingDocument;
-        if (grid) source.Sections[0]._sectionProperties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 });
-        source._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!
-            .GetFirstChild<Compatibility>()!.Append(new AdjustLineHeightInTable());
+        if (grid) WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
+        WordPartXml.EditSettings(source, settings => settings.GetFirstChild<Compatibility>()!.Append(new AdjustLineHeightInTable()));
         WordList list = source.AddCustomList();
         var level = new WordListLevel(WordListLevelKind.DecimalDot) { LevelText = "gj", LevelSuffix = suffix };
         list.Numbering.AddLevel(level);
-        level.OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = ((int)(markerSize * 2)).ToString() });
+        WordNodeXml.Edit<Level>(source, level.Node, markup => markup.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+            new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize { Val = ((int)(markerSize * 2)).ToString() }));
         foreach (string text in wrapped ? new[] { "A\nB\nC" } : new[] { "A", "B", "C" }) {
             WordParagraph paragraph = list.AddItem(text);
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
@@ -260,10 +272,18 @@ public partial class Word {
             paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         if (table) {
-            WordParagraph[] paragraphs = source.Paragraphs.ToArray();
-            TableCell cell = source.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].SdkCell();
-            cell.RemoveAllChildren<Paragraph>();
-            foreach (WordParagraph paragraph in paragraphs) { paragraph._paragraph.Remove(); cell.Append(paragraph._paragraph); }
+            source.AddTable(1, 1, WordTableStyle.TableGrid);
+            // Moves the list paragraphs written before the table into its only cell.
+            WordPartXml.EditBody(source, body => {
+                Table cellTable = body.Elements<Table>().Single();
+                Paragraph[] paragraphs = cellTable.ElementsBefore().OfType<Paragraph>().ToArray();
+                TableCell cell = cellTable.Descendants<TableCell>().Single();
+                cell.RemoveAllChildren<Paragraph>();
+                foreach (Paragraph paragraph in paragraphs) {
+                    paragraph.Remove();
+                    cell.Append(paragraph);
+                }
+            });
         }
         return source;
     }
@@ -279,7 +299,6 @@ public partial class Word {
     public void SaveAsPdf_NormalizedBulletLineUsesTheNumberingLevelFontAscent(bool wrapped, bool markerInFontSlot, bool header,
         double lineGap, double itemGap) {
         using WordDocument source = WordDocument.Create();
-        _ = source._wordprocessingDocument;
         WordList list;
         if (header) {
             source.AddParagraph("xyz").FontFamily = "Body Face";
@@ -289,8 +308,8 @@ public partial class Word {
         // The header list keeps its own first level and takes the marker text and font; the body list adds the level.
         WordListLevel target = header ? list.Numbering.Levels[0] : list.Numbering.AddLevel(level);
         if (header) target.LevelText = level.LevelText;
-        target.OpenXmlLevel().NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
-            new RunFonts { Ascii = "Marker Face", HighAnsi = "Marker Face" });
+        WordNodeXml.Edit<Level>(source, target.Node, markup => markup.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
+            new RunFonts { Ascii = "Marker Face", HighAnsi = "Marker Face" }));
         foreach (string text in wrapped ? new[] { "A\nB", "C" } : new[] { "A", "B", "C" }) {
             WordParagraph paragraph = list.AddItem(text);
             paragraph.FontFamily = "Body Face"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
@@ -340,11 +359,11 @@ public partial class Word {
     }
 
     private static UglyToad.PdfPig.Content.Letter[] ReadNumberingMetricLetters(WordDocument source) {
-        string original = source._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string original = WordPartXml.Document(source).OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(), PdfOptions = NumberingMetricPdfOptions()
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
-        Assert.Equal(original, source._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(original, WordPartXml.Document(source).OuterXml);
         var letters = pdf.GetPages().SelectMany(page => page.Letters).Where(letter => letter.Value is "A" or "B" or "C").ToArray();
         Assert.Equal("ABC", string.Concat(letters.Select(letter => letter.Value)));
         return letters;

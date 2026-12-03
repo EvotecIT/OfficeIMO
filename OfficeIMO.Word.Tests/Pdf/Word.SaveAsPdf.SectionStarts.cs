@@ -17,9 +17,11 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("First");
         document.AddSection();
-        var properties = (W.ParagraphProperties)document.Sections[0]._sectionProperties.Parent!;
-        properties.AddChild(new W.PageBreakBefore { Val = pageBreakBefore }, true);
-        properties.AddChild(new W.SpacingBetweenLines { Before = "240" }, true);
+        WordPartXml.EditBody(document, body => {
+            var properties = (W.ParagraphProperties)body.Descendants<W.SectionProperties>().First().Parent!;
+            properties.AddChild(new W.PageBreakBefore { Val = pageBreakBefore }, true);
+            properties.AddChild(new W.SpacingBetweenLines { Before = "240" }, true);
+        });
         document.AddParagraph("Second");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(format)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -111,8 +113,8 @@ public partial class Word {
     public void SaveAsPdf_InlinePageBreakPreservesBothSidesAndRunFormatting() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.Append(new W.Run(new W.RunProperties(new W.Bold(), new W.FontSize { Val = "36" }),
-            new W.Text("Before"), new W.Break { Type = W.BreakValues.Page }, new W.Text("After")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.RunProperties(new W.Bold(), new W.FontSize { Val = "36" }),
+            new W.Text("Before"), new W.Break { Type = W.BreakValues.Page }, new W.Text("After"))));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.Contains("Before", pdf.GetPage(1).Text);
@@ -125,12 +127,12 @@ public partial class Word {
     public void SaveAsPdf_InlinePageBreakDoesNotRenderHiddenFieldInstructions() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(p => p.Append(
             new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
             new W.Run(new W.FieldCode("PRIVATE"), new W.Break { Type = W.BreakValues.Page }),
             new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
             new W.Run(new W.Text("Visible")),
-            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+            new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("Visible", pdf.GetPage(1).Text);
@@ -141,8 +143,8 @@ public partial class Word {
     public void SaveAsPdf_HiddenPageBreakRunDoesNotDiscardVisibleText() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.Append(new W.Run(new W.RunProperties(new W.Vanish()), new W.Break { Type = W.BreakValues.Page }),
-            new W.Run(new W.Text("VisibleAfterHiddenBreak")));
+        paragraph.Edit(p => p.Append(new W.Run(new W.RunProperties(new W.Vanish()), new W.Break { Type = W.BreakValues.Page }),
+            new W.Run(new W.Text("VisibleAfterHiddenBreak"))));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("VisibleAfterHiddenBreak", pdf.GetPage(1).Text);
@@ -181,10 +183,10 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_InlinePageBreakRetainsHyperlinkOnBothFragments() {
         using WordDocument document = WordDocument.Create();
-        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph();
         WordParagraph link = paragraph.AddHyperLink("Before", new Uri("https://example.com/section")).Paragraph;
-        link._hyperlink!.Elements<W.Run>().Single().Append(new W.Break { Type = W.BreakValues.Page }, new W.Text("After"));
+        link.Edit(p => p.Elements<W.Hyperlink>().Single().Elements<W.Run>().Single()
+            .Append(new W.Break { Type = W.BreakValues.Page }, new W.Text("After")));
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(2, pdf.NumberOfPages);

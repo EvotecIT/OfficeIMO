@@ -8,8 +8,7 @@ namespace OfficeIMO.Excel {
         private volatile AuthoredColumnWidths? _authoredColumnWidths;
         private volatile TableCatalogSnapshot? _tableCatalog;
 
-        internal bool CanReuseWorksheetMetadataSnapshots => !IsOpenXmlDocumentExposed
-            && _directDataSetSaveCandidate == null && !HasMaterializedDirectDataSetFastSaveModel;
+        internal bool CanReuseWorksheetMetadataSnapshots => _directDataSetSaveCandidate == null && !HasMaterializedDirectDataSetFastSaveModel;
 
         internal void InvalidateWorksheetMetadataSnapshots() {
             if (_authoredColumnWidths != null) _authoredColumnWidths = null;

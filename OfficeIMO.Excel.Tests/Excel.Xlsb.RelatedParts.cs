@@ -1,7 +1,7 @@
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Excel.Xlsb;
+using OfficeIMO.OpenXml.Internal;
 using System.IO.Compression;
 using Xunit;
 
@@ -17,7 +17,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
         byte[] original = File.ReadAllBytes(Fixture);
         using var document = ExcelDocument.Load(Fixture);
         Assert.Equal(10, document.Sheets.Count);
-        Assert.Equal(4, document.WorkbookPartRoot.ChartsheetParts.Count());
+        Assert.Equal(4, ExcelPartRef.ChartsheetParts(document).Count());
         Assert.True(document.HasMacros);
         Assert.Contains(document.ReadVbaProject()!.Modules, item => item.Name == "PreservationNotes");
         document.Sheets[0].Cell(1, 1).SetValue("Edited inert preservation value");
@@ -33,7 +33,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
         Assert.NotEqual(Read(before.GetEntry("xl/worksheets/sheet1.bin")!), Read(after.GetEntry("xl/worksheets/sheet1.bin")!));
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
         Assert.Equal("Edited inert preservation value", reloaded.Sheets[0].Cell(1, 1).GetValue<string>());
-        Assert.Equal(4, reloaded.WorkbookPartRoot.ChartsheetParts.Count());
+        Assert.Equal(4, ExcelPartRef.ChartsheetParts(reloaded).Count());
         Assert.True(reloaded.HasMacros);
         Assert.Equal(saved, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }
@@ -44,9 +44,8 @@ public sealed class ExcelXlsbRelatedPartsTests {
     public void Changed_chart_or_VBA_parts_are_rejected_before_destination_changes(bool macro) {
         using var document = ExcelDocument.Load(Fixture);
         if (macro) {
-            using var stream = document.WorkbookPartRoot.VbaProjectPart!.GetStream(FileMode.Create, FileAccess.Write);
-            stream.WriteByte(1);
-        } else document.WorkbookPartRoot.ChartsheetParts.First().Chartsheet!.GetFirstChild<ChartSheetProperties>()!.CodeName = "ChangedHost";
+            Assert.Single(document.WorkbookPartRoot.PartsOfKind(ExcelPartKind.VbaProject)).Feed(new byte[] { 1 });
+        } else ChildNamed(ExcelPartRef.ChartsheetParts(document).First().Root, "sheetPr").SetAttribute("codeName", "ChangedHost");
         byte[] sentinel = { 1, 2, 3, 4 };
         using var destination = new MemoryStream(); destination.Write(sentinel, 0, sentinel.Length);
         Assert.Throws<NotSupportedException>(() => document.Save(destination, ExcelFileFormat.Xlsb));
@@ -67,7 +66,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
     [Fact]
     public void Direct_workbook_DOM_changes_are_validated_before_source_copy() {
         using var document = ExcelDocument.Load(Fixture);
-        document.WorkbookRoot.GetFirstChild<WorkbookProperties>()!.CodeName = "ChangedWorkbookHost";
+        ChildNamed(document.WorkbookPartRoot.Root, "workbookPr").SetAttribute("codeName", "ChangedWorkbookHost");
         Assert.Throws<NotSupportedException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }
 
@@ -91,7 +90,10 @@ public sealed class ExcelXlsbRelatedPartsTests {
         ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).First(item => item.ValueType == ExcelCellValueType.SharedString);
         string reference = cell.Reference!;
         int index = int.Parse(cell.ValueText!, System.Globalization.CultureInfo.InvariantCulture);
-        document.WorkbookPartRoot.SharedStringTablePart!.SharedStringTable!.Elements<SharedStringItem>().ElementAt(index).GetFirstChild<Text>()!.Text = "Edited shared-string content";
+        OfficeXmlNode sharedStrings = Assert.Single(document.WorkbookPartRoot.PartsOfKind(ExcelPartKind.SharedStrings)).Root;
+        var items = new List<OfficeXmlNode>();
+        foreach (OfficeXmlNode item in sharedStrings.Children()) items.Add(item);
+        ChildNamed(items[index], "t").SetInnerText("Edited shared-string content");
         using var reloaded = ExcelDocument.Load(new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
         var (row, column) = ExcelA1.ParseCellRef(reference);
         Assert.True(reloaded.Sheets[0].TryGetCellText(row, column, out string? text));
@@ -107,9 +109,20 @@ public sealed class ExcelXlsbRelatedPartsTests {
             writer.Write("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"chartLink\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" TargetMode=\"External\" Target=\"https://example.test/chart\"/></Relationships>");
         }
         using var document = ExcelDocument.Load(new MemoryStream(source.ToArray()));
-        var link = Assert.Single(document.WorkbookPartRoot.ChartsheetParts.SelectMany(part => part.DrawingsPart!.ChartParts).SelectMany(part => part.HyperlinkRelationships));
-        Assert.Equal("chartLink", link.Id); Assert.Equal("https://example.test/chart", link.Uri.OriginalString);
+        var link = Assert.Single(ExcelPartRef.ChartsheetParts(document)
+            .SelectMany(part => part.PartsOfKind(ExcelPartKind.Drawings))
+            .SelectMany(part => part.PartsOfKind(ExcelPartKind.Chart))
+            .SelectMany(part => part.ReferenceRelationships())
+            .Where(relationship => relationship.Type.EndsWith("/hyperlink", StringComparison.Ordinal)));
+        Assert.Equal("chartLink", link.Id); Assert.Equal("https://example.test/chart", link.Target);
         Assert.Equal(source.ToArray(), document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+    }
+
+    private static OfficeXmlNode ChildNamed(OfficeXmlNode parent, string localName) {
+        foreach (OfficeXmlNode child in parent.Children()) {
+            if (child.LocalName == localName) return child;
+        }
+        throw new Xunit.Sdk.XunitException($"<{parent.LocalName}> has no <{localName}> child.");
     }
 
     private static byte[] Read(ZipArchiveEntry entry) {

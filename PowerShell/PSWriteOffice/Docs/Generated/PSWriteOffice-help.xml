@@ -66127,6 +66127,7 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
     </command:details>
     <maml:description>
       <maml:para>Writes each completed file's conversion evidence as it finishes. Paths resolve through the FileSystem provider before background execution; LiteralPath preserves wildcard characters. Saved jobs use the same contract as Studio and the CLI.</maml:para>
+      <maml:para>Use -WhatIf to preview destination writes or -Confirm to prompt before a write.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -66206,11 +66207,42 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
             <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -66336,6 +66368,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrOptions</maml:name>
           <maml:description>
             <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
@@ -66343,6 +66387,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -66802,11 +66858,42 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
             <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -66944,6 +67031,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrOptions</maml:name>
           <maml:description>
             <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
@@ -66951,6 +67050,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67265,11 +67376,42 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
             <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67359,6 +67501,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrOptions</maml:name>
           <maml:description>
             <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
@@ -67366,6 +67520,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67584,11 +67750,42 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
             <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67690,6 +67887,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrOptions</maml:name>
           <maml:description>
             <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
@@ -67697,6 +67906,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -67908,6 +68129,37 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -68198,11 +68450,42 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Dpi</maml:name>
           <maml:description>
-            <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+            <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
           <dev:type>
             <maml:name>Double</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubGrayscale</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>EpubReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -68292,6 +68575,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrLanguage</maml:name>
+          <maml:description>
+            <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>OcrOptions</maml:name>
           <maml:description>
             <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
@@ -68299,6 +68594,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
           <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
           <dev:type>
             <maml:name>OfficeOcrOptions</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>OcrPage</maml:name>
+          <maml:description>
+            <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+          <dev:type>
+            <maml:name>OfficePageRange</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -68553,11 +68860,42 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>Dpi</maml:name>
         <maml:description>
-          <maml:para>Raster density for OCR and PDF to Word or PowerPoint, from 36 through 600.</maml:para>
+          <maml:para>Raster density from 36 through 600 for OCR and PDF raster output to Word, PowerPoint or EPUB. With OCR, PDF to EPUB uses it for recognition and fixed-layout pages.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">Double</command:parameterValue>
         <dev:type>
           <maml:name>Double</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>EpubGrayscale</maml:name>
+        <maml:description>
+          <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>EpubReaderProfile</maml:name>
+        <maml:description>
+          <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EpubReaderProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -68707,6 +69045,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OcrLanguage</maml:name>
+        <maml:description>
+          <maml:para>Tesseract language expression for PDF to EPUB, for example eng or eng+pol. Enables OCR.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>OcrOptions</maml:name>
         <maml:description>
           <maml:para>Optional provider, session and recognition policies. Captured before execution; never serialized into a job.</maml:para>
@@ -68714,6 +69064,18 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         <command:parameterValue required="false" variableLength="false">OfficeOcrOptions</command:parameterValue>
         <dev:type>
           <maml:name>OfficeOcrOptions</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>OcrPage</maml:name>
+        <maml:description>
+          <maml:para>One-based PDF source pages eligible for EPUB OCR. Enables OCR and retains all selected pages.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficePageRange</command:parameterValue>
+        <dev:type>
+          <maml:name>OfficePageRange</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -69059,6 +69421,13 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
         </dev:remarks>
       </command:example>
       <command:example>
+        <maml:title>Convert a PDF to an EPUB that preserves each page as an image.</maml:title>
+        <dev:code>Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.epub -Options @{ Layout = 'FixedLayout' }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
         <maml:title>Convert a file pipeline and retain complete batch counts.</maml:title>
         <dev:code>Get-ChildItem ./reports -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory ./pdf -SummaryVariable summary&#xD;
             $summary</dev:code>
@@ -69077,6 +69446,370 @@ $notebook | Save-OfficeNotebook -Path ./notebook-without-outputs.ipynb</dev:code
       <command:example>
         <maml:title>Accumulate literal HTML pipeline records into one PDF.</maml:title>
         <dev:code>'&lt;h1&gt;Review&lt;/h1&gt;', '&lt;p&gt;Approved.&lt;/p&gt;' | Convert-OfficeDocument -Text { $_ } -From Html -To Pdf -OutputPath ./review.pdf</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Convert-OfficeEmailStore</command:name>
+      <command:verb>Convert</command:verb>
+      <command:noun>OfficeEmailStore</command:noun>
+      <maml:description>
+        <maml:para>Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Migrates a PST to a new, verified Thunderbird mailbox bundle with a durable checkpoint.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Convert-OfficeEmailStore</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CheckpointInterval</maml:name>
+          <maml:description>
+            <maml:para>Number of inspected items between checkpoints.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EmailConversionLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxItems</maml:name>
+          <maml:description>
+            <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.&#xD;
+The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.&#xD;
+If additional items remain, migration reports loss. Block prevents publication.&#xD;
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>OutputDirectory</maml:name>
+          <maml:description>
+            <maml:para>New migration bundle directory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="true" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Source PST file. Wildcards must resolve to one file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Resume</maml:name>
+          <maml:description>
+            <maml:para>During planning, checks for a checkpoint or an existing destination directory.&#xD;
+Conversion verifies the retained data and checks that the source, destination, loss policy&#xD;
+and item limit match the original migration.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Convert-OfficeEmailStore</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CheckpointInterval</maml:name>
+          <maml:description>
+            <maml:para>Number of inspected items between checkpoints.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="PSPath,FullName">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Exact source PST file path.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EmailConversionLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxItems</maml:name>
+          <maml:description>
+            <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.&#xD;
+The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.&#xD;
+If additional items remain, migration reports loss. Block prevents publication.&#xD;
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>OutputDirectory</maml:name>
+          <maml:description>
+            <maml:para>New migration bundle directory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Resume</maml:name>
+          <maml:description>
+            <maml:para>During planning, checks for a checkpoint or an existing destination directory.&#xD;
+Conversion verifies the retained data and checks that the source, destination, loss policy&#xD;
+and item limit match the original migration.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WhatIf</maml:name>
+          <maml:description>
+            <maml:para>Shows what would happen if the command runs.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Confirm</maml:name>
+          <maml:description>
+            <maml:para>Prompts for confirmation before running the command.</maml:para>
+          </maml:description>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CheckpointInterval</maml:name>
+        <maml:description>
+          <maml:para>Number of inspected items between checkpoints.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="PSPath,FullName">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Exact source PST file path.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LossPolicy</maml:name>
+        <maml:description>
+          <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EmailConversionLossPolicy</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxItems</maml:name>
+        <maml:description>
+          <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.&#xD;
+The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.&#xD;
+If additional items remain, migration reports loss. Block prevents publication.&#xD;
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>OutputDirectory</maml:name>
+        <maml:description>
+          <maml:para>New migration bundle directory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="true" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Source PST file. Wildcards must resolve to one file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Resume</maml:name>
+        <maml:description>
+          <maml:para>During planning, checks for a checkpoint or an existing destination directory.&#xD;
+Conversion verifies the retained data and checks that the source, destination, loss policy&#xD;
+and item limit match the original migration.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Email.Store.EmailStoreMailboxMigrationReport</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Migrate a local Outlook archive and return the report.</maml:title>
+        <dev:code>$report = Convert-OfficeEmailStore -Path ./Archive.pst -OutputDirectory ./Migrated</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Start a migration with explicit settings and reuse them to resume from a checkpoint.</maml:title>
+        <dev:code>$migration = @{ Path = './Archive.pst'; OutputDirectory = './Migrated'; LossPolicy = 'Warn'; MaxItems = 5000 }&#xD;
+            Convert-OfficeEmailStore @migration&#xD;
+            # After interruption, if the checkpoint exists:&#xD;
+            Convert-OfficeEmailStore @migration -Resume</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -95173,6 +95906,316 @@ Verified with only Structure checks.</maml:para>
             $evidence.Verification | Select-Object Status, ProviderName, Findings</dev:code>
         <dev:remarks>
           <maml:para>Network access remains disabled unless enabled in the supplied assessment options.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Get-OfficeEmailMigrationPlan</command:name>
+      <command:verb>Get</command:verb>
+      <command:noun>OfficeEmailMigrationPlan</command:noun>
+      <maml:description>
+        <maml:para>Plans an offline PST migration to a Thunderbird mailbox bundle without writing files.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>CanMigrate reports the outcome of source folder and destination checks. Convert-OfficeEmailStore counts items and enforces MaxItems during migration.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Get-OfficeEmailMigrationPlan</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CheckpointInterval</maml:name>
+          <maml:description>
+            <maml:para>Number of inspected items between checkpoints.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EmailConversionLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxItems</maml:name>
+          <maml:description>
+            <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.&#xD;
+The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.&#xD;
+If additional items remain, migration reports loss. Block prevents publication.&#xD;
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>OutputDirectory</maml:name>
+          <maml:description>
+            <maml:para>New migration bundle directory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="true" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Source PST file. Wildcards must resolve to one file.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Resume</maml:name>
+          <maml:description>
+            <maml:para>During planning, checks for a checkpoint or an existing destination directory.&#xD;
+Conversion verifies the retained data and checks that the source, destination, loss policy&#xD;
+and item limit match the original migration.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Get-OfficeEmailMigrationPlan</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>CheckpointInterval</maml:name>
+          <maml:description>
+            <maml:para>Number of inspected items between checkpoints.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="PSPath,FullName">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Exact source PST file path.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EmailConversionLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxItems</maml:name>
+          <maml:description>
+            <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.&#xD;
+The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.&#xD;
+If additional items remain, migration reports loss. Block prevents publication.&#xD;
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+          <maml:name>OutputDirectory</maml:name>
+          <maml:description>
+            <maml:para>New migration bundle directory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Resume</maml:name>
+          <maml:description>
+            <maml:para>During planning, checks for a checkpoint or an existing destination directory.&#xD;
+Conversion verifies the retained data and checks that the source, destination, loss policy&#xD;
+and item limit match the original migration.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>CheckpointInterval</maml:name>
+        <maml:description>
+          <maml:para>Number of inspected items between checkpoints.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="PSPath,FullName">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Exact source PST file path.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LossPolicy</maml:name>
+        <maml:description>
+          <maml:para>Blocks known loss by default. Warn and Allow publish permitted omissions with diagnostics.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">EmailConversionLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Block</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Warn</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Allow</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EmailConversionLossPolicy</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxItems</maml:name>
+        <maml:description>
+          <maml:para>Maximum number of source items to inspect during migration. The default is 1,000,000.&#xD;
+The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.&#xD;
+If additional items remain, migration reports loss. Block prevents publication.&#xD;
+Warn and Allow can publish a verified bundle of messages written within the limit.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="1" aliases="none">
+        <maml:name>OutputDirectory</maml:name>
+        <maml:description>
+          <maml:para>New migration bundle directory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="true" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Source PST file. Wildcards must resolve to one file.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Resume</maml:name>
+        <maml:description>
+          <maml:para>During planning, checks for a checkpoint or an existing destination directory.&#xD;
+Conversion verifies the retained data and checks that the source, destination, loss policy&#xD;
+and item limit match the original migration.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Email.Store.EmailStoreMailboxMigrationPlan</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Inspect the source folder count, destination and checkpoint paths.</maml:title>
+        <dev:code>Get-OfficeEmailMigrationPlan -LiteralPath './Archive[2026].pst' -OutputDirectory ./Migrated</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
@@ -183316,6 +184359,7 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
     </command:details>
     <maml:description>
       <maml:para>Save replaces its destination after validation. PassThru returns the native write report.</maml:para>
+      <maml:para>Use -WhatIf to preview writing the EPUB or -Confirm to prompt before writing.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Document">
@@ -183340,6 +184384,18 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
           <command:parameterValue required="true" variableLength="false">EpubPublication</command:parameterValue>
           <dev:type>
             <maml:name>EpubPublication</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>GrayscaleImages</maml:name>
+          <maml:description>
+            <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -183376,6 +184432,25 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
           <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
           <dev:type>
             <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ReaderProfile</maml:name>
+          <maml:description>
+            <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub path.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>EpubReaderProfile</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -183442,6 +184517,18 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>GrayscaleImages</maml:name>
+        <maml:description>
+          <maml:para>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>MaxOutputBytes</maml:name>
         <maml:description>
           <maml:para>Maximum compressed output size.</maml:para>
@@ -183473,6 +184560,25 @@ nothing at it writes a non-terminating ObjectNotFound error.</maml:para>
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ReaderProfile</maml:name>
+        <maml:description>
+          <maml:para>Reader profile for EPUB output. Kobo requires a .kepub.epub path.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">EpubReaderProfile</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Standard</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Kobo</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SendToKindle</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EInkCompact</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">EInkLarge</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>EpubReaderProfile</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -219444,7 +220550,7 @@ and requires a document title; heuristic findings stay warnings.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Unsupported checks are reported as not applicable. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.</maml:para>
+      <maml:para>Unsupported checks are reported as not applicable. For Word, use Security to check a package or Accessibility to inspect document content. NativeReports retains native security, capability and PDF proof evidence. Options accepts typed check settings or hashtables; later values replace the matching settings group.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -219829,6 +220935,147 @@ and requires a document title; heuristic findings stay warnings.</maml:para>
         <dev:code>Test-OfficeDocument -LiteralPath .\Uploads\Proposal.docx -Check Security -Untrusted -Quiet</dev:code>
         <dev:remarks>
           <maml:para>Returns a Boolean after applying the untrusted package policy.</maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>Test-OfficeEmailMigration</command:name>
+      <command:verb>Test</command:verb>
+      <command:noun>OfficeEmailMigration</command:noun>
+      <maml:description>
+        <maml:para>Reopens a published mailbox bundle and verifies its contents against the migration manifest.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Reopens a published mailbox bundle and verifies its contents against the migration manifest.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Path">
+        <maml:name>Test-OfficeEmailMigration</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="true" pipelineInput="False" position="0" aliases="none">
+          <maml:name>Path</maml:name>
+          <maml:description>
+            <maml:para>Published bundle directory. Wildcards may select more than one bundle.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Quiet</maml:name>
+          <maml:description>
+            <maml:para>Returns one Boolean per resolved bundle. Check each result when a wildcard selects several bundles.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+      <command:syntaxItem parameterSetName="LiteralPath">
+        <maml:name>Test-OfficeEmailMigration</maml:name>
+        <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="PSPath,FullName">
+          <maml:name>LiteralPath</maml:name>
+          <maml:description>
+            <maml:para>Exact published bundle directory.</maml:para>
+          </maml:description>
+          <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+          <dev:type>
+            <maml:name>String</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>Quiet</maml:name>
+          <maml:description>
+            <maml:para>Returns one Boolean per resolved bundle. Check each result when a wildcard selects several bundles.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="PSPath,FullName">
+        <maml:name>LiteralPath</maml:name>
+        <maml:description>
+          <maml:para>Exact published bundle directory.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="true" variableLength="false" globbing="true" pipelineInput="False" position="0" aliases="none">
+        <maml:name>Path</maml:name>
+        <maml:description>
+          <maml:para>Published bundle directory. Wildcards may select more than one bundle.</maml:para>
+        </maml:description>
+        <command:parameterValue required="true" variableLength="false">String</command:parameterValue>
+        <dev:type>
+          <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>Quiet</maml:name>
+        <maml:description>
+          <maml:para>Returns one Boolean per resolved bundle. Check each result when a wildcard selects several bundles.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Email.Store.EmailStoreMailboxMigrationVerification</maml:name>
+        </dev:type>
+      </command:returnValue>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>System.Boolean</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Check the published bundle and return its reconciliation counts.</maml:title>
+        <dev:code>Test-OfficeEmailMigration -LiteralPath ./Migrated</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>

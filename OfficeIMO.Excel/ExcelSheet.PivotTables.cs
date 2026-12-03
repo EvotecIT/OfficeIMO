@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel {
             _excelDocument.TryGetDeferredDirectTabularPivotSource(sourceSheet, r1, c1, r2, c2, out var deferredPivotSource);
 
             WriteLockWorksheetPreparationOnly(() => {
-                if (!ReferenceEquals(sourceSheet.SheetElement, SheetElement)) sourceSheet.MaterializePendingDirectCellValues();
+                if (sourceSheet.SheetEntryMarkup != SheetEntryMarkup) sourceSheet.MaterializePendingDirectCellValues();
                 Stopwatch? pivotWatch = EffectiveExecution.OnTiming == null ? null : Stopwatch.StartNew();
                 void ReportPivotTiming(string operation) {
                     if (pivotWatch == null) {

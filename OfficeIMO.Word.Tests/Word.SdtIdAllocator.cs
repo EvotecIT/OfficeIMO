@@ -35,16 +35,17 @@ namespace OfficeIMO.Tests {
         public void SdtIdAllocator_RespectsExistingIdsOnReload() {
             using var document = WordDocument.Create();
 
-            document._document.Body ??= new Body();
-            document._document.Body.AppendChild(new SdtBlock(
-                new SdtProperties(new SdtId() { Val = 7 }),
-                new SdtContentBlock(new Paragraph(new Run(new Text("Hello"))))
-            ));
+            WordPartXml.EditBody(document, body => {
+                body.AppendChild(new SdtBlock(
+                    new SdtProperties(new SdtId() { Val = 7 }),
+                    new SdtContentBlock(new Paragraph(new Run(new Text("Hello"))))
+                ));
 
-            document._document.Body.AppendChild(new SdtBlock(
-                new SdtProperties(new SdtId() { Val = -5 }),
-                new SdtContentBlock(new Paragraph(new Run(new Text("Ignored"))))
-            ));
+                body.AppendChild(new SdtBlock(
+                    new SdtProperties(new SdtId() { Val = -5 }),
+                    new SdtContentBlock(new Paragraph(new Run(new Text("Ignored"))))
+                ));
+            });
 
             var initialize = CreateInitializeDelegate(document);
             initialize();

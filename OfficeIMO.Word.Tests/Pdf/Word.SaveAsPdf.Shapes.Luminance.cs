@@ -16,22 +16,24 @@ public partial class Word {
         document.AddParagraph("Before luminance shape");
         document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(112D), OfficeIMO.OfficeLength.Points(48D));
         document.AddParagraph("After luminance shape");
-        Wps.ShapeProperties properties = document.MainDocumentPartRoot.Document.Descendants<Wps.ShapeProperties>().Single();
-        A.PresetGeometry? geometry = properties.GetFirstChild<A.PresetGeometry>();
-        properties.RemoveAllChildren<A.NoFill>();
-        properties.RemoveAllChildren<A.SolidFill>();
-        properties.RemoveAllChildren<A.GradientFill>();
-        var fill = new A.SolidFill(new A.RgbColorModelHex(
-            new A.LuminanceModulation { Val = 50000 },
-            new A.Alpha { Val = 45000 },
-            new A.LuminanceOffset { Val = 20000 }) { Val = "4472C4" });
-        if (geometry != null) properties.InsertAfter(fill, geometry);
-        else properties.Append(fill);
-        A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
-        if (outline.Parent == null) properties.Append(outline);
-        outline.Width = 12700;
-        outline.RemoveAllChildren();
-        outline.Append(new A.SolidFill(new A.RgbColorModelHex { Val = "336699" }));
+        WordPartXml.EditDocument(document, root => {
+            Wps.ShapeProperties properties = root.Descendants<Wps.ShapeProperties>().Single();
+            A.PresetGeometry? geometry = properties.GetFirstChild<A.PresetGeometry>();
+            properties.RemoveAllChildren<A.NoFill>();
+            properties.RemoveAllChildren<A.SolidFill>();
+            properties.RemoveAllChildren<A.GradientFill>();
+            var fill = new A.SolidFill(new A.RgbColorModelHex(
+                new A.LuminanceModulation { Val = 50000 },
+                new A.Alpha { Val = 45000 },
+                new A.LuminanceOffset { Val = 20000 }) { Val = "4472C4" });
+            if (geometry != null) properties.InsertAfter(fill, geometry);
+            else properties.Append(fill);
+            A.Outline outline = properties.GetFirstChild<A.Outline>() ?? new A.Outline();
+            if (outline.Parent == null) properties.Append(outline);
+            outline.Width = 12700;
+            outline.RemoveAllChildren();
+            outline.Append(new A.SolidFill(new A.RgbColorModelHex { Val = "336699" }));
+        });
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using (var pdf = PdfPigDocument.Open(bytes)) {

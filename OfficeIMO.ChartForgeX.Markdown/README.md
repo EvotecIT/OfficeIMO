@@ -10,6 +10,14 @@ Reference this package in applications that need static diagrams. Each language 
 dotnet add package OfficeIMO.ChartForgeX.Markdown
 ```
 
+Add the converters for the destinations used in the examples:
+
+```sh
+dotnet add package OfficeIMO.Word.Markdown
+dotnet add package OfficeIMO.Markdown.Pdf
+dotnet add package OfficeIMO.Markup.PowerPoint
+```
+
 ## Draw.io files and fences
 
 Add the draw.io transform to the Markdown reader options. The fence contains the XML from a `.drawio` file. Use the plain or compressed draw.io XML saved by diagrams.net.

@@ -12,12 +12,14 @@ namespace OfficeIMO.Tests {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
             try {
-                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
-                    ExcelSheet sheet = document.AddSheet("CellWatches");
+                using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = created.AddSheet("CellWatches");
                     sheet.Cell(3, 3).SetValue("Watched");
-                    sheet.WorksheetPart.Worksheet.Append(new CellWatches(
-                        new CellWatch { CellReference = "C3" }));
-                    sheet.WorksheetPart.Worksheet.Save();
+
+                    using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, (workbookPart, worksheet) => {
+                        worksheet.Append(new CellWatches(
+                            new CellWatch { CellReference = "C3" }));
+                    });
 
                     document.Save(xlsOutputPath);
                 }
@@ -33,7 +35,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3, cellWatch.Column);
 
                 CellWatch projectedCellWatch = result.Document.Sheets.Single()
-                    .WorksheetPart.Worksheet
+                    .SdkWorksheetPart().Worksheet
                     .Elements<CellWatches>()
                     .Single()
                     .Elements<CellWatch>()

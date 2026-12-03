@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 new ExcelThreadedCommentOptions { Address = "C3", Text = "Duplicate existing", Id = existing.Id }
             }));
             Assert.Empty(second.GetThreadedComments());
-            Assert.Empty(second.WorksheetPart.WorksheetThreadedCommentsParts);
+            Assert.Empty(second.SdkWorksheetPart().WorksheetThreadedCommentsParts);
             Assert.Single(first.GetThreadedComments());
         }
 
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
                 new ExcelThreadedCommentOptions { Address = "B2", Text = "Invalid reply", ParentId = root }
             }));
             Assert.Empty(sheet.GetThreadedComments());
-            Assert.Empty(sheet.WorksheetPart.WorksheetThreadedCommentsParts);
+            Assert.Empty(sheet.SdkWorksheetPart().WorksheetThreadedCommentsParts);
         }
 
         [Fact]

@@ -69,17 +69,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Keeps a note drawing changed by setting or clearing one note loaded until the save, so each note costs the same
         /// however many the sheet has. Anything that reads the part stream instead calls <see cref="CommitCommentVmlChanges"/>
-        /// or <see cref="CommitPendingCommentDrawings"/> first; the package handed out through
-        /// <see cref="ExcelDocument.OpenXmlDocument"/> or <see cref="WorksheetPart"/> flushes it. Once the package is handed
-        /// out, edits write through.
+        /// or <see cref="CommitPendingCommentDrawings"/> first; <see cref="WorksheetPart"/> flushes it.
         /// </summary>
         private void KeepVmlDocument(ExcelPartRef part, XDocument doc) {
-            if (_excelDocument.IsOpenXmlDocumentExposed) {
-                PendingCommentVmlDocuments.Remove(part);
-                using var stream = part.OpenWrite();
-                doc.Save(stream);
-                return;
-            }
             PendingCommentVmlDocuments[part] = doc;
             MarkRequiresSavePreparation();
         }
@@ -93,7 +85,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Flushes the kept note drawings of every worksheet before something reads part streams across the workbook.</summary>
         internal static void CommitPendingCommentDrawings(ExcelPartRef workbook) {
             foreach (ExcelPartRef worksheetPart in workbook.PartsOfKind(ExcelPartKind.Worksheet)) {
-                if (WorksheetPersistenceStates.TryGetValue(worksheetPart.SdkPart!, out WorksheetPersistenceState? state)
+                if (WorksheetPersistenceStates.TryGetValue(worksheetPart.Identity!, out WorksheetPersistenceState? state)
                     && state.CommentVmlDocuments.Count > 0) {
                     CommitCommentVmlDocuments(worksheetPart, state);
                 }

@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing;
+using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Word;
 using Xunit;
@@ -42,12 +43,13 @@ namespace OfficeIMO.Tests {
             WordShapeGroup imported = Assert.IsType<WordShapeGroup>(importedParagraph.ShapeGroup);
             Assert.Equal(2, imported.ChildCount);
             Assert.False(importedParagraph.IsShape);
-            Wpg.WordprocessingGroup xmlGroup = importedParagraph._run!
+            Wpg.WordprocessingGroup xmlGroup = importedParagraph.RunXml()!
                 .Descendants<Wpg.WordprocessingGroup>().Single();
             Wps.WordprocessingShape first = xmlGroup.Descendants<Wps.WordprocessingShape>().First();
             Assert.Equal("336699", first.Descendants<RgbColorModelHex>().First().Val!.Value);
-            Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2010)
-                .Validate(reloaded._wordprocessingDocument));
+            using (var package = WordprocessingDocument.Open(new MemoryStream(reloaded.ToBytes(), writable: false), false)) {
+                Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2010).Validate(package));
+            }
         }
 
         [Fact]
@@ -76,8 +78,9 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(persisted);
             Assert.Equal(WordDrawingPlacementKind.Anchored, persisted.Placement);
             Assert.Equal(224D, persisted.Width.ToPoints(), 6);
-            Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2010)
-                .Validate(reloaded._wordprocessingDocument));
+            using (var package = WordprocessingDocument.Open(new MemoryStream(reloaded.ToBytes(), writable: false), false)) {
+                Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2010).Validate(package));
+            }
         }
 
         [Fact]
@@ -107,10 +110,9 @@ namespace OfficeIMO.Tests {
                 RequireSectionHeader(document, 0, DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues.Default)
                     .AddPageNumber(WordPageNumberStyle.VerticalOutline2);
 
-                var mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                IEnumerable<OpenXmlElement> roots = new[] { (OpenXmlElement)mainPart.Document! }
-                    .Concat(mainPart.HeaderParts.Select(part => (OpenXmlElement)part.Header!))
-                    .Concat(mainPart.FooterParts.Select(part => (OpenXmlElement)part.Footer!));
+                IEnumerable<OpenXmlElement> roots = new[] { (OpenXmlElement)WordPartXml.Document(document) }
+                    .Concat(WordPartXml.Headers(document))
+                    .Concat(WordPartXml.Footers(document)).ToList();
                 uint[] ids = roots.SelectMany(root => root.Descendants<DW.DocProperties>()).Select(properties => properties.Id!.Value)
                     .Concat(roots.SelectMany(root => root.Descendants<PIC.NonVisualDrawingProperties>()).Select(properties => properties.Id!.Value))
                     .Concat(roots.SelectMany(root => root.Descendants<Wpg.NonVisualDrawingProperties>()).Select(properties => properties.Id!.Value))
@@ -118,8 +120,9 @@ namespace OfficeIMO.Tests {
                     .ToArray();
                 Assert.Equal(ids.Length, ids.Distinct().Count());
                 Assert.All(ids.Where(id => id != 100U), id => Assert.True(id > 100U));
+                using var package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes(), writable: false), false);
                 var validationErrors = new OpenXmlValidator(FileFormatVersions.Office2010)
-                    .Validate(document._wordprocessingDocument)
+                    .Validate(package)
                     .Where(error => error.Id != "Sch_AttributeValueDataTypeDetailed" ||
                                     error.Description?.Contains("attribute 'title' has invalid value ''", StringComparison.Ordinal) != true)
                     .ToList();

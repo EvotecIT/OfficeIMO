@@ -39,20 +39,23 @@ public partial class Word {
     [InlineData(WordFileFormat.Doc, false)]
     public void SaveAsPdf_AutomaticRunColorInDerivedStyleOverridesInheritedRgb(WordFileFormat format, bool characterStyle) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties ??= new StyleRunProperties();
-        normal.StyleRunProperties.Color = new Color { Val = "FF0000" };
-        styles.Append(new Style(new StyleName { Val = "Automatic foreground" }, new BasedOn { Val = characterStyle ? "DefaultParagraphFont" : "Normal" },
-            new StyleRunProperties(new Color { Val = "auto" })) {
-            StyleId = "AutomaticForeground", Type = characterStyle ? StyleValues.Character : StyleValues.Paragraph, CustomStyle = true
+        WordPartXml.EditStyles(source, styles => {
+            Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleRunProperties ??= new StyleRunProperties();
+            normal.StyleRunProperties.Color = new Color { Val = "FF0000" };
+            styles.Append(new Style(new StyleName { Val = "Automatic foreground" }, new BasedOn { Val = characterStyle ? "DefaultParagraphFont" : "Normal" },
+                new StyleRunProperties(new Color { Val = "auto" })) {
+                StyleId = "AutomaticForeground", Type = characterStyle ? StyleValues.Character : StyleValues.Paragraph, CustomStyle = true
+            });
         });
         WordParagraph paragraph = source.AddParagraph("StyledColorMarker");
         paragraph.ShadingFillColor = OfficeColor.Parse("010203");
         if (characterStyle) {
-            Run run = paragraph._paragraph.Elements<Run>().Single();
-            run.RunProperties ??= new RunProperties();
-            run.RunProperties.RunStyle = new RunStyle { Val = "AutomaticForeground" };
+            paragraph.Edit(p => {
+                Run run = p.Elements<Run>().Single();
+                run.RunProperties ??= new RunProperties();
+                run.RunProperties.RunStyle = new RunStyle { Val = "AutomaticForeground" };
+            });
         } else paragraph.SetStyleId("AutomaticForeground");
         AssertAutomaticRunColorPdf(source, format, "StyledColorMarker", true, "010203");
     }
@@ -94,10 +97,11 @@ public partial class Word {
             paragraph.ShadingFillColor = OfficeColor.Parse("010203");
         }
         paragraph.Style = WordParagraphStyles.Heading1;
-        Style heading = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!
-            .Elements<Style>().Single(style => style.StyleId?.Value == "Heading1");
-        heading.StyleRunProperties ??= new StyleRunProperties();
-        heading.StyleRunProperties.Color = new Color { Val = direct ? "FF0000" : "auto" };
+        WordPartXml.EditStyles(source, styles => {
+            Style heading = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Heading1");
+            heading.StyleRunProperties ??= new StyleRunProperties();
+            heading.StyleRunProperties.Color = new Color { Val = direct ? "FF0000" : "auto" };
+        });
         if (direct) paragraph.RunColorValue = "auto";
         // Both the cell fill and a body heading's own fill are painted behind the heading text.
         AssertAutomaticRunColorPdf(source, format, "HeadingColorMarker", true, placement == "cell" ? "000080" : "010203");
@@ -108,17 +112,18 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_ConditionalTableAutomaticRunColorOverridesInheritedRgb(bool dark) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        foreach (string styleId in new[] { "BaseColorTable", "AutomaticColorTable" }) {
-            Style style = new(new StyleName { Val = styleId }) { StyleId = styleId, Type = StyleValues.Table, CustomStyle = true };
-            if (styleId == "AutomaticColorTable") style.Append(new BasedOn { Val = "BaseColorTable" });
-            style.Append(new TableStyleProperties(new RunPropertiesBaseStyle(new Color { Val = styleId == "BaseColorTable" ? "FF0000" : "auto" })) {
-                Type = TableStyleOverrideValues.FirstRow
-            });
-            styles.Append(style);
-        }
+        WordPartXml.EditStyles(source, styles => {
+            foreach (string styleId in new[] { "BaseColorTable", "AutomaticColorTable" }) {
+                Style style = new(new StyleName { Val = styleId }) { StyleId = styleId, Type = StyleValues.Table, CustomStyle = true };
+                if (styleId == "AutomaticColorTable") style.Append(new BasedOn { Val = "BaseColorTable" });
+                style.Append(new TableStyleProperties(new RunPropertiesBaseStyle(new Color { Val = styleId == "BaseColorTable" ? "FF0000" : "auto" })) {
+                    Type = TableStyleOverrideValues.FirstRow
+                });
+                styles.Append(style);
+            }
+        });
         WordTable table = source.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = "AutomaticColorTable" };
+        table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "AutomaticColorTable" });
         table.ConditionalFormattingFirstRow = true;
         WordTableCell cell = table.Rows[0].Cells[0];
         if (dark) cell.ShadingFillColor = OfficeColor.Parse("000080");
@@ -187,9 +192,9 @@ public partial class Word {
         Style style = new(new StyleName { Val = "Navy header" }) { StyleId = "NavyHeader", Type = StyleValues.Table, CustomStyle = true };
         style.Append(new TableStyleProperties(new TableStyleConditionalFormattingTableCellProperties(
             new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "000080" })) { Type = TableStyleOverrideValues.FirstRow });
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(source, styles => styles.Append(style));
         WordTable table = source.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = "NavyHeader" };
+        table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "NavyHeader" });
         table.ConditionalFormattingFirstRow = true;
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "HeaderColorMarker";

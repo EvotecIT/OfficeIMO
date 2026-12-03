@@ -1,3 +1,6 @@
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+using DocumentFormat.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
@@ -15,32 +18,33 @@ public partial class Word {
     public void SaveAsPdf_MixedPictureRunPreservesFollowingDrawable(string kind, bool leadingText) {
         string sourcePath = Path.Combine(_directoryWithFiles, $"PdfMixedRunDrawable-{kind}-{leadingText}.docx");
         using WordDocument document = WordDocument.Create(sourcePath);
-        _ = document._wordprocessingDocument;
         WordParagraph paragraph = document.AddParagraph(leadingText ? "BeforeDrawable" : string.Empty);
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
         paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
-        W.Run sourceRun = paragraph._run!;
-        W.Run drawableRun;
+        OfficeXmlNode drawableRun;
         if (kind == "chart") {
             WordChart chart = document.AddChart("MixedRunChart",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(160));
             chart.AddPie("One", 3);
             chart.AddPie("Two", 4);
-            drawableRun = chart.Drawing!.Ancestors<W.Run>().Single();
+            drawableRun = document.Paragraphs.Last().ParagraphNode.Child(WordXml.W, "r");
+            Assert.True(drawableRun.Child(WordXml.W, "drawing").Exists);
         } else {
             WordShape shape = document.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(18), OfficeIMO.OfficeColor.Parse("#CCB399"), OfficeIMO.OfficeColor.Parse("#1A334D"), OfficeIMO.OfficeLength.Points(2.5));
-            drawableRun = shape.SdkShapeRun();
+            drawableRun = shape.ShapeRunNode;
         }
-        W.Paragraph drawableParagraph = drawableRun.Ancestors<W.Paragraph>().Single();
-        foreach (var child in drawableRun.ChildElements.Where(child => child is not W.RunProperties).ToArray()) {
-            child.Remove();
-            sourceRun.Append(child);
-        }
-        drawableParagraph.Remove();
-        sourceRun.Append(new W.Text("AfterDrawable"));
+        // The drawable's paragraph is the last body paragraph; its run content moves into the picture's run.
+        Assert.Equal(document.Paragraphs.Last().ParagraphNode, drawableRun.Parent);
+        OpenXmlElement[] moved = WordNodeXml.Read<W.Run>(drawableRun).ChildElements
+            .Where(child => child is not W.RunProperties).Select(child => child.CloneNode(true)).ToArray();
+        WordPartXml.EditBody(document, body => body.Elements<W.Paragraph>().Last().Remove());
+        paragraph.EditRun(sourceRun => {
+            sourceRun.Append(moved);
+            sourceRun.Append(new W.Text("AfterDrawable"));
+        });
         document.Save();
-        string sourceXml = document._wordprocessingDocument.MainDocumentPart!.Document.OuterXml;
+        string sourceXml = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
-        Assert.Equal(sourceXml, document._wordprocessingDocument.MainDocumentPart.Document.OuterXml);
+        Assert.Equal(sourceXml, WordPartXml.Document(document).OuterXml);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Single(pdf.GetPages().SelectMany(page => page.GetImages()));
         var words = pdf.GetPages().SelectMany(page => page.GetWords()).ToArray();

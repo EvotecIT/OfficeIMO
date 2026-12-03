@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -8,8 +7,6 @@ namespace OfficeIMO.Excel {
     /// The wrapper remains associated with its workbook across saves.
     /// </summary>
     public sealed class ExcelBuiltinDocumentProperties {
-        private SpreadsheetDocument Document => _document._spreadSheetDocument
-            ?? throw new ObjectDisposedException(nameof(ExcelDocument));
         private readonly ExcelDocument _document;
 
         /// <summary>
@@ -25,7 +22,7 @@ namespace OfficeIMO.Excel {
         private void EnsureCorePropertiesPart() {
             // Touch the package properties to ensure the backing object is initialized.
             try {
-                GC.KeepAlive(Document.PackageProperties);
+                _document.TouchMaterializedPackageProperties();
             } catch (ObjectDisposedException) {
                 // Package properties are best-effort when the package is already disposed.
             } catch (InvalidOperationException) {
@@ -33,25 +30,25 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private string? GetText(int ns, string name, Func<SpreadsheetDocument, string?> get) =>
-            _document.TryReadOwnedCoreProperty(ns, name, out string? value) ? value : get(Document);
+        private string? GetText(int ns, string name) =>
+            _document.TryReadOwnedCoreProperty(ns, name, out string? value) ? value : _document.ReadMaterializedCoreText(name);
 
-        private void SetText(int ns, string name, string? value, Action<SpreadsheetDocument, string?> set) {
+        private void SetText(int ns, string name, string? value) {
             if (_document.TrySetOwnedCoreProperty(ns, name, value)) return;
             EnsureCorePropertiesPart();
-            set(Document, value);
+            _document.WriteMaterializedCoreText(name, value);
             _document.MarkPackagePropertiesDirty();
         }
 
-        private DateTime? GetDate(int ns, string name, Func<SpreadsheetDocument, DateTime?> get) {
-            if (!_document.TryReadOwnedCoreProperty(ns, name, out string? value)) return get(Document);
+        private DateTime? GetDate(int ns, string name) {
+            if (!_document.TryReadOwnedCoreProperty(ns, name, out string? value)) return _document.ReadMaterializedCoreDate(name);
             return value == null ? null : XmlConvert.ToDateTime(value, XmlDateTimeSerializationMode.Utc);
         }
 
-        private void SetDate(int ns, string name, DateTime? value, Action<SpreadsheetDocument, DateTime?> set) {
+        private void SetDate(int ns, string name, DateTime? value) {
             if (_document.TrySetOwnedCoreProperty(ns, name, value.HasValue ? FormatPackageDate(value.Value) : null)) return;
             EnsureCorePropertiesPart();
-            set(Document, value);
+            _document.WriteMaterializedCoreDate(name, value);
             _document.MarkPackagePropertiesDirty();
         }
 
@@ -62,74 +59,74 @@ namespace OfficeIMO.Excel {
 
         /// <summary>The document creator/author.</summary>
         public string? Creator {
-            get => GetText(OfficeXmlNamespaces.DublinCore, "creator", static package => package.PackageProperties.Creator);
-            set => SetText(OfficeXmlNamespaces.DublinCore, "creator", value, static (package, current) => package.PackageProperties.Creator = current);
+            get => GetText(OfficeXmlNamespaces.DublinCore, "creator");
+            set => SetText(OfficeXmlNamespaces.DublinCore, "creator", value);
         }
 
         /// <summary>Document title.</summary>
         public string? Title {
-            get => GetText(OfficeXmlNamespaces.DublinCore, "title", static package => package.PackageProperties.Title);
-            set => SetText(OfficeXmlNamespaces.DublinCore, "title", value, static (package, current) => package.PackageProperties.Title = current);
+            get => GetText(OfficeXmlNamespaces.DublinCore, "title");
+            set => SetText(OfficeXmlNamespaces.DublinCore, "title", value);
         }
 
         /// <summary>Document description/summary.</summary>
         public string? Description {
-            get => GetText(OfficeXmlNamespaces.DublinCore, "description", static package => package.PackageProperties.Description);
-            set => SetText(OfficeXmlNamespaces.DublinCore, "description", value, static (package, current) => package.PackageProperties.Description = current);
+            get => GetText(OfficeXmlNamespaces.DublinCore, "description");
+            set => SetText(OfficeXmlNamespaces.DublinCore, "description", value);
         }
 
         /// <summary>Document category.</summary>
         public string? Category {
-            get => GetText(OfficeXmlNamespaces.CoreProperties, "category", static package => package.PackageProperties.Category);
-            set => SetText(OfficeXmlNamespaces.CoreProperties, "category", value, static (package, current) => package.PackageProperties.Category = current);
+            get => GetText(OfficeXmlNamespaces.CoreProperties, "category");
+            set => SetText(OfficeXmlNamespaces.CoreProperties, "category", value);
         }
 
         /// <summary>Comma- or space-separated keywords.</summary>
         public string? Keywords {
-            get => GetText(OfficeXmlNamespaces.CoreProperties, "keywords", static package => package.PackageProperties.Keywords);
-            set => SetText(OfficeXmlNamespaces.CoreProperties, "keywords", value, static (package, current) => package.PackageProperties.Keywords = current);
+            get => GetText(OfficeXmlNamespaces.CoreProperties, "keywords");
+            set => SetText(OfficeXmlNamespaces.CoreProperties, "keywords", value);
         }
 
         /// <summary>Document subject.</summary>
         public string? Subject {
-            get => GetText(OfficeXmlNamespaces.DublinCore, "subject", static package => package.PackageProperties.Subject);
-            set => SetText(OfficeXmlNamespaces.DublinCore, "subject", value, static (package, current) => package.PackageProperties.Subject = current);
+            get => GetText(OfficeXmlNamespaces.DublinCore, "subject");
+            set => SetText(OfficeXmlNamespaces.DublinCore, "subject", value);
         }
 
         /// <summary>Revision number.</summary>
         public string? Revision {
-            get => GetText(OfficeXmlNamespaces.CoreProperties, "revision", static package => package.PackageProperties.Revision);
-            set => SetText(OfficeXmlNamespaces.CoreProperties, "revision", value, static (package, current) => package.PackageProperties.Revision = current);
+            get => GetText(OfficeXmlNamespaces.CoreProperties, "revision");
+            set => SetText(OfficeXmlNamespaces.CoreProperties, "revision", value);
         }
 
         /// <summary>Last modified by user.</summary>
         public string? LastModifiedBy {
-            get => GetText(OfficeXmlNamespaces.CoreProperties, "lastModifiedBy", static package => package.PackageProperties.LastModifiedBy);
-            set => SetText(OfficeXmlNamespaces.CoreProperties, "lastModifiedBy", value, static (package, current) => package.PackageProperties.LastModifiedBy = current);
+            get => GetText(OfficeXmlNamespaces.CoreProperties, "lastModifiedBy");
+            set => SetText(OfficeXmlNamespaces.CoreProperties, "lastModifiedBy", value);
         }
 
         /// <summary>Document version.</summary>
         public string? Version {
-            get => GetText(OfficeXmlNamespaces.CoreProperties, "version", static package => package.PackageProperties.Version);
-            set => SetText(OfficeXmlNamespaces.CoreProperties, "version", value, static (package, current) => package.PackageProperties.Version = current);
+            get => GetText(OfficeXmlNamespaces.CoreProperties, "version");
+            set => SetText(OfficeXmlNamespaces.CoreProperties, "version", value);
         }
 
         /// <summary>Creation timestamp (UTC).</summary>
         public DateTime? Created {
-            get => GetDate(OfficeXmlNamespaces.DublinCoreTerms, "created", static package => package.PackageProperties.Created);
-            set => SetDate(OfficeXmlNamespaces.DublinCoreTerms, "created", value, static (package, current) => package.PackageProperties.Created = current);
+            get => GetDate(OfficeXmlNamespaces.DublinCoreTerms, "created");
+            set => SetDate(OfficeXmlNamespaces.DublinCoreTerms, "created", value);
         }
 
         /// <summary>Last modified timestamp (UTC).</summary>
         public DateTime? Modified {
-            get => GetDate(OfficeXmlNamespaces.DublinCoreTerms, "modified", static package => package.PackageProperties.Modified);
-            set => SetDate(OfficeXmlNamespaces.DublinCoreTerms, "modified", value, static (package, current) => package.PackageProperties.Modified = current);
+            get => GetDate(OfficeXmlNamespaces.DublinCoreTerms, "modified");
+            set => SetDate(OfficeXmlNamespaces.DublinCoreTerms, "modified", value);
         }
 
         /// <summary>Last printed timestamp (UTC).</summary>
         public DateTime? LastPrinted {
-            get => GetDate(OfficeXmlNamespaces.CoreProperties, "lastPrinted", static package => package.PackageProperties.LastPrinted);
-            set => SetDate(OfficeXmlNamespaces.CoreProperties, "lastPrinted", value, static (package, current) => package.PackageProperties.LastPrinted = current);
+            get => GetDate(OfficeXmlNamespaces.CoreProperties, "lastPrinted");
+            set => SetDate(OfficeXmlNamespaces.CoreProperties, "lastPrinted", value);
         }
     }
 }

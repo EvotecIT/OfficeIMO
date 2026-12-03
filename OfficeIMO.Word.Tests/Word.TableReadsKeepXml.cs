@@ -12,16 +12,15 @@ namespace OfficeIMO.Tests {
                 // Cells as other producers often write them: no tcPr, and a nested table without tcPr either.
                 var nested = new Table(new TableGrid(new GridColumn()),
                     new TableRow(new TableCell(new Paragraph(new Run(new Text("Nested"))))));
-                source._document.Body!.Append(new Table(new TableGrid(new GridColumn(), new GridColumn()),
+                WordPartXml.EditBody(source, body => body.Append(new Table(new TableGrid(new GridColumn(), new GridColumn()),
                     new TableRow(new TableCell(new Paragraph(new Run(new Text("A1")))), new TableCell(new Paragraph(new Run(new Text("B1"))))),
-                    new TableRow(new TableCell(new Paragraph(new Run(new Text("A2"))), nested), new TableCell(new Paragraph(new Run(new Text("B2")))))));
+                    new TableRow(new TableCell(new Paragraph(new Run(new Text("A2"))), nested), new TableCell(new Paragraph(new Run(new Text("B2"))))))));
                 source.Save(input);
             }
             input.Position = 0;
             using var document = WordDocument.Load(input);
-            Body body = document._document.Body!;
-            Assert.Empty(body.Descendants<TableCellProperties>());
-            string before = body.OuterXml;
+            Assert.Empty(WordPartXml.Body(document).Descendants<TableCellProperties>());
+            string before = WordPartXml.Body(document).OuterXml;
 
             WordTable table = Assert.Single(document.Tables);
             Assert.Equal(2, table.RowCount);
@@ -43,11 +42,11 @@ namespace OfficeIMO.Tests {
             Assert.Empty(document.Images);
             Assert.Empty(document.ParagraphsImages);
 
-            Assert.Equal(before, body.OuterXml);
+            Assert.Equal(before, WordPartXml.Body(document).OuterXml);
 
             // A write still provisions tcPr, for the written cell only.
             table.Rows[0].Cells[1].ShadingFillColor = OfficeColor.Parse("#FF0000");
-            Assert.Equal("FF0000", Assert.Single(body.Descendants<TableCellProperties>()).Shading!.Fill!.Value);
+            Assert.Equal("FF0000", Assert.Single(WordPartXml.Body(document).Descendants<TableCellProperties>()).Shading!.Fill!.Value);
         }
     }
 }

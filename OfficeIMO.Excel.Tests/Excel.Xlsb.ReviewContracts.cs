@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(package, writable: false));
             ExcelSheet result = Assert.Single(reloaded.Sheets);
             Assert.Equal("B2:D4", Assert.Single(result.GetMergedRanges()).A1Range);
-            Assert.Equal("B2:D4", result.WorksheetPart.Worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetDimension>()?.Reference?.Value);
+            Assert.Equal("B2:D4", result.SdkWorksheetPart().Worksheet.GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.SheetDimension>()?.Reference?.Value);
         }
 
         [Fact]

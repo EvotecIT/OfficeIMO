@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         /// default-width change or count as empty when cleared; a loaded width that merely equals the default stays as
         /// authored. The table holds no strong references, so removed definitions are released with the DOM.
         /// </summary>
-        internal System.Runtime.CompilerServices.ConditionalWeakTable<object, AssignedColumnWidth> DefaultWidthColumns { get; } = new();
+        internal ExcelNodeTable<AssignedColumnWidth> DefaultWidthColumns { get; } = new();
 
         /// <summary>The width the library last assigned to a column it created.</summary>
         internal sealed class AssignedColumnWidth {
@@ -29,9 +29,9 @@ namespace OfficeIMO.Excel {
                 List<OfficeXmlNode> columns = GetWorksheetColumns(part.Root);
                 for (int position = 0; position < columns.Count; position++) {
                     OfficeXmlNode column = columns[position];
-                    if (column.SdkElement is not { } identity || !DefaultWidthColumns.TryGetValue(identity, out AssignedColumnWidth? assigned)) continue;
+                    if (!DefaultWidthColumns.TryGetValue(column, out AssignedColumnWidth? assigned)) continue;
                     if (!state.TryGetValue(uri, out var entries)) state[uri] = entries = new();
-                    entries.Add((position, column.UInt32Attribute("min"), column.UInt32Attribute("max"), assigned.Width));
+                    entries.Add((position, column.UInt32Attribute("min"), column.UInt32Attribute("max"), assigned!.Width));
                 }
             }
 
@@ -47,9 +47,9 @@ namespace OfficeIMO.Excel {
                 foreach (var entry in entries) {
                     if (entry.Position >= columns.Count) continue;
                     OfficeXmlNode column = columns[entry.Position];
-                    if (column.SdkElement is not { } identity || column.UInt32Attribute("min") != entry.Min
-                        || column.UInt32Attribute("max") != entry.Max || DefaultWidthColumns.TryGetValue(identity, out _)) continue;
-                    DefaultWidthColumns.Add(identity, new AssignedColumnWidth(entry.Width));
+                    if (column.UInt32Attribute("min") != entry.Min
+                        || column.UInt32Attribute("max") != entry.Max || DefaultWidthColumns.Contains(column)) continue;
+                    DefaultWidthColumns.Set(column, new AssignedColumnWidth(entry.Width));
                 }
             }
         }
@@ -58,21 +58,17 @@ namespace OfficeIMO.Excel {
         /// Registers the copies of library-created default-width columns after a worksheet is cloned, so the copy keeps
         /// following the default width. Columns are paired by position and range; a mismatch registers nothing.
         /// </summary>
-        internal void CarryDefaultWidthColumns(ExcelDocument source, object? sourceWorksheet, object? copiedWorksheet) =>
-            CarryDefaultWidthColumns(source, OfficeXmlNode.FromSdk(sourceWorksheet), OfficeXmlNode.FromSdk(copiedWorksheet));
-
         internal void CarryDefaultWidthColumns(ExcelDocument source, OfficeXmlNode sourceWorksheet, OfficeXmlNode copiedWorksheet) {
             List<OfficeXmlNode> sourceColumns = GetWorksheetColumns(sourceWorksheet);
             List<OfficeXmlNode> copiedColumns = GetWorksheetColumns(copiedWorksheet);
             if (sourceColumns.Count != copiedColumns.Count) return;
             for (int index = 0; index < sourceColumns.Count; index++) {
                 OfficeXmlNode original = sourceColumns[index], copy = copiedColumns[index];
-                if (original.SdkElement is { } originalIdentity && copy.SdkElement is { } copyIdentity
-                    && source.DefaultWidthColumns.TryGetValue(originalIdentity, out AssignedColumnWidth? assigned)
+                if (source.DefaultWidthColumns.TryGetValue(original, out AssignedColumnWidth? assigned)
                     && original.UInt32Attribute("min") == copy.UInt32Attribute("min")
                     && original.UInt32Attribute("max") == copy.UInt32Attribute("max")
-                    && !DefaultWidthColumns.TryGetValue(copyIdentity, out _)) {
-                    DefaultWidthColumns.Add(copyIdentity, new AssignedColumnWidth(assigned.Width));
+                    && !DefaultWidthColumns.Contains(copy)) {
+                    DefaultWidthColumns.Set(copy, new AssignedColumnWidth(assigned!.Width));
                 }
             }
         }
@@ -86,9 +82,8 @@ namespace OfficeIMO.Excel {
         /// Gives a copied worksheet the hidden or very hidden state of its source. The state lives on the workbook's
         /// <c>sheet</c> entry, not in the worksheet part, so a copy of the part alone is always visible.
         /// </summary>
-        private static void CopyWorksheetVisibility(object sourceSheet, object copiedSheet) {
-            OfficeXmlNode source = OfficeXmlNode.FromSdk(sourceSheet);
-            OfficeXmlNode.FromSdk(copiedSheet).SetAttribute("state", IsHiddenTab(source) ? source.Attribute("state") : null);
+        private static void CopyWorksheetVisibility(OfficeXmlNode source, OfficeXmlNode copiedSheet) {
+            copiedSheet.SetAttribute("state", IsHiddenTab(source) ? source.Attribute("state") : null);
         }
 
         /// <summary>

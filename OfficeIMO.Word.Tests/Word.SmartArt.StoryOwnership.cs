@@ -42,7 +42,7 @@ public sealed class WordSmartArtStoryOwnershipTests {
         if (type is WordSmartArtType.BasicProcess or WordSmartArtType.Cycle)
             Assert.Equal("Added after reopening", editedArt.GetNodeText(editedArt.NodeCount - 1));
         AssertStoryParts(edited, editedArt, footer, type);
-        var errors = new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(edited._wordprocessingDocument).ToList();
+        var errors = WordSchemaChecks.ValidatePackage(edited.ToBytes());
         Assert.True(errors.Count == 0, string.Join(Environment.NewLine,
             errors.Select(error => $"{error.Part?.Uri} {error.Path?.XPath}: {error.Description}")));
     }

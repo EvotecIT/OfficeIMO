@@ -15,14 +15,14 @@ public partial class Word {
     [InlineData("trailing-own-run")]
     public void SaveAsPdf_LineBreakAfterTextKeepsThatLinesHeight(string placement) {
         double plain = RenderLineBreakBaselines(paragraph => {
-            paragraph._paragraph.Append(LineBreakRun("LINEA", null, breakAfter: true), LineBreakRun("LINEB", null));
+            paragraph.Append(LineBreakRun("LINEA", null, breakAfter: true), LineBreakRun("LINEB", null));
         })["LINEA"];
         double withLargeBreak = RenderLineBreakBaselines(paragraph => {
-            paragraph._paragraph.Append(LineBreakRun("LINEA", null));
+            paragraph.Append(LineBreakRun("LINEA", null));
             switch (placement) {
-                case "own-run": paragraph._paragraph.Append(LineBreakRun(null, 72, breakAfter: true), LineBreakRun("LINEB", null)); break;
-                case "start-of-run": paragraph._paragraph.Append(LineBreakRun("LINEB", 72, breakBefore: true)); break;
-                default: paragraph._paragraph.Append(LineBreakRun(null, 72, breakAfter: true)); break;
+                case "own-run": paragraph.Append(LineBreakRun(null, 72, breakAfter: true), LineBreakRun("LINEB", null)); break;
+                case "start-of-run": paragraph.Append(LineBreakRun("LINEB", 72, breakBefore: true)); break;
+                default: paragraph.Append(LineBreakRun(null, 72, breakAfter: true)); break;
             }
         })["LINEA"];
         Assert.Equal(plain, withLargeBreak, 1);
@@ -30,9 +30,9 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_LineHoldingOnlyABreakTakesTheBreakFont() {
-        Dictionary<string, double> plain = RenderLineBreakBaselines(paragraph => paragraph._paragraph.Append(
+        Dictionary<string, double> plain = RenderLineBreakBaselines(paragraph => paragraph.Append(
             LineBreakRun("LINEA", null, breakAfter: true), LineBreakRun(null, null, breakAfter: true), LineBreakRun("LINEC", null)));
-        Dictionary<string, double> large = RenderLineBreakBaselines(paragraph => paragraph._paragraph.Append(
+        Dictionary<string, double> large = RenderLineBreakBaselines(paragraph => paragraph.Append(
             LineBreakRun("LINEA", null, breakAfter: true), LineBreakRun(null, 72, breakAfter: true), LineBreakRun("LINEC", null)));
         Assert.Equal(plain["LINEA"], large["LINEA"], 1);
         // The empty middle line is a 36pt line, about 26pt taller than an 11pt one.
@@ -44,13 +44,13 @@ public partial class Word {
     [InlineData("start-of-run")]
     public void SaveAsPdf_LineBreakBesideAFloatingTableKeepsTheLineHeight(string placement) {
         // Lines beside a floating table are framed one at a time; the break must not size those frames either.
-        Dictionary<string, double> plain = RenderLineBreakBaselines(paragraph => paragraph._paragraph.Append(
+        Dictionary<string, double> plain = RenderLineBreakBaselines(paragraph => paragraph.Append(
             LineBreakRun("LINEA", null, breakAfter: true), LineBreakRun("LINEB", null, breakAfter: true), LineBreakRun("LINEC", null)), besideFloatingTable: true);
         Dictionary<string, double> large = RenderLineBreakBaselines(paragraph => {
-            paragraph._paragraph.Append(LineBreakRun("LINEA", null));
-            if (placement == "own-run") paragraph._paragraph.Append(LineBreakRun(null, 72, breakAfter: true), LineBreakRun("LINEB", null, breakAfter: true));
-            else paragraph._paragraph.Append(LineBreakRun("LINEB", 72, breakBefore: true), LineBreakRun(null, null, breakAfter: true));
-            paragraph._paragraph.Append(LineBreakRun("LINEC", null));
+            paragraph.Append(LineBreakRun("LINEA", null));
+            if (placement == "own-run") paragraph.Append(LineBreakRun(null, 72, breakAfter: true), LineBreakRun("LINEB", null, breakAfter: true));
+            else paragraph.Append(LineBreakRun("LINEB", 72, breakBefore: true), LineBreakRun(null, null, breakAfter: true));
+            paragraph.Append(LineBreakRun("LINEC", null));
         }, besideFloatingTable: true);
         Assert.Equal(plain["LINEA"], large["LINEA"], 1);
         if (placement == "own-run") Assert.Equal(plain["LINEB"], large["LINEB"], 1);
@@ -67,7 +67,7 @@ public partial class Word {
         return run;
     }
 
-    private static Dictionary<string, double> RenderLineBreakBaselines(Action<WordParagraph> fill, bool besideFloatingTable = false) {
+    private static Dictionary<string, double> RenderLineBreakBaselines(Action<Paragraph> fill, bool besideFloatingTable = false) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Intro.");
         if (besideFloatingTable) {
@@ -75,12 +75,12 @@ public partial class Word {
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(108D));
             table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "FLOATCELL";
-            table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
+            table.Edit(t => t.GetFirstChild<TableProperties>()!.TablePositionProperties = new TablePositionProperties {
                 HorizontalAnchor = HorizontalAnchorValues.Margin, VerticalAnchor = VerticalAnchorValues.Text,
                 TablePositionXAlignment = HorizontalAlignmentValues.Left, TablePositionY = 1, RightFromText = 180
-            };
+            });
         }
-        fill(document.AddParagraph());
+        document.AddParagraph().Edit(fill);
         document.AddParagraph("AFTER text.");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })

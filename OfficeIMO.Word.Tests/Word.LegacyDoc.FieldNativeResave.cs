@@ -1,4 +1,3 @@
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Word;
 using System.Text;
@@ -8,8 +7,16 @@ using W = DocumentFormat.OpenXml.Wordprocessing;
 namespace OfficeIMO.Tests;
 
 public partial class Word {
+    private static IEnumerable<DocumentFormat.OpenXml.OpenXmlElement> FieldNativeResaveRoots(WordDocument document) {
+        yield return WordPartXml.Document(document);
+        foreach (W.Header header in WordPartXml.Headers(document)) yield return header;
+        foreach (W.Footer footer in WordPartXml.Footers(document)) yield return footer;
+        yield return WordPartXml.Footnotes(document)!;
+        yield return WordPartXml.Endnotes(document)!;
+    }
+
     private static bool HasCachedPageField(WordParagraph paragraph, string cache = "[Document Page]", bool bold = false) =>
-        paragraph._paragraph.Descendants<W.SimpleField>()
+        paragraph.Xml().Descendants<W.SimpleField>()
             .Any(field => IsFieldInstruction(field, "PAGE") && field.InnerText == cache && field.Descendants<W.Run>()
                 .All(run => run.RunProperties?.NoProof is { } noProof && (noProof.Val?.Value ?? true)
                     && (run.RunProperties?.Bold is { } value && (value.Val?.Value ?? true)) == bold));
@@ -36,7 +43,7 @@ public partial class Word {
             using WordDocument reopened = WordDocument.Load(path);
             Assert.Equal(WordFileFormat.Doc, reopened.SourceFormat);
             Assert.Empty(reopened.LegacyDocUnsupportedFeatures);
-            W.SimpleField field = Assert.Single(EnumerateFieldFormattingRoots(reopened._wordprocessingDocument.MainDocumentPart!)
+            W.SimpleField field = Assert.Single(FieldNativeResaveRoots(reopened)
                 .SelectMany(root => root.Descendants<W.SimpleField>()));
             Assert.Equal("DATE", field.Instruction!.Value!.Trim());
             W.Text first = Assert.Single(field.Descendants<W.Text>(), text => text.Text == "FIRST");
@@ -68,10 +75,11 @@ public partial class Word {
     [InlineData("NUMPAGES \\* ARABIC", true)]
     public void LegacyDoc_FieldCountCaches_RetainNativeTextAndInteriorBookmarkOffsets(string instruction, bool complex) {
         using WordDocument source = WordDocument.Create();
-        W.Paragraph[] paragraphs = CreateFieldFormattingStories(source);
+        WordParagraph[] paragraphs = CreateFieldFormattingStoryParagraphs(source);
         for (int index = 0; index < paragraphs.Length; index++) {
             string name = "CountCache" + index;
-            AppendCountCache(paragraphs[index], (200 + index).ToString(), name, instruction, complex);
+            string cache = (200 + index).ToString();
+            paragraphs[index].Edit(paragraphXml => AppendCountCache(paragraphXml, cache, name, instruction, complex));
         }
         string first = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
         string second = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
@@ -85,7 +93,7 @@ public partial class Word {
         } finally { DeleteIfExists(first); DeleteIfExists(second); }
 
         void AssertCountCaches(WordDocument document) {
-            W.SimpleField[] fields = EnumerateFieldFormattingRoots(document._wordprocessingDocument.MainDocumentPart!)
+            W.SimpleField[] fields = FieldNativeResaveRoots(document)
                 .SelectMany(root => root.Descendants<W.SimpleField>()).ToArray();
             Assert.Equal(6, fields.Length);
             Assert.All(fields, field => {

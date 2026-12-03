@@ -13,10 +13,10 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, filePath, overwrite: true);
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Header header = Assert.Single(document._wordprocessingDocument.MainDocumentPart!.HeaderParts).Header!;
-                Footer footer = Assert.Single(document._wordprocessingDocument.MainDocumentPart.FooterParts).Footer!;
-                Footnote footnote = document._wordprocessingDocument.MainDocumentPart.FootnotesPart!.Footnotes!.Elements<Footnote>().First(note => note.Type == null);
-                Endnote endnote = document._wordprocessingDocument.MainDocumentPart.EndnotesPart!.Endnotes!.Elements<Endnote>().First(note => note.Type == null);
+                Header header = Assert.Single(WordPartXml.Headers(document));
+                Footer footer = Assert.Single(WordPartXml.Footers(document));
+                Footnote footnote = WordPartXml.Footnotes(document)!.Elements<Footnote>().First(note => note.Type == null);
+                Endnote endnote = WordPartXml.Endnotes(document)!.Elements<Endnote>().First(note => note.Type == null);
 
                 Assert.Contains(header.Descendants<Text>(), text => text.Text.Contains("Header topic", StringComparison.Ordinal));
                 Assert.Contains(footer.Descendants<Text>(), text => text.Text.Contains("Footer topic", StringComparison.Ordinal));

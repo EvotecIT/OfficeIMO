@@ -16,7 +16,7 @@ public partial class Word {
         WordTable table = document.AddTable(17, 1);
         for (int row = 0; row < table.Rows.Count; row++) {
             WordTableCell cell = table.Rows[row].Cells[0];
-            cell.SdkCell().TableCellProperties!.GridSpan = new GridSpan { Val = 16_384 };
+            cell.Edit(cellXml => cellXml.TableCellProperties!.GridSpan = new GridSpan { Val = 16_384 });
             cell.Borders.TopStyle = WordBorderStyle.Nil;
         }
 
@@ -29,10 +29,10 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Positioned";
-        table._table.TableProperties!.TablePositionProperties = new TablePositionProperties {
+        table.Edit(tableXml => tableXml.TableProperties!.TablePositionProperties = new TablePositionProperties {
             HorizontalAnchor = HorizontalAnchorValues.Margin,
             TablePositionXAlignment = HorizontalAlignmentValues.Right
-        };
+        });
         document.AddParagraph("Following text");
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
@@ -56,13 +56,13 @@ public partial class Word {
             WordTable table = document.AddTable(horizontal ? 2 : 1, horizontal ? 1 : 2);
             table.Style = WordTableStyle.TableGrid;
             if (cellSpacingTwips > 0) table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points((cellSpacingTwips) / 20D);
-            table._table.TableProperties!.TableBorders = new TableBorders(
+            table.Edit(tableXml => tableXml.TableProperties!.TableBorders = new TableBorders(
                 new TopBorder { Val = BorderValues.Nil },
                 new BottomBorder { Val = BorderValues.Nil },
                 new LeftBorder { Val = BorderValues.Nil },
                 new RightBorder { Val = BorderValues.Nil },
                 new InsideHorizontalBorder { Val = horizontal ? BorderValues.Single : BorderValues.Nil },
-                new InsideVerticalBorder { Val = horizontal ? BorderValues.Nil : BorderValues.Single });
+                new InsideVerticalBorder { Val = horizontal ? BorderValues.Nil : BorderValues.Single }));
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Left";
             (horizontal ? table.Rows[1].Cells[0] : table.Rows[0].Cells[1]).Paragraphs[0].Text = "Right";
             if (horizontal) {
@@ -89,9 +89,11 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddTableOfContent();
             WordParagraph heading = document.AddParagraph("Equation ").SetStyle(WordParagraphStyles.Heading1);
-            heading._paragraph.Append(new M.OfficeMath(new M.Run(new M.Text("math-token"))));
-            heading._paragraph.Append(new SimpleField(new Run(new Text(" 2020") { Space = SpaceProcessingModeValues.Preserve })) {
-                Instruction = " DATE \\@ \"yyyy\" "
+            heading.Edit(paragraphXml => {
+                paragraphXml.Append(new M.OfficeMath(new M.Run(new M.Text("math-token"))));
+                paragraphXml.Append(new SimpleField(new Run(new Text(" 2020") { Space = SpaceProcessingModeValues.Preserve })) {
+                    Instruction = " DATE \\@ \"yyyy\" "
+                });
             });
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
@@ -110,8 +112,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, $"PdfConditionalSharedEdge{borderStyle}.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "PdfConditionalSharedEdge";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = styleId },
                 new StyleTableProperties(new TableBorders(
                     new TopBorder { Val = BorderValues.Nil },
@@ -124,10 +125,10 @@ public partial class Word {
                     new TableStyleConditionalFormattingTableCellProperties(new TableCellBorders(
                         new RightBorder { Val = borderStyle })))
                 { Type = TableStyleOverrideValues.FirstColumn })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(1, 2);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstColumn = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Conditional left";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Conditional right";
@@ -150,8 +151,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, $"PdfConditionalOuterEdge{borderStyle}.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "PdfConditionalOuterEdge";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = styleId },
                 new StyleTableProperties(new TableBorders(
                     new TopBorder { Val = BorderValues.Single },
@@ -162,10 +162,10 @@ public partial class Word {
                     new TableStyleConditionalFormattingTableCellProperties(new TableCellBorders(
                         new TopBorder { Val = borderStyle })))
                 { Type = TableStyleOverrideValues.FirstRow })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Hidden outer edge";
             document.Save();
@@ -192,13 +192,13 @@ public partial class Word {
             string pdfPath = Path.Combine(_directoryWithFiles, $"PdfMergedSharedEdge{suffix}.pdf");
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordTable table = document.AddTable(2, 2);
-                table._table.TableProperties!.TableBorders = new TableBorders(
+                table.Edit(tableXml => tableXml.TableProperties!.TableBorders = new TableBorders(
                     new TopBorder { Val = BorderValues.Nil },
                     new BottomBorder { Val = BorderValues.Nil },
                     new LeftBorder { Val = BorderValues.Nil },
                     new RightBorder { Val = BorderValues.Nil },
                     new InsideHorizontalBorder { Val = BorderValues.Nil },
-                    new InsideVerticalBorder { Val = BorderValues.Single });
+                    new InsideVerticalBorder { Val = BorderValues.Single }));
                 table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(32.5D);
                 table.Rows[1].Height = global::OfficeIMO.OfficeLength.Points(42.5D);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Merged";
@@ -237,13 +237,13 @@ public partial class Word {
             string pdfPath = Path.Combine(_directoryWithFiles, $"PdfMergedHorizontalSharedEdge{suffix}.pdf");
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordTable table = document.AddTable(2, 2);
-                table._table.TableProperties!.TableBorders = new TableBorders(
+                table.Edit(tableXml => tableXml.TableProperties!.TableBorders = new TableBorders(
                     new TopBorder { Val = BorderValues.Nil },
                     new BottomBorder { Val = BorderValues.Nil },
                     new LeftBorder { Val = BorderValues.Nil },
                     new RightBorder { Val = BorderValues.Nil },
                     new InsideHorizontalBorder { Val = BorderValues.Single },
-                    new InsideVerticalBorder { Val = BorderValues.Nil });
+                    new InsideVerticalBorder { Val = BorderValues.Nil }));
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Merged";
                 table.Rows[0].Cells[0].MergeHorizontally(1);
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "Left";
@@ -270,13 +270,13 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfSplitMergedBorderSegments.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(2, 2);
-            table._table.TableProperties!.TableBorders = new TableBorders(
+            table.Edit(tableXml => tableXml.TableProperties!.TableBorders = new TableBorders(
                 new TopBorder { Val = BorderValues.Nil },
                 new BottomBorder { Val = BorderValues.Nil },
                 new LeftBorder { Val = BorderValues.Nil },
                 new RightBorder { Val = BorderValues.Nil },
                 new InsideHorizontalBorder { Val = BorderValues.Single },
-                new InsideVerticalBorder { Val = BorderValues.Nil });
+                new InsideVerticalBorder { Val = BorderValues.Nil }));
             table.Rows[0].Cells[0].Paragraphs[0].Text = string.Join(" ", Enumerable.Repeat("Merged continuation", 100));
             table.Rows[0].Cells[0].MergeHorizontally(1);
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Left";
@@ -319,23 +319,23 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(2, 2);
             if (borderMode == 0 || borderMode == 3 || borderMode == 7) {
-                table._table.TableProperties!.TableStyle?.Remove();
+                table.Edit(tableXml => tableXml.TableProperties!.TableStyle?.Remove());
             } else {
                 table.Style = WordTableStyle.TableGrid;
             }
             if (borderMode == 4) {
-                table._table.TableProperties!.TableBorders = new TableBorders(
+                table.Edit(tableXml => tableXml.TableProperties!.TableBorders = new TableBorders(
                     new TopBorder { Val = BorderValues.Nil },
                     new BottomBorder { Val = BorderValues.Nil },
                     new LeftBorder { Val = BorderValues.Nil },
                     new RightBorder { Val = BorderValues.Nil },
                     new InsideHorizontalBorder { Val = BorderValues.Nil },
-                    new InsideVerticalBorder { Val = BorderValues.Nil });
+                    new InsideVerticalBorder { Val = BorderValues.Nil }));
             } else if (borderMode == 5) {
-                table._table.TableProperties!.TableBorders = new TableBorders(
-                    new TopBorder { Val = BorderValues.Nil });
+                table.Edit(tableXml => tableXml.TableProperties!.TableBorders = new TableBorders(
+                    new TopBorder { Val = BorderValues.Nil }));
             } else if (borderMode == 7 || borderMode == 8) {
-                table._table.TableProperties!.TableBorders = new TableBorders();
+                table.Edit(tableXml => tableXml.TableProperties!.TableBorders = new TableBorders());
             }
             for (int row = 0; row < 2; row++) {
                 for (int column = 0; column < 2; column++) {
@@ -374,17 +374,17 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.Properties.Created = new DateTime(2020, 1, 3);
             WordParagraph paragraph = document.AddParagraph("Issued ");
-            paragraph._paragraph.Append(new SimpleField(new Run(new Text("stale-date") { Space = SpaceProcessingModeValues.Preserve })) {
+            paragraph.Edit(paragraphXml => paragraphXml.Append(new SimpleField(new Run(new Text("stale-date") { Space = SpaceProcessingModeValues.Preserve })) {
                 Instruction = " DATE \\@ \"yyyy-MM-dd\" "
-            });
+            }));
             paragraph.AddText(" approved");
 
             WordTable table = document.AddTable(1, 1);
             WordParagraph cellParagraph = table.Rows[0].Cells[0].Paragraphs[0];
             cellParagraph.Text = "Cell date ";
-            cellParagraph._paragraph.Append(new SimpleField(new Run(new Text("stale-created") { Space = SpaceProcessingModeValues.Preserve })) {
+            cellParagraph.Edit(paragraphXml => paragraphXml.Append(new SimpleField(new Run(new Text("stale-created") { Space = SpaceProcessingModeValues.Preserve })) {
                 Instruction = " CREATEDATE \\@ \"yyyy-MM-dd\" "
-            });
+            }));
             cellParagraph.AddText(" done");
 
             WordFieldUpdateReport report = document.UpdateFieldsAndGetReport(new WordFieldUpdateOptions {
@@ -406,11 +406,13 @@ public partial class Word {
     public void SaveAsPdf_FieldRefreshIsOptInAndUsesSuppliedDate() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Issued ");
-        paragraph._paragraph.Append(new SimpleField(new Run(new Text("cached-date"))) {
-            Instruction = " DATE \\@ \"yyyy-MM-dd\" "
-        });
-        paragraph._paragraph.Append(new SimpleField(new Run(new Text("cached-sequence"))) {
-            Instruction = " SEQ Figure "
+        paragraph.Edit(paragraphXml => {
+            paragraphXml.Append(new SimpleField(new Run(new Text("cached-date"))) {
+                Instruction = " DATE \\@ \"yyyy-MM-dd\" "
+            });
+            paragraphXml.Append(new SimpleField(new Run(new Text("cached-sequence"))) {
+                Instruction = " SEQ Figure "
+            });
         });
 
         string cached = OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -458,15 +460,15 @@ public partial class Word {
     public void SaveAsPdf_FieldRefreshWorksFromReadOnlySourceWithoutSavingIt() {
         string path = Path.Combine(_directoryWithFiles, "PdfDateFieldReadOnly.docx");
         using (WordDocument authored = WordDocument.Create(path)) {
-            authored.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("cached-date"))) {
+            authored.AddParagraph().Edit(paragraphXml => paragraphXml.Append(new SimpleField(new Run(new Text("cached-date"))) {
                 Instruction = " DATE \\@ \"yyyy-MM-dd\" "
-            });
-            authored.AddParagraph()._paragraph.Append(
+            }));
+            authored.AddParagraph().Edit(paragraphXml => paragraphXml.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" DATE \\@ \"yyyy-MM-dd\" ") { Space = SpaceProcessingModeValues.Preserve }),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("cached-complex-date")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
             authored.Save();
         }
 
@@ -486,17 +488,17 @@ public partial class Word {
     public void SaveAsPdf_DoesNotRenderInstructionFromMixedRunWithEmptyResult() {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfEmptyFieldResultVisibility.pdf");
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Body ")._paragraph.Append(new Run(
+        document.AddParagraph("Body ").Edit(paragraphXml => paragraphXml.Append(new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             new Text("Hidden body instruction"),
             new FieldChar { FieldCharType = FieldCharValues.Separate },
-            new FieldChar { FieldCharType = FieldCharValues.End }));
+            new FieldChar { FieldCharType = FieldCharValues.End })));
         WordParagraph cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
-        cell._paragraph.Append(new Run(
+        cell.Edit(paragraphXml => paragraphXml.Append(new Run(
             new FieldChar { FieldCharType = FieldCharValues.Begin },
             new Text("Hidden cell instruction"),
             new FieldChar { FieldCharType = FieldCharValues.Separate },
-            new FieldChar { FieldCharType = FieldCharValues.End }));
+            new FieldChar { FieldCharType = FieldCharValues.End })));
 
         document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         string pdfText = OfficeIMO.Pdf.PdfTextExtractor.ExtractAllText(pdfPath);
@@ -510,12 +512,12 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfComplexInstructionNestedField.pdf");
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(paragraphXml => paragraphXml.Append(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new SimpleField(new Run(new Text("Hidden"))) { Instruction = " PAGE " },
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new SimpleField(new Run(new Text("Visible"))) { Instruction = " PAGE " },
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
 
@@ -531,13 +533,13 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddTableOfContent();
             WordParagraph heading = document.AddParagraph("Release ").SetStyle(WordParagraphStyles.Heading1);
-            heading._paragraph.Append(new SimpleField(new Run(new Text("2020") { Space = SpaceProcessingModeValues.Preserve })) {
+            heading.Edit(paragraphXml => paragraphXml.Append(new SimpleField(new Run(new Text("2020") { Space = SpaceProcessingModeValues.Preserve })) {
                 Instruction = " DATE \\@ \"yyyy\" "
-            });
+            }));
             WordParagraph listItem = document.AddList(WordListStyle.Numbered).AddItem("Due ");
-            listItem._paragraph.Append(new SimpleField(new Run(new Text("2020-01-02") { Space = SpaceProcessingModeValues.Preserve })) {
+            listItem.Edit(paragraphXml => paragraphXml.Append(new SimpleField(new Run(new Text("2020-01-02") { Space = SpaceProcessingModeValues.Preserve })) {
                 Instruction = " DATE \\@ \"yyyy-MM-dd\" "
-            });
+            }));
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }
@@ -553,8 +555,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfConditionalNilBorders.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "PdfConditionalNilGrid";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = styleId },
                 new StyleTableProperties(new TableBorders(
                     new TopBorder { Val = BorderValues.Single },
@@ -570,10 +571,10 @@ public partial class Word {
                         new LeftBorder { Val = BorderValues.Nil },
                         new RightBorder { Val = BorderValues.Nil })))
                 { Type = TableStyleOverrideValues.FirstRow })
-            { Type = StyleValues.Table, StyleId = styleId });
+            { Type = StyleValues.Table, StyleId = styleId }));
 
             WordTable table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Hidden conditional grid";
             document.Save();
@@ -592,7 +593,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfConfiguredCellBorder.pdf");
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(1, 1);
-            table._table.TableProperties!.TableStyle?.Remove();
+            table.Edit(tableXml => tableXml.TableProperties!.TableStyle?.Remove());
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = "Configured blue border";
             cell.Borders.TopStyle = WordBorderStyle.Nil;

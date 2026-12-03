@@ -285,8 +285,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            AddRotatedPresetDrawingObjectShape(sheet);
-            return new ExcelBaselineFixture(document, sheet);
+            return WithDrawingObject(document, sheet.Name, AddRotatedPresetDrawingObjectShape);
         }
 
         private static ExcelBaselineFixture CreateRotatedShapeTextBaselineWorkbook() {
@@ -323,8 +322,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            AddRotatedShapeTextObject(sheet);
-            return new ExcelBaselineFixture(document, sheet);
+            return WithDrawingObject(document, sheet.Name, AddRotatedShapeTextObject);
         }
 
         private static ExcelBaselineFixture CreateAlignedShapeTextBaselineWorkbook() {
@@ -361,8 +359,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            AddAlignedShapeTextObject(sheet);
-            return new ExcelBaselineFixture(document, sheet);
+            return WithDrawingObject(document, sheet.Name, AddAlignedShapeTextObject);
         }
 
         private static ExcelBaselineFixture CreateVerticalShapeTextBaselineWorkbook() {
@@ -399,12 +396,22 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            AddVerticalShapeTextObject(sheet);
-            return new ExcelBaselineFixture(document, sheet);
+            return WithDrawingObject(document, sheet.Name, AddVerticalShapeTextObject);
         }
 
-        private static void AddRotatedPresetDrawingObjectShape(ExcelSheet sheet) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static ExcelBaselineFixture WithDrawingObject(ExcelDocument document, string sheetName, Action<WorksheetPart> add) {
+            ExcelDocument edited;
+            using (document) {
+                edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                    WorkbookPart workbookPart = package.WorkbookPart!;
+                    X.Sheet entry = workbookPart.Workbook!.Sheets!.Elements<X.Sheet>().Single(candidate => candidate.Name?.Value == sheetName);
+                    add((WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!));
+                });
+            }
+            return new ExcelBaselineFixture(edited, edited[sheetName]);
+        }
+
+        private static void AddRotatedPresetDrawingObjectShape(WorksheetPart worksheetPart) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 
@@ -448,8 +455,7 @@ namespace OfficeIMO.Tests {
             worksheetPart.Worksheet.Save();
         }
 
-        private static void AddRotatedShapeTextObject(ExcelSheet sheet) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddRotatedShapeTextObject(WorksheetPart worksheetPart) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 
@@ -493,8 +499,7 @@ namespace OfficeIMO.Tests {
             worksheetPart.Worksheet.Save();
         }
 
-        private static void AddAlignedShapeTextObject(ExcelSheet sheet) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddAlignedShapeTextObject(WorksheetPart worksheetPart) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 
@@ -536,8 +541,7 @@ namespace OfficeIMO.Tests {
             worksheetPart.Worksheet.Save();
         }
 
-        private static void AddVerticalShapeTextObject(ExcelSheet sheet) {
-            WorksheetPart worksheetPart = sheet.WorksheetPart;
+        private static void AddVerticalShapeTextObject(WorksheetPart worksheetPart) {
             DrawingsPart drawingsPart = worksheetPart.DrawingsPart ?? worksheetPart.AddNewPart<DrawingsPart>();
             drawingsPart.WorksheetDrawing ??= new Xdr.WorksheetDrawing();
 

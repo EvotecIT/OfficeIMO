@@ -1,8 +1,6 @@
 namespace OfficeIMO.Email.Store;
 
 internal static class PstWriterBth {
-    private const int MaximumAllocationBytes = 8000;
-
     internal static void Complete(PstWriterHeap heap, byte[] header,
         int keySize, int valueSize, byte[] leafRecords) {
         using (var stream = new MemoryStream(leafRecords, writable: false)) {
@@ -29,7 +27,7 @@ internal static class PstWriterBth {
             return;
         }
 
-        int recordsPerLeaf = Math.Max(1, MaximumAllocationBytes / recordSize);
+        int recordsPerLeaf = Math.Max(1, PstWriterHeap.MaximumAllocationBytes / recordSize);
         var level = new List<BthReference>();
         for (long recordIndex = 0; recordIndex < recordCount; recordIndex += recordsPerLeaf) {
             int count = checked((int)Math.Min(recordsPerLeaf, recordCount - recordIndex));
@@ -43,7 +41,7 @@ internal static class PstWriterBth {
 
         int indexLevels = 0;
         int indexRecordSize = checked(keySize + 4);
-        int recordsPerIndex = Math.Max(1, MaximumAllocationBytes / indexRecordSize);
+        int recordsPerIndex = Math.Max(1, PstWriterHeap.MaximumAllocationBytes / indexRecordSize);
         while (level.Count > 1) {
             var parent = new List<BthReference>();
             for (int offset = 0; offset < level.Count; offset += recordsPerIndex) {

@@ -21,12 +21,12 @@ public partial class Word {
                 StyleName = new W.StyleName { Val = styleId }, BasedOn = new W.BasedOn { Val = "Normal" },
                 StyleRunProperties = new W.StyleRunProperties(property.CloneNode(true))
             };
-            source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+            WordPartXml.EditStyles(source, styles => styles.Append(style));
             source.AddParagraph("Inherited" + property.LocalName).SetStyleId(styleId);
             WordParagraph off = source.AddParagraph("ExplicitOff" + property.LocalName).SetStyleId(styleId);
             var disabled = (W.OnOffType)property.CloneNode(true);
             disabled.Val = false;
-            off._runProperties = new W.RunProperties(disabled);
+            off.EditRun(r => r.RunProperties = new W.RunProperties(disabled));
         }
         Assert.Empty(source.ValidateDocument());
 
@@ -34,7 +34,7 @@ public partial class Word {
         var missing = new List<string>();
         foreach (W.OnOffType property in properties) {
             WordParagraph off = reopened.Paragraphs.Single(p => p.Text == "ExplicitOff" + property.LocalName);
-            W.OnOffType? saved = off._runProperties?.Elements<W.OnOffType>().SingleOrDefault(p => p.GetType() == property.GetType());
+            W.OnOffType? saved = off.RunXml()?.RunProperties?.Elements<W.OnOffType>().SingleOrDefault(p => p.GetType() == property.GetType());
             if (saved?.Val?.Value != false) missing.Add(property.LocalName);
         }
         Assert.Empty(missing);
@@ -66,14 +66,14 @@ public partial class Word {
     public void HiddenText_ImportedOnAndClearRetainOtherRunFormattingAndDoNotCreateEmptyRuns() {
         using WordDocument source = WordDocument.Create();
         WordParagraph empty = source.AddParagraph();
-        string emptyXml = empty._paragraph.OuterXml;
+        string emptyXml = empty.Xml().OuterXml;
         Assert.Null(empty.Hidden);
         empty.Hidden = null;
-        Assert.Equal(emptyXml, empty._paragraph.OuterXml);
+        Assert.Equal(emptyXml, empty.Xml().OuterXml);
 
         WordParagraph run = source.AddParagraph("Hidden template text");
         run.Bold = true;
-        run._runProperties!.Vanish = new W.Vanish();
+        run.EditRun(r => r.RunProperties!.Vanish = new W.Vanish());
         Assert.True(run.Hidden);
         run.Hidden = false;
         Assert.False(run.Hidden);
@@ -91,17 +91,19 @@ public partial class Word {
     public void HiddenText_ContentControlInsideHyperlinkKeepsItsOwnFormatting() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Anchor");
-        paragraph._run!.Remove();
-        var hyperlink = new W.Hyperlink(
-            new W.Run(new W.Text("Before ")),
-            new W.SdtRun(new W.SdtProperties(), new W.SdtContentRun(new W.Run(new W.Text("Inner")))),
-            new W.Run(new W.Text(" After"))) { Anchor = "target" };
-        paragraph._paragraph.Append(hyperlink);
+        paragraph.Edit(p => {
+            p.Elements<W.Run>().Single().Remove();
+            p.Append(new W.Hyperlink(
+                new W.Run(new W.Text("Before ")),
+                new W.SdtRun(new W.SdtProperties(), new W.SdtContentRun(new W.Run(new W.Text("Inner")))),
+                new W.Run(new W.Text(" After"))) { Anchor = "target" });
+        });
 
         WordParagraph[] runs = paragraph.GetRuns().ToArray();
         runs[0].Hidden = false;
         runs[1].Hidden = true;
         Assert.Null(runs[2].Hidden);
+        W.Hyperlink hyperlink = paragraph.Xml().Elements<W.Hyperlink>().Single();
         Assert.False(hyperlink.Elements<W.Run>().First().RunProperties!.Vanish!.Val!.Value);
         Assert.True(hyperlink.Descendants<W.SdtRun>().Single().Descendants<W.Run>().Single().RunProperties!.Vanish!.Val!.Value);
         Assert.Null(hyperlink.Elements<W.Run>().Last().RunProperties);
@@ -131,7 +133,7 @@ public partial class Word {
             BasedOn = new W.BasedOn { Val = "Normal" },
             StyleRunProperties = new W.StyleRunProperties(new W.Vanish())
         };
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(source, styles => styles.Append(style));
         source.AddParagraph("VISIBLECONTROL");
         WordParagraph inherited = source.AddParagraph("INHERITEDSECRET").SetStyleId("HiddenTextStyle");
         WordParagraph visible = source.AddParagraph("VISIBLEOVERRIDE").SetStyleId("HiddenTextStyle");

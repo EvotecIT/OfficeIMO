@@ -24,6 +24,28 @@ public sealed class EpubPublicationLoadOptions {
 
 /// <summary>Bounds serialized output and controls explicit signature invalidation.</summary>
 public sealed class EpubSaveOptions {
+    /// <summary>Reader-specific output or offline review. Standard preserves the existing write behavior.</summary>
+    public EpubReaderProfile ReaderProfile { get; set; }
+    /// <summary>Convert supported raster pixels to grayscale when writing an e-ink preset.</summary>
+    public bool GrayscaleImages { get; set; }
+
+    internal const string KoboExtension = ".kepub.epub";
+
+    /// <summary>Checks that a named output uses the suffix required by its reader profile.</summary>
+    public static void ValidateReaderOutputPath(string path, EpubReaderProfile profile, bool grayscaleImages = false) {
+        ValidateReaderSettings(profile, grayscaleImages);
+        bool koboName = path.EndsWith(KoboExtension, StringComparison.OrdinalIgnoreCase);
+        if (profile == EpubReaderProfile.Kobo && !koboName)
+            throw new ArgumentException("Kobo output requires a .kepub.epub filename.", nameof(path));
+    }
+
+    internal static void ValidateReaderSettings(EpubReaderProfile profile, bool grayscale) {
+        if (!Enum.IsDefined(typeof(EpubReaderProfile), profile))
+            throw new ArgumentOutOfRangeException(nameof(profile));
+        if (grayscale && profile is not (EpubReaderProfile.EInkCompact or EpubReaderProfile.EInkLarge))
+            throw new ArgumentException("Grayscale images require an e-ink reader profile.", nameof(grayscale));
+    }
+
     /// <summary>Deflates ordinary entries when true. The leading mimetype entry is always stored.</summary>
     public bool CompressEntries { get; set; } = true;
     /// <summary>Maximum compressed output bytes, checked while producing the ZIP.</summary>
@@ -34,6 +56,8 @@ public sealed class EpubSaveOptions {
     public int MaxEntries { get; set; } = 10_000;
     /// <summary>Explicitly permits removing META-INF/signatures.xml when edits invalidate it.</summary>
     public bool RemoveInvalidatedSignatures { get; set; }
+    /// <summary>Applies IDPF obfuscation to clear local manifest fonts. Existing obfuscated fonts keep their algorithm.</summary>
+    public bool ObfuscateFonts { get; set; }
     /// <summary>Optional UTC modification time. Otherwise a stable time is captured when edits begin.</summary>
     public DateTimeOffset? ModifiedAt { get; set; }
 }
@@ -41,7 +65,10 @@ public sealed class EpubSaveOptions {
 /// <summary>Preservation and omission evidence for one writer operation; this is not a conformance certificate.</summary>
 public sealed class EpubWriteReport : OfficeConversionReport {
     internal EpubWriteReport(bool usedOriginal, IEnumerable<string> preserved, IEnumerable<string> regenerated, IEnumerable<string> removed,
-        IEnumerable<OfficeDiagnostic> diagnostics, IReadOnlyDictionary<string, string>? renamed = null, IReadOnlyDictionary<string, string>? merged = null) {
+        IEnumerable<OfficeDiagnostic> diagnostics, IReadOnlyDictionary<string, string>? renamed = null, IReadOnlyDictionary<string, string>? merged = null,
+        EpubReaderProfile readerProfile = EpubReaderProfile.Standard, EpubPreflightReport? readerPreflight = null) {
+        ReaderProfile = readerProfile;
+        ReaderPreflight = readerPreflight;
         UsedOriginalPackage = usedOriginal;
         PreservedEntries = Array.AsReadOnly(preserved.ToArray());
         RegeneratedEntries = Array.AsReadOnly(regenerated.ToArray());
@@ -50,6 +77,10 @@ public sealed class EpubWriteReport : OfficeConversionReport {
         RenamedEntries = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>((renamed ?? new Dictionary<string, string>()).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
         MergedEntries = new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>((merged ?? new Dictionary<string, string>()).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal));
     }
+    /// <summary>The selected reader profile.</summary>
+    public EpubReaderProfile ReaderProfile { get; }
+    /// <summary>Offline compatibility checks when the selected profile runs preflight.</summary>
+    public EpubPreflightReport? ReaderPreflight { get; }
     /// <summary>Whether the exact original compressed package was returned.</summary>
     public bool UsedOriginalPackage { get; }
     /// <summary>Entry payloads retained without byte changes.</summary>

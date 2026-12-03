@@ -515,16 +515,19 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ExcelRange_ImageExportResolvesAbsoluteAnchorDrawingShapeCoordinates() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
-            using (ExcelDocument document = ExcelDocument.Create(filePath)) {
-                ExcelSheet sheet = document.AddSheet("AbsoluteShape");
+            using (ExcelDocument source = ExcelDocument.Create(filePath)) {
+                source.AddSheet("AbsoluteShape");
                 // Keep the seven-pixel grid explicit; this test checks absolute-anchor translation.
-                var gridFont = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<X.Font>().First();
-                gridFont.GetFirstChild<X.FontName>()!.Val = "OfficeIMO Missing Grid Font 28b06c8d";
+                using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
+                    var gridFont = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.Fonts!.Elements<X.Font>().First();
+                    gridFont.GetFirstChild<X.FontName>()!.Val = "OfficeIMO Missing Grid Font 28b06c8d";
+                });
+                ExcelSheet sheet = document["AbsoluteShape"];
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(8));
                 sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(8));
                 sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
                 sheet.Cell(1, 2).SetValue("Shape area");
-                document.Save();
+                document.Save(filePath);
             }
 
             AppendAbsoluteDrawingShape(filePath, "Absolute shape", "Absolute shape", xPixels: 80, yPixels: 12, widthPixels: 96, heightPixels: 34);

@@ -37,10 +37,9 @@ namespace OfficeIMO.Tests {
         public void WordTemplate_DictionaryBindingHandlesSplitRunsNestedPathsAndDocumentStories() {
             string filePath = Path.Combine(_directoryWithFiles, "WordTemplateDictionary.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                Body body = document._document.MainDocumentPart!.Document.Body!;
-                body.Append(new Paragraph(
+                WordPartXml.EditBody(document, body => body.Append(new Paragraph(
                     new Run(new RunProperties(new Bold()), new Text("Hello {{Customer")),
-                    new Run(new RunProperties(new Italic()), new Text(".Name}}!"))));
+                    new Run(new RunProperties(new Italic()), new Text(".Name}}!")))));
                 document.PageSetup.Header.AddParagraph("Order {{Order.Id}}");
 
                 var values = new Dictionary<string, object?> {
@@ -52,6 +51,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(2, result.PlaceholderCount);
                 Assert.Equal(2, result.ReplacedPlaceholderCount);
+                Body body = WordPartXml.Body(document);
                 Assert.Contains("Hello Ada!", body.InnerText, StringComparison.Ordinal);
                 Assert.Contains("Order 42", document.PageSetup.Header.Paragraphs.Single().Text, StringComparison.Ordinal);
                 Assert.True(body.Descendants<Run>().First().RunProperties?.Bold != null);
@@ -60,8 +60,11 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument reopened = WordDocument.Load(filePath);
-            Assert.Contains("Hello Ada!", reopened._document.MainDocumentPart!.Document.Body!.InnerText, StringComparison.Ordinal);
-            Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+            Assert.Contains("Hello Ada!", WordPartXml.Body(reopened).InnerText, StringComparison.Ordinal);
+            using (var validationCopy = new MemoryStream(reopened.ToBytes(), writable: false))
+            using (DocumentFormat.OpenXml.Packaging.WordprocessingDocument validationPackage = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(validationCopy, false)) {
+                Assert.Empty(new OpenXmlValidator().Validate(validationPackage));
+            }
         }
 
         [Fact]
@@ -85,7 +88,7 @@ namespace OfficeIMO.Tests {
             };
 
             WordTemplateResult result = WordTemplate.Apply(document, model).EnsureComplete();
-            string text = document._document.MainDocumentPart!.Document.Body!.InnerText;
+            string text = WordPartXml.Body(document).InnerText;
 
             Assert.Equal(5, result.RepeatedBlockCount);
             Assert.Equal(2, result.ConditionalBlockCount);
@@ -114,7 +117,7 @@ namespace OfficeIMO.Tests {
                 };
 
                 WordTemplateResult result = WordTemplate.Apply(document, values).EnsureComplete();
-                Paragraph paragraph = document._document.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Single();
+                Paragraph paragraph = WordPartXml.Body(document).Elements<Paragraph>().Single();
 
                 Assert.Equal(4, result.ReplacedPlaceholderCount);
                 Assert.Equal(3, paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Count());
@@ -125,14 +128,17 @@ namespace OfficeIMO.Tests {
 
             using WordDocument reopened = WordDocument.Load(filePath);
             Assert.Equal(3, reopened.Images.Count);
-            var extents = reopened._document.MainDocumentPart!.Document.Descendants<DW.Inline>().Select(inline => inline.Extent!).ToArray();
+            var extents = WordPartXml.Document(reopened).Descendants<DW.Inline>().Select(inline => inline.Extent!).ToArray();
             Assert.Equal(new long[] { 914400, 914400, 9525 }, extents.Select(extent => extent.Cx!.Value));
             Assert.Equal(new long[] { 457200, 914400, 9525 }, extents.Select(extent => extent.Cy!.Value));
             Assert.Equal(new long[] { 914400, 914400, 9525 }, reopened.Images.Select(image => image.Width!.Value.ToEmus()));
             Assert.Equal(new long[] { 457200, 914400, 9525 }, reopened.Images.Select(image => image.Height!.Value.ToEmus()));
             Assert.Equal("Company logo", reopened.Images[0].AltText);
             Assert.Equal(new Uri("https://example.com/customer"), Assert.Single(reopened.HyperLinks).Uri);
-            Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+            using (var validationCopy = new MemoryStream(reopened.ToBytes(), writable: false))
+            using (DocumentFormat.OpenXml.Packaging.WordprocessingDocument validationPackage = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(validationCopy, false)) {
+                Assert.Empty(new OpenXmlValidator().Validate(validationPackage));
+            }
         }
 
         [Fact]
@@ -192,13 +198,15 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("{{#each Items}}");
                 WordParagraph repeated = document.AddParagraph("{{Name}}");
-                repeated._paragraph.ParagraphId = "00000001";
-                repeated._paragraph.TextId = "00000002";
-                var bookmarkStart = new BookmarkStart { Id = "5", Name = "Target" };
-                ParagraphProperties? paragraphProperties = repeated._paragraph.GetFirstChild<ParagraphProperties>();
-                if (paragraphProperties != null) repeated._paragraph.InsertAfter(bookmarkStart, paragraphProperties);
-                else repeated._paragraph.PrependChild(bookmarkStart);
-                repeated._paragraph.Append(new BookmarkEnd { Id = "5" });
+                repeated.Edit(paragraphXml => {
+                    paragraphXml.ParagraphId = "00000001";
+                    paragraphXml.TextId = "00000002";
+                    var bookmarkStart = new BookmarkStart { Id = "5", Name = "Target" };
+                    ParagraphProperties? paragraphProperties = paragraphXml.GetFirstChild<ParagraphProperties>();
+                    if (paragraphProperties != null) paragraphXml.InsertAfter(bookmarkStart, paragraphProperties);
+                    else paragraphXml.PrependChild(bookmarkStart);
+                    paragraphXml.Append(new BookmarkEnd { Id = "5" });
+                });
                 byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(
                     new OfficeIMO.Drawing.OfficeRasterImage(1, 1, OfficeIMO.OfficeColor.White));
                 using (var image = new MemoryStream(png, writable: false)) {
@@ -206,8 +214,8 @@ namespace OfficeIMO.Tests {
                 }
                 document.AddParagraph("{{/each Items}}");
                 WordParagraph externalLink = document.AddParagraph("Jump to ");
-                externalLink._paragraph.Append(new Hyperlink(
-                    new Run(new Text("target"))) { Anchor = "Target" });
+                externalLink.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
+                    new Run(new Text("target"))) { Anchor = "Target" }));
 
                 WordTemplate.Apply(document, new Dictionary<string, object?> {
                     ["Items"] = new object[] {
@@ -216,7 +224,7 @@ namespace OfficeIMO.Tests {
                     }
                 }).EnsureComplete();
 
-                Body body = document._document.MainDocumentPart!.Document.Body!;
+                Body body = WordPartXml.Body(document);
                 Assert.Equal(2, body.Descendants<BookmarkStart>().Select(bookmark => bookmark.Id!.Value).Distinct().Count());
                 Assert.Equal(2, body.Descendants<BookmarkStart>().Select(bookmark => bookmark.Name!.Value).Distinct(StringComparer.OrdinalIgnoreCase).Count());
                 Assert.Contains(body.Descendants<BookmarkStart>(), bookmark => bookmark.Name?.Value == "Target");
@@ -233,7 +241,10 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument reopened = WordDocument.Load(filePath);
-            Assert.Empty(new OpenXmlValidator().Validate(reopened._wordprocessingDocument));
+            using (var validationCopy = new MemoryStream(reopened.ToBytes(), writable: false))
+            using (DocumentFormat.OpenXml.Packaging.WordprocessingDocument validationPackage = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(validationCopy, false)) {
+                Assert.Empty(new OpenXmlValidator().Validate(validationPackage));
+            }
         }
 
         [Fact]
@@ -253,9 +264,12 @@ namespace OfficeIMO.Tests {
             Assert.Contains(content.Paragraphs, paragraph => paragraph.Text == "Inside Ada");
             Assert.DoesNotContain("{{", string.Concat(content.Paragraphs.Select(paragraph => paragraph.Text)), StringComparison.Ordinal);
             Assert.Equal("customer portal", Assert.Single(link.Paragraphs
-                .SelectMany(paragraph => paragraph._paragraph.Descendants<Hyperlink>())
-                .Distinct()).InnerText);
-            Assert.Empty(new OpenXmlValidator().Validate(document._wordprocessingDocument));
+                .GroupBy(paragraph => paragraph.ParagraphNode).Select(group => group.First())
+                .SelectMany(paragraph => paragraph.Xml().Descendants<Hyperlink>())).InnerText);
+            using (var validationCopy = new MemoryStream(document.ToBytes(), writable: false))
+            using (DocumentFormat.OpenXml.Packaging.WordprocessingDocument validationPackage = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(validationCopy, false)) {
+                Assert.Empty(new OpenXmlValidator().Validate(validationPackage));
+            }
         }
 
         private sealed class InvoiceTemplateModel {

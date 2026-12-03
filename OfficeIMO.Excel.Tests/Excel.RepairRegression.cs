@@ -119,16 +119,18 @@ namespace OfficeIMO.Tests
         public void SafeRepairDefinedNames_RemovesMalformedWorkbookNames() {
             string filePath = Path.Combine(_directoryWithFiles, "RepairRegression.DefinedNames.xlsx");
 
-            using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data");
-                var workbook = document._spreadSheetDocument.WorkbookPart!.Workbook;
-                workbook.DefinedNames = new DefinedNames(
-                    new DefinedName { Name = "DupName", Text = "'Data'!$A$1" },
-                    new DefinedName { Name = "DupName", Text = "'Data'!$A$2" },
-                    new DefinedName { Name = "BrokenRef", Text = "#REF!" },
-                    new DefinedName { Name = "_xlnm.Print_Area", LocalSheetId = 0U, Text = "'Missing'!$A$1:$A$2" }
-                );
-                workbook.Save();
+            using (var original = ExcelDocument.Create()) {
+                original.AddSheet("Data");
+                using var document = SdkPackageSnapshot.EditAndLoad(original, package => {
+                    var workbook = package.WorkbookPart!.Workbook;
+                    workbook.DefinedNames = new DefinedNames(
+                        new DefinedName { Name = "DupName", Text = "'Data'!$A$1" },
+                        new DefinedName { Name = "DupName", Text = "'Data'!$A$2" },
+                        new DefinedName { Name = "BrokenRef", Text = "#REF!" },
+                        new DefinedName { Name = "_xlnm.Print_Area", LocalSheetId = 0U, Text = "'Missing'!$A$1:$A$2" }
+                    );
+                    workbook.Save();
+                });
 
                 document.Save(filePath, new ExcelSaveOptions {
                     SafePreflight = true,

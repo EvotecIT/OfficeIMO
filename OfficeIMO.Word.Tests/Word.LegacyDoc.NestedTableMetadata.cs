@@ -12,9 +12,11 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("BEFORE");
         if (withRevisions) {
-            paragraph._paragraph.Append(new InsertedRun(new Run(new Text("FIRST"))) { Id = "1", Author = "First author" });
-            paragraph._paragraph.Append(new InsertedRun(new Run(new Text("SECOND"))) { Id = "2", Author = "Second author" });
-            paragraph._paragraph.Append(new InsertedRun(new Run(new Text("THIRD"))) { Id = "3", Author = "First author" });
+            paragraph.Edit(markup => {
+                markup.Append(new InsertedRun(new Run(new Text("FIRST"))) { Id = "1", Author = "First author" });
+                markup.Append(new InsertedRun(new Run(new Text("SECOND"))) { Id = "2", Author = "Second author" });
+                markup.Append(new InsertedRun(new Run(new Text("THIRD"))) { Id = "3", Author = "First author" });
+            });
         }
         WordTable outer = source.AddTable(1, 1, WordTableStyle.TableNormal);
         outer.Rows[0].Cells[0].AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].Text = "NESTED";

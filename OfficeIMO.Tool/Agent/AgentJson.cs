@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
@@ -21,6 +22,7 @@ internal static class AgentJson {
     internal static JsonSerializerOptions CreateSerializerOptions() {
         var options = new JsonSerializerOptions(ModelContextProtocol.McpJsonUtilities.DefaultOptions);
         options.Converters.Insert(0, new JsonStringEnumConverter<PdfEpubLayout>(namingPolicy: null, allowIntegerValues: false));
+        options.Converters.Insert(0, new JsonStringEnumConverter<EpubReaderProfile>(namingPolicy: null, allowIntegerValues: false));
         options.TypeInfoResolverChain.Insert(0, AgentJsonContext.Default);
         return options;
     }
@@ -56,6 +58,7 @@ internal static class AgentJson {
 [JsonSerializable(typeof(AgentAccessibilityResult))]
 [JsonSerializable(typeof(OfficeIMO.Workflows.HiddenDataResultDto))]
 [JsonSerializable(typeof(OfficeIMO.IWork.IWorkConversionOptions))]
+[JsonSerializable(typeof(EpubReaderProfile?))]
 [JsonSerializable(typeof(PdfEpubLayout?))]
 [JsonSerializable(typeof(AgentPdfWorkflowResult))]
 [JsonSerializable(typeof(AgentPdfOcrProvidersResult))]

@@ -56,12 +56,13 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_PivotHierarchyLookup_RejectsPrefixLongerThanPreviousSubtotal() {
-            using var document = ExcelDocument.Load(PivotHierarchyOraclePath);
+            using var source = ExcelDocument.Load(PivotHierarchyOraclePath);
+            using var document = SdkMarkupEdits.EditPivotAndLoad(source, "Row3", part => {
+                var items = part.PivotTableDefinition!.RowItems!.Elements<RowItem>().ToArray();
+                int subtotal = Array.FindIndex(items, item => item.ItemType?.Value == ItemValues.Default);
+                items[subtotal + 1].RepeatedItemCount = 3;
+            });
             var sheet = document.GetSheet("Row3");
-            var items = sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!.RowItems!.Elements<RowItem>().ToArray();
-            int subtotal = Array.FindIndex(items, item => item.ItemType?.Value == ItemValues.Default);
-            items[subtotal + 1].RepeatedItemCount = 3;
-            CommitPivotFixture(sheet.WorksheetPart.PivotTableParts.Single().PivotTableDefinition!);
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotRow3", "Revenue"));
         }
     }

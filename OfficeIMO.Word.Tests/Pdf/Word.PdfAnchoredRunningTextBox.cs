@@ -256,22 +256,26 @@ public partial class Word {
         WordParagraph paragraph = story.AddParagraph("PREFIX");
         if (includeTextBox) {
             paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
-            DW.Anchor anchor = paragraph._paragraph.Descendants<DW.Anchor>().Single();
-            anchor.HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Page;
-            anchor.HorizontalPosition.HorizontalAlignment!.Text = "center";
-            anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Page;
-            anchor.VerticalPosition.PositionOffset!.Text = "182880";
-            W14.RelativeWidth width = anchor.Elements<W14.RelativeWidth>().Single();
-            width.ObjectId = W14.SizeRelativeHorizontallyValues.Margin;
-            width.PercentageWidth!.Text = "58500";
-            Wps.TextBodyProperties body = anchor.Descendants<Wps.TextBodyProperties>().Single();
-            body.LeftInset = body.RightInset = 91440;
-            body.TopInset = body.BottomInset = 45720;
-            anchor.Descendants<Wps.ShapeProperties>().Single().RemoveAllChildren<A.Outline>();
+            paragraph.Edit(p => {
+                DW.Anchor anchor = p.Descendants<DW.Anchor>().Single();
+                anchor.HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Page;
+                anchor.HorizontalPosition.HorizontalAlignment!.Text = "center";
+                anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Page;
+                anchor.VerticalPosition.PositionOffset!.Text = "182880";
+                W14.RelativeWidth width = anchor.Elements<W14.RelativeWidth>().Single();
+                width.ObjectId = W14.SizeRelativeHorizontallyValues.Margin;
+                width.PercentageWidth!.Text = "58500";
+                Wps.TextBodyProperties body = anchor.Descendants<Wps.TextBodyProperties>().Single();
+                body.LeftInset = body.RightInset = 91440;
+                body.TopInset = body.BottomInset = 45720;
+                anchor.Descendants<Wps.ShapeProperties>().Single().RemoveAllChildren<A.Outline>();
+            });
         }
         paragraph.AddText("SUFFIX");
-        foreach (var reference in later._sectionProperties.Elements<W.HeaderReference>()
-            .Where(reference => reference.Type?.Value == W.HeaderFooterValues.Default).ToArray()) reference.Remove();
+        WordPartXml.EditSectionProperties(later, properties => {
+            foreach (var reference in properties.Elements<W.HeaderReference>()
+                .Where(reference => reference.Type?.Value == W.HeaderFooterValues.Default).ToArray()) reference.Remove();
+        });
         SetInheritedRunningControlStyle(source.AddParagraph("S2"));
         source.Paragraphs.Last().AddBreak(WordBreakType.Page);
         SetInheritedRunningControlStyle(source.AddParagraph("S3"));
@@ -287,9 +291,8 @@ public partial class Word {
     }
 
     private static string[] AnchoredRunningStoryXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return new[] { main.Document.OuterXml }
-            .Concat(main.HeaderParts.OrderBy(part => part.Uri.ToString()).Select(part => part.Header.OuterXml))
-            .Concat(main.FooterParts.OrderBy(part => part.Uri.ToString()).Select(part => part.Footer.OuterXml)).ToArray();
+        return new[] { WordPartXml.Document(document).OuterXml }
+            .Concat(WordPartXml.Headers(document).Select(header => header.OuterXml))
+            .Concat(WordPartXml.Footers(document).Select(footer => footer.OuterXml)).ToArray();
     }
 }

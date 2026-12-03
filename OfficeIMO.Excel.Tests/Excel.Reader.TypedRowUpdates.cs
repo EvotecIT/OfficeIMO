@@ -1,7 +1,6 @@
 using OfficeIMO.Excel.OpenXml;
 using System.Globalization;
 using System.Text;
-using DocumentFormat.OpenXml.Packaging;
 using Xunit;
 
 namespace OfficeIMO.Excel.Tests;
@@ -36,10 +35,10 @@ public partial class Excel {
             var options = new ExcelReaderOptions { MaxPendingTypedRows = 2 };
             if (readerPath == "Converter") options.CellValueConverter = static _ => ExcelCellValue.NotHandled;
             if (readerPath == "Dom") options.Culture = CultureInfo.GetCultureInfo("fr-FR");
-            using var document = readerPath == "Dom" ? SpreadsheetDocument.Open(path, true) : null;
+            using var document = readerPath == "Dom" ? ExcelDocument.Load(path) : null;
             using var owner = document == null
                 ? ExcelDocumentReader.Open(path, options)
-                : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(document), options);
+                : ExcelDocumentReader.Wrap(document.WorkbookPartRoot, options);
             var sheet = owner.GetSheet("Data");
             string range = $"B2:H{lastRow}";
             if (api == "DataReader") {
@@ -118,8 +117,8 @@ public partial class Excel {
                 };
                 var decisions = new List<ExcelExecutionMode>();
                 options.Execution.OnDecision = (_, _, mode) => decisions.Add(mode);
-                using var document = dom ? SpreadsheetDocument.Open(path, true) : null;
-                using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(document), options);
+                using var document = dom ? ExcelDocument.Load(path) : null;
+                using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(document.WorkbookPartRoot, options);
                 var sheet = owner.GetSheet("Data");
                 var rows = (api == "Stream" ? sheet.ReadObjectsStream<TypedInitializedNote>("A1:B3")
                     : sheet.ReadObjects<TypedInitializedNote>("A1:B3", (ExcelExecutionMode)Enum.Parse(typeof(ExcelExecutionMode), api))).ToArray();
@@ -148,8 +147,8 @@ public partial class Excel {
                     ? throw new InvalidDataException("The final logical row does not contain this value.")
                     : ExcelCellValue.NotHandled
             };
-            using var document = dom ? SpreadsheetDocument.Open(path, true) : null;
-            using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(document), options);
+            using var document = dom ? ExcelDocument.Load(path) : null;
+            using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(document.WorkbookPartRoot, options);
             var sheet = owner.GetSheet("Data");
             var rows = (api == "Stream" ? sheet.ReadObjectsStream<TypedInitializedNote>("A1:B3")
                 : sheet.ReadObjects<TypedInitializedNote>("A1:B3", (ExcelExecutionMode)Enum.Parse(typeof(ExcelExecutionMode), api))).ToArray();
@@ -166,8 +165,8 @@ public partial class Excel {
     public void Reader_TypedReadersDoNotAssignSupersededRowValues(bool dom, string api) {
         string path = CreateFinalTypedRowWorkbook(repeatedRow: true);
         try {
-            using var document = dom ? SpreadsheetDocument.Open(path, true) : null;
-            using var owner = document == null ? ExcelDocumentReader.Open(path) : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(document));
+            using var document = dom ? ExcelDocument.Load(path) : null;
+            using var owner = document == null ? ExcelDocumentReader.Open(path) : ExcelDocumentReader.Wrap(document.WorkbookPartRoot);
             var sheet = owner.GetSheet("Data");
             var rows = (api == "Stream" ? sheet.ReadObjectsStream<TypedValidatingNote>("A1:B3")
                 : sheet.ReadObjects<TypedValidatingNote>("A1:B3", (ExcelExecutionMode)Enum.Parse(typeof(ExcelExecutionMode), api))).ToArray();
@@ -224,8 +223,8 @@ public partial class Excel {
                             ? new ExcelCellValue(context.StyleIndex == 0 ? "style-zero" : "missing-style")
                             : ExcelCellValue.NotHandled
                     };
-                    using var document = dom ? SpreadsheetDocument.Open(path, true) : null;
-                    using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(document), options);
+                    using var document = dom ? ExcelDocument.Load(path) : null;
+                    using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(document.WorkbookPartRoot, options);
                     var sheet = owner.GetSheet("Data");
                     var rows = (api == "Stream" ? sheet.ReadObjectsStream<TypedInitializedNote>("A1:B3")
                         : sheet.ReadObjects<TypedInitializedNote>("A1:B3", (ExcelExecutionMode)Enum.Parse(typeof(ExcelExecutionMode), api))).ToArray();
@@ -256,8 +255,8 @@ public partial class Excel {
                         </sheetData></worksheet>
                         """;
                     ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
-                    using var document = dom ? SpreadsheetDocument.Open(path, true) : null;
-                    using var owner = document == null ? ExcelDocumentReader.Open(path) : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(document));
+                    using var document = dom ? ExcelDocument.Load(path) : null;
+                    using var owner = document == null ? ExcelDocumentReader.Open(path) : ExcelDocumentReader.Wrap(document.WorkbookPartRoot);
                     var sheet = owner.GetSheet("Data");
                     string range = $"B2:D{lastRow}";
                     var rows = (api == "Stream" ? sheet.ReadObjectsStream<TypedInitializedNote>(range)
@@ -309,8 +308,8 @@ public partial class Excel {
                 """;
             ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             var options = new ExcelReaderOptions { FillBlanksInRanges = fillBlanks };
-            using var document = dom ? SpreadsheetDocument.Open(path, true) : null;
-            using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(ExcelPartRef.FromSdk(document), options);
+            using var document = dom ? ExcelDocument.Load(path) : null;
+            using var owner = document == null ? ExcelDocumentReader.Open(path, options) : ExcelDocumentReader.Wrap(document.WorkbookPartRoot, options);
             var sheet = owner.GetSheet("Data");
             using (var reader = sheet.ReadRangeAsDataReader("B2:C5000", chunkRows: 1, schemaSampleRows: 0)) {
                 Assert.True(reader.Read());

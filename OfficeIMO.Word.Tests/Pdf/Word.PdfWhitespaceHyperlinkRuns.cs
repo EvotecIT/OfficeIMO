@@ -17,10 +17,9 @@ public partial class Word {
             ? source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0]
             : source.AddParagraph();
         paragraph.AddHyperLink("LINKSTART", new Uri("https://www.example.com/"));
-        W.Hyperlink hyperlink = paragraph._paragraph.Elements<W.Hyperlink>().Last();
-        hyperlink.Append(
+        paragraph.Edit(paragraphXml => paragraphXml.Elements<W.Hyperlink>().Last().Append(
             new W.Run(new W.Text(" ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-            new W.Run(new W.Text("LINKEND")));
+            new W.Run(new W.Text("LINKEND"))));
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         using var output = new MemoryStream();

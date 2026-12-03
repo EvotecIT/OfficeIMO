@@ -232,10 +232,14 @@ public class ExcelTextEscapingTests {
 
         source.Position = 0;
         using var document = ExcelDocument.Load(source);
-        Sheet untouchedSheet = document.WorkbookPartRoot.Workbook.Sheets!.Elements<Sheet>()
-            .Single(sheet => sheet.Name!.Value == "Untouched");
-        var untouchedPart = (WorksheetPart)document.WorkbookPartRoot.GetPartById(untouchedSheet.Id!.Value!);
-        Assert.False(untouchedPart.IsRootElementLoaded);
+        const int ns = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML;
+        string? untouchedId = null;
+        foreach (var sheet in document.WorkbookRoot.Child(ns, "sheets").Children(ns, "sheet")) {
+            if (sheet.Attribute("name") == "Untouched") untouchedId = sheet.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships, "id");
+        }
+        Assert.NotNull(untouchedId);
+        ExcelPartRef untouchedPart = document.WorkbookPartRoot.GetPartById(untouchedId);
+        Assert.False(untouchedPart.IsRootLoaded);
 
         var changed = document["Changed"];
         changed.Cell(1, 1).SetValue("after\rvalue");
@@ -245,9 +249,9 @@ public class ExcelTextEscapingTests {
         var inline = changedCell.GetOrCreateInlineString();
         inline.Append(inline.CreateElement(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "t")).SetInnerText("after\rvalue");
         changed.MarkRequiresSavePreparation();
-        Assert.True(ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(changed.WorksheetPart), out _));
-        Assert.False(ExcelSheet.TryGetLoadedGrid(ExcelPartRef.FromSdk(untouchedPart), out _));
-        Assert.False(untouchedPart.IsRootElementLoaded);
+        Assert.True(ExcelSheet.TryGetLoadedGrid(changed.WorksheetPart, out _));
+        Assert.False(ExcelSheet.TryGetLoadedGrid(untouchedPart, out _));
+        Assert.False(untouchedPart.IsRootLoaded);
     }
 
     [Fact]

@@ -29,6 +29,8 @@ public static class ChmEpubConverterExtensions {
     /// <summary>Writes the converted EPUB package to a path and returns the import and package-write report.</summary>
     public static OfficeConversionReport SaveAsEpub(this ChmDocument document, string path, ChmEpubExportOptions? options = null,
         CancellationToken cancellationToken = default) {
+        EpubSaveOptions.ValidateReaderOutputPath(path, options?.SaveOptions?.ReaderProfile ?? EpubReaderProfile.Standard,
+            options?.SaveOptions?.GrayscaleImages == true);
         var (bytes, report) = document.WriteEpub(options, cancellationToken);
         return OfficeConversionOutput.Save(report, path, bytes);
     }
@@ -43,6 +45,8 @@ public static class ChmEpubConverterExtensions {
     /// <summary>Asynchronously writes the converted EPUB package to a path.</summary>
     public static async Task<OfficeConversionReport> SaveAsEpubAsync(this ChmDocument document, string path,
         ChmEpubExportOptions? options = null, CancellationToken cancellationToken = default) {
+        EpubSaveOptions.ValidateReaderOutputPath(path, options?.SaveOptions?.ReaderProfile ?? EpubReaderProfile.Standard,
+            options?.SaveOptions?.GrayscaleImages == true);
         var (bytes, report) = await document.WriteEpubAsync(options, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, path, bytes, cancellationToken).ConfigureAwait(false);
     }
@@ -96,6 +100,8 @@ public static class ChmEpubConverterExtensions {
         EpubManuscriptResult imported = await document.ConvertToEpubWithEvidenceAsync(options, cancellationToken).ConfigureAwait(false);
         EpubSaveOptions requested = options?.SaveOptions ?? new EpubSaveOptions();
         var writing = new EpubSaveOptions {
+            ReaderProfile = requested.ReaderProfile, GrayscaleImages = requested.GrayscaleImages,
+            ObfuscateFonts = requested.ObfuscateFonts,
             CompressEntries = requested.CompressEntries, MaxOutputBytes = Math.Min(requested.MaxOutputBytes, configured.MaxOutputBytes),
             MaxExpandedBytes = requested.MaxExpandedBytes, MaxEntries = requested.MaxEntries,
             RemoveInvalidatedSignatures = requested.RemoveInvalidatedSignatures, ModifiedAt = requested.ModifiedAt

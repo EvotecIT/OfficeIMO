@@ -5671,6 +5671,20 @@
               "pipeline": "none"
             },
             {
+              "name": "ReaderProfile",
+              "type": "OfficeIMO.Epub.EpubReaderProfile",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Reader profile for EPUB output. Kobo requires a .kepub.epub output filename."
+            },
+            {
+              "name": "GrayscaleImages",
+              "type": "SwitchParameter",
+              "mandatory": false,
+              "pipeline": "none",
+              "note": "Converts supported raster images to grayscale with an e-ink EPUB profile."
+            },
+            {
               "name": "PassThru",
               "type": "switch",
               "mandatory": false,

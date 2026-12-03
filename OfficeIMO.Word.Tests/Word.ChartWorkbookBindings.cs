@@ -17,22 +17,25 @@ public sealed class WordChartWorkbookBindingsTests {
             new OfficeSeries("Values", new[] { 1d, 2d },
                 kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) });
         WordChart chart = document.AddChart(kind,original);
-        var series = chart.ChartPart!.ChartSpace!.Descendants()
-            .OfType<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(element => element.LocalName == "ser");
-        C.ChartShapeProperties properties = series.GetFirstChild<C.ChartShapeProperties>()!;
-        properties.GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()?.Remove();
-        properties.AddChild(new DocumentFormat.OpenXml.Drawing.SolidFill(
-            new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "00AA00" }), true);
-        var outline = properties.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
-        outline.GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()?.Remove();
-        outline.AddChild(new DocumentFormat.OpenXml.Drawing.SolidFill(
-            new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "AA0000" }), true);
-        string before = properties.OuterXml;
+        string before = string.Empty;
+        WordChartXml.Edit(document, chart, space => {
+            var series = space.Descendants()
+                .OfType<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(element => element.LocalName == "ser");
+            C.ChartShapeProperties properties = series.GetFirstChild<C.ChartShapeProperties>()!;
+            properties.GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()?.Remove();
+            properties.AddChild(new DocumentFormat.OpenXml.Drawing.SolidFill(
+                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "00AA00" }), true);
+            var outline = properties.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
+            outline.GetFirstChild<DocumentFormat.OpenXml.Drawing.SolidFill>()?.Remove();
+            outline.AddChild(new DocumentFormat.OpenXml.Drawing.SolidFill(
+                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "AA0000" }), true);
+            before = properties.OuterXml;
+        });
         var replacement = new OfficeChartData(original.Categories, new[] {
             new OfficeSeries("Updated", new[] { 3d, 4d },
                 kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) });
         chart.SetData(kind, replacement);
-        Assert.Equal(before, chart.ChartPart.ChartSpace.Descendants()
+        Assert.Equal(before, WordChartXml.Read(chart).Descendants()
             .OfType<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(element => element.LocalName == "ser")
             .GetFirstChild<C.ChartShapeProperties>()!.OuterXml);
     }
@@ -45,7 +48,7 @@ public sealed class WordChartWorkbookBindingsTests {
             new OfficeSeries("Second", new[] { 3d, 4d }) });
         Assert.Throws<System.NotSupportedException>(() => document.AddChart(OfficeChartType.Pie,data));
         var doughnut = document.AddChart(OfficeChartType.Doughnut,data);
-        Assert.Equal(2, doughnut.ChartPart!.ChartSpace!.Descendants<C.PieChartSeries>().Count());
+        Assert.Equal(2, WordChartXml.Read(doughnut).Descendants<C.PieChartSeries>().Count());
     }
 
     [Fact]
@@ -70,11 +73,13 @@ public sealed class WordChartWorkbookBindingsTests {
             new OfficeSeries("Columns", new[] { 3d, 4d }),
             new OfficeSeries("Line", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.Line) });
         var chart = document.AddChart(OfficeChartType.ColumnClustered,data);
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var line = plot.GetFirstChild<C.LineChart>()!;
-        line.Remove(); plot.InsertBefore(line, plot.GetFirstChild<C.BarChart>());
+        WordChartXml.Edit(document, chart, space => {
+            var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var line = plot.GetFirstChild<C.LineChart>()!;
+            line.Remove(); plot.InsertBefore(line, plot.GetFirstChild<C.BarChart>());
+        });
         chart.SetData(OfficeChartType.ColumnClustered, data);
-        Assert.Equal(new[] { "lineChart", "barChart" }, chart.ChartPart.ChartSpace.GetFirstChild<C.Chart>()!.PlotArea!.ChildElements
+        Assert.Equal(new[] { "lineChart", "barChart" }, WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!.ChildElements
             .Where(element => element.LocalName.EndsWith("Chart", System.StringComparison.Ordinal)).Select(element => element.LocalName));
         Assert.Empty(document.ValidateDocument());
     }
@@ -91,13 +96,13 @@ public sealed class WordChartWorkbookBindingsTests {
         if (missing == 0) cache.Elements<C.NumericPoint>().Last().Remove();
         else if (missing == 1) cache.Elements<C.NumericPoint>().Last().NumericValue!.Remove();
         else cache.Elements<C.NumericPoint>().Last().NumericValue!.Text = "NaN";
-        chart.ChartPart!.ChartSpace!.Descendants<C.LineChartSeries>().Single().AddChild(new C.ErrorBars(
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.LineChartSeries>().Single().AddChild(new C.ErrorBars(
             new C.ErrorBarType { Val = C.ErrorBarValues.Both }, new C.ErrorBarValueType { Val = C.ErrorValues.Custom },
-            new C.Plus(new C.NumberReference(new C.Formula { Text = "Sheet1!$Z$2:$Z$3" }, cache))), true);
-        string before = chart.ChartPart.ChartSpace.OuterXml;
+            new C.Plus(new C.NumberReference(new C.Formula { Text = "Sheet1!$Z$2:$Z$3" }, cache))), true));
         byte[] workbook = Workbook(chart);
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
-        Assert.Equal(before, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbook, Workbook(chart));
     }
 
@@ -107,18 +112,18 @@ public sealed class WordChartWorkbookBindingsTests {
     public void SharedUpdate_RejectsErrorBarCachesWithDifferentReplacementLengthBeforeMutation(int replacementCount) {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,Data());
-        chart.ChartPart!.ChartSpace!.Descendants<C.LineChartSeries>().Single().AddChild(new C.ErrorBars(
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.LineChartSeries>().Single().AddChild(new C.ErrorBars(
             new C.ErrorBarType { Val = C.ErrorBarValues.Both }, new C.ErrorBarValueType { Val = C.ErrorValues.Custom },
             new C.Plus(new C.NumberReference(new C.Formula { Text = "Sheet1!$Z$2:$Z$3" },
                 new C.NumberingCache(new C.PointCount { Val = 2 },
                     new C.NumericPoint { Index = 0, NumericValue = new C.NumericValue { Text = "0.5" } },
-                    new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true);
-        string before = chart.ChartPart.ChartSpace.OuterXml;
+                    new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true));
         byte[] workbook = Workbook(chart);
+        string before = WordChartXml.Read(chart).OuterXml;
         var replacement = new OfficeChartData(Enumerable.Range(0, replacementCount).Select(index => $"C{index}"),
             new[] { new OfficeSeries("Updated", Enumerable.Range(0, replacementCount).Select(index => (double)index)) });
         Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, replacement));
-        Assert.Equal(before, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbook, Workbook(chart));
     }
 
@@ -127,13 +132,12 @@ public sealed class WordChartWorkbookBindingsTests {
         using var document = WordDocument.Create();
         var styled = Data().Series.Single().WithPointStyles(new OfficeChartPointStyle?[] { new(OfficeColor.White), null });
         var chart = document.AddChart(OfficeChartType.Scatter,new OfficeChartData(Data().Categories, new[] { styled }));
-        var source = chart.ChartPart!.ChartSpace!.Descendants<C.ScatterChartSeries>().Single();
-        source.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 0 },
-            (C.ChartText)Title("Original point").GetFirstChild<C.ChartText>()!.CloneNode(true)), new C.ShowValue { Val = false }), true);
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.ScatterChartSeries>().Single().AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 0 },
+            (C.ChartText)Title("Original point").GetFirstChild<C.ChartText>()!.CloneNode(true)), new C.ShowValue { Val = false }), true));
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.Scatter, new OfficeChartData(Data().Categories, new[] { styled,
             new OfficeSeries("Added", new[] { 3d, 4d }, new[] { 1d, 2d }) }));
-        var series = chart.ChartPart.ChartSpace.Descendants<C.ScatterChartSeries>().ToArray();
+        var series = WordChartXml.Read(chart).Descendants<C.ScatterChartSeries>().ToArray();
         Assert.Single(series[0].Elements<C.DataPoint>());
         Assert.Single(series[0].Elements<C.DataLabels>());
         Assert.Empty(series[1].Elements<C.DataPoint>());
@@ -145,17 +149,16 @@ public sealed class WordChartWorkbookBindingsTests {
     public void ScatterGrowth_PreservesExistingErrorBarsWithoutCopyingMagnitudeDataToNewSeries() {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Scatter,Data());
-        var source = chart.ChartPart!.ChartSpace!.Descendants<C.ScatterChartSeries>().Single();
-        source.AddChild(new C.ErrorBars(new C.ErrorDirection { Val = C.ErrorBarDirectionValues.Y },
+        WordChartXml.Edit(document, chart, space => space.Descendants<C.ScatterChartSeries>().Single().AddChild(new C.ErrorBars(new C.ErrorDirection { Val = C.ErrorBarDirectionValues.Y },
             new C.ErrorBarType { Val = C.ErrorBarValues.Both }, new C.ErrorBarValueType { Val = C.ErrorValues.Custom },
             new C.Plus(new C.NumberReference(new C.Formula { Text = "Sheet1!$Z$2:$Z$3" },
                 new C.NumberingCache(new C.FormatCode { Text = "General" }, new C.PointCount { Val = 2 },
                     new C.NumericPoint { Index = 0, NumericValue = new C.NumericValue { Text = "0.5" } },
-                    new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true);
+                    new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true));
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.Scatter, new OfficeChartData(Data().Categories, new[] {
             Data().Series.Single(), new OfficeSeries("Added", new[] { 3d, 4d }, new[] { 1d, 2d }) }));
-        var series = chart.ChartPart.ChartSpace.Descendants<C.ScatterChartSeries>().ToArray();
+        var series = WordChartXml.Read(chart).Descendants<C.ScatterChartSeries>().ToArray();
         Assert.Single(series[0].Elements<C.ErrorBars>());
         Assert.Empty(series[1].Elements<C.ErrorBars>());
         Assert.DoesNotContain(series[0].Descendants<C.NumberReference>(), reference => reference.Parent is C.Plus);
@@ -170,11 +173,11 @@ public sealed class WordChartWorkbookBindingsTests {
         var range = new DocumentFormat.OpenXml.OpenXmlUnknownElement("p", "labelRange", "urn:producer:labels");
         range.InnerXml = "<p:f xmlns:p=\"urn:producer:labels\">Sheet1!$Z$1:$Z$2</p:f>";
         extension.Append(range);
-        chart.ChartPart!.ChartSpace!.AddChild(new C.ChartSpaceExtensionList(extension), true);
-        string before = chart.ChartPart.ChartSpace.OuterXml;
+        WordChartXml.Edit(document, chart, space => space.AddChild(new C.ChartSpaceExtensionList(extension), true));
         byte[] workbookBefore = Workbook(chart);
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
-        Assert.Equal(before, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbookBefore, Workbook(chart));
     }
 
@@ -182,16 +185,18 @@ public sealed class WordChartWorkbookBindingsTests {
     public void SharedUpdate_MaterializesWorkbookLinkedCustomLabelsAndErrorBars() {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,Data());
-        var series = chart.ChartPart!.ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        series.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 0 }, Title("Custom label").ChartText!.CloneNode(true))), true);
-        series.AddChild(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Both },
-            new C.ErrorBarValueType { Val = C.ErrorValues.Custom }, new C.Plus(new C.NumberReference(
-                new C.Formula { Text = "Sheet1!$Z$2:$Z$3" }, new C.NumberingCache(new C.FormatCode { Text = "General" },
-                    new C.PointCount { Val = 2 }, new C.NumericPoint { Index = 0, NumericValue = new C.NumericValue { Text = "0.5" } },
-                    new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true);
+        WordChartXml.Edit(document, chart, space => {
+            var edited = space.Descendants<C.LineChartSeries>().Single();
+            edited.AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 0 }, Title("Custom label").ChartText!.CloneNode(true))), true);
+            edited.AddChild(new C.ErrorBars(new C.ErrorBarType { Val = C.ErrorBarValues.Both },
+                new C.ErrorBarValueType { Val = C.ErrorValues.Custom }, new C.Plus(new C.NumberReference(
+                    new C.Formula { Text = "Sheet1!$Z$2:$Z$3" }, new C.NumberingCache(new C.FormatCode { Text = "General" },
+                        new C.PointCount { Val = 2 }, new C.NumericPoint { Index = 0, NumericValue = new C.NumericValue { Text = "0.5" } },
+                        new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true);
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.Line, Data());
-        series = chart.ChartPart.ChartSpace.Descendants<C.LineChartSeries>().Single();
+        var series = WordChartXml.Read(chart).Descendants<C.LineChartSeries>().Single();
         Assert.Equal("Custom label", series.Descendants<C.DataLabel>().Single().GetFirstChild<C.ChartText>()!.InnerText);
         var plus = series.Descendants<C.Plus>().Single();
         Assert.Null(plus.GetFirstChild<C.NumberReference>());
@@ -203,14 +208,16 @@ public sealed class WordChartWorkbookBindingsTests {
     public void SharedUpdate_RejectsUncachedLinkedTextBeforeChangingChartOrWorkbook() {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,Data());
-        var native = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!;
-        native.AddChild(Title("Cached title"), true);
-        native.PlotArea!.Elements<C.ValueAxis>().Single().AddChild(new C.Title(new C.ChartText(new C.StringReference(
-            new C.Formula { Text = "Sheet1!$Z$1" }))), true);
-        string before = chart.ChartPart.ChartSpace.OuterXml;
+        WordChartXml.Edit(document, chart, space => {
+            var native = space.GetFirstChild<C.Chart>()!;
+            native.AddChild(Title("Cached title"), true);
+            native.PlotArea!.Elements<C.ValueAxis>().Single().AddChild(new C.Title(new C.ChartText(new C.StringReference(
+                new C.Formula { Text = "Sheet1!$Z$1" }))), true);
+        });
         byte[] workbookBefore = Workbook(chart);
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
-        Assert.Equal(before, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbookBefore, Workbook(chart));
     }
 
@@ -230,13 +237,15 @@ public sealed class WordChartWorkbookBindingsTests {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Scatter,Data());
         var pie = document.AddChart(OfficeChartType.Pie,Data());
-        var plot = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!.PlotArea!;
-        var sourcePie = pie.ChartPart!.ChartSpace!.Descendants<C.PieChart>().Single();
-        var extra = new C.Pie3DChart(sourcePie.Elements<C.PieChartSeries>().Single().CloneNode(true));
-        plot.InsertBefore(extra, plot.Elements<C.ValueAxis>().First());
+        var sourcePie = WordChartXml.Read(pie).Descendants<C.PieChart>().Single();
+        WordChartXml.Edit(document, chart, space => {
+            var edited = space.GetFirstChild<C.Chart>()!.PlotArea!;
+            var extra = new C.Pie3DChart(sourcePie.Elements<C.PieChartSeries>().Single().CloneNode(true));
+            edited.InsertBefore(extra, edited.Elements<C.ValueAxis>().First());
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.Scatter, Data());
-        plot = chart.ChartPart.ChartSpace.GetFirstChild<C.Chart>()!.PlotArea!;
+        var plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Single(plot.Elements<C.ScatterChart>());
         Assert.Empty(plot.Elements<C.Pie3DChart>());
         Assert.Empty(document.ValidateDocument());
@@ -246,11 +255,14 @@ public sealed class WordChartWorkbookBindingsTests {
     public void SharedUpdate_MaterializesCachedWorkbookLinkedChartAndAxisTitles() {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,Data());
-        var native = chart.ChartPart!.ChartSpace!.GetFirstChild<C.Chart>()!;
-        native.AddChild(Title("Original title"), true);
-        native.PlotArea!.Elements<C.ValueAxis>().Single().AddChild(Title("Original axis"), true);
+        WordChartXml.Edit(document, chart, space => {
+            var edited = space.GetFirstChild<C.Chart>()!;
+            edited.AddChild(Title("Original title"), true);
+            edited.PlotArea!.Elements<C.ValueAxis>().Single().AddChild(Title("Original axis"), true);
+        });
         Assert.Empty(document.ValidateDocument());
         chart.SetData(OfficeChartType.Line, Data());
+        var native = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!;
         Assert.Equal("Original title", native.Title!.InnerText);
         Assert.Equal("Original axis", native.PlotArea!.Elements<C.ValueAxis>().Single().GetFirstChild<C.Title>()!.InnerText);
         Assert.All(native.Descendants<C.Title>(), title => Assert.Empty(title.Descendants<C.StringReference>()));

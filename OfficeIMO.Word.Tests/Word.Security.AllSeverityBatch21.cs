@@ -40,8 +40,7 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             const string styleId = "NativeTableStyleFillPrecedence";
-            Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.Append(new Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new Style(
                 new StyleName { Val = "Native Table Style Fill Precedence" },
                 new StyleTableProperties(
                     new Shading { Val = ShadingPatternValues.Clear, Fill = "D9EAD3" }),
@@ -53,10 +52,10 @@ public partial class Word {
                 Type = StyleValues.Table,
                 StyleId = styleId,
                 CustomStyle = true
-            });
+            }));
 
             WordTable table = document.AddTable(2, 2);
-            table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
+            table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
             table.ConditionalFormattingFirstRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "ConditionalFill";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "DirectFill";

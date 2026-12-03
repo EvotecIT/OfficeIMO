@@ -20,16 +20,18 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).SetValue("Default table style names");
                     sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
-                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
-                        ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
-                    Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                    TableStyles tableStyles = stylesheet.TableStyles ??= new TableStyles();
-                    tableStyles.DefaultTableStyle = "TableStyleDark3";
-                    tableStyles.DefaultPivotStyle = "PivotStyleMedium4";
-                    tableStyles.Count = 0U;
-                    stylesheet.Save();
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        WorkbookPart workbookPart = package.WorkbookPart!;
+                        WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
+                        Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
+                        TableStyles tableStyles = stylesheet.TableStyles ??= new TableStyles();
+                        tableStyles.DefaultTableStyle = "TableStyleDark3";
+                        tableStyles.DefaultPivotStyle = "PivotStyleMedium4";
+                        tableStyles.Count = 0U;
+                        stylesheet.Save();
+                    });
 
-                    document.Save(xlsOutputPath);
+                    edited.Save(xlsOutputPath);
                 }
 
                 AssertWorkbookOpensViaExcelComWhenAvailable(
@@ -44,7 +46,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("TableStyleDark3", collection.DefaultTableStyleName);
                 Assert.Equal("PivotStyleMedium4", collection.DefaultPivotStyleName);
 
-                TableStyles projectedTableStyles = result.Document.WorkbookPartRoot
+                TableStyles projectedTableStyles = result.Document.SdkWorkbookPart()
                     .WorkbookStylesPart!
                     .Stylesheet!
                     .TableStyles!;
@@ -63,11 +65,13 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_ReportsInvalidTableStyleCountsDuringPreflight(string count) {
             using var document = ExcelDocument.Create();
             document.AddSheet("Data").Cell(1, 1).SetValue("Default table styles");
-            Stylesheet styles = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
-            styles.TableStyles!.SetAttribute(new OpenXmlAttribute("count", string.Empty, count));
+            using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
+                styles.TableStyles!.SetAttribute(new OpenXmlAttribute("count", string.Empty, count));
+            });
 
             NotSupportedException error = Assert.Throws<NotSupportedException>(() =>
-                LegacyXlsWriter.WriteWorkbook(document));
+                LegacyXlsWriter.WriteWorkbook(edited));
             Assert.Contains("custom table style counts", error.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -81,44 +85,46 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("TableStyles");
                     sheet.Cell(1, 1).SetValue("Custom workbook table style");
 
-                    WorkbookStylesPart stylesPart = document.OpenXmlDocument.WorkbookPart!.WorkbookStylesPart
-                        ?? document.WorkbookPartRoot.AddNewPart<WorkbookStylesPart>();
-                    Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
-                    stylesheet.DifferentialFormats = new DifferentialFormats(
-                        new DifferentialFormat(),
-                        new DifferentialFormat(),
-                        new DifferentialFormat(),
-                        new DifferentialFormat(),
-                        new DifferentialFormat()) {
-                        Count = 5U
-                    };
+                    using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
+                        WorkbookPart workbookPart = package.WorkbookPart!;
+                        WorkbookStylesPart stylesPart = workbookPart.WorkbookStylesPart ?? workbookPart.AddNewPart<WorkbookStylesPart>();
+                        Stylesheet stylesheet = stylesPart.Stylesheet ??= new Stylesheet();
+                        stylesheet.DifferentialFormats = new DifferentialFormats(
+                            new DifferentialFormat(),
+                            new DifferentialFormat(),
+                            new DifferentialFormat(),
+                            new DifferentialFormat(),
+                            new DifferentialFormat()) {
+                            Count = 5U
+                        };
 
-                    TableStyles tableStyles = stylesheet.TableStyles ??= new TableStyles();
-                    tableStyles.DefaultTableStyle = "TableStyleMedium2";
-                    tableStyles.DefaultPivotStyle = "PivotStyleLight16";
-                    tableStyles.RemoveAllChildren<DocumentFormat.OpenXml.Spreadsheet.TableStyle>();
+                        TableStyles tableStyles = stylesheet.TableStyles ??= new TableStyles();
+                        tableStyles.DefaultTableStyle = "TableStyleMedium2";
+                        tableStyles.DefaultPivotStyle = "PivotStyleLight16";
+                        tableStyles.RemoveAllChildren<DocumentFormat.OpenXml.Spreadsheet.TableStyle>();
 
-                    var customStyle = new DocumentFormat.OpenXml.Spreadsheet.TableStyle {
-                        Name = "OfficeIMOCustomTableStyle",
-                        Table = true,
-                        Pivot = false,
-                        Count = 2U
-                    };
-                    customStyle.Append(
-                        new TableStyleElement {
-                            Type = TableStyleValues.HeaderRow,
-                            FormatId = 3U
-                        },
-                        new TableStyleElement {
-                            Type = TableStyleValues.FirstRowStripe,
-                            Size = 2U,
-                            FormatId = 4U
-                        });
-                    tableStyles.Append(customStyle);
-                    tableStyles.Count = 1U;
-                    stylesheet.Save();
+                        var customStyle = new DocumentFormat.OpenXml.Spreadsheet.TableStyle {
+                            Name = "OfficeIMOCustomTableStyle",
+                            Table = true,
+                            Pivot = false,
+                            Count = 2U
+                        };
+                        customStyle.Append(
+                            new TableStyleElement {
+                                Type = TableStyleValues.HeaderRow,
+                                FormatId = 3U
+                            },
+                            new TableStyleElement {
+                                Type = TableStyleValues.FirstRowStripe,
+                                Size = 2U,
+                                FormatId = 4U
+                            });
+                        tableStyles.Append(customStyle);
+                        tableStyles.Count = 1U;
+                        stylesheet.Save();
+                    });
 
-                    NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath));
+                    NotSupportedException exception = Assert.Throws<NotSupportedException>(() => edited.Save(xlsOutputPath));
                     Assert.Contains("custom table styles", exception.Message, StringComparison.OrdinalIgnoreCase);
                 }
 

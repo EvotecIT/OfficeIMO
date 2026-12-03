@@ -1,7 +1,7 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -89,9 +89,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_PreflightRejectsFormattingOutsideExecutionProfile() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("placeholder"))) {
+            document.AddParagraph().Edit(p => p.Append(new SimpleField(new Run(new Text("placeholder"))) {
                 Instruction = " MERGEFIELD Name \\b \"Dear \" "
-            });
+            }));
 
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
@@ -112,9 +112,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_PreflightRejectsConflictingPictureSwitches() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("placeholder"))) {
+            document.AddParagraph().Edit(p => p.Append(new SimpleField(new Run(new Text("placeholder"))) {
                 Instruction = " MERGEFIELD Value \\# \"0.00\" \\@ \"yyyy\" "
-            });
+            }));
 
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
@@ -129,15 +129,15 @@ namespace OfficeIMO.Tests {
                 issue.Name == "Value" &&
                 issue.Message.Contains("cannot combine", StringComparison.Ordinal));
             Assert.Equal(WordMailMergeFieldStatus.UnsupportedFormatting, Assert.Single(execution.Fields).Status);
-            Assert.Single(document._document.MainDocumentPart!.Document.Body!.Descendants<SimpleField>());
+            Assert.Single(WordPartXml.Body(document).Descendants<SimpleField>());
         }
 
         [Fact]
         public void Test_MailMerge_PreflightRejectsExplicitlyEmptyDatePicture() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("placeholder"))) {
+            document.AddParagraph().Edit(p => p.Append(new SimpleField(new Run(new Text("placeholder"))) {
                 Instruction = " MERGEFIELD EventTime \\@ \"\" "
-            });
+            }));
 
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
@@ -152,15 +152,15 @@ namespace OfficeIMO.Tests {
                 issue.Name == "EventTime" &&
                 issue.Message.Contains("empty picture", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(WordMailMergeFieldStatus.UnsupportedFormatting, Assert.Single(execution.Fields).Status);
-            Assert.Single(document._document.MainDocumentPart!.Document.Body!.Descendants<SimpleField>());
+            Assert.Single(WordPartXml.Body(document).Descendants<SimpleField>());
         }
 
         [Fact]
         public void Test_MailMerge_PreflightRejectsUnsupportedNonzeroNumericPictureSection() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("placeholder"))) {
+            document.AddParagraph().Edit(p => p.Append(new SimpleField(new Run(new Text("placeholder"))) {
                 Instruction = " MERGEFIELD Value \\# \"0;*\" "
-            });
+            }));
 
             WordTemplatePreflightReport preflight = WordMailMerge.PreflightTemplate(
                 document,
@@ -175,29 +175,32 @@ namespace OfficeIMO.Tests {
                 issue.Name == "Value" &&
                 issue.Message.Contains("dangling fill", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(WordMailMergeFieldStatus.UnsupportedFormatting, Assert.Single(execution.Fields).Status);
-            Assert.Single(document._document.MainDocumentPart!.Document.Body!.Descendants<SimpleField>());
+            Assert.Single(WordPartXml.Body(document).Descendants<SimpleField>());
         }
 
         [Fact]
         public void Test_MailMerge_PreflightKeepsOuterFieldSeparateFromNestedTextBoxParagraph() {
             using WordDocument document = WordDocument.Create();
-            _ = document._wordprocessingDocument;
             WordParagraph outerParagraph = document.AddParagraph();
             WordTextBox textBox = outerParagraph.AddTextBoxVml("nested placeholder");
-            Paragraph nestedParagraph = textBox.SdkTextBoxContent().Descendants<Paragraph>().Single();
-            nestedParagraph.RemoveAllChildren();
-            nestedParagraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" MERGEFIELD Inner ")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("inner placeholder")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            WordNodeXml.Edit<TextBoxContent>(document, textBox.BoxContentNode, content => {
+                Paragraph nestedParagraph = content.Descendants<Paragraph>().Single();
+                nestedParagraph.RemoveAllChildren();
+                nestedParagraph.Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" MERGEFIELD Inner ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("inner placeholder")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            });
 
-            Run textBoxRun = outerParagraph._paragraph.Elements<Run>().Single();
-            outerParagraph._paragraph.InsertBefore(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }), textBoxRun);
-            outerParagraph._paragraph.InsertBefore(new Run(new FieldCode(" MERGEFIELD Outer ")), textBoxRun);
-            outerParagraph._paragraph.InsertBefore(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }), textBoxRun);
-            outerParagraph._paragraph.InsertAfter(new Run(new FieldChar { FieldCharType = FieldCharValues.End }), textBoxRun);
+            outerParagraph.Edit(p => {
+                Run textBoxRun = p.Elements<Run>().Single();
+                p.InsertBefore(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }), textBoxRun);
+                p.InsertBefore(new Run(new FieldCode(" MERGEFIELD Outer ")), textBoxRun);
+                p.InsertBefore(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }), textBoxRun);
+                p.InsertAfter(new Run(new FieldChar { FieldCharType = FieldCharValues.End }), textBoxRun);
+            });
 
             WordMailMergeTemplateInspection inspection = WordMailMerge.InspectTemplate(
                 document,
@@ -217,13 +220,13 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_PreflightReadsComplexInstructionFromBeginRun() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(
+            document.AddParagraph().Edit(p => p.Append(
                 new Run(
                     new FieldChar { FieldCharType = FieldCharValues.Begin },
                     new FieldCode(" MERGEFIELD SameRun ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("placeholder")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMergeTemplateInspection inspection = WordMailMerge.InspectTemplate(
                 document,
@@ -246,18 +249,18 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_MailMerge_PreflightKeepsOuterFieldsAroundNestedInlineContentControls() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(
+            document.AddParagraph().Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" NEXTIF \"Status\" = \"Active\" ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 CreatePreflightInlineComplexField(" MERGEFIELD InnerControl "),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-            document.AddParagraph()._paragraph.Append(
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+            document.AddParagraph().Edit(p => p.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" MERGEFIELD Outer ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 CreatePreflightInlineComplexField(" MERGEFIELD InnerMerge "),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
             WordMailMergeTemplateInspection inspection = WordMailMerge.InspectTemplate(
                 document,
@@ -288,16 +291,16 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "MailMergePreflightTableCellMarkers.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(1, 2);
-                ReplaceTableCellPreflightContent(
-                    table.Rows[0].Cells[0].SdkCell(),
+                table.Rows[0].Cells[0].Edit(cell => ReplaceTableCellPreflightContent(
+                    cell,
                     new Paragraph(new Run(new Text("{{#ShowLine}}"))),
                     new Paragraph(new Run(new Text("Line ")), CreatePreflightMergeField("LineName")),
-                    new Paragraph(new Run(new Text("{{/ShowLine}}"))));
-                ReplaceTableCellPreflightContent(
-                    table.Rows[0].Cells[1].SdkCell(),
+                    new Paragraph(new Run(new Text("{{/ShowLine}}")))));
+                table.Rows[0].Cells[1].Edit(cell => ReplaceTableCellPreflightContent(
+                    cell,
                     new Paragraph(new Run(new Text("{{#each Tasks}}"))),
                     new Paragraph(new Run(new Text("Task ")), CreatePreflightMergeField("TaskName")),
-                    new Paragraph(new Run(new Text("{{/each Tasks}}"))));
+                    new Paragraph(new Run(new Text("{{/each Tasks}}")))));
                 document.Save();
             }
 
@@ -379,17 +382,23 @@ namespace OfficeIMO.Tests {
         public void Test_MailMerge_PreflightTemplateSeesNotePartMergeFieldsAfterSaveLoad() {
             string filePath = Path.Combine(_directoryWithFiles, "MailMergePreflightNotePartFields.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Body")._paragraph.Append(new Run(new FootnoteReference { Id = 2 }));
-                MainDocumentPart mainPart = document._wordprocessingDocument.MainDocumentPart!;
-                FootnotesPart footnotesPart = mainPart.FootnotesPart ?? mainPart.AddNewPart<FootnotesPart>();
-                footnotesPart.Footnotes = new Footnotes(
+                document.AddParagraph("Body").Edit(p => p.Append(new Run(new FootnoteReference { Id = 2 })));
+                var footnotes = new Footnotes(
                     new Footnote(
                         new Paragraph(
                             new Run(new Text("Customer: ") { Space = SpaceProcessingModeValues.Preserve }),
                             CreatePreflightMergeField("NoteCustomer"))) {
                                 Id = 2
                             });
-                footnotesPart.Footnotes.Save();
+                if (WordPartXml.Footnotes(document) == null) {
+                    WordPartXml.AddPart(document, WordPackageView.FootnotesRelationshipType,
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml", "/word/footnotes", footnotes.OuterXml);
+                } else {
+                    WordPartXml.EditFootnotes(document, existing => {
+                        existing.RemoveAllChildren();
+                        existing.Append(footnotes.ChildElements.Select(child => child.CloneNode(true)));
+                    });
+                }
                 document.Save();
             }
 
@@ -406,7 +415,7 @@ namespace OfficeIMO.Tests {
                     ["notecustomer"] = "Contoso"
                 });
 
-                Footnote footnote = document._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!.Elements<Footnote>().Single(item => item.Id?.Value == 2);
+                Footnote footnote = WordPartXml.Footnotes(document)!.Elements<Footnote>().Single(item => item.Id?.Value == 2);
                 Assert.Contains("Contoso", footnote.InnerText, StringComparison.Ordinal);
                 Assert.DoesNotContain("MERGEFIELD", footnote.InnerXml, StringComparison.Ordinal);
             }
@@ -429,8 +438,8 @@ namespace OfficeIMO.Tests {
                     ["customername"] = "Alice"
                 });
 
-                string xml = document._document.MainDocumentPart!.Document.InnerXml;
-                Assert.Contains("Alice", document._document.Body!.InnerText, StringComparison.Ordinal);
+                string xml = WordPartXml.Document(document).InnerXml;
+                Assert.Contains("Alice", WordPartXml.Body(document).InnerText, StringComparison.Ordinal);
                 Assert.DoesNotContain("MERGEFIELD", xml, StringComparison.Ordinal);
             }
         }
@@ -441,10 +450,10 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Name: ")
                     .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"Name\"" });
-                document.AddParagraph("Next active: ")._paragraph.Append(new SimpleField(new Run(new Text("stale-next"))) {
+                document.AddParagraph("Next active: ").Edit(p => p.Append(new SimpleField(new Run(new Text("stale-next"))) {
                     Instruction = " NEXTIF \"Status\" = \"Active\" "
-                });
-                document._document.Body!.Append(CreatePreflightComplexFieldParagraph(" SKIPIF \"Region\" <> \"EU\" ", "stale-skip"));
+                }));
+                WordPartXml.EditBody(document, body => body.Append(CreatePreflightComplexFieldParagraph(" SKIPIF \"Region\" <> \"EU\" ", "stale-skip")));
                 document.Save();
             }
 

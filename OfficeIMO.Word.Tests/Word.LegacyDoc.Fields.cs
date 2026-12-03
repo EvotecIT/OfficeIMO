@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.LegacyDoc.Model;
@@ -15,28 +14,28 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
-                    AppendBookmarkedSimpleField(bodyParagraph._paragraph, "81", "BodySimpleFieldBookmark", " PAGE ");
+                    bodyParagraph.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "81", "BodySimpleFieldBookmark", " PAGE "));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell ", removeExistingParagraphs: true);
-                    AppendBookmarkedSimpleField(cellParagraph._paragraph, "82", "CellSimpleFieldBookmark", " NUMPAGES ");
+                    cellParagraph.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "82", "CellSimpleFieldBookmark", " NUMPAGES "));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header ");
-                    AppendBookmarkedSimpleField(headerParagraph._paragraph, "83", "HeaderSimpleFieldBookmark", " PAGE ");
+                    headerParagraph.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "83", "HeaderSimpleFieldBookmark", " PAGE "));
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer ");
-                    AppendBookmarkedSimpleField(footerParagraph._paragraph, "84", "FooterSimpleFieldBookmark", " NUMPAGES ");
+                    footerParagraph.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "84", "FooterSimpleFieldBookmark", " NUMPAGES "));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    AppendBookmarkedSimpleField(footnoteBody._paragraph, "85", "FootnoteSimpleFieldBookmark", " PAGE ");
+                    footnoteBody.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "85", "FootnoteSimpleFieldBookmark", " PAGE "));
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    AppendBookmarkedSimpleField(endnoteBody._paragraph, "86", "EndnoteSimpleFieldBookmark", " NUMPAGES ");
+                    endnoteBody.Edit(paragraphXml => AppendBookmarkedSimpleField(paragraphXml, "86", "EndnoteSimpleFieldBookmark", " NUMPAGES "));
 
                     document.Save(docPath);
                 }
@@ -63,12 +62,12 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
-                    AppendInteriorBookmarkedSimpleField(bodyParagraph._paragraph, "87", "InteriorSimpleFieldBookmark", " DATE ", "Al", "pha");
+                    bodyParagraph.Edit(paragraphXml => AppendInteriorBookmarkedSimpleField(paragraphXml, "87", "InteriorSimpleFieldBookmark", " DATE ", "Al", "pha"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    AppendInteriorBookmarkedSimpleField(footnoteBody._paragraph, "88", "InteriorFootnoteSimpleFieldBookmark", " DATE ", "Be", "ta");
+                    footnoteBody.Edit(paragraphXml => AppendInteriorBookmarkedSimpleField(paragraphXml, "88", "InteriorFootnoteSimpleFieldBookmark", " DATE ", "Be", "ta"));
 
                     document.Save(docPath);
                 }
@@ -79,7 +78,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
                 AssertBookmarkRoundTrip(reloaded, "InteriorSimpleFieldBookmark");
                 AssertBookmarkRoundTrip(reloaded, "InteriorFootnoteSimpleFieldBookmark");
-                SimpleField[] dateFields = GetReloadedDateTimeFields(reloaded._wordprocessingDocument!.MainDocumentPart!).ToArray();
+                SimpleField[] dateFields = GetReloadedDateTimeFields(reloaded).ToArray();
                 Assert.Contains(dateFields, field => IsFieldWithText(field, "DATE", "Alpha"));
                 Assert.Contains(dateFields, field => IsFieldWithText(field, "DATE", "Beta"));
             } finally {
@@ -94,28 +93,28 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body ");
-                    AppendBookmarkedComplexField(bodyParagraph._paragraph, "91", "BodyComplexFieldBookmark", " PAGE ");
+                    bodyParagraph.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "91", "BodyComplexFieldBookmark", " PAGE "));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell ", removeExistingParagraphs: true);
-                    AppendBookmarkedComplexField(cellParagraph._paragraph, "92", "CellComplexFieldBookmark", " NUMPAGES ");
+                    cellParagraph.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "92", "CellComplexFieldBookmark", " NUMPAGES "));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header ");
-                    AppendBookmarkedComplexField(headerParagraph._paragraph, "93", "HeaderComplexFieldBookmark", " PAGE ");
+                    headerParagraph.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "93", "HeaderComplexFieldBookmark", " PAGE "));
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer ");
-                    AppendBookmarkedComplexField(footerParagraph._paragraph, "94", "FooterComplexFieldBookmark", " NUMPAGES ");
+                    footerParagraph.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "94", "FooterComplexFieldBookmark", " NUMPAGES "));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    AppendBookmarkedComplexField(footnoteBody._paragraph, "95", "FootnoteComplexFieldBookmark", " PAGE ");
+                    footnoteBody.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "95", "FootnoteComplexFieldBookmark", " PAGE "));
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    AppendBookmarkedComplexField(endnoteBody._paragraph, "96", "EndnoteComplexFieldBookmark", " NUMPAGES ");
+                    endnoteBody.Edit(paragraphXml => AppendBookmarkedComplexField(paragraphXml, "96", "EndnoteComplexFieldBookmark", " NUMPAGES "));
 
                     document.Save(docPath);
                 }
@@ -143,28 +142,28 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body date ");
-                    AppendSimpleField(bodyParagraph._paragraph, dateInstruction, "2026-07-01");
+                    bodyParagraph.Edit(paragraphXml => AppendSimpleField(paragraphXml, dateInstruction, "2026-07-01"));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell date ", removeExistingParagraphs: true);
-                    AppendComplexField(cellParagraph._paragraph, dateInstruction, "2026-07-02");
+                    cellParagraph.Edit(paragraphXml => AppendComplexField(paragraphXml, dateInstruction, "2026-07-02"));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header date ");
-                    AppendSimpleField(headerParagraph._paragraph, dateInstruction, "2026-07-03");
+                    headerParagraph.Edit(paragraphXml => AppendSimpleField(paragraphXml, dateInstruction, "2026-07-03"));
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer date ");
-                    AppendComplexField(footerParagraph._paragraph, dateInstruction, "2026-07-04");
+                    footerParagraph.Edit(paragraphXml => AppendComplexField(paragraphXml, dateInstruction, "2026-07-04"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    AppendSimpleField(footnoteBody._paragraph, dateInstruction, "2026-07-05");
+                    footnoteBody.Edit(paragraphXml => AppendSimpleField(paragraphXml, dateInstruction, "2026-07-05"));
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    AppendComplexField(endnoteBody._paragraph, dateInstruction, "2026-07-06");
+                    endnoteBody.Edit(paragraphXml => AppendComplexField(paragraphXml, dateInstruction, "2026-07-06"));
 
                     document.Save(docPath);
                 }
@@ -173,8 +172,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                SimpleField[] dateFields = GetReloadedDateTimeFields(mainPart).ToArray();
+                SimpleField[] dateFields = GetReloadedDateTimeFields(reloaded).ToArray();
                 Assert.Equal(6, dateFields.Length);
                 Assert.Contains(dateFields, field => IsFieldWithText(field, "DATE", "2026-07-01"));
                 Assert.Contains(dateFields, field => IsFieldWithText(field, "DATE", "2026-07-02"));
@@ -193,10 +191,10 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    AppendSimpleField(document.AddParagraph("Time ")._paragraph, " TIME \\@ \"HH:mm\" ", "09:30");
-                    AppendComplexField(document.AddParagraph("Created ")._paragraph, " CREATEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-01");
-                    AppendSimpleField(document.AddParagraph("Saved ")._paragraph, " SAVEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-02");
-                    AppendComplexField(document.AddParagraph("Printed ")._paragraph, " PRINTDATE \\@ \"yyyy-MM-dd\" ", "2026-06-03");
+                    document.AddParagraph("Time ").Edit(paragraphXml => AppendSimpleField(paragraphXml, " TIME \\@ \"HH:mm\" ", "09:30"));
+                    document.AddParagraph("Created ").Edit(paragraphXml => AppendComplexField(paragraphXml, " CREATEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-01"));
+                    document.AddParagraph("Saved ").Edit(paragraphXml => AppendSimpleField(paragraphXml, " SAVEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-02"));
+                    document.AddParagraph("Printed ").Edit(paragraphXml => AppendComplexField(paragraphXml, " PRINTDATE \\@ \"yyyy-MM-dd\" ", "2026-06-03"));
 
                     document.Save(docPath);
                 }
@@ -205,7 +203,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                SimpleField[] dateTimeFields = reloaded._wordprocessingDocument!.MainDocumentPart!.Document.Body!
+                SimpleField[] dateTimeFields = WordPartXml.Body(reloaded)
                     .Descendants<SimpleField>()
                     .Where(IsStaticDateTimeField)
                     .ToArray();
@@ -225,44 +223,44 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    AppendSimpleFieldWithResultRun(
-                        document.AddParagraph("Body inline field ")._paragraph,
+                    document.AddParagraph("Body inline field ").Edit(paragraphXml => AppendSimpleFieldWithResultRun(
+                        paragraphXml,
                         " DATE \\@ \"yyyy-MM-dd\" ",
                         "Body",
-                        BreakValues.TextWrapping);
+                        BreakValues.TextWrapping));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell inline field ", removeExistingParagraphs: true);
-                    AppendComplexFieldWithResultRun(
-                        cellParagraph._paragraph,
+                    cellParagraph.Edit(paragraphXml => AppendComplexFieldWithResultRun(
+                        paragraphXml,
                         " TIME \\@ \"HH:mm\" ",
                         "Cell",
-                        BreakValues.Page);
+                        BreakValues.Page));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
-                    AppendSimpleFieldWithResultRun(
-                        section.PageSetup.Header.AddParagraph("Header inline field ")._paragraph,
+                    section.PageSetup.Header.AddParagraph("Header inline field ").Edit(paragraphXml => AppendSimpleFieldWithResultRun(
+                        paragraphXml,
                         " CREATEDATE \\@ \"yyyy-MM-dd\" ",
                         "Header",
-                        BreakValues.Column);
+                        BreakValues.Column));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    AppendSimpleFieldWithResultRun(
-                        footnoteBody._paragraph,
+                    footnoteBody.Edit(paragraphXml => AppendSimpleFieldWithResultRun(
+                        paragraphXml,
                         " SAVEDATE \\@ \"yyyy-MM-dd\" ",
                         "Footnote",
-                        BreakValues.TextWrapping);
+                        BreakValues.TextWrapping));
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    AppendComplexFieldWithResultRun(
-                        endnoteBody._paragraph,
+                    endnoteBody.Edit(paragraphXml => AppendComplexFieldWithResultRun(
+                        paragraphXml,
                         " PRINTDATE \\@ \"yyyy-MM-dd\" ",
                         "Endnote",
-                        BreakValues.Page);
+                        BreakValues.Page));
 
                     document.Save(docPath);
                 }
@@ -271,7 +269,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                SimpleField[] fields = GetReloadedDateTimeFields(reloaded._wordprocessingDocument!.MainDocumentPart!).ToArray();
+                SimpleField[] fields = GetReloadedDateTimeFields(reloaded).ToArray();
                 AssertFieldResultInlineContent(fields, "DATE", "BodyTextSoftHyphenHardHyphenWrap", BreakValues.TextWrapping);
                 AssertFieldResultInlineContent(fields, "TIME", "CellTextSoftHyphenHardHyphenWrap", BreakValues.Page);
                 AssertFieldResultInlineContent(fields, "CREATEDATE", "HeaderTextSoftHyphenHardHyphenWrap", BreakValues.Column);
@@ -288,25 +286,25 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    AppendSimpleField(document.AddParagraph("Author ")._paragraph, " AUTHOR ", "Ada Writer");
+                    document.AddParagraph("Author ").Edit(paragraphXml => AppendSimpleField(paragraphXml, " AUTHOR ", "Ada Writer"));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Title ", removeExistingParagraphs: true);
-                    AppendComplexField(cellParagraph._paragraph, " TITLE ", "Quarterly Plan");
+                    cellParagraph.Edit(paragraphXml => AppendComplexField(paragraphXml, " TITLE ", "Quarterly Plan"));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
-                    AppendSimpleField(section.PageSetup.Header.AddParagraph("Client ")._paragraph, " DOCPROPERTY \"ClientName\" ", "Evotec");
-                    AppendComplexField(section.PageSetup.Footer.AddParagraph("Subject ")._paragraph, " SUBJECT ", "Legacy DOC subject");
+                    section.PageSetup.Header.AddParagraph("Client ").Edit(paragraphXml => AppendSimpleField(paragraphXml, " DOCPROPERTY \"ClientName\" ", "Evotec"));
+                    section.PageSetup.Footer.AddParagraph("Subject ").Edit(paragraphXml => AppendComplexField(paragraphXml, " SUBJECT ", "Legacy DOC subject"));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    AppendSimpleField(footnoteBody._paragraph, " KEYWORDS ", "doc fields");
+                    footnoteBody.Edit(paragraphXml => AppendSimpleField(paragraphXml, " KEYWORDS ", "doc fields"));
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    AppendComplexField(endnoteBody._paragraph, " LASTSAVEDBY ", "OfficeIMO");
+                    endnoteBody.Edit(paragraphXml => AppendComplexField(paragraphXml, " LASTSAVEDBY ", "OfficeIMO"));
 
                     document.Save(docPath);
                 }
@@ -315,8 +313,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                SimpleField[] documentPropertyFields = GetReloadedDocumentPropertyFields(mainPart).ToArray();
+                SimpleField[] documentPropertyFields = GetReloadedDocumentPropertyFields(reloaded).ToArray();
                 Assert.Equal(6, documentPropertyFields.Length);
                 Assert.Contains(documentPropertyFields, field => IsFieldWithText(field, "AUTHOR", "Ada Writer"));
                 Assert.Contains(documentPropertyFields, field => IsFieldWithText(field, "TITLE", "Quarterly Plan"));
@@ -335,8 +332,8 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    AppendSimpleField(document.AddParagraph("Empty date ")._paragraph, " DATE \\@ \"yyyy-MM-dd\" ", string.Empty);
-                    AppendComplexField(document.AddParagraph("Empty property ")._paragraph, " DOCPROPERTY \"ClientName\" ", string.Empty);
+                    document.AddParagraph("Empty date ").Edit(paragraphXml => AppendSimpleField(paragraphXml, " DATE \\@ \"yyyy-MM-dd\" ", string.Empty));
+                    document.AddParagraph("Empty property ").Edit(paragraphXml => AppendComplexField(paragraphXml, " DOCPROPERTY \"ClientName\" ", string.Empty));
 
                     document.Save(docPath);
                 }
@@ -358,40 +355,40 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph bodyParagraph = document.AddParagraph("Body controlled ");
-                    bodyParagraph._paragraph.Append(CreateInlineContentControl(
+                    bodyParagraph.Edit(paragraphXml => paragraphXml.Append(CreateInlineContentControl(
                         "Legacy DOC body inline field",
-                        CreateSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "2026-07-01")));
+                        CreateSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "2026-07-01"))));
 
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                     WordParagraph cellParagraph = table.Rows[0].Cells[0].AddParagraph("Cell controlled ", removeExistingParagraphs: true);
-                    cellParagraph._paragraph.Append(CreateInlineContentControl(
+                    cellParagraph.Edit(paragraphXml => paragraphXml.Append(CreateInlineContentControl(
                         "Legacy DOC table inline field",
-                        CreateSimpleField(" TIME \\@ \"HH:mm\" ", "09:30")));
+                        CreateSimpleField(" TIME \\@ \"HH:mm\" ", "09:30"))));
 
                     _ = document.PageSetup.Header;
                     WordSection section = document.Sections[0];
                     WordParagraph headerParagraph = section.PageSetup.Header.AddParagraph("Header controlled ");
-                    headerParagraph._paragraph.Append(CreateInlineContentControl(
+                    headerParagraph.Edit(paragraphXml => paragraphXml.Append(CreateInlineContentControl(
                         "Legacy DOC header inline field",
-                        CreateSimpleField(" CREATEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-01")));
+                        CreateSimpleField(" CREATEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-01"))));
 
                     WordParagraph footerParagraph = section.PageSetup.Footer.AddParagraph("Footer controlled ");
-                    footerParagraph._paragraph.Append(CreateInlineContentControl(
+                    footerParagraph.Edit(paragraphXml => paragraphXml.Append(CreateInlineContentControl(
                         "Legacy DOC footer inline field",
-                        CreateSimpleField(" SAVEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-02")));
+                        CreateSimpleField(" SAVEDATE \\@ \"yyyy-MM-dd\" ", "2026-06-02"))));
 
                     WordParagraph noteReferences = document.AddParagraph("Notes ");
                     WordParagraph footnoteReference = noteReferences.AddFootNote("footnote placeholder").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs![1];
-                    footnoteBody._paragraph.Append(CreateInlineContentControl(
+                    footnoteBody.Edit(paragraphXml => paragraphXml.Append(CreateInlineContentControl(
                         "Legacy DOC footnote inline field",
-                        CreateSimpleField(" PRINTDATE \\@ \"yyyy-MM-dd\" ", "2026-06-03")));
+                        CreateSimpleField(" PRINTDATE \\@ \"yyyy-MM-dd\" ", "2026-06-03"))));
 
                     WordParagraph endnoteReference = noteReferences.AddEndNote("endnote placeholder").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs![1];
-                    endnoteBody._paragraph.Append(CreateInlineContentControl(
+                    endnoteBody.Edit(paragraphXml => paragraphXml.Append(CreateInlineContentControl(
                         "Legacy DOC endnote inline field",
-                        CreateSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "2026-07-02")));
+                        CreateSimpleField(" DATE \\@ \"yyyy-MM-dd\" ", "2026-07-02"))));
 
                     document.Save(docPath);
                 }
@@ -400,8 +397,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                SimpleField[] dateTimeFields = GetReloadedDateTimeFields(mainPart).ToArray();
+                SimpleField[] dateTimeFields = GetReloadedDateTimeFields(reloaded).ToArray();
                 Assert.Equal(6, dateTimeFields.Length);
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "DATE", "2026-07-01"));
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "TIME", "09:30"));
@@ -409,11 +405,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "SAVEDATE", "2026-06-02"));
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "PRINTDATE", "2026-06-03"));
                 Assert.Contains(dateTimeFields, field => IsFieldWithText(field, "DATE", "2026-07-02"));
-                Assert.Empty(mainPart.Document.Descendants<SdtRun>());
-                Assert.Empty(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<SdtRun>()));
-                Assert.Empty(mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<SdtRun>()));
-                Assert.Empty(mainPart.FootnotesPart!.Footnotes!.Descendants<SdtRun>());
-                Assert.Empty(mainPart.EndnotesPart!.Endnotes!.Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Document(reloaded).Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Headers(reloaded).SelectMany(header => header.Descendants<SdtRun>()));
+                Assert.Empty(WordPartXml.Footers(reloaded).SelectMany(footer => footer.Descendants<SdtRun>()));
+                Assert.Empty(WordPartXml.Footnotes(reloaded)!.Descendants<SdtRun>());
+                Assert.Empty(WordPartXml.Endnotes(reloaded)!.Descendants<SdtRun>());
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -460,12 +456,11 @@ namespace OfficeIMO.Tests {
                     equation.Text == "stack(e,f)" &&
                     equation.FieldInstruction!.Contains("\\a\\co1(e,f)", StringComparison.Ordinal));
 
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                SimpleField[] equationFields = mainPart.Document.Descendants<SimpleField>()
-                    .Concat(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<SimpleField>()))
-                    .Concat(mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<SimpleField>()))
-                    .Concat(mainPart.FootnotesPart!.Footnotes!.Descendants<SimpleField>())
-                    .Concat(mainPart.EndnotesPart!.Endnotes!.Descendants<SimpleField>())
+                SimpleField[] equationFields = WordPartXml.Document(reloaded).Descendants<SimpleField>()
+                    .Concat(WordPartXml.Headers(reloaded).SelectMany(header => header.Descendants<SimpleField>()))
+                    .Concat(WordPartXml.Footers(reloaded).SelectMany(footer => footer.Descendants<SimpleField>()))
+                    .Concat(WordPartXml.Footnotes(reloaded)!.Descendants<SimpleField>())
+                    .Concat(WordPartXml.Endnotes(reloaded)!.Descendants<SimpleField>())
                     .Where(field => field.Instruction?.Value.TrimStart().StartsWith("EQ", StringComparison.OrdinalIgnoreCase) == true)
                     .ToArray();
                 Assert.Equal(7, equationFields.Length);
@@ -486,7 +481,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph();
-                    paragraph._paragraph.Append(new Hyperlink(
+                    paragraph.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
                         new Run(new Text("link-prefix ")),
                         new M.OfficeMath(new M.Run(new M.Text("linked"))),
                         new SdtRun(
@@ -497,21 +492,21 @@ namespace OfficeIMO.Tests {
                                 new Run(new Text(" nested-suffix ")))),
                         new Run(new Text("link-suffix"))) {
                         Anchor = "equation-target"
-                    });
+                    }));
 
                     WordParagraph header = document.Sections[0].PageSetup.Header.AddParagraph();
-                    header._paragraph.Append(new Hyperlink(
+                    header.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
                         new M.OfficeMath(new M.Run(new M.Text("header-linked")))) {
                         Anchor = "header-equation-target"
-                    });
+                    }));
 
                     WordParagraph noteReference = document.AddParagraph("note ").AddFootNote("placeholder").Paragraph;
                     WordParagraph noteBody = noteReference.FootNote!.Paragraphs![1];
                     noteBody.Text = string.Empty;
-                    noteBody._paragraph.Append(new Hyperlink(
+                    noteBody.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
                         new M.OfficeMath(new M.Run(new M.Text("note-linked")))) {
                         Anchor = "note-equation-target"
-                    });
+                    }));
 
                     document.Save(docPath);
                 }
@@ -524,17 +519,16 @@ namespace OfficeIMO.Tests {
                 using WordDocument reloaded = WordDocument.Load(docPath);
                 Assert.Equal(WordFileFormat.Doc, reloaded.SourceFormat);
                 Assert.Empty(reloaded.LegacyDocUnsupportedFeatures);
-                MainDocumentPart mainPart = reloaded._wordprocessingDocument!.MainDocumentPart!;
-                Hyperlink hyperlink = Assert.Single(mainPart.Document.Descendants<Hyperlink>());
+                Hyperlink hyperlink = Assert.Single(WordPartXml.Document(reloaded).Descendants<Hyperlink>());
                 Assert.Equal("equation-target", hyperlink.Anchor?.Value);
                 SimpleField[] linkedEquations = hyperlink.Elements<SimpleField>()
                     .Where(field => field.Instruction?.Value.TrimStart().StartsWith("EQ", StringComparison.OrdinalIgnoreCase) == true)
                     .ToArray();
                 Assert.Equal(new[] { "linked", "nested" }, linkedEquations.Select(field => field.InnerText));
-                Hyperlink headerHyperlink = Assert.Single(mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<Hyperlink>()));
+                Hyperlink headerHyperlink = Assert.Single(WordPartXml.Headers(reloaded).SelectMany(header => header.Descendants<Hyperlink>()));
                 Assert.Equal("header-equation-target", headerHyperlink.Anchor?.Value);
                 Assert.Equal("header-linked", Assert.Single(headerHyperlink.Elements<SimpleField>()).InnerText);
-                Hyperlink noteHyperlink = Assert.Single(mainPart.FootnotesPart!.Footnotes!.Descendants<Hyperlink>());
+                Hyperlink noteHyperlink = Assert.Single(WordPartXml.Footnotes(reloaded)!.Descendants<Hyperlink>());
                 Assert.Equal("note-equation-target", noteHyperlink.Anchor?.Value);
                 Assert.Equal("note-linked", Assert.Single(noteHyperlink.Elements<SimpleField>()).InnerText);
                 Assert.Equal(new[] { "linked", "nested" }, reloaded.Equations.Select(equation => equation.Text));
@@ -549,8 +543,7 @@ namespace OfficeIMO.Tests {
                 using WordDocument resaved = WordDocument.Load(resavedDocPath);
                 Assert.Equal(WordFileFormat.Doc, resaved.SourceFormat);
                 Assert.Empty(resaved.LegacyDocUnsupportedFeatures);
-                MainDocumentPart resavedMainPart = resaved._wordprocessingDocument!.MainDocumentPart!;
-                Hyperlink resavedBodyHyperlink = Assert.Single(resavedMainPart.Document.Descendants<Hyperlink>());
+                Hyperlink resavedBodyHyperlink = Assert.Single(WordPartXml.Document(resaved).Descendants<Hyperlink>());
                 Assert.Equal(
                     new[] { "linked", "nested" },
                     resavedBodyHyperlink.Elements<SimpleField>()
@@ -558,11 +551,11 @@ namespace OfficeIMO.Tests {
                         .Select(field => field.InnerText));
                 Assert.Equal(
                     "header-linked",
-                    Assert.Single(resavedMainPart.HeaderParts.SelectMany(part => part.Header.Descendants<Hyperlink>()))
+                    Assert.Single(WordPartXml.Headers(resaved).SelectMany(header => header.Descendants<Hyperlink>()))
                         .Elements<SimpleField>().Single().InnerText);
                 Assert.Equal(
                     "note-linked",
-                    Assert.Single(resavedMainPart.FootnotesPart!.Footnotes!.Descendants<Hyperlink>())
+                    Assert.Single(WordPartXml.Footnotes(resaved)!.Descendants<Hyperlink>())
                         .Elements<SimpleField>().Single().InnerText);
                 Assert.Empty(resaved.ValidateDocument());
             } finally {
@@ -685,35 +678,35 @@ namespace OfficeIMO.Tests {
             return simpleField;
         }
 
-        private static IEnumerable<SimpleField> GetReloadedDateTimeFields(MainDocumentPart mainPart) {
-            return GetReloadedFields(mainPart, IsStaticDateTimeField);
+        private static IEnumerable<SimpleField> GetReloadedDateTimeFields(WordDocument document) {
+            return GetReloadedFields(document, IsStaticDateTimeField);
         }
 
-        private static IEnumerable<SimpleField> GetReloadedDocumentPropertyFields(MainDocumentPart mainPart) {
-            return GetReloadedFields(mainPart, IsDocumentPropertyField);
+        private static IEnumerable<SimpleField> GetReloadedDocumentPropertyFields(WordDocument document) {
+            return GetReloadedFields(document, IsDocumentPropertyField);
         }
 
-        private static IEnumerable<SimpleField> GetReloadedFields(MainDocumentPart mainPart, Func<SimpleField, bool> predicate) {
-            foreach (SimpleField field in mainPart.Document.Body!.Descendants<SimpleField>().Where(predicate)) {
+        private static IEnumerable<SimpleField> GetReloadedFields(WordDocument document, Func<SimpleField, bool> predicate) {
+            foreach (SimpleField field in WordPartXml.Body(document).Descendants<SimpleField>().Where(predicate)) {
                 yield return field;
             }
 
-            foreach (SimpleField field in mainPart.HeaderParts.SelectMany(part => part.Header.Descendants<SimpleField>()).Where(predicate)) {
+            foreach (SimpleField field in WordPartXml.Headers(document).SelectMany(header => header.Descendants<SimpleField>()).Where(predicate)) {
                 yield return field;
             }
 
-            foreach (SimpleField field in mainPart.FooterParts.SelectMany(part => part.Footer.Descendants<SimpleField>()).Where(predicate)) {
+            foreach (SimpleField field in WordPartXml.Footers(document).SelectMany(footer => footer.Descendants<SimpleField>()).Where(predicate)) {
                 yield return field;
             }
 
-            if (mainPart.FootnotesPart?.Footnotes != null) {
-                foreach (SimpleField field in mainPart.FootnotesPart.Footnotes.Descendants<SimpleField>().Where(predicate)) {
+            if (WordPartXml.Footnotes(document) is { } footnotes) {
+                foreach (SimpleField field in footnotes.Descendants<SimpleField>().Where(predicate)) {
                     yield return field;
                 }
             }
 
-            if (mainPart.EndnotesPart?.Endnotes != null) {
-                foreach (SimpleField field in mainPart.EndnotesPart.Endnotes.Descendants<SimpleField>().Where(predicate)) {
+            if (WordPartXml.Endnotes(document) is { } endnotes) {
+                foreach (SimpleField field in endnotes.Descendants<SimpleField>().Where(predicate)) {
                     yield return field;
                 }
             }

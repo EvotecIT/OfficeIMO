@@ -241,7 +241,7 @@ var neighbors = page.ShapesIntersecting(bounds);
 
 ### Connector glue at connection points
 
-Connectors authored with a `FromConnectionPoint` or `ToConnectionPoint` save a ShapeSheet formula for the attached end together with its cached coordinates. The first or last painted vertex follows the corresponding endpoint when its shape moves in Microsoft Visio. Intermediate authored waypoints retain their positions.
+New connectors authored with a `FromConnectionPoint` or `ToConnectionPoint` save a ShapeSheet formula for the attached end together with its cached coordinates. The first or last painted vertex follows the corresponding endpoint when its shape moves in Microsoft Visio. Intermediate authored waypoints retain their positions. When resaving endpoint cells from a loaded drawing, OfficeIMO preserves their formula state, including cells saved with coordinates only.
 
 ### Cached connector text-frame placement
 

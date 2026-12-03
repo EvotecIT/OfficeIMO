@@ -350,17 +350,6 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        [Fact]
-        public void TheFirstSdkReadInsideAReadScopeKeepsTheRecordedChanges() {
-            using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
-            document.Sheets[0].Cell(2, 1).SetValue("Changed");
-            int sheets = document.ExecuteReadWithoutMaterializing(() => document.OpenXmlDocument.WorkbookPart!.Workbook.Sheets!.Count());
-
-            Assert.Equal(2, sheets);
-            Assert.Single(document.OpenXmlSdkFallbacks);
-            Assert.Equal("Changed", document.Sheets[0].Cell(2, 1).GetValue().Value);
-        }
-
         [Theory]
         [InlineData("<s:sheetData xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>")]
         [InlineData("<sheetData><p:row xmlns:p=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"2\"><p:c r=\"A2\"><p:v>7</p:v></p:c></p:row></sheetData>")]
@@ -884,7 +873,7 @@ namespace OfficeIMO.Tests {
             object? seen = null;
             var output = new CallbackStream {
                 OnWrite = () => {
-                    _ = document.OpenXmlDocument;
+                    document.OpenDeferredSdk("test");
                     seen = document.Sheets[0].Cell(2, 1).GetValue().Value;
                 }
             };
@@ -1361,5 +1350,106 @@ namespace OfficeIMO.Tests {
             }
             return result;
         }
+    }
+
+    /// <summary>
+    /// Edits a saved copy of one of the engine's parts with the Open XML SDK and writes the edited markup back into that
+    /// part, as an Office file authored with that markup would carry it. For parts the engine reads from their markup;
+    /// worksheet edits go through <see cref="SdkPackageSnapshot.EditAndLoad"/> instead.
+    /// </summary>
+    internal static class SdkMarkupEdits {
+        internal static void Edit<TPart>(ExcelDocument document, OfficeIMO.Excel.OpenXml.ExcelPartRef target, Action<TPart> edit)
+            where TPart : DocumentFormat.OpenXml.Packaging.OpenXmlPart {
+            Assert.True(target.Exists);
+            string name = target.Name.TrimStart('/');
+            byte[] edited = SdkPackageSnapshot.Edit(document, package => {
+                TPart part = AllParts(package).OfType<TPart>().Single(candidate => candidate.Uri.OriginalString.TrimStart('/') == name);
+                edit(part);
+                part.RootElement?.Save();
+            });
+            using var snapshot = SdkPackageSnapshot.Open(edited);
+            DocumentFormat.OpenXml.Packaging.OpenXmlPart result = AllParts(snapshot.Document)
+                .Single(candidate => candidate.Uri.OriginalString.TrimStart('/') == name);
+            using Stream stream = result.GetStream(FileMode.Open, FileAccess.Read);
+            target.Feed(stream);
+            // The edit above saved the workbook first; the fed part changes it again, so a later save must not reuse
+            // the bytes that save wrote.
+            document.MarkPackageDirty();
+        }
+
+        private static IEnumerable<DocumentFormat.OpenXml.Packaging.OpenXmlPart> AllParts(DocumentFormat.OpenXml.Packaging.OpenXmlPartContainer container) {
+            var seen = new HashSet<DocumentFormat.OpenXml.Packaging.OpenXmlPart>();
+            var pending = new Stack<DocumentFormat.OpenXml.Packaging.OpenXmlPartContainer>();
+            pending.Push(container);
+            while (pending.Count > 0) {
+                foreach (var pair in pending.Pop().Parts) {
+                    if (seen.Add(pair.OpenXmlPart)) pending.Push(pair.OpenXmlPart);
+                }
+            }
+            return seen;
+        }
+
+        /// <summary>Saves <paramref name="document"/>, edits the named worksheet (and the workbook part) and loads the result.</summary>
+        internal static ExcelDocument EditWorksheetAndLoad(ExcelDocument document, string sheetName,
+            Action<DocumentFormat.OpenXml.Packaging.WorkbookPart, DocumentFormat.OpenXml.Spreadsheet.Worksheet> edit) =>
+            SdkPackageSnapshot.EditAndLoad(document, package => {
+                DocumentFormat.OpenXml.Packaging.WorkbookPart workbookPart = package.WorkbookPart!;
+                var entry = workbookPart.Workbook.Sheets!.Elements<DocumentFormat.OpenXml.Spreadsheet.Sheet>()
+                    .First(candidate => candidate.Name?.Value == sheetName);
+                var worksheet = ((DocumentFormat.OpenXml.Packaging.WorksheetPart)workbookPart.GetPartById(entry.Id!.Value!)).Worksheet;
+                edit(workbookPart, worksheet);
+                worksheet.Save();
+                workbookPart.Workbook.Save();
+                workbookPart.WorkbookStylesPart?.Stylesheet?.Save();
+            });
+
+        /// <summary>Saves <paramref name="document"/>, edits the named worksheet and loads the result.</summary>
+        internal static ExcelDocument EditWorksheetAndLoad(ExcelDocument document, string sheetName,
+            Action<DocumentFormat.OpenXml.Spreadsheet.Worksheet> edit) =>
+            EditWorksheetAndLoad(document, sheetName, (_, worksheet) => edit(worksheet));
+
+        /// <summary>Saves <paramref name="document"/>, edits the single pivot table of the named worksheet and loads the result.</summary>
+        internal static ExcelDocument EditPivotAndLoad(ExcelDocument document, string sheetName,
+            Action<DocumentFormat.OpenXml.Packaging.PivotTablePart> edit) =>
+            EditWorksheetAndLoad(document, sheetName, worksheet => {
+                DocumentFormat.OpenXml.Packaging.PivotTablePart part = worksheet.WorksheetPart!.PivotTableParts.Single();
+                edit(part);
+                part.PivotTableDefinition?.Save();
+                part.PivotTableCacheDefinitionPart?.PivotCacheDefinition?.Save();
+                part.PivotTableCacheDefinitionPart?.PivotTableCacheRecordsPart?.PivotCacheRecords?.Save();
+            });
+
+        /// <summary>Saves <paramref name="document"/>, edits the single table of the named worksheet and loads the result.</summary>
+        internal static ExcelDocument EditTableAndLoad(ExcelDocument document, string sheetName,
+            Action<DocumentFormat.OpenXml.Spreadsheet.Table> edit) =>
+            EditWorksheetAndLoad(document, sheetName, worksheet => {
+                DocumentFormat.OpenXml.Spreadsheet.Table table = worksheet.WorksheetPart!.TableDefinitionParts.Single().Table!;
+                edit(table);
+                table.Save();
+            });
+
+        /// <summary>The single pivot table part of the named worksheet in <paramref name="snapshot"/>.</summary>
+        internal static DocumentFormat.OpenXml.Packaging.PivotTablePart PivotPart(SdkPackageSnapshot snapshot, string sheetName) =>
+            snapshot.Worksheet(sheetName).PivotTableParts.Single();
+
+        /// <summary>The stored bytes of <paramref name="part"/>.</summary>
+        internal static byte[] PartBytes(DocumentFormat.OpenXml.Packaging.OpenXmlPart part) {
+            using Stream source = part.GetStream(FileMode.Open, FileAccess.Read);
+            using var content = new MemoryStream();
+            source.CopyTo(content);
+            return content.ToArray();
+        }
+
+        /// <summary>An SDK element's markup parsed as an engine-owned element.</summary>
+        internal static OfficeIMO.OpenXml.Internal.OfficeXmlNode Owned(DocumentFormat.OpenXml.OpenXmlElement element) {
+            byte[] markup = System.Text.Encoding.UTF8.GetBytes(element.OuterXml);
+            OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree tree = OfficeIMO.Core.Internal.OpenXml.OfficeXmlTree.Parse(
+                markup, markup.Length, new OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Table());
+            return new OfficeIMO.OpenXml.Internal.OfficeXmlNode(tree, tree.Root);
+        }
+
+        /// <summary>The engine's first part of <paramref name="kind"/> related from the workbook part.</summary>
+        internal static OfficeIMO.Excel.OpenXml.ExcelPartRef WorkbookPart(ExcelDocument document, OfficeIMO.Excel.OpenXml.ExcelPartKind kind) =>
+            OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document).FirstPartOfKind(kind);
     }
 }

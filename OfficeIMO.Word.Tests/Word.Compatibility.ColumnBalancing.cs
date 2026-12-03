@@ -9,14 +9,13 @@ public partial class Word {
     [Fact]
     public void Compatibility_ColumnBalancingReadsDefaultWithoutCreatingSettings() {
         using WordDocument document = WordDocument.Create();
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        main.DeletePart(main.DocumentSettingsPart!);
+        WordPackageXml.DeletePart(document, WordPackageXml.Parts(document, OfficeIMO.Word.OpenXml.WordPackageView.SettingsRelationshipType).Single());
         Assert.False(document.CompatibilitySettings.DoNotBalanceTextColumns);
         document.CompatibilitySettings.DoNotBalanceTextColumns = false;
-        Assert.Null(main.DocumentSettingsPart);
+        Assert.Null(WordPartXml.Settings(document));
         document.CompatibilitySettings.DoNotBalanceTextColumns = true;
         Assert.True(document.CompatibilitySettings.DoNotBalanceTextColumns);
-        Assert.NotNull(main.DocumentSettingsPart);
+        Assert.NotNull(WordPartXml.Settings(document));
     }
 
     [Theory]
@@ -29,12 +28,13 @@ public partial class Word {
     public void Compatibility_ColumnBalancingImportsImplicitAndExplicitValues(WordFileFormat format, bool? value) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Column policy");
-        Settings settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-        Compatibility compatibility = settings.GetFirstChild<Compatibility>() ?? new Compatibility();
-        if (compatibility.Parent == null) settings.AddChild(compatibility, true);
-        var flag = new NoColumnBalance();
-        if (value.HasValue) flag.Val = value.Value;
-        compatibility.AddChild(flag, true);
+        WordPartXml.EditSettings(document, settings => {
+            Compatibility compatibility = settings.GetFirstChild<Compatibility>() ?? new Compatibility();
+            if (compatibility.Parent == null) settings.AddChild(compatibility, true);
+            var flag = new NoColumnBalance();
+            if (value.HasValue) flag.Val = value.Value;
+            compatibility.AddChild(flag, true);
+        });
         bool expected = value ?? true;
         Assert.Equal(expected, document.CompatibilitySettings.DoNotBalanceTextColumns);
         byte[] bytes = document.ToBytes(format);
@@ -80,7 +80,7 @@ public partial class Word {
         Assert.True(cleared.Sections[0].PageSetup.DifferentOddAndEvenPages);
         Assert.Equal(400U, checked((uint)(cleared.Sections[0].PageSetup.Margins.Gutter.GetValueOrDefault().ToTwips())));
         Assert.Equal(EndnotePositionValues.DocumentEnd,
-            cleared.Sections[0].EndnoteProperties.EndnotePosition!.Val!.Value);
+            WordPartXml.SectionProperties(cleared.Sections[0]).GetFirstChild<EndnoteProperties>()!.EndnotePosition!.Val!.Value);
         Assert.Equal("Preserved options", Assert.Single(cleared.Paragraphs).Text);
         if (format == WordFileFormat.Docx)
             Assert.Equal(WordCompatibilityMode.Word2010, cleared.CompatibilitySettings.CompatibilityMode);
@@ -90,16 +90,16 @@ public partial class Word {
     public void Compatibility_ColumnBalancingSetterPreservesOtherCompatibilitySettingsAndSchemaOrder() {
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = WordCompatibilityMode.Word2010;
-        Settings settings = document._wordprocessingDocument.MainDocumentPart!.DocumentSettingsPart!.Settings!;
-        Compatibility compatibility = settings.GetFirstChild<Compatibility>()!;
-        compatibility.AddChild(new UseWord2002TableStyleRules(), true);
+        WordPartXml.EditSettings(document, settings => settings.GetFirstChild<Compatibility>()!.AddChild(new UseWord2002TableStyleRules(), true));
         foreach (bool enabled in new[] { true, false, true }) {
             document.CompatibilitySettings.DoNotBalanceTextColumns = enabled;
+            Settings settings = WordPartXml.Settings(document)!;
+            Compatibility compatibility = settings.GetFirstChild<Compatibility>()!;
             Assert.Equal(enabled, document.CompatibilitySettings.DoNotBalanceTextColumns);
             Assert.Equal(WordCompatibilityMode.Word2010, document.CompatibilitySettings.CompatibilityMode);
             Assert.NotNull(compatibility.GetFirstChild<UseWord2002TableStyleRules>());
             Assert.Empty(new OpenXmlValidator().Validate(settings));
         }
-        Assert.Single(compatibility.Elements<NoColumnBalance>());
+        Assert.Single(WordPartXml.Settings(document)!.GetFirstChild<Compatibility>()!.Elements<NoColumnBalance>());
     }
 }

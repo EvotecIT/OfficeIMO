@@ -83,27 +83,28 @@ public partial class Word {
     [InlineData(false, true)]
     public void SaveAsPdf_PositiveNoteIdentifierKeepsSourcePositionInGenericBodyAndTableFlows(bool endnote, bool tableCell) {
         using WordDocument document = CreateOrdinaryZeroNoteDocument(endnote, explicitNormal: false);
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         if (endnote) {
-            Assert.Single(main.EndnotesPart!.Endnotes!.Elements<W.Endnote>()).Id = 1L;
-            Assert.Single(main.Document.Descendants<W.EndnoteReference>()).Id = 1L;
+            WordPartXml.EditEndnotes(document, endnotes => Assert.Single(endnotes.Elements<W.Endnote>()).Id = 1L);
+            WordPartXml.EditDocument(document, root => Assert.Single(root.Descendants<W.EndnoteReference>()).Id = 1L);
         } else {
-            Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>()).Id = 1L;
-            Assert.Single(main.Document.Descendants<W.FootnoteReference>()).Id = 1L;
+            WordPartXml.EditFootnotes(document, footnotes => Assert.Single(footnotes.Elements<W.Footnote>()).Id = 1L);
+            WordPartXml.EditDocument(document, root => Assert.Single(root.Descendants<W.FootnoteReference>()).Id = 1L);
             // Multiple columns select the documented flow fallback rather than
             // page-footnote definitions; its inline marker still owns a position.
             document.Sections[0].ColumnCount = 2;
         }
         if (tableCell) {
-            W.Paragraph owner = main.Document.Body!.Elements<W.Paragraph>().First();
-            WordTable table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-            W.Paragraph placeholder = table.Rows[0].Cells[0].Paragraphs[0]._paragraph;
-            W.Table sourceTable = placeholder.Ancestors<W.Table>().First();
-            sourceTable.Remove();
-            owner.InsertBeforeSelf(sourceTable);
-            owner.Remove();
-            placeholder.InsertBeforeSelf(owner);
-            placeholder.Remove();
+            document.AddTable(1, 1, WordTableStyle.TableNormal);
+            WordPartXml.EditBody(document, body => {
+                W.Paragraph owner = body.Elements<W.Paragraph>().First();
+                W.Table sourceTable = body.Elements<W.Table>().Last();
+                W.Paragraph placeholder = sourceTable.Descendants<W.Paragraph>().First();
+                sourceTable.Remove();
+                owner.InsertBeforeSelf(sourceTable);
+                owner.Remove();
+                placeholder.InsertBeforeSelf(owner);
+                placeholder.Remove();
+            });
         }
         Assert.Empty(document.ValidateDocument());
         string[] xmlBefore = OrdinaryZeroNoteSourceXml(document, endnote);
@@ -137,12 +138,12 @@ public partial class Word {
             .AddEndNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
         document.AddParagraph(ZeroNoteFollowingBody);
         Assert.Empty(document.ValidateDocument());
-        W.EndnoteReference allocatedReference = Assert.Single(owner._paragraph.Descendants<W.EndnoteReference>());
+        W.EndnoteReference allocatedReference = Assert.Single(owner.Xml().Descendants<W.EndnoteReference>());
         Assert.True(allocatedReference.Id?.Value > 0);
         long sourceId = allocatedReference.Id!.Value;
-        Assert.Single(document._wordprocessingDocument.MainDocumentPart!.EndnotesPart!.Endnotes!.Elements<W.Endnote>(),
+        Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(),
             note => note.Id?.Value == sourceId);
-        string[] sourceOrder = owner._paragraph.Descendants().Where(element => element is W.EndnoteReference ||
+        string[] sourceOrder = owner.Xml().Descendants().Where(element => element is W.EndnoteReference ||
             (element is W.Text || element is DocumentFormat.OpenXml.Math.Text) && element.InnerText.Length > 0)
             .Select(element => element is W.EndnoteReference sourceReference ? "reference:" + sourceReference.Id!.Value : element.InnerText).ToArray();
         Assert.Equal(new[] { ZeroNotePrefix, "MATH", "reference:" + sourceId, ZeroNoteSuffix }, sourceOrder);
@@ -209,22 +210,24 @@ public partial class Word {
         WordParagraph owner = source.Paragraphs.First();
         if (endnote) owner.AddText("ZEROSIBLINGTEXT").AddEndNote("KEPTNOTEBODY").Paragraph.AddFootNote("COMPANIONNOTEBODY");
         else owner.AddText("ZEROSIBLINGTEXT").AddFootNote("KEPTNOTEBODY").Paragraph.AddEndNote("COMPANIONNOTEBODY");
-        var originalOwner = source._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().First();
-        var shared = new W.Run(new W.RunProperties(new W.Bold()));
-        foreach (W.Run run in originalOwner.Elements<W.Run>().Skip(1).ToArray()) {
-            foreach (var child in run.ChildElements.Where(child => child is not W.RunProperties).ToArray()) {
-                child.Remove();
-                shared.Append(child);
+        WordPartXml.EditBody(source, body => {
+            var originalOwner = body.Elements<W.Paragraph>().First();
+            var shared = new W.Run(new W.RunProperties(new W.Bold()));
+            foreach (W.Run run in originalOwner.Elements<W.Run>().Skip(1).ToArray()) {
+                foreach (var child in run.ChildElements.Where(child => child is not W.RunProperties).ToArray()) {
+                    child.Remove();
+                    shared.Append(child);
+                }
+                run.Remove();
             }
-            run.Remove();
-        }
-        originalOwner.Append(shared);
+            originalOwner.Append(shared);
+        });
         Assert.Empty(source.ValidateDocument());
         using WordDocument? restored = reload ? WordDocument.Load(new MemoryStream(source.ToBytes())) : null;
         WordDocument document = restored ?? source;
         string retainedDefinition = Assert.Single(OrdinaryZeroNoteDefinitions(document, endnote), note => note.Id == 1).Xml;
         string companionDefinitions = OrdinaryZeroNoteSourceXml(document, !endnote)[1];
-        string ownerText = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().First().InnerText;
+        string ownerText = WordPartXml.Body(document).Elements<W.Paragraph>().First().InnerText;
 
         if (endnote) Assert.Single(document.EndNotes, note => note.ReferenceId == 0).Remove();
         else Assert.Single(document.FootNotes, note => note.ReferenceId == 0).Remove();
@@ -239,36 +242,38 @@ public partial class Word {
     [InlineData(true)]
     public void Remove_MissingNoteIdentifierCannotAliasOrdinaryZeroOrDeleteSpecialStories(bool endnote) {
         using WordDocument document = CreateOrdinaryZeroNoteDocument(endnote, explicitNormal: false);
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Settings settings = main.DocumentSettingsPart!.Settings!;
         WordParagraph owner = document.AddParagraph("MISSINGREFPREFIX");
         if (endnote) {
-            main.EndnotesPart!.Endnotes!.PrependChild(new W.Endnote(
+            WordPartXml.EditEndnotes(document, endnotes => endnotes.PrependChild(new W.Endnote(
                 new W.Paragraph(new W.Run(new W.ContinuationSeparatorMark()))) {
                 Id = -2L, Type = W.FootnoteEndnoteValues.ContinuationSeparator
+            }));
+            WordPartXml.EditSettings(document, settings => {
+                W.EndnoteDocumentWideProperties? properties = settings.GetFirstChild<W.EndnoteDocumentWideProperties>();
+                if (properties == null) { properties = new W.EndnoteDocumentWideProperties(); settings.AddChild(properties, true); }
+                properties.AddChild(new W.EndnoteSpecialReference { Id = -2 }, true);
             });
-            W.EndnoteDocumentWideProperties? properties = settings.GetFirstChild<W.EndnoteDocumentWideProperties>();
-            if (properties == null) { properties = new W.EndnoteDocumentWideProperties(); settings.AddChild(properties, true); }
-            properties.AddChild(new W.EndnoteSpecialReference { Id = -2 }, true);
-            owner._paragraph.Append(new W.Run(new W.RunProperties(new W.Bold()),
-                new W.EndnoteReference(), new W.Text("MISSINGREFSUFFIX")));
+            owner.Edit(p => p.Append(new W.Run(new W.RunProperties(new W.Bold()),
+                new W.EndnoteReference(), new W.Text("MISSINGREFSUFFIX"))));
         } else {
-            main.FootnotesPart!.Footnotes!.PrependChild(new W.Footnote(
+            WordPartXml.EditFootnotes(document, footnotes => footnotes.PrependChild(new W.Footnote(
                 new W.Paragraph(new W.Run(new W.ContinuationSeparatorMark()))) {
                 Id = -2L, Type = W.FootnoteEndnoteValues.ContinuationSeparator
+            }));
+            WordPartXml.EditSettings(document, settings => {
+                W.FootnoteDocumentWideProperties? properties = settings.GetFirstChild<W.FootnoteDocumentWideProperties>();
+                if (properties == null) { properties = new W.FootnoteDocumentWideProperties(); settings.AddChild(properties, true); }
+                properties.AddChild(new W.FootnoteSpecialReference { Id = -2 }, true);
             });
-            W.FootnoteDocumentWideProperties? properties = settings.GetFirstChild<W.FootnoteDocumentWideProperties>();
-            if (properties == null) { properties = new W.FootnoteDocumentWideProperties(); settings.AddChild(properties, true); }
-            properties.AddChild(new W.FootnoteSpecialReference { Id = -2 }, true);
-            owner._paragraph.Append(new W.Run(new W.RunProperties(new W.Bold()),
-                new W.FootnoteReference(), new W.Text("MISSINGREFSUFFIX")));
+            owner.Edit(p => p.Append(new W.Run(new W.RunProperties(new W.Bold()),
+                new W.FootnoteReference(), new W.Text("MISSINGREFSUFFIX"))));
         }
         // A reference without its required ID is deliberately malformed. It
         // must not resolve to zero or give removal authority over any story.
         Assert.NotEmpty(document.ValidateDocument());
         string definitionsBefore = OrdinaryZeroNoteSourceXml(document, endnote)[1];
-        string settingsBefore = settings.OuterXml;
-        var expectedOwner = (W.Paragraph)owner._paragraph.CloneNode(true);
+        string settingsBefore = WordPartXml.Settings(document)!.OuterXml;
+        var expectedOwner = (W.Paragraph)owner.Xml().CloneNode(true);
         if (endnote) Assert.Single(expectedOwner.Descendants<W.EndnoteReference>()).Remove();
         else Assert.Single(expectedOwner.Descendants<W.FootnoteReference>()).Remove();
 
@@ -282,18 +287,27 @@ public partial class Word {
             malformed.Remove();
         }
 
-        Assert.Equal(expectedOwner.OuterXml, owner._paragraph.OuterXml);
+        Assert.Equal(CanonicalNoteOwnerXml(expectedOwner.OuterXml), CanonicalNoteOwnerXml(owner.Xml().OuterXml));
         Assert.Equal(definitionsBefore, OrdinaryZeroNoteSourceXml(document, endnote)[1]);
-        Assert.Equal(settingsBefore, settings.OuterXml);
+        Assert.Equal(settingsBefore, WordPartXml.Settings(document)!.OuterXml);
         AssertOrdinaryZeroNotePublicAccess(document, endnote);
         Assert.Empty(document.ValidateDocument());
+    }
+
+    /// <summary>The paragraph's markup with attributes in a fixed order and empty elements written alike.</summary>
+    private static string CanonicalNoteOwnerXml(string xml) {
+        System.Xml.Linq.XElement root = System.Xml.Linq.XElement.Parse(xml);
+        foreach (System.Xml.Linq.XElement element in root.DescendantsAndSelf()) {
+            element.ReplaceAttributes(element.Attributes().OrderBy(attribute => attribute.Name.ToString(), StringComparer.Ordinal).ToArray());
+        }
+        return root.ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
     }
 
     private static void AssertZeroNoteRemovalSurvivors(WordDocument document, bool endnote,
         string retainedDefinition, string companionDefinitions, string ownerText) {
         Assert.Equal(new[] { retainedDefinition }, OrdinaryZeroNoteDefinitions(document, endnote).Select(note => note.Xml));
         Assert.Equal(companionDefinitions, OrdinaryZeroNoteSourceXml(document, !endnote)[1]);
-        W.Paragraph owner = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<W.Paragraph>().First();
+        W.Paragraph owner = WordPartXml.Body(document).Elements<W.Paragraph>().First();
         Assert.Equal(ownerText, owner.InnerText);
         Assert.Equal(2, owner.Elements<W.Run>().Count());
         W.Run shared = owner.Elements<W.Run>().Last();
@@ -311,10 +325,9 @@ public partial class Word {
     }
 
     private static (long? Id, string Xml)[] OrdinaryZeroNoteDefinitions(WordDocument document, bool endnote) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
         return endnote
-            ? main.EndnotesPart!.Endnotes!.Elements<W.Endnote>().Select(note => (note.Id?.Value, note.OuterXml)).ToArray()
-            : main.FootnotesPart!.Footnotes!.Elements<W.Footnote>().Select(note => (note.Id?.Value, note.OuterXml)).ToArray();
+            ? WordPartXml.Endnotes(document)!.Elements<W.Endnote>().Select(note => (note.Id?.Value, note.OuterXml)).ToArray()
+            : WordPartXml.Footnotes(document)!.Elements<W.Footnote>().Select(note => (note.Id?.Value, note.OuterXml)).ToArray();
     }
 
     private static WordDocument CreateOrdinaryZeroNoteDocument(bool endnote, bool explicitNormal) {
@@ -325,30 +338,32 @@ public partial class Word {
             paragraph.AddEndNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
         } else paragraph.AddFootNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);
         document.AddParagraph(ZeroNoteFollowingBody);
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        W.Settings settings = main.DocumentSettingsPart!.Settings!;
         // Type defines a special story. Remove those stories and their settings
         // references before assigning zero to this ordinary imported-note shape.
         if (endnote) {
-            W.Endnotes notes = main.EndnotesPart!.Endnotes!;
-            foreach (W.Endnote special in notes.Elements<W.Endnote>().Where(note =>
-                note.Type != null && note.Type.Value != W.FootnoteEndnoteValues.Normal).ToArray()) special.Remove();
-            settings.GetFirstChild<W.EndnoteDocumentWideProperties>()?.RemoveAllChildren<W.EndnoteSpecialReference>();
-            W.Endnote ordinary = Assert.Single(notes.Elements<W.Endnote>());
-            ordinary.Id = 0L;
-            ordinary.Type = null;
-            if (explicitNormal) ordinary.Type = W.FootnoteEndnoteValues.Normal;
-            Assert.Single(main.Document.Descendants<W.EndnoteReference>()).Id = 0L;
+            WordPartXml.EditEndnotes(document, notes => {
+                foreach (W.Endnote special in notes.Elements<W.Endnote>().Where(note =>
+                    note.Type != null && note.Type.Value != W.FootnoteEndnoteValues.Normal).ToArray()) special.Remove();
+                W.Endnote ordinary = Assert.Single(notes.Elements<W.Endnote>());
+                ordinary.Id = 0L;
+                ordinary.Type = null;
+                if (explicitNormal) ordinary.Type = W.FootnoteEndnoteValues.Normal;
+            });
+            WordPartXml.EditSettings(document, settings =>
+                settings.GetFirstChild<W.EndnoteDocumentWideProperties>()?.RemoveAllChildren<W.EndnoteSpecialReference>());
+            WordPartXml.EditDocument(document, root => Assert.Single(root.Descendants<W.EndnoteReference>()).Id = 0L);
         } else {
-            W.Footnotes notes = main.FootnotesPart!.Footnotes!;
-            foreach (W.Footnote special in notes.Elements<W.Footnote>().Where(note =>
-                note.Type != null && note.Type.Value != W.FootnoteEndnoteValues.Normal).ToArray()) special.Remove();
-            settings.GetFirstChild<W.FootnoteDocumentWideProperties>()?.RemoveAllChildren<W.FootnoteSpecialReference>();
-            W.Footnote ordinary = Assert.Single(notes.Elements<W.Footnote>());
-            ordinary.Id = 0L;
-            ordinary.Type = null;
-            if (explicitNormal) ordinary.Type = W.FootnoteEndnoteValues.Normal;
-            Assert.Single(main.Document.Descendants<W.FootnoteReference>()).Id = 0L;
+            WordPartXml.EditFootnotes(document, notes => {
+                foreach (W.Footnote special in notes.Elements<W.Footnote>().Where(note =>
+                    note.Type != null && note.Type.Value != W.FootnoteEndnoteValues.Normal).ToArray()) special.Remove();
+                W.Footnote ordinary = Assert.Single(notes.Elements<W.Footnote>());
+                ordinary.Id = 0L;
+                ordinary.Type = null;
+                if (explicitNormal) ordinary.Type = W.FootnoteEndnoteValues.Normal;
+            });
+            WordPartXml.EditSettings(document, settings =>
+                settings.GetFirstChild<W.FootnoteDocumentWideProperties>()?.RemoveAllChildren<W.FootnoteSpecialReference>());
+            WordPartXml.EditDocument(document, root => Assert.Single(root.Descendants<W.FootnoteReference>()).Id = 0L);
         }
         Assert.Empty(document.ValidateDocument());
         return document;
@@ -379,12 +394,13 @@ public partial class Word {
     }
 
     private static string[] OrdinaryZeroNoteSourceXml(WordDocument document, bool endnote) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
+        // Detached copies keep the markup text as stored, so compare a normalized form.
+        static string Normalized(string xml) => System.Xml.Linq.XElement.Parse(xml).ToString(System.Xml.Linq.SaveOptions.DisableFormatting);
         return new[] {
-            main.Document.OuterXml,
-            endnote ? main.EndnotesPart!.Endnotes!.OuterXml : main.FootnotesPart!.Footnotes!.OuterXml,
-            main.StyleDefinitionsPart!.Styles!.OuterXml,
-            main.DocumentSettingsPart!.Settings!.OuterXml
+            Normalized(WordPartXml.Document(document).OuterXml),
+            Normalized(endnote ? WordPartXml.Endnotes(document)!.OuterXml : WordPartXml.Footnotes(document)!.OuterXml),
+            Normalized(WordPartXml.Styles(document).OuterXml),
+            Normalized(WordPartXml.Settings(document)!.OuterXml)
         };
     }
 

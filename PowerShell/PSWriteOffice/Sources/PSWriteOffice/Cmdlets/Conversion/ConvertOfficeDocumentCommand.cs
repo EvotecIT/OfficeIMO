@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using System.Management.Automation;
 using System.Security;
 using OfficeIMO;
@@ -8,6 +9,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Converts files through OfficeIMO's native routes and portable batch engine.</summary>
 /// <para>Writes each completed file's conversion evidence as it finishes. Paths resolve through the FileSystem provider before background execution; LiteralPath preserves wildcard characters. Saved jobs use the same contract as Studio and the CLI.</para>
+/// <para>Use -WhatIf to preview destination writes or -Confirm to prompt before a write.</para>
 /// <example>
 ///   <summary>Convert one document to PDF.</summary>
 ///   <code>Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.pdf</code>
@@ -79,6 +81,24 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Document")]
     public object[]? Options { get; set; }
+
+    /// <summary>Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "PathFile")]
+    [Parameter(ParameterSetName = "LiteralPathFile")]
+    [Parameter(ParameterSetName = "Text")]
+    [Parameter(ParameterSetName = "Document")]
+    public EpubReaderProfile EpubReaderProfile { get; set; }
+
+    /// <summary>Convert supported raster pixels to grayscale with an e-ink EPUB profile.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "PathFile")]
+    [Parameter(ParameterSetName = "LiteralPathFile")]
+    [Parameter(ParameterSetName = "Text")]
+    [Parameter(ParameterSetName = "Document")]
+    public SwitchParameter EpubGrayscale { get; set; }
 
     /// <summary>Built-in theme, shared theme object or document/template theme for Markdown to Word/PowerPoint and HTML to Word. Overrides route-option themes. Advanced creation settings are execution-only in saved jobs.</summary>
     [Parameter(ParameterSetName = "Path")]

@@ -1,8 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
 
@@ -26,14 +27,14 @@ public partial class Word {
         output.Position = 0;
         using WordDocument reopened = WordDocument.Load(output);
         AssertOpenOfficeWord69Notes(reopened, oracle.RootElement, edited: true);
-        Assert.Empty(new OpenXmlValidator(FileFormatVersions.Microsoft365).Validate(reopened._wordprocessingDocument));
+        Assert.Empty(reopened.ValidateDocument());
         Assert.Equal(original, File.ReadAllBytes(path));
     }
 
     private static void AssertOpenOfficeWord69Notes(WordDocument document, JsonElement oracle, bool edited) {
         Assert.Equal(2, document.FootNotes.Count);
         Assert.Equal(2, document.EndNotes.Count);
-        W.Body body = document._wordprocessingDocument.MainDocumentPart!.Document.Body!;
+        W.Body body = WordPartXml.Body(document);
         JsonElement[] expectedNotes = oracle.GetProperty("notes").EnumerateArray().ToArray();
         string[] expectedOrder = oracle.GetProperty("bodyAnchorOrder").EnumerateArray().Select(item => item.GetString()!).ToArray();
         string sourceBody = oracle.GetProperty("bodyRawText").GetString()!;
@@ -65,8 +66,8 @@ public partial class Word {
         foreach (var reference in references) {
             bool footnote = reference.Kind == "footnote";
             OpenXmlCompositeElement note = footnote
-                ? Assert.Single(document._wordprocessingDocument.MainDocumentPart.FootnotesPart!.Footnotes.Elements<W.Footnote>(), item => item.Id?.Value == reference.Id)
-                : Assert.Single(document._wordprocessingDocument.MainDocumentPart.EndnotesPart!.Endnotes.Elements<W.Endnote>(), item => item.Id?.Value == reference.Id);
+                ? Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item => item.Id?.Value == reference.Id)
+                : Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item => item.Id?.Value == reference.Id);
             string key = reference.Expected.GetProperty("key").GetString()!;
             string[] expectedParagraphs = reference.Expected.GetProperty("binaryCanonicalParagraphs").EnumerateArray()
                 .Select(item => edited && key == "F1" ? item.GetString()!.Replace("bold", "editable bold") : item.GetString()!).ToArray();
@@ -88,13 +89,13 @@ public partial class Word {
                 string selectedText = span.GetProperty("text").GetString()!;
                 if (edited && key == "F1" && selectedText == "bold") selectedText = "editable bold";
                 int paragraphIndex = span.GetProperty("paragraphIndex").GetInt32();
-                WordParagraph selected = Assert.Single(handles, run => run._paragraph == paragraphs[paragraphIndex] && run.Text == selectedText);
+                WordParagraph selected = Assert.Single(handles, run => NoteParagraphIndex(run.ParagraphNode) == paragraphIndex && run.Text == selectedText);
                 JsonElement expectedFormat = Assert.Single(span.GetProperty("effectivePortions").EnumerateArray());
                 var sources = new List<OpenXmlCompositeElement>();
-                if (selected._run.RunProperties != null) sources.Add(selected._run.RunProperties);
+                if (selected.RunXml()?.RunProperties is { } runProperties) sources.Add(runProperties);
                 sources.AddRange(WordRunFormatting.EnumerateRunStyleProperties(selected)
-                    .Select(node => (OpenXmlCompositeElement)node.SdkElement!));
-                W.RunPropertiesBaseStyle? defaults = document._wordprocessingDocument.MainDocumentPart.StyleDefinitionsPart?.Styles?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
+                    .Select(node => (OpenXmlCompositeElement)WordNodeXml.Read<W.StyleRunProperties>(node)));
+                W.RunPropertiesBaseStyle? defaults = WordPartXml.StylesOrNull(document)?.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle;
                 if (defaults != null) sources.Add(defaults);
                 W.Bold? bold = sources.Select(item => item.GetFirstChild<W.Bold>()).FirstOrDefault(value => value != null);
                 W.Italic? italic = sources.Select(item => item.GetFirstChild<W.Italic>()).FirstOrDefault(value => value != null);
@@ -107,19 +108,26 @@ public partial class Word {
             }
         }
         foreach (WordSection section in document.Sections) {
-            Assert.Equal(W.NumberFormatValues.Decimal, section.FootnoteProperties!.NumberingFormat!.Val!.Value);
-            Assert.Equal(1, section.FootnoteProperties.NumberingStart!.Val!.Value);
-            Assert.Equal(W.RestartNumberValues.Continuous, section.FootnoteProperties.NumberingRestart!.Val!.Value);
-            Assert.Equal(W.FootnotePositionValues.PageBottom, section.FootnoteProperties.FootnotePosition!.Val!.Value);
-            Assert.Equal(W.NumberFormatValues.Decimal, section.EndnoteProperties!.NumberingFormat!.Val!.Value);
-            Assert.Equal(1, section.EndnoteProperties.NumberingStart!.Val!.Value);
-            Assert.Equal(W.RestartNumberValues.Continuous, section.EndnoteProperties.NumberingRestart!.Val!.Value);
-            Assert.Equal(W.EndnotePositionValues.SectionEnd, section.EndnoteProperties.EndnotePosition!.Val!.Value);
+            W.SectionProperties properties = WordPartXml.SectionProperties(section);
+            W.FootnoteProperties footnoteProperties = properties.GetFirstChild<W.FootnoteProperties>()!;
+            W.EndnoteProperties endnoteProperties = properties.GetFirstChild<W.EndnoteProperties>()!;
+            Assert.Equal(W.NumberFormatValues.Decimal, footnoteProperties.NumberingFormat!.Val!.Value);
+            Assert.Equal(1, footnoteProperties.NumberingStart!.Val!.Value);
+            Assert.Equal(W.RestartNumberValues.Continuous, footnoteProperties.NumberingRestart!.Val!.Value);
+            Assert.Equal(W.FootnotePositionValues.PageBottom, footnoteProperties.FootnotePosition!.Val!.Value);
+            Assert.Equal(W.NumberFormatValues.Decimal, endnoteProperties.NumberingFormat!.Val!.Value);
+            Assert.Equal(1, endnoteProperties.NumberingStart!.Val!.Value);
+            Assert.Equal(W.RestartNumberValues.Continuous, endnoteProperties.NumberingRestart!.Val!.Value);
+            Assert.Equal(W.EndnotePositionValues.SectionEnd, endnoteProperties.EndnotePosition!.Val!.Value);
         }
     }
 
+    // Note markup is read as a copy, so a handle's paragraph is matched by its position in the note.
+    private static int NoteParagraphIndex(OfficeXmlNode paragraph) =>
+        paragraph.Parent.WElements("p").ToList().IndexOf(paragraph);
+
     private static void AssertOpenOfficeWord69NoteParagraphFormat(WordDocument document, W.Paragraph paragraph, JsonElement expected) {
-        W.Styles? styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart?.Styles;
+        W.Styles? styles = WordPartXml.StylesOrNull(document);
         var sources = new List<OpenXmlCompositeElement>();
         if (paragraph.ParagraphProperties != null) sources.Add(paragraph.ParagraphProperties);
         sources.AddRange(WordStyleCatalog.ForLoaded(styles).EnumerateChain(paragraph.ParagraphProperties?.ParagraphStyleId?.Val?.Value, W.StyleValues.Paragraph)
@@ -128,8 +136,9 @@ public partial class Word {
         var indents = sources.Select(item => item.GetFirstChild<W.Indentation>()).OfType<W.Indentation>().ToArray();
         int Twips(string? value) => value == null ? 0 : int.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
         int ExpectedTwips(string name) => (int)Math.Round(expected.GetProperty(name).GetInt32() * 1440D / 2540D, MidpointRounding.AwayFromZero);
-        Assert.Equal(ExpectedTwips("leftMarginHundredthsMm"), Twips(indents.Select(item => item.Left?.Value).FirstOrDefault(value => value != null)));
-        Assert.Equal(ExpectedTwips("rightMarginHundredthsMm"), Twips(indents.Select(item => item.Right?.Value).FirstOrDefault(value => value != null)));
+        // The owned package writes the indent as w:start/w:end; the SDK view exposed it as w:left/w:right.
+        Assert.Equal(ExpectedTwips("leftMarginHundredthsMm"), Twips(indents.Select(item => item.Left?.Value ?? item.Start?.Value).FirstOrDefault(value => value != null)));
+        Assert.Equal(ExpectedTwips("rightMarginHundredthsMm"), Twips(indents.Select(item => item.Right?.Value ?? item.End?.Value).FirstOrDefault(value => value != null)));
         W.Indentation? firstLine = indents.FirstOrDefault(item => item.FirstLine != null || item.Hanging != null);
         Assert.Equal(ExpectedTwips("firstLineIndentHundredthsMm"), firstLine?.FirstLine != null ? Twips(firstLine.FirstLine.Value) : -Twips(firstLine?.Hanging?.Value));
         var spacings = sources.Select(item => item.GetFirstChild<W.SpacingBetweenLines>()).OfType<W.SpacingBetweenLines>().ToArray();

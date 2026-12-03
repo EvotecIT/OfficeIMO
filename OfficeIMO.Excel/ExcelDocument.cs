@@ -1,12 +1,9 @@
-using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
-using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.Utilities;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.Drawing;
 using OfficeIMO.Core.Internal;
-using System.IO.Packaging;
 using System.Xml;
 using System.Text;
 using System.Diagnostics;
@@ -19,7 +16,6 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
         private const int StreamBufferSize = 4096;
         private OfficeCopyOnWriteStream? _packageCopyOnWriteStream;
-        private SpreadsheetDocument? _packageOnCopyOnWriteStream;
 
         /// <summary>The grid loader applies neither a part size limit nor markup-compatibility processing, as the streaming readers do not.</summary>
         internal bool AllowsWorksheetGridLoader => _readSnapshotAllowed && FileOpenAccess != FileAccess.Read;
@@ -27,7 +23,7 @@ namespace OfficeIMO.Excel {
         // Allocated only when an operation actually needs a serialized apply stage.
         // Publication must be atomic because the first operation may itself be concurrent.
         internal ReaderWriterLockSlim? _lock;
-        internal List<UInt32Value> id = new List<UInt32Value>() { 0 };
+        internal List<uint> id = new List<uint>() { 0 };
         private readonly Dictionary<string, int> _sharedStringCache = new Dictionary<string, int>();
         private Dictionary<string, bool>? _sharedStringLineBreakCache;
         private readonly object _sharedStringLock = new object();
@@ -133,16 +129,15 @@ namespace OfficeIMO.Excel {
         }
 
         internal bool EnsureWorkbookThemeAndStyles() {
-            var workbookPart = _spreadSheetDocument?.WorkbookPart ?? _workBookPart;
             bool changed = false;
 
-            ExcelPartRef workbook = ExcelPartRef.FromSdk(workbookPart);
+            ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             if (workbook.Theme.IsNone) {
                 workbook.AddNewPart(ExcelPartKind.Theme).Feed(DefaultThemeBytes.Value);
                 changed = true;
             }
 
-            return EnsureOwnedWorkbookStyles(workbookPart, _defaultFontTheme) || changed;
+            return EnsureOwnedWorkbookStyles(workbook, _defaultFontTheme) || changed;
         }
 
         private static byte[] LoadEmbeddedResource(string resourceName) {
@@ -173,8 +168,8 @@ namespace OfficeIMO.Excel {
         {
             if (SheetCachingEnabled && !_sheetCacheDirty && _cachedSheets != null) {
                 // The cache holds its own wrapper, as a rebuild would, rather than the one returned to the caller.
-                _cachedSheets.Add(new ExcelSheet(this, _spreadSheetDocument!, sheet.SheetElement));
-                _cachedSheetElements.Add(new CachedSheetElement(sheet.SheetElement));
+                _cachedSheets.Add(new ExcelSheet(this, OpenWorkbookPartOrNone, sheet.SheetEntryMarkup));
+                _cachedSheetElements.Add(new CachedSheetElement(sheet.SheetEntryMarkup));
                 MarkPackageDirty();
                 return;
             }
@@ -185,25 +180,19 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// True when the workbook holds the same sheet elements, in the same order and with the same sheet and
         /// relationship ids, as the cache was built from. Sheets added, removed, replaced, reordered or re-pointed
-        /// internally fail this check. Once the package has been handed out through <see cref="OpenXmlDocument"/>,
-        /// callers can change anything behind the cache (including the part a relationship resolves to), so the
-        /// cache is always rebuilt, as it was before new sheets were appended to it.
+        /// internally fail this check.
         /// </summary>
         private bool SheetCacheMatchesWorkbook()
         {
             if (_cachedSheets == null) return true;
-            if (_openXmlDocumentExposed) return false;
             int index = 0;
-            var sheets = _spreadSheetDocument?.WorkbookPart?.Workbook?.Sheets;
-            if (sheets != null) {
-                foreach (Sheet sheet in sheets.Elements<Sheet>()) {
-                    if (index >= _cachedSheetElements.Count) return false;
-                    CachedSheetElement cached = _cachedSheetElements[index];
-                    if (!ReferenceEquals(sheet, cached.Element)
-                        || sheet.SheetId?.Value != cached.SheetId
-                        || !string.Equals(sheet.Id?.Value, cached.RelationshipId, StringComparison.Ordinal)) return false;
-                    index++;
-                }
+            foreach (OfficeXmlNode sheet in ReadSheetElements()) {
+                if (index >= _cachedSheetElements.Count) return false;
+                CachedSheetElement cached = _cachedSheetElements[index];
+                if (!sheet.Equals(cached.Element)
+                    || ReadSheetId(sheet) != cached.SheetId
+                    || !string.Equals(ReadSheetRelationshipId(sheet), cached.RelationshipId, StringComparison.Ordinal)) return false;
+                index++;
             }
 
             return index == _cachedSheetElements.Count;
@@ -211,51 +200,60 @@ namespace OfficeIMO.Excel {
 
         private readonly struct CachedSheetElement
         {
-            internal CachedSheetElement(Sheet element)
+            internal CachedSheetElement(OfficeXmlNode element)
             {
                 Element = element;
-                SheetId = element.SheetId?.Value;
-                RelationshipId = element.Id?.Value;
+                SheetId = ReadSheetId(element);
+                RelationshipId = ReadSheetRelationshipId(element);
             }
 
-            internal Sheet Element { get; }
+            internal OfficeXmlNode Element { get; }
             internal uint? SheetId { get; }
             internal string? RelationshipId { get; }
         }
 
-        private List<Sheet> ReadSheetElements()
+        /// <summary>The <c>sheet</c> entries of the open package's workbook, in order.</summary>
+        private List<OfficeXmlNode> ReadSheetElements()
         {
-            var sheets = _spreadSheetDocument?.WorkbookPart?.Workbook?.Sheets;
-            if (sheets == null) {
-                return new List<Sheet>();
-            }
-
-            return sheets.OfType<Sheet>().ToList();
+            var elements = new List<OfficeXmlNode>();
+            ExcelPartRef workbook = OpenWorkbookPartOrNone;
+            if (workbook.IsNone) return elements;
+            OfficeXmlNode sheets = workbook.Root.Child(OfficeXmlNamespaces.SpreadsheetML, "sheets");
+            if (sheets.IsNone) return elements;
+            foreach (OfficeXmlNode sheet in sheets.Children(OfficeXmlNamespaces.SpreadsheetML, "sheet")) elements.Add(sheet);
+            return elements;
         }
 
-        private void UpdateSheetIdCache(List<Sheet> elements)
+        private static uint? ReadSheetId(OfficeXmlNode sheet) =>
+            sheet.Attribute("sheetId") is { } text ? XmlConvert.ToUInt32(text) : null;
+
+        private static string? ReadSheetRelationshipId(OfficeXmlNode sheet) => sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+
+        private void UpdateSheetIdCache(List<OfficeXmlNode> elements)
         {
             id.Clear();
             id.Add(0);
             var seen = new HashSet<uint> { 0 };
-            foreach (Sheet s in elements) {
-                var sheetId = s.SheetId;
-                if (sheetId != null && seen.Add(sheetId.Value)) {
+            foreach (OfficeXmlNode s in elements) {
+                if (ReadSheetId(s) is uint sheetId && seen.Add(sheetId)) {
                     id.Add(sheetId);
                 }
             }
         }
 
-        private List<ExcelSheet> MaterializeSheets(List<Sheet> elements)
+        private List<ExcelSheet> MaterializeSheets(List<OfficeXmlNode> elements)
         {
             List<ExcelSheet> listExcel = new List<ExcelSheet>(elements.Count);
-            foreach (Sheet s in elements) {
-                if (s.Id?.Value == null
-                    || _spreadSheetDocument?.WorkbookPart?.GetPartById(s.Id.Value) is not WorksheetPart) {
+            ExcelPartRef workbook = OpenWorkbookPartOrNone;
+            foreach (OfficeXmlNode s in elements) {
+                // A relationship id that resolves to no part fails here, as the workbook is malformed.
+                if (ReadSheetRelationshipId(s) is not string relationshipId
+                    || workbook.IsNone
+                    || workbook.GetRequiredPartById(relationshipId).Kind != ExcelPartKind.Worksheet) {
                     continue;
                 }
 
-                listExcel.Add(new ExcelSheet(this, _spreadSheetDocument!, s));
+                listExcel.Add(new ExcelSheet(this, workbook, s));
             }
 
             return listExcel;
@@ -397,52 +395,6 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        /// <summary>
-        /// Underlying Open XML spreadsheet document instance.
-        /// </summary>
-        internal SpreadsheetDocument _spreadSheetDocument {
-            get {
-                if (_deferredWorkbook != null || _deferredSdkOpening) OpenDeferredSdk(null);
-                FlushPendingPackageEditsIfAny();
-                return _spreadSheetDocumentValue;
-            }
-            set => _spreadSheetDocumentValue = value;
-        }
-
-        private SpreadsheetDocument _spreadSheetDocumentValue = null!;
-
-        /// <summary>Gets the underlying package for the workbook metadata and relationships still managed by the SDK.</summary>
-        internal SpreadsheetDocument OpenXmlDocument {
-            get {
-                _openXmlDocumentExposed = true;
-                if (_materializedDirectDataSetFastSaveModel != null) {
-                    // Rows kept for the direct writer would replace edits made through the package, so the worksheet
-                    // holds them from here on and the save writes it.
-                    MaterializeDirectDataSetFastSaveModelIfNeeded();
-                    _materializedDirectDataSetFastSaveModel = null;
-                    _materializedDirectDataSetFastSaveModelHasMaterializedWorksheet = false;
-                }
-
-                SpreadsheetDocument document = _spreadSheetDocument;
-                CommitPendingPartStreams();
-                MarkPackageExposed(document);
-                ExcelPivotParts.MarkPackageExposed(document);
-                return document;
-            }
-        }
-        private bool _openXmlDocumentExposed;
-        internal bool IsOpenXmlDocumentExposed => _openXmlDocumentExposed;
-        private WorkbookPart _workBookPart {
-            get {
-                if (_deferredWorkbook != null || _deferredSdkOpening) OpenDeferredSdk(null);
-                FlushPendingPackageEditsIfAny();
-                return _workBookPartValue;
-            }
-            set => _workBookPartValue = value;
-        }
-
-        private WorkbookPart _workBookPartValue = null!;
-        private SharedStringTablePart? _sharedStringTablePart;
         private bool _sharedStringTableDirty;
         private Stream? _packageStream;
         private Stream? _sourceStream;
@@ -571,7 +523,7 @@ namespace OfficeIMO.Excel {
         internal bool IsMaterializingDeferredDataSetImport => _materializingDeferredDataSetImport;
 
         internal bool CanDeferDirectCellValuesAppendCandidate
-            => _spreadSheetDocument != null && _sourceStream != null;
+            => HasMaterializedWorkbook() && _sourceStream != null;
 
         internal bool IsPreservingDirectDataSetExternalCellMutation
             => _directDataSetExternalCellMutationPreservationDepth > 0;

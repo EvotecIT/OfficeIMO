@@ -36,18 +36,19 @@ namespace OfficeIMO.Tests {
 
             sheet.DeleteRows(2);
 
-            Assert.Null(sheet.WorksheetPart.Worksheet.GetFirstChild<MergeCells>());
+            Assert.Null(sheet.SdkWorksheetPart().Worksheet.GetFirstChild<MergeCells>());
             Assert.Empty(document.ValidateOpenXml());
         }
 
         [Fact]
         public void Test_StructuralRows_RejectsOleObjectsAtomically() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.WorksheetPart.Worksheet.Append(
-                new OleObjects(
-                    new OleObject { ShapeId = 1025U }));
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data").Cell(2, 1).SetValue(1);
+            using var document = EditSheetPartAndLoad(created, "Data", part =>
+                part.Worksheet.Append(
+                    new OleObjects(
+                        new OleObject { ShapeId = 1025U })));
+            ExcelSheet sheet = document["Data"];
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.InsertRows(2));
@@ -58,10 +59,10 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_RejectsSingleCellXmlMappingsAtomically() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.WorksheetPart.AddNewPart<SingleCellTablePart>();
+            using var created = ExcelDocument.Create(new MemoryStream());
+            created.AddSheet("Data").Cell(2, 1).SetValue(1);
+            using var document = EditSheetPartAndLoad(created, "Data", part => part.AddNewPart<SingleCellTablePart>());
+            ExcelSheet sheet = document["Data"];
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
                 () => sheet.DeleteRows(2));
@@ -72,35 +73,39 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_StructuralRows_PreservesMovedCommentVmlShape() {
-            using var document = ExcelDocument.Create(new MemoryStream());
-            ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(5, 2).SetValue(1);
-            sheet.SetComment(5, 2, "Keep formatting", author: "Tester");
+            using var created = ExcelDocument.Create(new MemoryStream());
+            ExcelSheet authored = created.AddSheet("Data");
+            authored.Cell(5, 2).SetValue(1);
+            authored.SetComment(5, 2, "Keep formatting", author: "Tester");
 
-            VmlDrawingPart vmlPart = Assert.Single(sheet.WorksheetPart.VmlDrawingParts);
-            XDocument vml;
-            using (Stream stream = vmlPart.GetStream()) {
-                vml = XDocument.Load(stream);
-            }
             XNamespace v = "urn:schemas-microsoft-com:vml";
             XNamespace x = "urn:schemas-microsoft-com:office:excel";
-            XElement shape = Assert.Single(vml.Root!.Elements(v + "shape"));
-            string shapeId = shape.Attribute("id")!.Value;
             const string customStyle =
                 "position:absolute;margin-left:9pt;margin-top:7pt;width:160pt;height:81pt;z-index:4;visibility:visible";
-            shape.SetAttributeValue("style", customStyle);
-            shape.SetAttributeValue("fillcolor", "#123456");
-            XElement clientData = shape.Element(x + "ClientData")!;
-            clientData.SetElementValue(x + "Anchor", "1, 11, 3, 22, 4, 33, 6, 44");
-            clientData.Add(new XElement(x + "Visible"));
-            using (Stream stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
-                vml.Save(stream);
-            }
+            string shapeId = string.Empty;
+            using var document = EditSheetPartAndLoad(created, "Data", part => {
+                VmlDrawingPart vmlPart = Assert.Single(part.VmlDrawingParts);
+                XDocument vml;
+                using (Stream stream = vmlPart.GetStream()) {
+                    vml = XDocument.Load(stream);
+                }
+                XElement shape = Assert.Single(vml.Root!.Elements(v + "shape"));
+                shapeId = shape.Attribute("id")!.Value;
+                shape.SetAttributeValue("style", customStyle);
+                shape.SetAttributeValue("fillcolor", "#123456");
+                XElement clientData = shape.Element(x + "ClientData")!;
+                clientData.SetElementValue(x + "Anchor", "1, 11, 3, 22, 4, 33, 6, 44");
+                clientData.Add(new XElement(x + "Visible"));
+                using (Stream stream = vmlPart.GetStream(FileMode.Create, FileAccess.Write)) {
+                    vml.Save(stream);
+                }
+            });
+            ExcelSheet sheet = document["Data"];
 
             sheet.InsertRows(3, 2);
 
             XDocument shiftedVml;
-            using (Stream stream = vmlPart.GetStream()) {
+            using (Stream stream = Assert.Single(sheet.SdkWorksheetPart().VmlDrawingParts).GetStream()) {
                 shiftedVml = XDocument.Load(stream);
             }
             XElement shiftedShape = Assert.Single(shiftedVml.Root!.Elements(v + "shape"));

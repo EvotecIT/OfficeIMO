@@ -41,8 +41,9 @@ namespace OfficeIMO.Tests
             sales.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             document.AddPivotSlicer("SalesPivot", "Region", "Sales", new ExcelSlicerViewOptions { Name = "RegionFilter" });
             Assert.Single(document.GetPivotInteractions());
-            string relationshipId = sales.SheetElement.Id!.Value!;
-            sales.SheetElement.Id = "missingRelationship";
+            const int relationships = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.Relationships;
+            string relationshipId = sales.SheetEntryMarkup.Attribute(relationships, "id")!;
+            sales.SheetEntryMarkup.SetAttribute(relationships, "id", "missingRelationship");
             try
             {
                 Assert.Throws<InvalidDataException>(() => document.RemoveWorksheet("Sales"));
@@ -51,7 +52,7 @@ namespace OfficeIMO.Tests
             }
             finally
             {
-                sales.SheetElement.Id = relationshipId;
+                sales.SheetEntryMarkup.SetAttribute(relationships, "id", relationshipId);
             }
 
             document.RemoveWorksheet("Sales");

@@ -1,3 +1,4 @@
+using OfficeIMO.Epub;
 using OfficeIMO.Email;
 using OfficeIMO.Email.Store;
 using OfficeIMO.Drawing;
@@ -311,11 +312,21 @@ internal sealed partial class OfficeImoAgentService {
         long maximumInputBytes = 256L * 1024L * 1024L,
         long maximumOutputBytes = 512L * 1024L * 1024L,
         OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
-        PdfEpubLayout? epubLayout = null) {
+        PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null,
+        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false) {
         string requested = format.ToLowerInvariant();
-        if (epubLayout.HasValue && (requested != "epub" || iworkOptions is not null ||
+        bool useOcr = ocr || ocrLanguage != null || ocrPages != null;
+        if ((epubProfile.HasValue || epubGrayscale) && (requested != "epub" || iworkOptions != null))
+            throw new AgentUsageException("EPUB reader profiles require EPUB output.");
+        // A missing output path is reported by output resolution with the usual usage message.
+        if (!string.IsNullOrWhiteSpace(outputPath)) {
+            try {
+                EpubSaveOptions.ValidateReaderOutputPath(outputPath, epubProfile ?? EpubReaderProfile.Standard, epubGrayscale);
+            } catch (ArgumentException error) { throw new AgentUsageException(error.Message); }
+        }
+        if ((epubLayout.HasValue || useOcr) && (requested != "epub" || iworkOptions is not null ||
             !string.Equals(OfficeConversionCapabilityCatalog.GetSourceExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase)))
-            throw new AgentUsageException("EPUB layout applies to PDF-to-EPUB conversion.");
+            throw new AgentUsageException("EPUB layout and OCR options apply to PDF-to-EPUB conversion.");
         if (epubLayout is { } layout && !Enum.IsDefined(layout))
             throw new AgentUsageException("Choose a supported EPUB layout.");
         if (requested is not ("markdown" or "md" or "json")) {
@@ -325,7 +336,8 @@ internal sealed partial class OfficeImoAgentService {
                     maximumOutputBytes, cancellationToken).ConfigureAwait(false);
             }
             return await ConvertRouteAsync(path, outputPath, requested, overwrite, maximumInputBytes,
-                maximumOutputBytes, outputProfile, cancellationToken, epubLayout).ConfigureAwait(false);
+                maximumOutputBytes, outputProfile, cancellationToken, epubLayout, useOcr, ocrLanguage, ocrPages,
+                epubProfile, epubGrayscale).ConfigureAwait(false);
         }
         RequireDefaultOutputProfile(outputProfile);
         string inputPath = _pathPolicy.ResolveInput(path);

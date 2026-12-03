@@ -14,18 +14,21 @@ namespace OfficeIMO.Tests {
         public void NormalizeForOnline_PreservesCompletePhysicalGridAndRepairsMissingGeometry(string geometry, string first, string second) {
             using var document = WordDocument.Create();
             WordTable table = document.AddTable(1, 2);
-            Table raw = table._table;
-            raw.GetFirstChild<TableProperties>().TableWidth = new TableWidth { Type = TableWidthUnitValues.Dxa, Width = "7200" };
-            TableCell[] cells = raw.Elements<TableRow>().Single().Elements<TableCell>().ToArray();
-            cells[0].TableCellProperties.GridSpan = new GridSpan { Val = 2 };
-            cells[0].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "4200" };
-            cells[1].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "3000" };
+            table.Edit(raw => {
+                raw.GetFirstChild<TableProperties>().TableWidth = new TableWidth { Type = TableWidthUnitValues.Dxa, Width = "7200" };
+                TableCell[] cells = raw.Elements<TableRow>().Single().Elements<TableCell>().ToArray();
+                cells[0].TableCellProperties.GridSpan = new GridSpan { Val = 2 };
+                cells[0].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "4200" };
+                cells[1].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "3000" };
+            });
             table.GridColumnWidth = new[] { 1800, 2400, 3000 }
                 .Select(width => global::OfficeIMO.OfficeLength.Emus((long)width * 635)).ToList();
-            if (geometry == "missing") raw.GetFirstChild<TableGrid>().Remove();
-            else if (geometry == "invalid") raw.GetFirstChild<TableGrid>().GetFirstChild<GridColumn>().Width = "-1";
-            else if (geometry == "missing-before") raw.Elements<TableRow>().Single().TableRowProperties = new TableRowProperties(new GridBefore());
-            else if (geometry == "missing-after") raw.Elements<TableRow>().Single().TableRowProperties = new TableRowProperties(new GridAfter());
+            table.Edit(raw => {
+                if (geometry == "missing") raw.GetFirstChild<TableGrid>().Remove();
+                else if (geometry == "invalid") raw.GetFirstChild<TableGrid>().GetFirstChild<GridColumn>().Width = "-1";
+                else if (geometry == "missing-before") raw.Elements<TableRow>().Single().TableRowProperties = new TableRowProperties(new GridBefore());
+                else if (geometry == "missing-after") raw.Elements<TableRow>().Single().TableRowProperties = new TableRowProperties(new GridAfter());
+            });
 
             document.NormalizeTablesForOnline();
             using var stream = new MemoryStream(document.ToBytes());
@@ -53,18 +56,18 @@ namespace OfficeIMO.Tests {
             using var saved = new MemoryStream();
             document.Save(saved);
 
-            var bodyGrid = document._wordprocessingDocument.MainDocumentPart!.Document.Body!.Descendants<TableGrid>().FirstOrDefault();
+            var bodyGrid = WordPartXml.Body(document).Descendants<TableGrid>().FirstOrDefault();
             Assert.NotNull(bodyGrid);
             Assert.Equal(2, bodyGrid!.Elements<GridColumn>().Count());
 
-            var headerGrid = document._wordprocessingDocument.MainDocumentPart.HeaderParts
-                .SelectMany(part => part.Header?.Descendants<TableGrid>() ?? Enumerable.Empty<TableGrid>())
+            var headerGrid = WordPartXml.Headers(document)
+                .SelectMany(part => part.Descendants<TableGrid>())
                 .FirstOrDefault();
             Assert.NotNull(headerGrid);
             Assert.Equal(2, headerGrid!.Elements<GridColumn>().Count());
 
-            var footerGrid = document._wordprocessingDocument.MainDocumentPart.FooterParts
-                .SelectMany(part => part.Footer?.Descendants<TableGrid>() ?? Enumerable.Empty<TableGrid>())
+            var footerGrid = WordPartXml.Footers(document)
+                .SelectMany(part => part.Descendants<TableGrid>())
                 .FirstOrDefault();
             Assert.NotNull(footerGrid);
             Assert.Equal(2, footerGrid!.Elements<GridColumn>().Count());
@@ -97,12 +100,12 @@ namespace OfficeIMO.Tests {
             using var saved = new MemoryStream();
             document.Save(saved);
 
-            var bodyMergedTable = document._wordprocessingDocument.MainDocumentPart!.Document.Body!
+            var bodyMergedTable = WordPartXml.Body(document)
                 .Descendants<Table>()
                 .First(table => !table.Ancestors<TableCell>().Any());
             AssertMergedTable(bodyMergedTable, expectedGridColumns: 3);
 
-            var nestedTableXml = document._wordprocessingDocument.MainDocumentPart!.Document.Body!
+            var nestedTableXml = WordPartXml.Body(document)
                 .Descendants<Table>()
                 .First(table => table.Ancestors<TableCell>().Any());
             AssertMergedTable(nestedTableXml, expectedGridColumns: 3);
@@ -111,8 +114,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal("72", hostCellMargins?.TopMargin?.Width?.Value);
             Assert.Equal("72", hostCellMargins?.BottomMargin?.Width?.Value);
 
-            var headerMergedTable = document._wordprocessingDocument.MainDocumentPart.HeaderParts
-                .SelectMany(part => part.Header?.Descendants<Table>() ?? Enumerable.Empty<Table>())
+            var headerMergedTable = WordPartXml.Headers(document)
+                .SelectMany(part => part.Descendants<Table>())
                 .First();
             AssertMergedTable(headerMergedTable, expectedGridColumns: 3);
         }

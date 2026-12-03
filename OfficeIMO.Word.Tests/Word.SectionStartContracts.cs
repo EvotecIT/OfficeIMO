@@ -14,20 +14,23 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("First");
         document.AddSection();
-        var boundaryProperties = (ParagraphProperties)document.Sections[0]._sectionProperties.Parent!;
-        boundaryProperties.AddChild(new PageBreakBefore { Val = pageBreakBefore }, true);
-        boundaryProperties.AddChild(new SpacingBetweenLines { Before = "240" }, true);
-        boundaryProperties.AddChild(new ParagraphMarkRunProperties(new Bold(), new FontSize { Val = "30" }), true);
+        // The first section ends in the paragraph that holds the body's first section properties.
+        WordPartXml.EditBody(document, body => {
+            var boundaryProperties = (ParagraphProperties)body.Descendants<SectionProperties>().First().Parent!;
+            boundaryProperties.AddChild(new PageBreakBefore { Val = pageBreakBefore }, true);
+            boundaryProperties.AddChild(new SpacingBetweenLines { Before = "240" }, true);
+            boundaryProperties.AddChild(new ParagraphMarkRunProperties(new Bold(), new FontSize { Val = "30" }), true);
+        });
         WordParagraph second = document.AddParagraph("Second");
         second.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
         second.PageBreakBeforeOverride = !pageBreakBefore;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordParagraph boundary = Assert.Single(loaded.Paragraphs, paragraph => string.IsNullOrEmpty(paragraph.Text));
-        Assert.Same(boundary._paragraph, loaded.Sections[0]._sectionProperties.Parent?.Parent);
-        Assert.Equal(3, loaded._wordprocessingDocument.MainDocumentPart!.Document.Body!.Elements<Paragraph>().Count());
+        Assert.Equal(boundary.ParagraphNode, loaded.Sections[0].SectionNode.Parent.Parent);
+        Assert.Equal(3, WordPartXml.Body(loaded).Elements<Paragraph>().Count());
         Assert.Equal(pageBreakBefore, boundary.PageBreakBeforeOverride);
         Assert.Equal(12D, boundary.LineSpacingBefore?.ToPoints());
-        Assert.Equal("30", boundary._paragraph.ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
+        Assert.Equal("30", boundary.Xml().ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
         WordParagraph reloadedSecond = Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "Second");
         Assert.Equal(6D, reloadedSecond.LineSpacingBefore?.ToPoints());
         Assert.Equal(!pageBreakBefore, reloadedSecond.PageBreakBeforeOverride);
@@ -54,7 +57,7 @@ public partial class Word {
         third.AddParagraph("ThirdSection");
         Assert.Equal(breakType, second.BreakType);
         Assert.Equal(WordSectionBreakType.NextPage, third.BreakType);
-        Assert.Empty(new OpenXmlValidator().Validate(document._wordprocessingDocument));
+        Assert.Empty(document.ValidateDocument());
 
         byte[] bytes = document.ToBytes(format);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
@@ -80,7 +83,7 @@ public partial class Word {
         Assert.Throws<ArgumentOutOfRangeException>(() => section.BreakType = (WordSectionBreakType)999);
         Assert.Equal(WordSectionBreakType.Continuous, section.BreakType);
         Assert.Equal(1234U, checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())));
-        section._sectionProperties.RemoveAllChildren<SectionType>();
+        WordPartXml.EditSectionProperties(section, properties => properties.RemoveAllChildren<SectionType>());
         Assert.Equal(WordSectionBreakType.NextPage, section.BreakType);
     }
 

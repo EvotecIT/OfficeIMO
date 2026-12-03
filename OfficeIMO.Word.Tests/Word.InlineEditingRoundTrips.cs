@@ -44,10 +44,13 @@ public partial class Word {
         original.AddParagraph("Retained paragraph");
         WordList list = original.AddList(WordListStyle.Numbered);
         WordParagraph item = list.AddItem("Placeholder");
-        _ = original._wordprocessingDocument;
-        item._paragraph.RemoveAllChildren<Run>();
-        item._paragraph.Append(new SdtRun(new SdtProperties(new Tag { Val = "only-control" }),
-            new SdtContentRun(new Run(new Text("Remove this item")))));
+        Assert.Equal("Placeholder", item.Text);
+        WordPartXml.EditBody(original, body => {
+            Paragraph paragraph = body.Descendants<Paragraph>().Single(candidate => candidate.InnerText == "Placeholder");
+            paragraph.RemoveAllChildren<Run>();
+            paragraph.Append(new SdtRun(new SdtProperties(new Tag { Val = "only-control" }),
+                new SdtContentRun(new Run(new Text("Remove this item")))));
+        });
         using var edited = WordDocument.Load(new MemoryStream(original.ToBytes()));
 
         Assert.Single(edited.Lists).Remove();
@@ -67,7 +70,6 @@ public partial class Word {
         numbering.RemoveAllLevels();
         WordListLevel replacement = numbering.AddLevel(new WordListLevel(WordListLevelKind.Decimal));
         Assert.Equal(removed.LevelIndex, replacement.LevelIndex);
-        _ = edited._wordprocessingDocument;
         replacement.StartNumberingValue = 6;
 
         Exception? staleEdit = Record.Exception(() => { removed.StartNumberingValue = 19; });
@@ -82,15 +84,20 @@ public partial class Word {
         using var original = WordDocument.Create();
         WordList list = original.AddList(WordListStyle.Numbered);
         WordParagraph item = list.AddItem("Numbered item");
-        Numbering numbering = original._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        var instance = Assert.Single(numbering.Elements<NumberingInstance>(), n => n.NumberID!.Value == list.NumberId);
-        var definition = Assert.Single(numbering.Elements<AbstractNum>(),
-            n => n.AbstractNumberId!.Value == instance.AbstractNumId!.Val!.Value);
-        var levelOverride = instance.AppendChild(new LevelOverride(new StartOverrideNumberingValue { Val = 3 }) { LevelIndex = 0 });
-        Annotate(definition, "definition");
-        Annotate(instance, "instance");
-        Annotate(levelOverride, "override");
-        Annotate(item._paragraph, "item");
+        WordPartXml.EditNumbering(original, numbering =>
+            Assert.Single(numbering.Elements<NumberingInstance>(), n => n.NumberID!.Value == list.NumberId)
+                .AppendChild(new LevelOverride(new StartOverrideNumberingValue { Val = 3 }) { LevelIndex = 0 }));
+        // The override is annotated in a second edit: an edit writes back the comments of elements the part already has.
+        WordPartXml.EditNumbering(original, numbering => {
+            var instance = Assert.Single(numbering.Elements<NumberingInstance>(), n => n.NumberID!.Value == list.NumberId);
+            var definition = Assert.Single(numbering.Elements<AbstractNum>(),
+                n => n.AbstractNumberId!.Value == instance.AbstractNumId!.Val!.Value);
+            Annotate(definition, "definition");
+            Annotate(instance, "instance");
+            Annotate(instance.GetFirstChild<LevelOverride>()!, "override");
+        });
+        WordPartXml.EditBody(original, body => Annotate(Assert.Single(body.Elements<Paragraph>(), paragraph =>
+            paragraph.InnerText == item.Text), "item"));
         using var edited = WordDocument.Load(new MemoryStream(original.ToBytes()));
 
         int cloneId = Assert.Single(edited.Lists).Clone().NumberId;

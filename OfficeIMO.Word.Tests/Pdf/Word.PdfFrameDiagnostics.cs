@@ -30,8 +30,8 @@ public partial class Word {
         if (breakOnly) paragraph.AddBreak(WordBreakType.Page);
         SetFrameDiagnosticProperties(document, paragraph, inherited);
         Assert.Empty(document.ValidateDocument());
-        string paragraphXml = paragraph._paragraph.OuterXml;
-        string stylesXml = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
+        string paragraphXml = paragraph.Xml().OuterXml;
+        string stylesXml = WordPartXml.Styles(document).OuterXml;
         var options = new WordPdfExportOptions();
 
         // Frames directly in the body, a header or a footer are placed; frames elsewhere,
@@ -65,8 +65,8 @@ public partial class Word {
             if (!breakOnly) Assert.Contains("FRAMEDMARKER", allText, StringComparison.Ordinal);
             if (!breakOnly && (story is "header" or "footer"))
                 Assert.DoesNotContain("FRAMEDMARKER", PdfReadDocument.Open(savedPdf).ExtractText(), StringComparison.Ordinal);
-            Assert.Equal(paragraphXml, paragraph._paragraph.OuterXml);
-            Assert.Equal(stylesXml, document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml);
+            Assert.Equal(paragraphXml, paragraph.Xml().OuterXml);
+            Assert.Equal(stylesXml, WordPartXml.Styles(document).OuterXml);
         }
     }
 
@@ -84,7 +84,7 @@ public partial class Word {
     [InlineData(true, true)]
     public void SaveAsPdf_BreakOnlyParagraphFramesReportApproximation(bool columnBreak, bool inherited) {
         using WordDocument document = CreateFrameFlowBreakDocument(columnBreak, inherited, out WordParagraph paragraph);
-        string sourceXml = paragraph._paragraph.OuterXml;
+        string sourceXml = paragraph.Xml().OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(CreateFrameFlowBreakPdfOptions());
 
@@ -96,7 +96,7 @@ public partial class Word {
         string text = PdfReadDocument.Open(result.ToBytes()).ExtractText();
         Assert.Contains("BEFORE", text, StringComparison.Ordinal);
         Assert.Contains("AFTER", text, StringComparison.Ordinal);
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public partial class Word {
         if (!trailingLegacyMark) paragraph.AddText("FRAMEAFTER");
         document.AddParagraph("TAIL");
         SetFrameDiagnosticProperties(document, paragraph, inherited: false);
-        string sourceXml = paragraph._paragraph.OuterXml;
+        string sourceXml = paragraph.Xml().OuterXml;
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
 
@@ -133,7 +133,7 @@ public partial class Word {
         Assert.Equal(1, text.Split(new[] { "FRAMEBEFORE" }, StringSplitOptions.None).Length - 1);
         if (!trailingLegacyMark) Assert.Equal(1, text.Split(new[] { "FRAMEAFTER" }, StringSplitOptions.None).Length - 1);
         Assert.Contains("TAIL", text, StringComparison.Ordinal);
-        Assert.Equal(sourceXml, paragraph._paragraph.OuterXml);
+        Assert.Equal(sourceXml, paragraph.Xml().OuterXml);
     }
 
     [Theory]
@@ -141,7 +141,7 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_BreakOnlyParagraphWithoutFrameRemainsLossless(bool columnBreak) {
         using WordDocument document = CreateFrameFlowBreakDocument(columnBreak, false, out WordParagraph paragraph);
-        paragraph._paragraph.ParagraphProperties!.RemoveAllChildren<W.FrameProperties>();
+        paragraph.Edit(p => p.ParagraphProperties!.RemoveAllChildren<W.FrameProperties>());
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(CreateFrameFlowBreakPdfOptions());
 
@@ -183,14 +183,13 @@ public partial class Word {
         frame.SetAttribute(new OpenXmlAttribute("w", "x", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "1440"));
         frame.SetAttribute(new OpenXmlAttribute("w", "y", "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "720"));
         if (inherited) {
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(document, styles => styles.Append(
                 new W.Style(new W.StyleParagraphProperties(frame)) {
                     Type = W.StyleValues.Paragraph, StyleId = "PositionedFrame"
-                });
+                }));
             paragraph.SetStyleId("PositionedFrame");
         } else {
-            paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.AddChild(frame, true);
+            paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties()).AddChild(frame, true));
         }
     }
 
@@ -203,15 +202,14 @@ public partial class Word {
             default:
                 WordParagraph body = document.AddParagraph("REFERENCE");
                 bool endnote = story == "endnote";
-                if (endnote) body.AddEndNote("NOTE");
-                else body.AddFootNote("NOTE");
-                var main = document._wordprocessingDocument.MainDocumentPart!;
+                List<WordParagraph> noteParagraphs = endnote ? body.AddEndNote("NOTE").Paragraphs! : body.AddFootNote("NOTE").Paragraphs!;
                 W.FootnoteEndnoteType note = endnote
-                    ? Assert.Single(main.EndnotesPart!.Endnotes!.Elements<W.Endnote>(), item => item.Id?.Value ==
-                        Assert.Single(body._paragraph.Descendants<W.EndnoteReference>()).Id!.Value)
-                    : Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), item => item.Id?.Value ==
-                        Assert.Single(body._paragraph.Descendants<W.FootnoteReference>()).Id!.Value);
-                return new WordParagraph(document, Assert.Single(note.Elements<W.Paragraph>()));
+                    ? Assert.Single(WordPartXml.Endnotes(document)!.Elements<W.Endnote>(), item => item.Id?.Value ==
+                        Assert.Single(body.Xml().Descendants<W.EndnoteReference>()).Id!.Value)
+                    : Assert.Single(WordPartXml.Footnotes(document)!.Elements<W.Footnote>(), item => item.Id?.Value ==
+                        Assert.Single(body.Xml().Descendants<W.FootnoteReference>()).Id!.Value);
+                Assert.Single(note.Elements<W.Paragraph>());
+                return WordParagraph.Wrap(document, noteParagraphs[0].ParagraphNode);
         }
     }
 }

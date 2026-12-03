@@ -222,11 +222,12 @@ public class ExcelXStringPersistenceTests {
     [Fact]
     public void TemplateBindingPreservesUnrelatedImportedEscapedUnits() {
         using var document = ExcelDocument.Load(new MemoryStream(CreateNativeStringFixture("{{Name}} _x0001_ _xD800_ _x005F_x0041_")));
-        var cells = document.OpenXmlDocument.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<Cell>().ToArray();
-        string[] before = cells.Select(cell => cell.OuterXml).ToArray();
+        string[] SavedCells() => document.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet
+            .Descendants<Cell>().Select(cell => cell.OuterXml).ToArray();
+        string[] before = SavedCells();
         Assert.Throws<ArgumentException>(() => document.Sheets[0].ApplyTemplate(
             new Dictionary<string, object?> { ["Name"] = new string('A', 32767) }));
-        Assert.Equal(before, cells.Select(cell => cell.OuterXml).ToArray());
+        Assert.Equal(before, SavedCells());
         Assert.Equal(5, document.Sheets[0].ApplyTemplate(new Dictionary<string, object?> { ["Name"] = "Ada" }));
         using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         for (int column = 1; column <= 5; column++)

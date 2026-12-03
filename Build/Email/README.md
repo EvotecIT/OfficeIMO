@@ -5,6 +5,10 @@ Run selected lanes from the repository root with PowerShell:
 ```powershell
 ./Build/Email/Test-EmailInteroperability.ps1 -Lane Managed -Framework net8.0
 
+# Windows with Microsoft Inbox Repair Tool installed. No Outlook profile is opened.
+./Build/Email/Test-EmailInteroperability.ps1 -Lane ScanPst
+./Build/Email/Test-EmailInteroperability.ps1 -Lane ScanPstLarge
+
 # Windows host using libpff already installed in a WSL distribution:
 $env:OFFICEIMO_EMAIL_STORE_LIBPFF_WSL = 'Ubuntu'
 ./Build/Email/Test-EmailInteroperability.ps1 -Lane Managed,LibPff -OutputPath ./artifacts/email-qualification
@@ -24,7 +28,10 @@ when Windows and Linux validate the same mounted source checkout.
 | MsgReader | MSGReader sample corpus with per-artifact semantic comparison | `OFFICEIMO_EMAIL_CORPUS_ROOT` or `EVOTEC_GITHUB_ROOT` containing `MSGReader` |
 | MimeKit | MIME, TNEF and mbox sample corpus, adversarial scenarios and duplicate-header order | The same corpus root containing `MimeKit` |
 | LibPff | Generated Unicode PST inspection and semantic export through libpff | `OFFICEIMO_EMAIL_STORE_PFFINFO` and the corresponding export tool, or Windows `OFFICEIMO_EMAIL_STORE_LIBPFF_WSL` |
-| Outlook | Artifact exchange, PST scan and classic Outlook mount/read/remove | Installed classic Outlook on Windows; both `OFFICEIMO_EMAIL_OUTLOOK_INTEROP=1` and `OFFICEIMO_EMAIL_STORE_OUTLOOK_INTEROP=1` |
+| Outlook | Artifact exchange, basic PST scan and classic Outlook mount/read/remove | Installed classic Outlook on Windows with both `OFFICEIMO_EMAIL_OUTLOOK_INTEROP=1` and `OFFICEIMO_EMAIL_STORE_OUTLOOK_INTEROP=1` |
+| ScanPst | Six scan-only PSTs covering a basic store, OLE, row indexes, a full final row block, FMap and a 60,000-row folder | Microsoft Inbox Repair Tool (SCANPST.EXE) on Windows |
+| ScanPstLarge | Scan-only multi-gigabyte PST, resumed from a checkpoint, with an FPMap trailer check and attachment reopen | SCANPST.EXE on Windows and at least 5 GB of scratch space for the generated PST and scan copy |
+| NativeOutlookMailbox | Interrupted and resumed migration from a synthetic classic Outlook PST, with independent MIME and attachment readback of its Thunderbird mailbox tree | `OFFICEIMO_EMAIL_NATIVE_OUTLOOK_MAILBOX_CORPUS` pointing to the fixture directory produced below |
 | Smime | Caller-provided real Outlook signed/encrypted artifacts | `OFFICEIMO_EMAIL_SMIME_CORPUS`; follow the existing corpus test's certificate/expected-result contract |
 | PrivateStores | Bounded read of caller-owned PST/OST stores | `OFFICEIMO_EMAIL_STORE_CORPUS` |
 | PrivateStoreConversion | Bounded conversion, strict semantic verification and source preservation | The store corpus plus `OFFICEIMO_EMAIL_STORE_CORPUS_CONVERT=1` |
@@ -39,6 +46,9 @@ The runner does not download corpora or enable Outlook automation. Select extern
 lanes only after their prerequisites are configured. Outlook tests may launch the
 installed application and use its configured profile. Corpus provenance and licenses
 are described in [the producer catalog](../../OfficeIMO.Email.Tests/Corpora/producer-corpora.json).
+The scan-only lanes write the scanner versions, logs, and SHA-256 values before
+and after each scan under the lane's output directory. Generated PSTs and scan
+copies are temporary. Both lanes run without opening an Outlook profile.
 Host-dependent measurements have a separate [email performance evidence lane](../../OfficeIMO.Email.Tests/README.md).
 
 The `ApplePartial` fixture comes from the MIT-licensed `qqilihq/partial-emlx-converter`
@@ -59,3 +69,120 @@ A successful managed lane does not qualify disabled external producers. The repo
 describes the selected operation and host; it does not claim coverage of every mail
 producer, installed Outlook version or platform. Private corpus TRX files can contain
 local paths and test diagnostics. Keep that evidence local and review it before sharing.
+
+## Native Outlook mailbox migration
+
+Use a dedicated classic Outlook profile with no email accounts. Start that profile
+in a dedicated Windows desktop session. Microsoft documents how to create a
+[no-account Outlook profile](https://support.microsoft.com/en-us/outlook/use-outlook-without-an-email-account).
+From Windows PowerShell 5.1 in the same interactive session, generate the fixture
+into a new directory:
+
+```powershell
+$fixture = Join-Path ([IO.Path]::GetTempPath()) ('officeimo-outlook-fixture-' + [Guid]::NewGuid().ToString('N'))
+./Build/Email/New-NativeOutlookMailboxFixture.ps1 -OutlookProfile OfficeIMOMigrationFixture -OutputPath $fixture
+```
+
+The producer checks the profile name and account count before mounting its new
+PST. Outlook creates the store, folders and messages, then detaches the store.
+`fixture.json` records the Outlook version, the executable build when available,
+source SHA-256, independently observed attachment digests, and the expected
+message states. Reproducing the fixture creates equivalent content with a new
+PST identity and timestamps.
+
+Run the migration lane wherever the same two fixture files and .NET test host are
+available. It reads the detached PST without launching Outlook.
+
+```powershell
+$env:OFFICEIMO_EMAIL_NATIVE_OUTLOOK_MAILBOX_CORPUS = $fixture
+./Build/Email/Test-EmailInteroperability.ps1 -Lane NativeOutlookMailbox -Framework net10.0
+```
+
+The test interrupts after a completed checkpoint and opens a new migration
+session to resume. It checks the Thunderbird folder layout and reopens every
+mbox with MimeKit in both the resumed and uninterrupted outputs. It verifies
+folder membership, an empty child, flags, exact attachment digests and complete
+message counts. The source hash must stay unchanged. The results describe
+classic Outlook fixture production and independent mbox readback.
+
+### Public Outlook ANSI reference
+
+The public `known_answer.pst` fixture was generated using classic Outlook 2024
+and Extended MAPI. Use the
+[pinned fixture and expected manifest](https://github.com/oblomsky42-dev/email-date-range/tree/3cf7cb8478d79b1ed30d7871f52062f3a91cb446/tests/fixtures)
+under their [MIT license](https://github.com/oblomsky42-dev/email-date-range/blob/3cf7cb8478d79b1ed30d7871f52062f3a91cb446/LICENSE).
+The 2,302,976-byte fixture has SHA-256
+`4ac7a1fc793c4a3ea2775e58e7f0da1dc83026b1b04b37dd3ad09e30faacde77`.
+
+The CLI stopped with Ctrl+C after persisting eight messages and resumed in a
+fresh process with `--loss-policy warn`. It published all 380 visible messages
+across six mailbox files and left the source hash unchanged. Python's standard
+`mailbox` reader reopened the result and matched the producer's per-month counts
+across 118 months. All 380 messages carried Thunderbird's read flag. This ANSI
+fixture contains no attachments. The Windows producer above creates a Unicode
+fixture with attachment payloads and mixed flags.
+
+### Public classic Outlook attachment reference
+
+The [Digital Corpora M57-Jean scenario](https://digitalcorpora.org/corpora/scenarios/m57-jean/)
+includes a classic Outlook profile with an ANSI PST. The
+[pinned extraction](https://github.com/Amar-DR/2009-M57-Jean/blob/5056bec606a200254ac43322c97e640e84d4848f/Evidance/File%20Evidance/outlook.pst)
+is 2,326,528 bytes and has SHA-256
+`e17b8c393fc3478c9a6bd59628d551798c4bf35d2a68ac891341dc611bbf1119`.
+The case is a simulation. Digital Corpora releases its original scenario data
+under [CC0 with exceptions for third-party material](https://digitalcorpora.org/about-digitalcorpora/terms-of-use/).
+Keep the archive and migrated bundles in a local scratch directory.
+
+Run the CLI with `--loss-policy warn --checkpoint-interval 8` against the pinned
+PST. After a durable checkpoint, interrupt the CLI and resume with the same
+source, destination, and policy using `--resume`. Run the migration again into
+a separate destination without interrupting it. Compare each published bundle
+with the native archive using Python 3.10 or later and the opt-in
+`libpff-python==20261030` verifier dependency.
+
+```text
+officeimo mailbox verify <bundle>
+python Build/Email/verify_classic_outlook_migration.py <outlook.pst> <bundle>
+```
+
+In the recorded run, interruption returned exit code 130 after eight committed
+messages. Both runs published the same 258 items in 16 folders, including 12
+empty folders, with zero skipped items. Libpff and Python's standard-library
+mbox and MIME readers independently matched folder membership, subjects,
+Message-IDs, the read/replied/forwarded flags, and all nine attachment SHA-256
+digests. Both runs also matched 68 plain-text and 207 HTML bodies against the
+native property bytes decoded with each message's declared code page. The
+verifier normalizes line endings and reports one plain-text case where libpff's
+file-level Windows-1252 projection differs from the declared ISO-8859-1 body.
+The single RTF body is outside this comparison. The source hash remained
+unchanged. Warn reported unrepresentable native envelope addresses while
+retaining the affected message and attachments.
+
+## Migration scale evidence
+
+Build the opt-in email comparison project and run the PowerForge suite in a
+task scratch directory. `Baseline` generates 2,000 messages. `Large` generates
+20,000, and `Smoke` runs a 16-message case. Each case includes nested and empty
+folders and a deterministic 64 KiB attachment on every eighth message.
+
+```powershell
+$scratch = Join-Path ([IO.Path]::GetTempPath()) ('officeimo-mailbox-scale-' + [Guid]::NewGuid().ToString('N'))
+$compiled = Join-Path $scratch 'compiled'
+dotnet build OfficeIMO.Email.Benchmarks.Comparisons/OfficeIMO.Email.Benchmarks.Comparisons.csproj -c Release -f net8.0 --artifacts-path $compiled
+$probe = Join-Path $compiled 'bin/OfficeIMO.Email.Benchmarks.Comparisons/release_net8.0/OfficeIMO.Email.Benchmarks.Comparisons.dll'
+./Build/Email/Measure-ThunderbirdMailboxMigration.ps1 -ProbeAssembly $probe -OutputRoot (Join-Path $scratch 'evidence') -Case Baseline
+```
+
+PowerForge times each fresh child process and records the sample artifacts.
+Fixture generation is outside timing. The child records time to the first
+durable checkpoint, migration time through verified publication, process peak
+working set through migration, and subsequent independent reopen time. On
+each sample, MimeKit checks every message's membership, body, sender, date,
+flags and decoded attachment hash. Source and output digests and accepted
+loss diagnostics are in `measurement.json`. It also identifies whether the
+working-set peak came from the operating system or sampling during migration.
+
+These measurements use generated PSTs. Keep the fixture directory and
+evidence until validation is complete, then remove the task scratch directory.
+Successful runs delete their mailbox bundles. Failed samples retain output for
+diagnosis. Timings are opt-in observations on the reported host.

@@ -1,5 +1,4 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -15,16 +14,17 @@ public partial class Word {
     public void NativeDocCharacterScalePreservesFieldRunsUsingTheParagraphRootDefault(bool complex, int explicitWidth) {
         for (int story = 0; story < 4; story++) {
             using WordDocument source = WordDocument.Create();
-            Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-            styles.DocDefaults ??= new DocDefaults();
-            styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
-            styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
-            Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
-            normal.StyleRunProperties ??= new StyleRunProperties();
-            normal.StyleRunProperties.AddChild(new CharacterScale { Val = 100L }, true);
             const string rootId = "FieldWidthRoot";
-            styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = rootId, CustomStyle = true,
-                StyleName = new StyleName { Val = rootId } });
+            WordPartXml.EditStyles(source, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
+                styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
+                Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
+                normal.StyleRunProperties ??= new StyleRunProperties();
+                normal.StyleRunProperties.AddChild(new CharacterScale { Val = 100L }, true);
+                styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = rootId, CustomStyle = true,
+                    StyleName = new StyleName { Val = rootId } });
+            });
             Paragraph[] paragraphs = CreateFieldFormattingStories(source);
             foreach (Paragraph paragraph in new[] { paragraphs[0], paragraphs[story] }.Distinct()) {
                 paragraph.ParagraphProperties ??= new ParagraphProperties();
@@ -36,8 +36,7 @@ public partial class Word {
             Assert.Empty(source.ValidateDocument());
 
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-            MainDocumentPart main = loaded._wordprocessingDocument.MainDocumentPart!;
-            SimpleField field = Assert.Single(EnumerateFieldFormattingRoots(main).SelectMany(root => root.Descendants<SimpleField>()));
+            SimpleField field = Assert.Single(ReadFieldFormattingRoots(loaded).SelectMany(root => root.Descendants<SimpleField>()));
             Assert.Equal("FIRSTSECOND", field.InnerText);
             Run first = Assert.Single(field.Descendants<Run>(), run => run.InnerText == "FIRST");
             Run importedSecond = Assert.Single(field.Descendants<Run>(), run => run.InnerText == "SECOND");
@@ -49,7 +48,7 @@ public partial class Word {
                 long? direct = run.RunProperties?.GetFirstChild<CharacterScale>()?.Val?.Value;
                 if (direct.HasValue) return direct.Value;
                 string styleId = run.Ancestors<Paragraph>().First().ParagraphProperties?.ParagraphStyleId?.Val?.Value ?? "Normal";
-                Styles importedStyles = main.StyleDefinitionsPart!.Styles!;
+                Styles importedStyles = WordPartXml.Styles(loaded);
                 Style style = importedStyles.Elements<Style>().Single(value => value.StyleId == styleId);
                 return style.StyleRunProperties?.GetFirstChild<CharacterScale>()?.Val?.Value
                     ?? importedStyles.DocDefaults?.RunPropertiesDefault?.RunPropertiesBaseStyle?.GetFirstChild<CharacterScale>()?.Val?.Value ?? 100L;
@@ -64,11 +63,12 @@ public partial class Word {
     [InlineData(true, 150)]
     public void NativeDocCharacterScaleAcceptsEquivalentFieldDefaultsAcrossStories(bool complex, int width) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         if (width != 100) {
-            styles.DocDefaults ??= new DocDefaults();
-            styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
-            styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = width }, true);
+            WordPartXml.EditStyles(source, styles => {
+                styles.DocDefaults ??= new DocDefaults();
+                styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
+                styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = width }, true);
+            });
         }
         Paragraph[] paragraphs = CreateFieldFormattingStories(source);
         for (int index = 0; index < paragraphs.Length; index++) {
@@ -76,15 +76,15 @@ public partial class Word {
             Run second = paragraphs[index].Descendants<Run>().Single(run => run.InnerText == "SECOND" + index);
             second.RunProperties!.AddChild(new CharacterScale { Val = width }, true);
         }
-        string originalStyles = styles.OuterXml;
+        string originalStyles = WordPartXml.Styles(source).OuterXml;
         Assert.Empty(source.ValidateDocument());
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        SimpleField[] fields = EnumerateFieldFormattingRoots(loaded._wordprocessingDocument.MainDocumentPart!)
+        SimpleField[] fields = ReadFieldFormattingRoots(loaded)
             .SelectMany(root => root.Descendants<SimpleField>()).ToArray();
         for (int index = 0; index < paragraphs.Length; index++) {
             Assert.Contains(fields, field => field.InnerText == "FIRST" + index + "SECOND" + index);
         }
-        Assert.Equal(originalStyles, styles.OuterXml);
+        Assert.Equal(originalStyles, WordPartXml.Styles(source).OuterXml);
         Assert.Empty(loaded.ValidateDocument());
     }
 
@@ -93,27 +93,38 @@ public partial class Word {
     [InlineData(true)]
     public void NativeDocCharacterScaleFieldComparisonKeepsTableStylePrecedence(bool complex) {
         using WordDocument source = WordDocument.Create();
-        Styles styles = source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        styles.DocDefaults ??= new DocDefaults();
-        styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
-        styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
         const string tableStyleId = "FieldWidthTable";
-        styles.Append(new Style {
-            StyleId = tableStyleId, Type = StyleValues.Table, CustomStyle = true,
-            StyleName = new StyleName { Val = tableStyleId },
-            StyleRunProperties = new StyleRunProperties(new CharacterScale { Val = 125L })
+        WordPartXml.EditStyles(source, styles => {
+            styles.DocDefaults ??= new DocDefaults();
+            styles.DocDefaults.RunPropertiesDefault ??= new RunPropertiesDefault(new RunPropertiesBaseStyle());
+            styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = 150L }, true);
+            styles.Append(new Style {
+                StyleId = tableStyleId, Type = StyleValues.Table, CustomStyle = true,
+                StyleName = new StyleName { Val = tableStyleId },
+                StyleRunProperties = new StyleRunProperties(new CharacterScale { Val = 125L })
+            });
         });
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
-        table._table.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = tableStyleId };
-        Paragraph paragraph = table.Rows[0].Cells[0].Paragraphs[0]._paragraph;
-        AppendSplitFormattingField(paragraph, complex, true, "FIRST", "SECOND");
-        paragraph.Descendants<Run>().Single(run => run.InnerText == "SECOND").RunProperties!
-            .AddChild(new CharacterScale { Val = 125L }, true);
+        table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = tableStyleId });
+        table.Rows[0].Cells[0].Paragraphs[0].Edit(paragraph => {
+            AppendSplitFormattingField(paragraph, complex, true, "FIRST", "SECOND");
+            paragraph.Descendants<Run>().Single(run => run.InnerText == "SECOND").RunProperties!
+                .AddChild(new CharacterScale { Val = 125L }, true);
+        });
         Assert.Empty(source.ValidateDocument());
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-        SimpleField field = Assert.Single(loaded._wordprocessingDocument.MainDocumentPart!.Document.Descendants<SimpleField>());
+        SimpleField field = Assert.Single(WordPartXml.Document(loaded).Descendants<SimpleField>());
         Assert.Equal("FIRSTSECOND", field.InnerText);
         Assert.All(field.Descendants<Run>(), run => Assert.Equal(125L, run.RunProperties!.GetFirstChild<CharacterScale>()!.Val!.Value));
         Assert.Empty(loaded.ValidateDocument());
+    }
+
+    /// <summary>The roots of the stories that can hold fields: the body, headers, footers, footnotes and endnotes.</summary>
+    private static IEnumerable<OpenXmlElement> ReadFieldFormattingRoots(WordDocument document) {
+        yield return WordPartXml.Document(document);
+        foreach (Header header in WordPartXml.Headers(document)) yield return header;
+        foreach (Footer footer in WordPartXml.Footers(document)) yield return footer;
+        yield return WordPartXml.Footnotes(document)!;
+        yield return WordPartXml.Endnotes(document)!;
     }
 }

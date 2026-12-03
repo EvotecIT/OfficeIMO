@@ -47,14 +47,14 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var section = document.Sections[0];
-                var footProps = section.FootnoteProperties;
+                var footProps = WordPartXml.SectionProperties(section).GetFirstChild<FootnoteProperties>();
                 Assert.NotNull(footProps);
                 Assert.Equal(NumberFormatValues.LowerRoman, footProps!.NumberingFormat!.Val!.Value);
                 Assert.Equal(FootnotePositionValues.PageBottom, footProps.FootnotePosition!.Val!.Value);
                 Assert.Equal(RestartNumberValues.EachSection, footProps.NumberingRestart!.Val!.Value);
                 Assert.Equal(5, footProps.NumberingStart!.Val!.Value);
 
-                var endProps = section.EndnoteProperties;
+                var endProps = WordPartXml.SectionProperties(section).GetFirstChild<EndnoteProperties>();
                 Assert.NotNull(endProps);
                 Assert.Equal(NumberFormatValues.Decimal, endProps!.NumberingFormat!.Val!.Value);
                 Assert.Equal(EndnotePositionValues.SectionEnd, endProps.EndnotePosition!.Val!.Value);

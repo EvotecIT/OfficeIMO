@@ -172,8 +172,8 @@ namespace OfficeIMO.Word.Pdf {
 
                     OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                     if (indentation.Exists) {
-                        leftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left")) ?? leftIndent;
-                        rightIndent = ConvertNativeTwipsToPoints(indentation.WAttr("right")) ?? rightIndent;
+                        leftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start")) ?? leftIndent;
+                        rightIndent = ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end")) ?? rightIndent;
 
                         double? firstLine = ConvertNativeTwipsToPoints(indentation.WAttr("firstLine"));
                         double? hanging = ConvertNativeTwipsToPoints(indentation.WAttr("hanging"));

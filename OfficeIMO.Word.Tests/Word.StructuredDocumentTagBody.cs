@@ -19,9 +19,8 @@ namespace OfficeIMO.Tests {
                         new Paragraph(new Run(new Text("Body text") { Space = SpaceProcessingModeValues.Preserve }))
                     )
                 );
-                var body = document._wordprocessingDocument?.MainDocumentPart?.Document?.Body;
-                Assert.NotNull(body);
-                body!.Append(block);
+                Assert.NotNull(WordPartXml.Document(document).Body);
+                WordPartXml.EditBody(document, body => body.Append(block));
                 document.Save();
                 Assert.False(HasUnexpectedElements(document), "Document has unexpected elements. Order of elements matters!");
             }

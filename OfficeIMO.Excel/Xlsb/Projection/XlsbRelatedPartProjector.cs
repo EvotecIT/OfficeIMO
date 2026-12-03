@@ -132,7 +132,7 @@ internal sealed class XlsbRelatedPartProjector {
         foreach (var relationship in _workbook.RelatedParts[sourceName].Relationships.Values) {
             _cancellationToken.ThrowIfCancellationRequested();
             if (relationship.IsExternal) {
-                var target = new Uri(relationship.Target, UriKind.RelativeOrAbsolute);
+                var target = OfficeIMO.Excel.OpenXml.ExcelPartRef.ToUri(relationship.Target);
                 if (relationship.Type == OfficeRelationships + "hyperlink") owner.AddExternalHyperlink(target, relationship.Id);
                 else owner.AddExternalReference(relationship.Type, target, relationship.Id);
             } else Copy(owner, XlsbPackagePartReader.ResolveTarget(sourceName, relationship.Target), relationship.Type, relationship.Id);

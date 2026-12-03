@@ -67,8 +67,8 @@ public sealed class WordPdfDeclaredFontAlternateTests {
     public void DeclaredDefaultAlternateRemainsOnInheritedNamedFontPath() {
         using WordDocument document = CreateDocument(FirstAlternate);
         document.Settings.FontFamily = MissingFamily;
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
-            .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily);
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults!
+            .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily));
         WordParagraph paragraph = document.AddParagraph("AAAA");
         paragraph.FontSize = OfficeLength.Points(12);
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options(CreateFonts())).ToBytes(new PdfSaveOptions { AllowLoss = true }));
@@ -82,8 +82,8 @@ public sealed class WordPdfDeclaredFontAlternateTests {
     public void CallerBodyFontOverridePrecedesDeclaredDocumentDefault(bool converterOverride) {
         using WordDocument document = CreateDocument(FirstAlternate);
         document.Settings.FontFamily = MissingFamily;
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
-            .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily);
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults!
+            .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily));
         document.AddParagraph("AAAA").FontSize = OfficeLength.Points(12);
         var fonts = new PdfCreateOptions().RegisterNamedFontFamily(Family(FirstAlternate, 300));
         if (!converterOverride) fonts.DefaultFont = PdfStandardFont.Courier;
@@ -103,12 +103,12 @@ public sealed class WordPdfDeclaredFontAlternateTests {
     public void DeclaredLiteralPrimaryIsNotReinterpretedAsACandidateList(bool declaredAlternate, bool documentDefault) {
         const string literalPrimary = "OfficeIMO Declared, Literal";
         using WordDocument document = CreateDocument(FirstAlternate, literalPrimary);
-        if (!declaredAlternate) document._wordprocessingDocument.MainDocumentPart!.FontTablePart!.Fonts!
-            .Elements<W.Font>().Last().RemoveAllChildren<W.AltName>();
+        if (!declaredAlternate) WordPartXml.EditFonts(document, fonts => fonts
+            .Elements<W.Font>().Last().RemoveAllChildren<W.AltName>());
         if (documentDefault) {
             document.Settings.FontFamily = literalPrimary;
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
-                .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(literalPrimary);
+            WordPartXml.EditStyles(document, styles => styles.DocDefaults!
+                .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(literalPrimary));
             document.AddParagraph("AAAA").FontSize = OfficeLength.Points(12);
         } else AddFontOwner(document, "body", literalPrimary);
         var fonts = CreateFonts().RegisterNamedFontFamily(Family(literalPrimary, 300));
@@ -132,8 +132,8 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         using WordDocument document = CreateDocument(alternateValue);
         if (documentDefault) {
             document.Settings.FontFamily = MissingFamily;
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
-                .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily);
+            WordPartXml.EditStyles(document, styles => styles.DocDefaults!
+                .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily));
             document.AddParagraph("AAAA").FontSize = OfficeLength.Points(12);
         } else AddFontOwner(document, "body");
         var fonts = new PdfCreateOptions().RegisterNamedFontFamily(Family(resolvedFamily, 900))
@@ -207,8 +207,8 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         using WordDocument document = CreateDocument(primary ? "Courier" : FirstAlternate + ",Courier", sourceFamily);
         if (inherited) {
             document.Settings.FontFamily = sourceFamily;
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
-                .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(sourceFamily);
+            WordPartXml.EditStyles(document, styles => styles.DocDefaults!
+                .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(sourceFamily));
             document.AddParagraph("AAAA").FontSize = OfficeLength.Points(12);
         } else AddFontOwner(document, "body", sourceFamily);
         PdfStandardFont slot = scenario == "alternate-default-slot" ? PdfStandardFont.Helvetica : PdfStandardFont.TimesRoman;
@@ -238,8 +238,8 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         using WordDocument document = CreateDocument(FirstAlternate + ",Courier");
         if (documentDefault) {
             document.Settings.FontFamily = MissingFamily;
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
-                .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily);
+            WordPartXml.EditStyles(document, styles => styles.DocDefaults!
+                .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily));
             document.AddParagraph("AAAA").FontSize = OfficeLength.Points(12);
         } else AddFontOwner(document, "body");
         var caller = new PdfCreateOptions().RegisterNamedFontFamily(Family(FirstAlternate, 300));
@@ -268,8 +268,8 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         string configuration, string expectedFont, double expectedAdvance, bool expectSourceWarning) {
         using WordDocument document = CreateDocument("Courier");
         document.Settings.FontFamily = MissingFamily;
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.DocDefaults!
-            .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily);
+        WordPartXml.EditStyles(document, styles => styles.DocDefaults!
+            .RunPropertiesDefault!.RunPropertiesBaseStyle!.RunFonts = Fonts(MissingFamily));
         document.AddParagraph("AAAA").FontSize = OfficeLength.Points(12);
         var fonts = new PdfCreateOptions();
         if (configuration != "empty-options") {
@@ -353,8 +353,8 @@ public sealed class WordPdfDeclaredFontAlternateTests {
     private static WordDocument CreateDocument(string alternateNames, string primaryFamily = MissingFamily) {
         WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = "Helvetica";
-        document._wordprocessingDocument.MainDocumentPart!.FontTablePart!.Fonts!.Append(
-            new W.Font(new W.AltName { Val = alternateNames }) { Name = primaryFamily });
+        WordPartXml.EditFonts(document, fonts => fonts.Append(
+            new W.Font(new W.AltName { Val = alternateNames }) { Name = primaryFamily }));
         return document;
     }
 
@@ -372,13 +372,13 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         paragraph.FontSize = OfficeLength.Points(12);
         if (owner is "paragraph-style" or "character-style") {
             bool character = owner == "character-style";
-            document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new W.Style(
+            WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(
                 new W.StyleName { Val = "Declared Font" }, new W.StyleRunProperties(Fonts(sourceFamily))) {
                 Type = character ? W.StyleValues.Character : W.StyleValues.Paragraph, StyleId = "DeclaredFont"
-            });
-            if (character) (paragraph._run!.RunProperties ??= new W.RunProperties()).RunStyle = new W.RunStyle { Val = "DeclaredFont" };
+            }));
+            if (character) paragraph.EditRun(run => (run.RunProperties ??= new W.RunProperties()).RunStyle = new W.RunStyle { Val = "DeclaredFont" });
             else paragraph.SetStyleId("DeclaredFont");
-        } else (paragraph._run!.RunProperties ??= new W.RunProperties()).RunFonts = Fonts(sourceFamily);
+        } else paragraph.EditRun(run => (run.RunProperties ??= new W.RunProperties()).RunFonts = Fonts(sourceFamily));
     }
 
     private static W.RunFonts Fonts(string family) => new() { Ascii = family, HighAnsi = family };
@@ -398,10 +398,9 @@ public sealed class WordPdfDeclaredFontAlternateTests {
             substitution.SourceFontFamily + ":" + substitution.TargetFontFamily + ":" + substitution.Impact));
 
     private static string SourceXml(WordDocument document) {
-        var main = document._wordprocessingDocument.MainDocumentPart!;
-        return main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.FontTablePart!.Fonts!.OuterXml +
-            main.DocumentSettingsPart!.Settings!.OuterXml +
-            string.Concat(main.HeaderParts.Select(part => part.Header.OuterXml)) +
-            string.Concat(main.FooterParts.Select(part => part.Footer.OuterXml));
+        return WordPartXml.Document(document).OuterXml + WordPartXml.Styles(document).OuterXml + WordPartXml.Fonts(document)!.OuterXml +
+            WordPartXml.Settings(document)!.OuterXml +
+            string.Concat(WordPartXml.Headers(document).Select(header => header.OuterXml)) +
+            string.Concat(WordPartXml.Footers(document).Select(footer => footer.OuterXml));
     }
 }

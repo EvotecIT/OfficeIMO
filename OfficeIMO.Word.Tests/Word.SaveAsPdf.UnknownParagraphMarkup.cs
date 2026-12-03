@@ -39,7 +39,7 @@ public sealed class WordPdfUnknownParagraphMarkupTests {
             "text box" => box.Paragraphs.Last(),
             _ => null
         };
-        wrapped?._paragraph.AppendChild(Wrapper());
+        wrapped?.Edit(paragraph => paragraph.AppendChild(Wrapper()));
 
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()

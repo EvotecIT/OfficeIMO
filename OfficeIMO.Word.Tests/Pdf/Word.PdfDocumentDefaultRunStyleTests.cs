@@ -30,13 +30,14 @@ public sealed class WordPdfDocumentDefaultRunStyleTests {
 
     private static WordDocument CreateDocument(string route, bool inheritFormatting, bool overrideFormatting, bool characterStyle = false) {
         WordDocument document = WordDocument.Create();
-        W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
         var defaults = new W.RunPropertiesBaseStyle(
             new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "24" });
         if (inheritFormatting) defaults.Append(Formatting(enabled: true));
-        styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(defaults));
-        W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
-        normal.StyleRunProperties = new W.StyleRunProperties();
+        WordPartXml.EditStyles(document, styles => {
+            styles.DocDefaults = new W.DocDefaults(new W.RunPropertiesDefault(defaults));
+            W.Style normal = styles.Elements<W.Style>().Single(style => style.StyleId?.Value == "Normal");
+            normal.StyleRunProperties = new W.StyleRunProperties();
+        });
         WordParagraph paragraph = route switch {
             "cell" => document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0],
             "header" => document.PageSetup.Header.AddParagraph(),
@@ -46,15 +47,15 @@ public sealed class WordPdfDocumentDefaultRunStyleTests {
         var properties = new W.RunProperties();
         if (!inheritFormatting || overrideFormatting) {
             if (characterStyle) {
-                styles.Append(new W.Style(new W.StyleRunProperties(Formatting(!overrideFormatting))) {
+                WordPartXml.EditStyles(document, styles => styles.Append(new W.Style(new W.StyleRunProperties(Formatting(!overrideFormatting))) {
                     Type = W.StyleValues.Character, StyleId = "ExplicitRunStyle"
-                });
+                }));
                 properties.RunStyle = new W.RunStyle { Val = "ExplicitRunStyle" };
             } else {
                 properties.Append(Formatting(!overrideFormatting));
             }
         }
-        paragraph._paragraph.Append(new W.Run(properties, new W.Text("Default")));
+        paragraph.Edit(p => p.Append(new W.Run(properties, new W.Text("Default"))));
         if (route is "header" or "footer") document.AddParagraph();
         return document;
     }

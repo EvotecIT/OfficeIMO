@@ -80,7 +80,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
     [InlineData(TopologyNodeShape.Stadium, null)]
     [InlineData(TopologyNodeShape.Circle, null)]
     [InlineData(TopologyNodeShape.Rectangle, 12D)]
-    public void UnrepresentableContourReportsLossAndCanBeRejected(TopologyNodeShape shape, double? cornerRadius) {
+    [InlineData(null, 12D)]
+    public void UnrepresentableContourReportsLossAndCanBeRejected(TopologyNodeShape? shape, double? cornerRadius) {
         var envelope = PlacementEnvelope();
         envelope.Nodes[0].Topology!.Shape = shape;
         envelope.Nodes[0].Topology!.CornerRadius = cornerRadius;

@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
                 var cell = table.Rows[0].Cells[0];
                 cell.RemoveTableCellProperties();
 
-                Assert.Null(cell.SdkCell().TableCellProperties);
+                Assert.Null(cell.Xml().TableCellProperties);
 
                 document.Save();
             }
@@ -127,14 +127,14 @@ namespace OfficeIMO.Tests {
                 var cell = table.Rows[0].Cells[0];
 
                 cell.RemoveTableCellProperties();
-                Assert.Null(cell.SdkCell().TableCellProperties);
+                Assert.Null(cell.Xml().TableCellProperties);
 
                 var paragraph = cell.Paragraphs.First();
                 var parentCell = Assert.IsType<WordTableCell>(paragraph.Parent);
 
-                Assert.Same(cell.SdkCell(), parentCell.SdkCell());
-                Assert.Null(cell.SdkCell().TableCellProperties);
-                Assert.Null(parentCell.SdkCell().TableCellProperties);
+                Assert.Equal(cell.CellNode, parentCell.CellNode);
+                Assert.Null(cell.Xml().TableCellProperties);
+                Assert.Null(parentCell.Xml().TableCellProperties);
 
                 document.Save();
             }
