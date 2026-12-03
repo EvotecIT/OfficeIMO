@@ -275,10 +275,18 @@ public partial class WordTableOfContent {
         return false;
     }
 
+    /// <summary>
+    /// Starts a paragraph for the part split off before the rest of <paramref name="paragraph"/>. It takes the page break
+    /// before the paragraph; the section break stays on the rest, which still ends the section.
+    /// </summary>
     private static OfficeXmlNode CreateSplitParagraph(OfficeXmlNode paragraph) {
         OfficeXmlNode split = paragraph.CreateElement(TocNamespace, "p");
         OfficeXmlNode properties = paragraph.Child(TocNamespace, "pPr");
-        if (properties.Exists) split.Append(properties.Clone());
+        if (properties.Exists) {
+            OfficeXmlNode copy = split.Append(properties.Clone());
+            copy.RemoveChildren(TocNamespace, "sectPr");
+            properties.RemoveChildren(TocNamespace, "pageBreakBefore");
+        }
         return split;
     }
 
