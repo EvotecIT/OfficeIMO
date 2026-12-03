@@ -568,6 +568,14 @@ internal static partial class WordConverterNodes {
     internal static OfficeXmlNode NextSiblingIncludingMarkup(OfficeXmlNode element) =>
         element.SdkElement is OpenXmlElement sdk ? Wrap(sdk.NextSibling()) : element.NextSibling;
 
+    /// <summary>
+    /// Whether an XML comment or processing instruction sits right before <paramref name="element"/>. The owned tree
+    /// keeps that markup beside the element rather than as a sibling node, so <see cref="NextSiblingIncludingMarkup"/>
+    /// steps over it there.
+    /// </summary>
+    internal static bool HasMarkupBefore(OfficeXmlNode element) =>
+        element.Tree is { } tree && tree.MarkupGap(element.Node, leading: true) is { } gap && Array.IndexOf(gap, (byte)'<') >= 0;
+
     /// <summary>The first <c>w:</c> child with this name that is a model element, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode ModelChild(this OfficeXmlNode element, string localName) =>
         element.Elements(OpenXml.WordXml.W, localName).FirstOrDefault(IsModelElement);

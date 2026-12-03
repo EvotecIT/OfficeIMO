@@ -111,7 +111,7 @@ namespace OfficeIMO.Word.Markdown {
 
             foreach (OfficeXmlNode table in body.ModelChildren("tbl").ToList()) {
                 OfficeXmlNode paragraph = WordConverterNodes.NextSiblingIncludingMarkup(table);
-                if (!paragraph.IsW("p") || !paragraph.IsModelElement()) {
+                if (!paragraph.IsW("p") || !paragraph.IsModelElement() || WordConverterNodes.HasMarkupBefore(paragraph)) {
                     continue;
                 }
 
