@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
@@ -8,7 +9,9 @@ namespace OfficeIMO.Word {
     /// header. The tree copies the content, so wrappers that still point at the detached elements follow them to the copy.
     /// </summary>
     internal sealed class WordMovedNodes {
-        private readonly Dictionary<OfficeXmlTree, Dictionary<int, Destination>> _trees = new();
+        // Source trees are held weakly: a tree, and the package behind it, stays alive only while a wrapper still
+        // points into it, such as the paragraph of a document of its own that was added here and then dropped.
+        private readonly ConditionalWeakTable<OfficeXmlTree, Dictionary<int, Destination>> _trees = new();
 
         /// <summary>The document and tree a moved element went to, and the element there.</summary>
         internal readonly struct Destination {
@@ -33,7 +36,11 @@ namespace OfficeIMO.Word {
             OfficeXmlNode inserted = parent.InsertBefore(content, reference);
             if (content.Tree is { } from && inserted.Tree is { } to && !ReferenceEquals(from, to)) {
                 Dictionary<int, Destination> map = (source._movedNodes ??= new WordMovedNodes()).For(from);
-                if (!ReferenceEquals(source, target)) (target._movedNodes ??= new WordMovedNodes())._trees[from] = map;
+                if (!ReferenceEquals(source, target)) {
+                    ConditionalWeakTable<OfficeXmlTree, Dictionary<int, Destination>> trees = (target._movedNodes ??= new WordMovedNodes())._trees;
+                    trees.Remove(from);
+                    trees.Add(from, map);
+                }
                 Record(map, target, from, content.Node, to, inserted.Node);
                 // Tables whose grid follows their cell widths keep doing so in the copy, nested ones included.
                 WordTable.CopyGridNormalizationState(content, inserted);
@@ -46,10 +53,7 @@ namespace OfficeIMO.Word {
             return inserted;
         }
 
-        private Dictionary<int, Destination> For(OfficeXmlTree tree) {
-            if (!_trees.TryGetValue(tree, out Dictionary<int, Destination>? map)) _trees.Add(tree, map = new Dictionary<int, Destination>());
-            return map;
-        }
+        private Dictionary<int, Destination> For(OfficeXmlTree tree) => _trees.GetValue(tree, _ => new Dictionary<int, Destination>());
 
         // The copy has the element and text nodes of the source in the same order.
         private static void Record(Dictionary<int, Destination> map, WordDocument document, OfficeXmlTree source, int sourceRoot,

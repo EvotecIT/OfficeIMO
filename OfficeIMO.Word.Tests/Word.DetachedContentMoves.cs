@@ -65,4 +65,24 @@ public partial class Word {
         static int[] GridColumns(XElement table) => table.Element(DetachedW + "tblGrid")!.Elements(DetachedW + "gridCol")
             .Select(column => (int)column.Attribute(DetachedW + "w")!).ToArray();
     }
+
+    [Fact]
+    public void AttachedStandaloneParagraphDoesNotKeepItsSourcePackageAlive() {
+        using var document = WordDocument.Create();
+        WeakReference source = AttachStandaloneParagraph(document);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        Assert.False(source.IsAlive);
+        Assert.Equal("Standalone", document.Paragraphs.Last().Text);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference AttachStandaloneParagraph(WordDocument document) {
+        var paragraph = new WordParagraph();
+        paragraph.AddText("Standalone");
+        var source = new WeakReference(paragraph._ownedTree!);
+        document.AddParagraph(paragraph);
+        return source;
+    }
 }
