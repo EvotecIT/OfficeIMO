@@ -197,6 +197,61 @@ namespace OfficeIMO.Access.Tests {
             Assert.Equal(219, lengths[9]);
         }
 
+        [Fact]
+        public void EditedCopyKeepsAnUntouchedForwardedRow() {
+            using var files = new EditFixture(AccessFileFormat.Accdb, ".accdb");
+            ForwardRow(files.Source, "Second");
+
+            using var document = AccessDocument.Load(files.Source);
+            document.SaveEditedTableCopy(files.Destination, "Items", new[] {
+                AccessRowEdit.Insert(12, new AccessRowValues { ["Name"] = "Added", ["Amount"] = 5 }),
+                AccessRowEdit.Update(1, new AccessRowValues { ["Name"] = "Changed" })
+            });
+            Assert.Throws<NotSupportedException>(() => document.SaveEditedTableCopy(
+                Path.Combine(Path.GetDirectoryName(files.Destination)!, "deleted.accdb"), "Items", new[] { AccessRowEdit.Delete(2) }));
+
+            using var edited = AccessDocument.Load(files.Destination);
+            using var reader = edited.Tables["Items"].OpenDataReader();
+            var names = new Dictionary<int, string>();
+            while (reader.Read()) names.Add(reader.GetInt32(0), reader.GetString(1));
+            Assert.Equal(new Dictionary<int, string> { [1] = "Changed", [2] = "Second", [3] = "Delete", [12] = "Added" }, names);
+        }
+
+        // Moves a row's body to a new page behind an overflow pointer, as Access does when an edit outgrows the page.
+        private static void ForwardRow(string path, string text) {
+            const int pageSize = 4096;
+            byte[] bytes = File.ReadAllBytes(path);
+            for (int page = 1; page < bytes.Length / pageSize; page++) {
+                int start = page * pageSize;
+                if (bytes[start] != 1) continue;
+                int count = BitConverter.ToUInt16(bytes, start + 12);
+                for (int slot = 0; slot < count; slot++) {
+                    int offset = BitConverter.ToUInt16(bytes, start + 14 + slot * 2) & 0x1fff;
+                    int end = slot == 0 ? pageSize : BitConverter.ToUInt16(bytes, start + 12 + slot * 2) & 0x1fff;
+                    byte[] row = bytes.AsSpan(start + offset, end - offset).ToArray();
+                    if (!ContainsText(row, text)) continue;
+                    var copy = new byte[pageSize];
+                    Buffer.BlockCopy(bytes, start, copy, 0, pageSize);
+                    // The copied page holds the body; its rows are hidden from table scans.
+                    for (int hidden = 0; hidden < count; hidden++) copy[14 + hidden * 2 + 1] |= 0x80;
+                    int overflow = bytes.Length / pageSize;
+                    BitConverter.GetBytes(((uint)overflow << 8) | (uint)slot).CopyTo(bytes, start + offset);
+                    bytes[start + 14 + slot * 2 + 1] |= 0x40;
+                    File.WriteAllBytes(path, bytes.Concat(copy).ToArray());
+                    return;
+                }
+            }
+            throw new InvalidOperationException("The row was not found.");
+        }
+
+        private static bool ContainsText(byte[] row, string text) {
+            byte[] utf16 = System.Text.Encoding.Unicode.GetBytes(text), ascii = System.Text.Encoding.ASCII.GetBytes(text);
+            for (int i = 0; i < row.Length; i++) {
+                if (row.AsSpan(i).StartsWith(utf16) || row.AsSpan(i).StartsWith(ascii)) return true;
+            }
+            return false;
+        }
+
         private sealed class EditFixture : IDisposable {
             private readonly string _directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-Access-Edits-" + Guid.NewGuid().ToString("N"));
 

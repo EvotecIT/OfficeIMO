@@ -18,7 +18,10 @@ namespace OfficeIMO.Access {
                 if (!physical.Add(body) || I32(database.Page(checked((int)(body >> 8)), 1), 4) != table.DefinitionPage)
                     throw new InvalidDataException("Native rows have aliased or foreign overflow payloads.");
                 if (integerKeys == null) continue;
-                if (body != pointer) throw new NotSupportedException("Native user row editing requires direct rows in the source table.");
+                // Access forwards a row it grew beyond its page. Such a row can stay as it is; only removing it
+                // would leave its overflow body behind.
+                if (body != pointer && removals.Contains(pointer))
+                    throw new NotSupportedException("Native user row deletion requires a direct row.");
                 if (rows.GetValue(keyOrdinal, _cancellation) is not int key)
                     throw new InvalidDataException("The native Int32 primary key is missing from a live source row.");
                 if (updates.TryGetValue(pointer, out object?[]? edit) && !Equals(edit[keyOrdinal], key))
