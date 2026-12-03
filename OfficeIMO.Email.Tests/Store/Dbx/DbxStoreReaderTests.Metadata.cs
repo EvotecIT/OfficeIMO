@@ -255,6 +255,16 @@ public sealed partial class DbxStoreReaderTests {
                 new EmailStoreExportOptions(writeManifest: false));
             Assert.Equal(!hasMimeReceived, withoutManifest.Entries.SelectMany(entry => entry.Diagnostics)
                 .Any(diagnostic => diagnostic.Code == "EMAIL_STORE_EXPORT_RECEIVED_TIME_OMITTED"));
+
+            // mbox carries the exact native time in its own header.
+            EmailStoreMboxExportReport mbox = session.ExportToMbox(Path.Combine(root, "Inbox.mbox"));
+            string[] receivedCodes = mbox.Entries.SelectMany(entry => entry.Diagnostics)
+                .Select(diagnostic => diagnostic.Code)
+                .Where(code => code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal))
+                .ToArray();
+            Assert.Empty(receivedCodes);
+            EmailDocument fromMbox = EmailMailbox.Load(mbox.DestinationPath!).Messages.Last().Document;
+            Assert.Equal(hasMimeReceived ? mimeReceived : nativeReceived, fromMbox.ReceivedDate);
         } finally {
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
