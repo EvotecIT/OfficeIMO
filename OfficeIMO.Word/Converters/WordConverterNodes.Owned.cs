@@ -138,7 +138,6 @@ internal static partial class WordConverterNodes {
         foreach (WordPartRelationship relationship in part.Relationships) {
             if (!string.Equals(relationship.Id, relationshipId, StringComparison.Ordinal)) continue;
             if (!relationship.IsExternal || !string.Equals(relationship.Type, WordPackageView.HyperlinkRelationshipType, StringComparison.Ordinal)) return null;
-            if (relationship.TargetUri != null) return relationship.TargetUri;
             return relationship.Target != null && Uri.TryCreate(relationship.Target, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
         }
         return null;

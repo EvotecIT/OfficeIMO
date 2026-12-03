@@ -111,6 +111,22 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(OfficeOpcPackage.GetPartIdentity(partName), out Part? part) && !part.Deleted;
 
+    /// <summary><paramref name="stem"/> + <paramref name="extension"/> when no part has that name, otherwise the first
+    /// free name with a number between them, counting from <paramref name="firstNumber"/>.</summary>
+    internal string FreePartName(string stem, string extension, int firstNumber = 2) {
+        string name = stem + extension;
+        return PartExists(name) ? NumberedPartName(stem, extension, firstNumber) : name;
+    }
+
+    /// <summary>The first free part name <paramref name="stem"/> + number + <paramref name="extension"/>, counting
+    /// from <paramref name="firstNumber"/>.</summary>
+    internal string NumberedPartName(string stem, string extension, int firstNumber = 1) {
+        for (int number = firstNumber; ; number++) {
+            string name = stem + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
+            if (!PartExists(name)) return name;
+        }
+    }
+
     /// <summary>Checks whether the effective contents differ from the package opened for editing.</summary>
     internal bool HasContentChanges() {
         foreach (Part part in _parts) {
@@ -636,6 +652,33 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         tree.Append(tree.Root, relationship);
         ids.Version = tree.Version;
         return id;
+    }
+
+    /// <summary>A relationship id that relationships copied between packages are unlikely to share: <c>R</c> and 16
+    /// hexadecimal digits.</summary>
+    internal static string RandomRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
+
+    /// <summary>
+    /// The relationships of a source part, or of the package for null, in the order its relationships part lists
+    /// them; empty when it has none. Relationships without an id or type are skipped, a missing target reads as
+    /// empty, and strict relationship types read as their transitional spelling.
+    /// </summary>
+    internal List<OfficeOpcRelationship> ReadRelationships(string? sourcePartName) {
+        var relationships = new List<OfficeOpcRelationship>();
+        string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName);
+        if (!PartExists(relationshipsPart)) return relationships;
+        OfficeXmlTree tree = GetXml(relationshipsPart);
+        string? sourceDirectory = OfficeOpcPartNames.GetRelationshipSourceDirectory(relationshipsPart);
+        for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
+            node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+            string? id = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id");
+            string? type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
+            if (id == null || type == null) continue;
+            bool external = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
+            relationships.Add(new OfficeOpcRelationship(sourceDirectory, id, OfficeXmlNamespaces.NormalizeRelationshipType(type),
+                tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target") ?? string.Empty, external));
+        }
+        return relationships;
     }
 
     /// <summary>Whether the source part, or the package for null, already has a relationship with <paramref name="id"/>.</summary>

@@ -3,21 +3,23 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word.OpenXml;
 
-/// <summary>A relationship of a part: an internal one names its target part, an external one its URI as written.</summary>
+/// <summary>
+/// A relationship of a part as Word reads it: an internal one names its target part, while an external or hyperlink
+/// relationship keeps its target as written.
+/// </summary>
 internal readonly struct WordPartRelationship {
-    internal WordPartRelationship(string id, string type, string? target, bool isExternal, Uri? targetUri = null) {
-        Id = id;
-        Type = type;
-        Target = target;
-        IsExternal = isExternal;
-        TargetUri = targetUri;
-    }
+    private readonly OfficeOpcRelationship? _relationship;
 
-    internal string Id { get; }
-    internal string Type { get; }
-    internal string? Target { get; }
-    internal Uri? TargetUri { get; }
-    internal bool IsExternal { get; }
+    internal WordPartRelationship(OfficeOpcRelationship relationship) => _relationship = relationship;
+
+    internal string Id => _relationship?.Id!;
+    internal string Type => _relationship?.Type!;
+    internal bool IsExternal => _relationship?.IsExternal == true;
+
+    internal string? Target => _relationship == null ? null
+        : IsExternal || string.Equals(_relationship.Type, WordPackageView.HyperlinkRelationshipType, StringComparison.Ordinal)
+            ? _relationship.Target
+            : _relationship.TargetPartName;
 }
 
 /// <summary>
@@ -248,25 +250,9 @@ internal sealed partial class WordPartView {
     private List<WordPartRelationship> ReadRelationships() => ReadOwnedRelationships(Package.OwnedPackage, PartName);
 
     internal static List<WordPartRelationship> ReadOwnedRelationships(OfficeOpcEditablePackage package, string? partName) {
-        var relationships = new List<WordPartRelationship>();
-        string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(partName);
-        if (!package.PartExists(relationshipsPart)) return relationships;
-        OfficeXmlTree tree = package.GetXml(relationshipsPart);
-        string? sourceDirectory = OfficeOpcPartNames.GetRelationshipSourceDirectory(relationshipsPart);
-        for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
-            node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-            string? id = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id");
-            string? type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
-            string? target = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target");
-            if (id == null || type == null) continue;
-            // Strict relationship types read as their transitional spelling, as the shared package reader reads them.
-            type = OfficeXmlNamespaces.NormalizeRelationshipType(type);
-            bool external = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
-            if (!external && !string.Equals(type, WordPackageView.HyperlinkRelationshipType, StringComparison.Ordinal)) {
-                target = OfficeOpcPartNames.ResolveRelationshipTargetFrom(sourceDirectory, target);
-            }
-            relationships.Add(new WordPartRelationship(id, type, target, external));
-        }
+        List<OfficeOpcRelationship> read = package.ReadRelationships(partName);
+        var relationships = new List<WordPartRelationship>(read.Count);
+        foreach (OfficeOpcRelationship relationship in read) relationships.Add(new WordPartRelationship(relationship));
         return relationships;
     }
 
@@ -337,7 +323,7 @@ internal sealed partial class WordPartView {
         isExternal = false;
         if (!TryGetHyperlink(id, out WordPartRelationship relationship)) return null;
         isExternal = relationship.IsExternal;
-        return relationship.TargetUri?.ToString() ?? WordPackageView.UriText(relationship.Target ?? string.Empty);
+        return WordPackageView.UriText(relationship.Target ?? string.Empty);
     }
 
     internal string? HyperlinkTarget(string? id) => HyperlinkTarget(id, out _);
@@ -347,7 +333,6 @@ internal sealed partial class WordPartView {
         isExternal = false;
         if (!TryGetHyperlink(id, out WordPartRelationship relationship)) return null;
         isExternal = relationship.IsExternal;
-        if (relationship.TargetUri is { } original) return original;
         return Uri.TryCreate(relationship.Target ?? string.Empty, UriKind.RelativeOrAbsolute, out Uri? uri) ? uri : null;
     }
 

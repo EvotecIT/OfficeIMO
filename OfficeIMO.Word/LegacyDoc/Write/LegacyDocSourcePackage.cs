@@ -28,7 +28,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private readonly OfficeOpcEditablePackage _package;
         private readonly bool _ownsPackage;
         private readonly MemoryStream? _source;
-        private readonly Dictionary<string, Relationship[]> _relationships = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<OfficeOpcRelationship>> _relationships = new(StringComparer.OrdinalIgnoreCase);
         private LegacyDocElement _document;
         private LegacyDocStyleCatalog? _styles;
 
@@ -134,19 +134,19 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
         internal IReadOnlyList<LegacyDocRelatedPart> MainParts(string relationshipType) {
             var parts = new List<LegacyDocRelatedPart>();
-            foreach (Relationship relationship in Relationships(MainPartName)) {
-                if (relationship.IsExternal || relationship.Target == null || !string.Equals(relationship.Type, relationshipType, StringComparison.Ordinal)) continue;
-                if (!_package.PartExists(relationship.Target) || parts.Any(part => string.Equals(part.PartName, relationship.Target, StringComparison.OrdinalIgnoreCase))) continue;
-                parts.Add(new LegacyDocRelatedPart(relationship.Id, relationship.Target));
+            foreach (OfficeOpcRelationship relationship in Relationships(MainPartName)) {
+                if (relationship.IsExternal || relationship.TargetPartName == null || !string.Equals(relationship.Type, relationshipType, StringComparison.Ordinal)) continue;
+                if (!_package.PartExists(relationship.TargetPartName) || parts.Any(part => string.Equals(part.PartName, relationship.TargetPartName, StringComparison.OrdinalIgnoreCase))) continue;
+                parts.Add(new LegacyDocRelatedPart(relationship.Id, relationship.TargetPartName));
             }
             return parts;
         }
 
         internal string? RelatedPart(string? sourcePartName, string relationshipType) {
-            foreach (Relationship relationship in Relationships(sourcePartName)) {
-                if (!relationship.IsExternal && relationship.Target != null && string.Equals(relationship.Type, relationshipType, StringComparison.Ordinal)
-                    && _package.PartExists(relationship.Target)) {
-                    return relationship.Target;
+            foreach (OfficeOpcRelationship relationship in Relationships(sourcePartName)) {
+                if (!relationship.IsExternal && relationship.TargetPartName != null && string.Equals(relationship.Type, relationshipType, StringComparison.Ordinal)
+                    && _package.PartExists(relationship.TargetPartName)) {
+                    return relationship.TargetPartName;
                 }
             }
             return null;
@@ -155,9 +155,9 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         /// <summary>The relationship with this id from a part, or null.</summary>
         internal LegacyDocRelationship? FindRelationship(string sourcePartName, string? id) {
             if (id == null) return null;
-            foreach (Relationship relationship in Relationships(sourcePartName)) {
+            foreach (OfficeOpcRelationship relationship in Relationships(sourcePartName)) {
                 if (string.Equals(relationship.Id, id, StringComparison.Ordinal)) {
-                    return new LegacyDocRelationship(relationship.Id, relationship.Type, relationship.RawTarget, relationship.Target, relationship.IsExternal);
+                    return new LegacyDocRelationship(relationship.Id, relationship.Type, relationship.Target, relationship.TargetPartName, relationship.IsExternal);
                 }
             }
             return null;
@@ -175,10 +175,10 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             var pending = new Stack<string>();
             pending.Push(MainPartName);
             while (pending.Count > 0) {
-                foreach (Relationship relationship in Relationships(pending.Pop())) {
-                    if (relationship.IsExternal || relationship.Target == null || !_package.PartExists(relationship.Target)) continue;
+                foreach (OfficeOpcRelationship relationship in Relationships(pending.Pop())) {
+                    if (relationship.IsExternal || relationship.TargetPartName == null || !_package.PartExists(relationship.TargetPartName)) continue;
                     if (matches(relationship.Type)) return true;
-                    if (visited.Add(relationship.Target)) pending.Push(relationship.Target);
+                    if (visited.Add(relationship.TargetPartName)) pending.Push(relationship.TargetPartName);
                 }
             }
             return false;
@@ -186,9 +186,9 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
         /// <summary>The internal parts the main part relates to directly, with their relationship types.</summary>
         internal IEnumerable<(string Type, string PartName)> MainRelatedParts() {
-            foreach (Relationship relationship in Relationships(MainPartName)) {
-                if (!relationship.IsExternal && relationship.Target != null && _package.PartExists(relationship.Target)) {
-                    yield return (relationship.Type, relationship.Target);
+            foreach (OfficeOpcRelationship relationship in Relationships(MainPartName)) {
+                if (!relationship.IsExternal && relationship.TargetPartName != null && _package.PartExists(relationship.TargetPartName)) {
+                    yield return (relationship.Type, relationship.TargetPartName);
                 }
             }
         }
@@ -202,26 +202,10 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             return bytes;
         }
 
-        private Relationship[] Relationships(string? sourcePartName) {
+        private List<OfficeOpcRelationship> Relationships(string? sourcePartName) {
             string key = sourcePartName ?? string.Empty;
-            if (_relationships.TryGetValue(key, out Relationship[]? cached)) return cached;
-            string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName);
-            Relationship[] relationships = Array.Empty<Relationship>();
-            if (_package.PartExists(relationshipsPart)) {
-                OfficeXmlTree tree = _package.GetXml(relationshipsPart);
-                var list = new List<Relationship>();
-                for (int node = tree.FirstChildOf(tree.Root); node != OfficeXmlTree.NoNode; node = tree.NextSiblingOf(node)) {
-                    if (!tree.IsElement(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) continue;
-                    string? id = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id");
-                    string? type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
-                    string? target = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target");
-                    if (id == null || type == null) continue;
-                    bool external = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
-                    string? resolved = external ? null : OfficeOpcPartNames.ResolveRelationshipTarget(relationshipsPart, target);
-                    list.Add(new Relationship(id, OfficeXmlNamespaces.NormalizeRelationshipType(type), target, resolved, external));
-                }
-                relationships = list.ToArray();
-            }
+            if (_relationships.TryGetValue(key, out List<OfficeOpcRelationship>? cached)) return cached;
+            List<OfficeOpcRelationship> relationships = _package.ReadRelationships(sourcePartName);
             _relationships[key] = relationships;
             return relationships;
         }
@@ -230,22 +214,6 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             if (!_ownsPackage) return;
             _package.Dispose();
             _source?.Dispose();
-        }
-
-        private sealed class Relationship {
-            internal Relationship(string id, string type, string? rawTarget, string? target, bool isExternal) {
-                Id = id;
-                Type = type;
-                RawTarget = rawTarget;
-                Target = target;
-                IsExternal = isExternal;
-            }
-
-            internal string Id { get; }
-            internal string Type { get; }
-            internal string? RawTarget { get; }
-            internal string? Target { get; }
-            internal bool IsExternal { get; }
         }
     }
 
