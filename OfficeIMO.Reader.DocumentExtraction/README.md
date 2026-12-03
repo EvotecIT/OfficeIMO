@@ -76,7 +76,7 @@ the container is used. `GetService(typeof(OfficeDocumentReader))` returns the re
 | Headings | Nested `ExtractionDocumentSection`s; the heading is the first element, with role `heading` and `HeadingLevel` |
 | Content before the first heading | A root section without a heading |
 | Paragraphs | `ExtractionDocumentTextElement` without a role |
-| Lists | A section per list, with a child section for each deeper level; items have role `listItem` and the marker in their text (`1. First step`) |
+| Lists | A section per list, with a child section for each deeper level; items have role `listItem` and the marker in their text (`1. First step`). Adjacent lists stay separate sections when the reader identifies them (`OfficeDocumentBlock.ListId`: HTML, EPUB, CHM, RTF, PowerPoint, Publisher, iWork) |
 | Hyperlinks | An `AIAnnotation` on the text with a `TextSpanAnnotatedRegion` over the link text, and `kind` = `link` and `uri` in its `AdditionalProperties` |
 | Other block kinds | A well-known role (below), otherwise the OfficeIMO kind, for example `speaker-notes` or `comment` |
 | Tables | `ExtractionDocumentTableElement`; a source header row becomes cells with role `columnHeader` |

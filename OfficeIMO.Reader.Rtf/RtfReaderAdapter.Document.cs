@@ -221,6 +221,10 @@ internal static partial class RtfReaderAdapter {
                 : paragraph.ListKind != RtfListKind.None && !string.IsNullOrWhiteSpace(listMarker?.Text) ? listMarker!.Text : null,
             ListIndex = paragraph.ListKind != RtfListKind.None && paragraph.ListKind != RtfListKind.Bullet && listMarker != null
                 && listMarker.Value is >= int.MinValue and <= int.MaxValue ? (int)listMarker.Value : null,
+            // One list override is one list across its levels; each level of it is its own nested list.
+            ListId = isList && paragraph.ListId is int listId
+                ? "rtf-list-" + listId.ToString(CultureInfo.InvariantCulture) + "-level-" + (paragraph.ListLevel ?? 0).ToString(CultureInfo.InvariantCulture)
+                : null,
             Location = location
         };
     }

@@ -172,7 +172,7 @@ internal static partial class HtmlReaderAdapter {
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlListProjectionContext? nextListContext = node.Kind == HtmlLogicalNodeKind.List
-            ? HtmlListProjectionContext.Create(node)
+            ? HtmlListProjectionContext.Create(node, "html-list-" + (projection.ListCount++).ToString("D4", CultureInfo.InvariantCulture))
             : listContext;
         int nextListLevel = node.Kind == HtmlLogicalNodeKind.List ? listLevel + 1 : listLevel;
         ReaderTable? mappedTable = !suppressBlockEmission && node.Kind == HtmlLogicalNodeKind.Table
@@ -189,6 +189,7 @@ internal static partial class HtmlReaderAdapter {
                 Text = mappedTable == null ? GetHtmlNodeAccessibleText(node) : BuildHtmlTableBlockText(mappedTable),
                 Level = node.Kind == HtmlLogicalNodeKind.Heading ? ParseHtmlHeadingLevel(node) : node.Kind == HtmlLogicalNodeKind.ListItem ? nextListLevel : null,
                 Marker = node.Kind == HtmlLogicalNodeKind.ListItem ? nextListContext?.GetMarker(node) ?? "-" : null,
+                ListId = node.Kind == HtmlLogicalNodeKind.ListItem ? nextListContext?.Id : null,
                 Location = BuildHtmlLocation(path, blockIndex, kind, anchor)
             });
             blockIndex++;
@@ -580,21 +581,25 @@ internal static partial class HtmlReaderAdapter {
         internal List<OfficeDocumentAsset> Assets { get; } = new List<OfficeDocumentAsset>();
         internal List<OfficeDocumentFormField> Forms { get; } = new List<OfficeDocumentFormField>();
         internal List<ReaderVisual> Visuals { get; } = new List<ReaderVisual>();
+        internal int ListCount { get; set; }
     }
 
     private sealed class HtmlListProjectionContext {
         private readonly Dictionary<HtmlLogicalNode, string> _markers;
 
-        private HtmlListProjectionContext(Dictionary<HtmlLogicalNode, string> markers) {
+        private HtmlListProjectionContext(Dictionary<HtmlLogicalNode, string> markers, string id) {
             _markers = markers;
+            Id = id;
         }
 
-        internal static HtmlListProjectionContext Create(HtmlLogicalNode list) {
+        internal string Id { get; }
+
+        internal static HtmlListProjectionContext Create(HtmlLogicalNode list, string id) {
             HtmlLogicalNode[] items = list.Children.Where(static child => child.Kind == HtmlLogicalNodeKind.ListItem).ToArray();
             var markers = new Dictionary<HtmlLogicalNode, string>();
             if (!string.Equals(list.Name, "ol", StringComparison.OrdinalIgnoreCase)) {
                 foreach (HtmlLogicalNode item in items) markers[item] = "-";
-                return new HtmlListProjectionContext(markers);
+                return new HtmlListProjectionContext(markers, id);
             }
 
             bool reversed = list.Attributes.ContainsKey("reversed");
@@ -613,7 +618,7 @@ internal static partial class HtmlReaderAdapter {
                 markers[item] = FormatOrderedMarker(value, markerType) + ".";
                 value = HtmlIntegerSemantics.AdvanceSaturating(value, step);
             }
-            return new HtmlListProjectionContext(markers);
+            return new HtmlListProjectionContext(markers, id);
         }
 
         internal string? GetMarker(HtmlLogicalNode item) =>

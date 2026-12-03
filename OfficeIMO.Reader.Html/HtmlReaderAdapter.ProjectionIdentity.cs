@@ -4,6 +4,7 @@ internal static partial class HtmlReaderAdapter {
     internal static void PrefixProjection(string prefix, OfficeDocumentReadResult result, ref int tableIndex) {
         foreach (OfficeDocumentBlock block in result.Blocks) {
             block.Id = prefix + block.Id;
+            if (block.ListId != null) block.ListId = prefix + block.ListId;
             if (!string.IsNullOrWhiteSpace(block.Location.BlockAnchor)) block.Location.BlockAnchor = prefix + block.Location.BlockAnchor;
         }
         foreach (ReaderTable table in result.Tables) {
