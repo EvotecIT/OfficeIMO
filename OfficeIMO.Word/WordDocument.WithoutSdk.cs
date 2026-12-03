@@ -239,7 +239,31 @@ namespace OfficeIMO.Word {
             BindRetainedPartNodes(model);
             if (!IsDisposed && model.IsDocumentParsed && model.BodyHasFieldsOrContentControls)
                 WordTableOfContent.RetainPlaceholdersAtSdkHandoff(this);
+            if (model.IsDocumentParsed) BindDetachedParagraphsToSdk(model.Document);
             if (disposeModel) model.Dispose();
+        }
+
+        // Paragraphs created for the document in its own tree, which stay detached until something attaches them.
+        private List<WeakReference<WordParagraph>>? _detachedOwnedParagraphs;
+        private int _detachedOwnedParagraphsPruneAt = 64;
+
+        internal void TrackDetachedParagraph(WordParagraph paragraph) {
+            List<WeakReference<WordParagraph>> tracked = _detachedOwnedParagraphs ??= new List<WeakReference<WordParagraph>>();
+            if (tracked.Count >= _detachedOwnedParagraphsPruneAt && _ownedModel is { IsDocumentParsed: true } model) {
+                OfficeXmlTree tree = model.Document;
+                tracked.RemoveAll(reference => !reference.TryGetTarget(out WordParagraph? target) || !target.IsDetachedIn(tree));
+                _detachedOwnedParagraphsPruneAt = Math.Max(64, tracked.Count * 2);
+            }
+            tracked.Add(new WeakReference<WordParagraph>(paragraph));
+        }
+
+        private void BindDetachedParagraphsToSdk(OfficeXmlTree tree) {
+            List<WeakReference<WordParagraph>>? tracked = _detachedOwnedParagraphs;
+            _detachedOwnedParagraphs = null;
+            if (tracked == null) return;
+            foreach (WeakReference<WordParagraph> reference in tracked) {
+                if (reference.TryGetTarget(out WordParagraph? paragraph)) paragraph.BindDetachedToSdk(tree);
+            }
         }
 
         /// <summary>Whether a document opened without the SDK is read-only.</summary>

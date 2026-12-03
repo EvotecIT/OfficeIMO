@@ -42,19 +42,19 @@ public sealed class HtmlWordRunTableBackgroundTests {
     [InlineData("marked-equation", true)]
     public void SemanticAndEquationAdjacentTextUsesTableHighlightAndExplicitNoneAfterReopen(string wrapper, bool reset) {
         using WordDocument document = CreateTableBackground(reset ? "none" : "first-row", highlight: true);
-        Paragraph paragraph = document.Tables[0]._table.Descendants<Paragraph>().Single();
-        foreach (Run run in paragraph.Elements<Run>().ToArray()) run.Remove();
-        var text = new Run(new Text("BACKGROUND"));
-        if (wrapper.StartsWith("marked", StringComparison.Ordinal))
-            text.RunProperties = new RunProperties(new RunStyle { Val = "HtmlMarkedText" });
-        if (wrapper is "semantic" or "marked") {
-            if (wrapper == "semantic") text.RunProperties = new RunProperties(new RunStyle { Val = "HtmlCode" });
-            paragraph.Append(text);
-        } else {
-            paragraph.Append(new Hyperlink(text, new M.OfficeMath(new M.Run(new M.Text("x")))) { Anchor = "equation-target" });
-        }
-
-        using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        using WordDocument loaded = WordPackageFixture.Edit(document, package => {
+            Paragraph paragraph = WordPackageFixture.Body(package).Elements<Table>().Single().Descendants<Paragraph>().Single();
+            foreach (Run run in paragraph.Elements<Run>().ToArray()) run.Remove();
+            var text = new Run(new Text("BACKGROUND"));
+            if (wrapper.StartsWith("marked", StringComparison.Ordinal))
+                text.RunProperties = new RunProperties(new RunStyle { Val = "HtmlMarkedText" });
+            if (wrapper is "semantic" or "marked") {
+                if (wrapper == "semantic") text.RunProperties = new RunProperties(new RunStyle { Val = "HtmlCode" });
+                paragraph.Append(text);
+            } else {
+                paragraph.Append(new Hyperlink(text, new M.OfficeMath(new M.Run(new M.Text("x")))) { Anchor = "equation-target" });
+            }
+        });
         var html = HtmlDocumentParser.ParseDocument(loaded.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true }));
         IElement output = html.QuerySelectorAll("td *, th *")
             .Single(element => element.ChildNodes.Any(node => node.NodeType == NodeType.Text && node.TextContent == "BACKGROUND"));
@@ -77,9 +77,12 @@ public sealed class HtmlWordRunTableBackgroundTests {
         string before = document.ToHtml();
         Assert.Equal("#0000ff", BackgroundFor(before, "BACKGROUND"));
         Assert.Equal("#ffff00", BackgroundFor(before, "SECOND"));
-        TableRow first = table._table.Elements<TableRow>().First();
-        first.Remove(); table._table.Append(first);
-        string after = document.ToHtml();
+        using WordDocument reordered = WordPackageFixture.Edit(document, package => {
+            Table source = WordPackageFixture.Body(package).Elements<Table>().Single();
+            TableRow first = source.Elements<TableRow>().First();
+            first.Remove(); source.Append(first);
+        });
+        string after = reordered.ToHtml();
         Assert.Equal("#ffff00", BackgroundFor(after, "BACKGROUND"));
         Assert.Equal("#0000ff", BackgroundFor(after, "SECOND"));
     }
@@ -99,8 +102,15 @@ public sealed class HtmlWordRunTableBackgroundTests {
     }
 
     private static WordDocument CreateTableBackground(string source, bool highlight) {
-        WordDocument document = WordDocument.Create();
-        Styles styles = document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!;
+        using WordDocument created = WordDocument.Create();
+        created.AddTable(1, 1);
+        WordDocument document = WordPackageFixture.Edit(created, package => StyleTableBackground(package, source, highlight));
+        document.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text = "BACKGROUND";
+        return document;
+    }
+
+    private static void StyleTableBackground(DocumentFormat.OpenXml.Packaging.WordprocessingDocument package, string source, bool highlight) {
+        Styles styles = WordPackageFixture.Styles(package);
         styles.DocDefaults = new DocDefaults(new RunPropertiesDefault(highlight
             ? new RunPropertiesBaseStyle(new Highlight { Val = HighlightColorValues.Yellow })
             : new RunPropertiesBaseStyle(Shade("FF0000"))));
@@ -121,16 +131,14 @@ public sealed class HtmlWordRunTableBackgroundTests {
             });
             styleId = "DerivedTableBackground";
         }
-        WordTable table = document.AddTable(1, 1);
-        table._table.TableProperties!.TableStyle = new TableStyle { Val = styleId };
-        table._table.TableProperties.TableLook = new TableLook { Val = "0600", FirstRow = conditional };
+        TableProperties tableProperties = WordPackageFixture.Body(package).Elements<Table>().Single().GetFirstChild<TableProperties>()!;
+        tableProperties.TableStyle = new TableStyle { Val = styleId };
+        tableProperties.TableLook = new TableLook { Val = "0600", FirstRow = conditional };
         if (source == "default") {
             foreach (Style other in styles.Elements<Style>().Where(candidate => candidate.Type?.Value == StyleValues.Table)) other.Default = false;
             style.Default = true;
-            table._table.TableProperties.TableStyle = null;
+            tableProperties.TableStyle = null;
         }
-        table.Rows[0].Cells[0].Paragraphs[0].Text = "BACKGROUND";
-        return document;
     }
 
     private static Shading Shade(string fill) => new Shading { Val = ShadingPatternValues.Clear, Fill = fill };

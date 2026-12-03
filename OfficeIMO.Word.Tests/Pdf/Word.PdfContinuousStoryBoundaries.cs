@@ -19,7 +19,7 @@ public partial class Word {
         WordHeaderFooter[] stories = footer
             ? new WordHeaderFooter[] { document.PageSetup.FirstPageFooter, document.PageSetup.EvenPageFooter, document.PageSetup.Footer }
             : new WordHeaderFooter[] { document.PageSetup.FirstPageHeader, document.PageSetup.EvenPageHeader, document.PageSetup.Header };
-        foreach (var child in stories[emptyVariant].ChildElements.ToArray()) child.Remove();
+        ClearRunningStory(stories[emptyVariant]);
         for (int index = 0; index < stories.Length; index++) {
             if (index != emptyVariant) stories[index].AddParagraph("STORY" + index);
             WordParagraph body = document.AddParagraph(index == emptyVariant
@@ -123,7 +123,7 @@ public partial class Word {
         later.PageSetup.DifferentOddAndEvenPages = even;
         WordHeaderFooter mixed = footer ? even ? later.PageSetup.EvenPageFooter : later.PageSetup.FirstPageFooter
             : even ? later.PageSetup.EvenPageHeader : later.PageSetup.FirstPageHeader;
-        foreach (var element in mixed.ChildElements.ToArray()) element.Remove();
+        ClearRunningStory(mixed);
         WordParagraph paragraph = mixed.AddParagraph("PREFIX");
         paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
         paragraph.AddText("SUFFIX");

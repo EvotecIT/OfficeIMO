@@ -638,10 +638,11 @@ namespace OfficeIMO.Tests {
                     new M.OfficeMath(new M.Run(new M.Text("approved"))),
                     new Run(new Text("☑")),
                     new Run(new Text(" confirmed"))));
-            paragraph._paragraph.Append(contentControl);
+            paragraph.Edit(p => p.Append(contentControl));
+            OfficeXmlNode contentControlNode = paragraph.ParagraphNode.Child(WordXml.W, "sdt");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
-            IReadOnlyList<WordEquationContentSegment> segments = WordEquation.GetVisibleContentSegments(OfficeXmlNode.FromSdk(contentControl), occurrences);
+            IReadOnlyList<WordEquationContentSegment> segments = WordEquation.GetVisibleContentSegments(contentControlNode, occurrences);
 
             Assert.Collection(
                 segments,
@@ -650,7 +651,7 @@ namespace OfficeIMO.Tests {
                     Assert.True(segment.IsRunArtifact);
                     Assert.Equal("☑ confirmed", segment.ArtifactVisibleText);
                 });
-            Assert.Equal("approved☑ confirmed", WordEquation.GetVisibleTextWithEquations(OfficeXmlNode.FromSdk(contentControl), occurrences));
+            Assert.Equal("approved☑ confirmed", WordEquation.GetVisibleTextWithEquations(contentControlNode, occurrences));
         }
 
         [Fact]
@@ -665,12 +666,13 @@ namespace OfficeIMO.Tests {
                     new MoveFromRun(new Run(new Text("moved-secret"))),
                     new M.OfficeMath(new M.Run(new M.Text("approved"))),
                     new Run(new Text(" visible"))));
-            paragraph._paragraph.Append(contentControl);
+            paragraph.Edit(p => p.Append(contentControl));
+            OfficeXmlNode contentControlNode = paragraph.ParagraphNode.Child(WordXml.W, "sdt");
 
             IReadOnlyList<WordEquationOccurrence> occurrences = WordEquation.GetOccurrences(document, paragraph.ParagraphNode);
-            IReadOnlyList<WordEquationContentSegment> segments = WordEquation.GetVisibleContentSegments(OfficeXmlNode.FromSdk(contentControl), occurrences);
+            IReadOnlyList<WordEquationContentSegment> segments = WordEquation.GetVisibleContentSegments(contentControlNode, occurrences);
 
-            Assert.Equal("approved visible", WordEquation.GetVisibleTextWithEquations(OfficeXmlNode.FromSdk(contentControl), occurrences));
+            Assert.Equal("approved visible", WordEquation.GetVisibleTextWithEquations(contentControlNode, occurrences));
             Assert.DoesNotContain(segments, segment => segment.ArtifactVisibleText?.Contains("secret", StringComparison.Ordinal) == true);
         }
 

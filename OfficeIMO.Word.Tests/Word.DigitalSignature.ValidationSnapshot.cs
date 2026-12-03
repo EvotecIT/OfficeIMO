@@ -109,15 +109,12 @@ namespace OfficeIMO.Tests {
         public void Test_DigitalSignature_ValidationSnapshotIncludesPendingPartAddition() {
             string filePath = CreateSignedDocument("WordDigitalSignaturePendingPartAddition.docx");
             using WordDocument loaded = WordDocument.Load(filePath);
-            ImagePart imagePart = loaded._wordprocessingDocument.MainDocumentPart!.AddImagePart(ImagePartType.Png);
-            string relationshipId = loaded._wordprocessingDocument.MainDocumentPart.GetIdOfPart(imagePart);
-            using (var content = new MemoryStream(new byte[] { 1, 3, 5, 7, 9 })) {
-                imagePart.FeedData(content);
-            }
+            (WordPartView imagePart, string relationshipId) = WordPackageXml.AddPart(loaded, WordPackageXml.Main(loaded).PartName,
+                WordPackageView.ImageRelationshipType, "image/png", "/word/media/pending.png", new byte[] { 1, 3, 5, 7, 9 });
 
             byte[] snapshot = CreateValidationSnapshot(loaded);
             using var archive = new ZipArchive(new MemoryStream(snapshot), ZipArchiveMode.Read);
-            Assert.NotNull(archive.GetEntry(imagePart.Uri.ToString().TrimStart('/')));
+            Assert.NotNull(archive.GetEntry(imagePart.PartName.TrimStart('/')));
             using Stream relationships = archive.GetEntry("word/_rels/document.xml.rels")!.Open();
             XDocument relationshipDocument = XDocument.Load(relationships);
             Assert.Contains(relationshipDocument.Root!.Elements(), element =>
@@ -145,8 +142,11 @@ namespace OfficeIMO.Tests {
                 finding.Message.Contains("aggregate validation-snapshot retention limit", StringComparison.OrdinalIgnoreCase));
         }
 
-        private static byte[] CreateValidationSnapshot(WordDocument document) =>
-            (byte[])typeof(WordDocument)
+        private static byte[] CreateValidationSnapshot(WordDocument document) => document._ownedModel is { } model
+            ? (byte[])typeof(WordDocument)
+                .GetMethod("CreateOwnedSignatureValidationSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(document, new object[] { model, new WordSignatureValidationOptions() })!
+            : (byte[])typeof(WordDocument)
                 .GetMethod("CreateSignatureValidationSnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!
                 .Invoke(document, new object[] { new WordSignatureValidationOptions() })!;
 
@@ -183,8 +183,7 @@ namespace OfficeIMO.Tests {
             Assert.True(WordDocument.SignPackage(filePath, SecurityProvider, certificate).Succeeded);
 
             using WordDocument loaded = WordDocument.Load(filePath);
-            MainDocumentPart mainPart = loaded._wordprocessingDocument.MainDocumentPart!;
-            mainPart.DeletePart(Assert.Single(mainPart.ImageParts));
+            WordPackageXml.DeletePart(loaded, Assert.Single(WordPackageXml.Parts(loaded, WordPackageView.ImageRelationshipType)));
 
             byte[] snapshot = CreateValidationSnapshot(loaded);
             using var archive = new ZipArchive(new MemoryStream(snapshot), ZipArchiveMode.Read);

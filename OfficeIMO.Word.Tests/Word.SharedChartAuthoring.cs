@@ -2,10 +2,12 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using S = DocumentFormat.OpenXml.Spreadsheet;
 using A = DocumentFormat.OpenXml.Drawing;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests;
 
@@ -55,11 +57,10 @@ public sealed class WordSharedChartAuthoringTests {
         var points = values == null ? space.Descendants<C.YValues>().Single().Descendants<C.NumericPoint>() :
             values.Descendants<C.NumericPoint>();
         Assert.Equal(new[] { "11", "12", "13" }, points.Select(point => point.NumericValue!.Text));
-        EmbeddedPackagePart embedded = restored.ChartPart.GetPartsOfType<EmbeddedPackagePart>().Single();
-        Assert.Equal(restored.ChartPart.GetIdOfPart(embedded), space.GetFirstChild<C.ExternalData>()!.Id!.Value);
-        using var workbookBytes = new MemoryStream();
-        using (Stream source = embedded.GetStream()) source.CopyTo(workbookBytes);
-        workbookBytes.Position = 0;
+        WordPartView chartPart = WordChartXml.Part(reopened, restored);
+        WordPartRelationship embedded = chartPart.Relationships.Single(relationship => relationship.Type == WordPartView.PackageRelationshipType);
+        Assert.Equal(embedded.Id, space.GetFirstChild<C.ExternalData>()!.Id!.Value);
+        using var workbookBytes = new MemoryStream(chartPart.GetPartById(embedded.Id)!.ReadBytes());
         using SpreadsheetDocument workbook = SpreadsheetDocument.Open(workbookBytes, false);
         Assert.Empty(new OpenXmlValidator().Validate(workbook));
         S.Cell lastValue = workbook.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<S.Cell>()
@@ -121,19 +122,18 @@ public sealed class WordSharedChartAuthoringTests {
     public void SharedChart_RejectsIncompatibleWorkbookBeforeChangingCachesOrPackage() {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.Pie,Data(OfficeChartType.Pie, 0));
-        ChartPart part = chart.ChartPart!;
-        part.DeletePart(part.GetPartsOfType<EmbeddedPackagePart>().Single());
-        EmbeddedPackagePart legacy = part.AddEmbeddedPackagePart("application/vnd.ms-excel");
+        WordPartView part = WordChartXml.Part(document, chart);
+        WordPackageXml.DeletePart(document, part.Parts(WordPartView.PackageRelationshipType).Single());
         byte[] legacyBytes = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
-        using (var content = new MemoryStream(legacyBytes)) legacy.FeedData(content);
-        part.ChartSpace!.GetFirstChild<C.ExternalData>()!.Id = part.GetIdOfPart(legacy);
-        string before = part.ChartSpace.OuterXml;
+        (WordPartView legacy, string legacyId) = WordPackageXml.AddPart(document, part.PartName, WordPartView.PackageRelationshipType,
+            "application/vnd.ms-excel", "/word/embeddings/Microsoft_Excel_97-2003_Worksheet.xls", legacyBytes);
+        WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.ExternalData>()!.Id = legacyId);
+        string before = WordChartXml.Read(chart).OuterXml;
         Assert.Throws<NotSupportedException>(() => chart.SetData(OfficeChartType.Pie, Data(OfficeChartType.Pie, 10)));
-        Assert.Equal(before, part.ChartSpace.OuterXml);
-        Assert.Equal("application/vnd.ms-excel", part.GetPartsOfType<EmbeddedPackagePart>().Single().ContentType);
-        using var preserved = new MemoryStream();
-        using (Stream content = legacy.GetStream()) content.CopyTo(preserved);
-        Assert.Equal(legacyBytes, preserved.ToArray());
+        Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
+        Assert.Equal("application/vnd.ms-excel", WordChartXml.Part(document, chart).Parts(WordPartView.PackageRelationshipType).Single().ContentType);
+        Assert.Equal(legacyBytes, WordChartXml.Part(document, chart).GetPartById(legacyId)!.ReadBytes());
+        Assert.Equal(legacy.PartName, WordChartXml.Part(document, chart).GetPartById(legacyId)!.PartName);
     }
 
     [Fact]

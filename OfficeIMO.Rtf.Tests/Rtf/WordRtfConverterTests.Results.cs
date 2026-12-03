@@ -1,5 +1,6 @@
 using OfficeIMO.Rtf;
 using OfficeIMO.Word;
+using OfficeIMO.TestSupport.OpenXml;
 using OfficeIMO.Word.Rtf;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -272,10 +273,10 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_ToRtf_Result_Reports_Unsupported_Header_And_Footer_Elements() {
         using WordDocument word = WordDocument.Create();
-        word.PageSetup.Header._header!.Append(new SdtBlock(
-            new SdtContentBlock(new Paragraph(new Run(new Text("Header control"))))));
-        word.PageSetup.Footer._footer!.Append(new SdtBlock(
-            new SdtContentBlock(new Paragraph(new Run(new Text("Footer control"))))));
+        word.PageSetup.Header.Edit(word, header => header.Append(new SdtBlock(
+            new SdtContentBlock(new Paragraph(new Run(new Text("Header control")))))));
+        word.PageSetup.Footer.Edit(word, footer => footer.Append(new SdtBlock(
+            new SdtContentBlock(new Paragraph(new Run(new Text("Footer control")))))));
 
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
 

@@ -6,7 +6,7 @@ using OfficeIMO.Word.OpenXml;
 using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 
-namespace OfficeIMO.Tests;
+namespace OfficeIMO.TestSupport.OpenXml;
 
 /// <summary>Reads and edits a chart's markup in tests without moving the document onto the Open XML SDK.</summary>
 internal static class WordChartXml {
@@ -20,6 +20,10 @@ internal static class WordChartXml {
         Assert.True(space.Exists, "The chart has no chart space.");
         return WordNodeXml.Read<C.ChartSpace>(space);
     }
+
+    /// <summary>The chart's part, for its relationships and the parts it holds (embedded workbook, user shapes).</summary>
+    internal static WordPartView Part(WordDocument document, WordChart chart) =>
+        WordPackageView.For(document).OwnedPart(chart.ChartPartName ?? throw new InvalidOperationException("The chart has no part."));
 
     /// <summary>
     /// Changes the chart's markup through the SDK types, as an imported chart would carry it, and writes the result back

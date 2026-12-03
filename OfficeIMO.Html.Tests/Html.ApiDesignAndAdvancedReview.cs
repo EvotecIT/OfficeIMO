@@ -280,8 +280,8 @@ public partial class Html {
         document.AddParagraph("Body ").AddInsertedText("new", "Reviewer").AddDeletedText("old", "Reviewer");
         document.Sections[0].PageSetup.Header
             .AddParagraph("Header ").AddInsertedText("new", "Reviewer").AddDeletedText("old", "Reviewer");
-        string bodyXml = document._document.OuterXml;
-        string headerXml = document.Sections[0].PageSetup.Header._header!.OuterXml;
+        string bodyXml = ReviewPackageXml(document, package => package.MainDocumentPart!.Document!);
+        string headerXml = ReviewPackageXml(document, package => package.MainDocumentPart!.HeaderParts.Single().Header!);
 
         string finalHtml = document.ToHtml(new WordHtmlExportOptions {
             ExportHeadersAndFooters = true,
@@ -302,8 +302,8 @@ public partial class Html {
         Assert.Contains("<ins", markupHtml, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("<del", markupHtml, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("data-officeimo-review-policy=\"markup\"", markupHtml, StringComparison.Ordinal);
-        Assert.Equal(bodyXml, document._document.OuterXml);
-        Assert.Equal(headerXml, document.Sections[0].PageSetup.Header._header!.OuterXml);
+        Assert.Equal(bodyXml, ReviewPackageXml(document, package => package.MainDocumentPart!.Document!));
+        Assert.Equal(headerXml, ReviewPackageXml(document, package => package.MainDocumentPart!.HeaderParts.Single().Header!));
     }
 
     [Fact]
@@ -388,7 +388,7 @@ public partial class Html {
 
         using WordDocument revisionDocument = WordDocument.Create();
         revisionDocument.AddParagraph().AddInsertedText(new string('R', 6_000), "Reviewer");
-        string sourceXml = revisionDocument._document.OuterXml;
+        string sourceXml = ReviewPackageXml(revisionDocument, package => package.MainDocumentPart!.Document!);
         HtmlConversionLimitException revisionException = Assert.Throws<HtmlConversionLimitException>(() =>
             revisionDocument.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false,
@@ -396,7 +396,7 @@ public partial class Html {
                 MaxOutputCharacters = 9_000
             }));
         Assert.Equal("RevisionInventory:text", revisionException.LimitSource);
-        Assert.Equal(sourceXml, revisionDocument._document.OuterXml);
+        Assert.Equal(sourceXml, ReviewPackageXml(revisionDocument, package => package.MainDocumentPart!.Document!));
     }
 
     [Fact]
@@ -475,5 +475,11 @@ public partial class Html {
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
+    }
+
+    /// <summary>Markup read from a copy of the Word package, so reading leaves the document as it is.</summary>
+    private static string ReviewPackageXml(WordDocument document, Func<DocumentFormat.OpenXml.Packaging.WordprocessingDocument, DocumentFormat.OpenXml.OpenXmlElement> select) {
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(document.CurrentPackageBytes()), false);
+        return select(package).OuterXml;
     }
 }

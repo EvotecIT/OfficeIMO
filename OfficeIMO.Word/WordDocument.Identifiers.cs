@@ -49,6 +49,7 @@ namespace OfficeIMO.Word {
         internal void InvalidateIdentifierState() {
             _lastBookmarkId = null;
             CommentIdentities = null;
+            if (_ownedModel is { } model) WordDrawingIdAllocator.Invalidate(model);
             if (_wordprocessingDocumentValue is { } package) WordDrawingIdAllocator.Invalidate(package);
         }
     }

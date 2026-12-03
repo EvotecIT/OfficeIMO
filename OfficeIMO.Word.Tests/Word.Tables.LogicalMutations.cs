@@ -1,7 +1,6 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using OfficeIMO.Word;
 using W = DocumentFormat.OpenXml.Wordprocessing;
@@ -160,8 +159,8 @@ public sealed class WordLogicalTableMutationTests {
         WrapCell(table.Rows[0].Cells[2].CellNode, "sdt", "retained-cell");
         WrapRow(table.Rows[0].RowNode, "customXml", "retained-row");
         const string customXml = "<record xmlns='urn:officeimo:logical-table'>retained-native-part</record>";
-        CustomXmlPart part = document.MainDocumentPartRoot.AddCustomXmlPart(CustomXmlPartType.CustomXml);
-        using (var data = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(customXml))) part.FeedData(data);
+        WordPackageXml.AddPart(document, WordPackageXml.Main(document).PartName, WordPackageView.CustomXmlRelationshipType,
+            "application/xml", "/customXml/item1.xml", System.Text.Encoding.UTF8.GetBytes(customXml));
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordTable actual = Assert.Single(reopened.Tables);
@@ -174,9 +173,8 @@ public sealed class WordLogicalTableMutationTests {
         Assert.Empty(actual.Xml().Descendants<W.HorizontalMerge>());
         Assert.Equal(3, actual.Xml().GetFirstChild<W.TableGrid>()!.Elements<W.GridColumn>().Count());
         Assert.Empty(new OpenXmlValidator(FileFormatVersions.Office2013).Validate(actual.Xml()));
-        CustomXmlPart retained = Assert.Single(reopened.MainDocumentPartRoot.CustomXmlParts);
-        using var reader = new StreamReader(retained.GetStream());
-        Assert.Equal(customXml, reader.ReadToEnd());
+        WordPartView retained = Assert.Single(WordPackageXml.CustomXmlParts(reopened));
+        Assert.Equal(customXml, WordPackageXml.Text(retained));
     }
 
     [Theory]

@@ -6,6 +6,7 @@ using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests;
 

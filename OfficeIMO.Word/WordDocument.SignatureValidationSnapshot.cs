@@ -505,12 +505,18 @@ namespace OfficeIMO.Word {
         private sealed class SignatureValidationPartWriteStream : Stream {
             private readonly Stream _inner;
             private readonly long _maxBytes;
+            private readonly string? _partName;
             private long _written;
 
-            internal SignatureValidationPartWriteStream(Stream inner, long maxBytes) {
+            internal SignatureValidationPartWriteStream(Stream inner, long maxBytes, string? partName = null) {
                 _inner = inner;
                 _maxBytes = maxBytes;
+                _partName = partName;
             }
+
+            private SignatureValidationSnapshotResourceException TooLarge() => new(
+                (_partName == null ? "A pending package part" : "The pending package part " + _partName) +
+                " exceeds the " + _maxBytes + " byte validation-snapshot serialization limit.");
 
             public override bool CanRead => false;
             public override bool CanSeek => false;
@@ -525,9 +531,7 @@ namespace OfficeIMO.Word {
             public override void Write(byte[] buffer, int offset, int count) {
                 long next = checked(_written + count);
                 if (next > _maxBytes) {
-                    throw new SignatureValidationSnapshotResourceException(
-                        "A pending package part exceeds the " + _maxBytes +
-                        " byte validation-snapshot serialization limit.");
+                    throw TooLarge();
                 }
                 _inner.Write(buffer, offset, count);
                 _written = next;
@@ -535,9 +539,7 @@ namespace OfficeIMO.Word {
 
             public override void WriteByte(byte value) {
                 if (_written >= _maxBytes) {
-                    throw new SignatureValidationSnapshotResourceException(
-                        "A pending package part exceeds the " + _maxBytes +
-                        " byte validation-snapshot serialization limit.");
+                    throw TooLarge();
                 }
                 _inner.WriteByte(value);
                 _written++;

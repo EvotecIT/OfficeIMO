@@ -68,7 +68,7 @@ public partial class Word {
         WordHeaderFooter[] stories = footer
             ? new WordHeaderFooter[] { document.PageSetup.FirstPageFooter, document.PageSetup.EvenPageFooter, document.PageSetup.Footer }
             : new WordHeaderFooter[] { document.PageSetup.FirstPageHeader, document.PageSetup.EvenPageHeader, document.PageSetup.Header };
-        foreach (var child in stories[emptyVariant].ChildElements.ToArray()) child.Remove();
+        ClearRunningStory(stories[emptyVariant]);
         for (int index = 0; index < stories.Length; index++) {
             if (index != emptyVariant) stories[index].AddParagraph("STORY" + index);
             WordParagraph body = document.AddParagraph("A");
@@ -283,6 +283,18 @@ public partial class Word {
         Assert.Equal(1, pdf.NumberOfPages);
         return Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y;
     }
+
+    /// <summary>The <c>w:hdr</c> or <c>w:ftr</c> root of a running story, read as a detached copy.</summary>
+    private static DocumentFormat.OpenXml.OpenXmlCompositeElement RunningStoryXml(WordHeaderFooter story) =>
+        story is WordHeader header ? header.Xml() : ((WordFooter)story).Xml();
+
+    /// <summary>Applies <paramref name="edit"/> to the <c>w:hdr</c> or <c>w:ftr</c> root of a running story.</summary>
+    private static void EditRunningStory(WordHeaderFooter story, Action<DocumentFormat.OpenXml.OpenXmlCompositeElement> edit) {
+        if (story is WordHeader header) header.Edit(story.Document, root => edit(root));
+        else ((WordFooter)story).Edit(story.Document, root => edit(root));
+    }
+
+    private static void ClearRunningStory(WordHeaderFooter story) => EditRunningStory(story, root => root.RemoveAllChildren());
 
     private static WordDocument CreateEmptyRunningStoryDocument(string kind, bool footer) {
         using WordDocument source = WordDocument.Create();

@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
 using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
@@ -98,6 +99,30 @@ namespace OfficeIMO.Word {
             return true;
         }
 
+        /// <summary>
+        /// Binds a paragraph still detached in the owned tree to an SDK paragraph built from a copy of its elements, before
+        /// the tree is released when the SDK takes over the document.
+        /// </summary>
+        internal void BindDetachedToSdk(OfficeXmlTree tree) {
+            if (!ReferenceEquals(_ownedTree, tree) || !IsDetachedIn(tree)) return;
+            int paragraphNode = _ownedParagraphNode, runNode = _ownedRunNode, bookmarkNode = _ownedBookmarkNode;
+            _ownedTree = null;
+            SdkBindDetached(tree, paragraphNode, runNode, bookmarkNode);
+        }
+
+        private bool SdkBindDetached(OfficeXmlTree tree, int paragraphNode, int runNode, int bookmarkNode) {
+            Paragraph paragraph = OfficeSdkXml.CreateFromTree(new Body(), tree, paragraphNode) as Paragraph
+                ?? new Paragraph(System.Text.Encoding.UTF8.GetString(tree.WriteElement(paragraphNode)));
+            return SdkBindElements(paragraph, Child(runNode), Child(bookmarkNode), runNode != NoNode);
+
+            OpenXmlElement? Child(int node) {
+                if (node == NoNode || tree.ParentOf(node) != paragraphNode) return null;
+                int index = 0;
+                for (int child = tree.FirstChildOf(paragraphNode); child != node; child = tree.NextSiblingOf(child)) index++;
+                return paragraph.ChildElements.ElementAtOrDefault(index);
+            }
+        }
+
         private void SdkBindField(object? simple, List<OfficeXmlNode> runs) {
             _simpleField = (SimpleField?)simple;
             _runs = _simpleField == null ? runs.Select(run => (Run)run.SdkElement!).ToList() : null;
@@ -174,6 +199,23 @@ namespace OfficeIMO.Word {
         /// <param name="newRun">Create a new run inside the paragraph.</param>
         public WordParagraph(WordDocument? document = null, bool newParagraph = true, bool newRun = true) {
             this._document = document!;
+
+            if (newParagraph && document?._ownedModel is { } model) {
+                // A paragraph for a document on OfficeIMO's own package starts as a detached element of its tree.
+                OfficeXmlTree tree = model.Document;
+                int paragraph = tree.CreateElement(W, "p");
+                tree.Append(paragraph, tree.CreateElement(W, "pPr"));
+                int run = NoNode;
+                if (newRun) tree.Append(paragraph, run = tree.CreateElement(W, "r"));
+                _ownedTree = tree;
+                _ownedParagraphNode = paragraph;
+                _ownedRunNode = run;
+                _ownedBookmarkNode = NoNode;
+                model.ParagraphsHandedOut = true;
+                document.TrackDetachedParagraph(this);
+                InvalidateParent();
+                return;
+            }
 
             if (newParagraph) {
                 this._paragraph = new Paragraph();

@@ -67,16 +67,18 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_HiddenPeerCannotRejectVisibleRunningAnchor() {
         using WordDocument document = CreateOverlappingPageAnchoredPeerControl();
-        DW.Anchor hidden = document.Sections[1].PageSetup.FirstPageHeader.ChildElements.SelectMany(child => child.Descendants<DW.Anchor>())
-            .Single(anchor => anchor.Descendants<W.Text>().Single().Text == "PEERBOX");
-        W.Run host = hidden.Ancestors<W.Run>().Single();
-        // The clone shares PREFIX's run. Keep that ordinary text visibly separate.
-        var clone = new W.Run(new W.RunProperties(new W.Vanish()));
-        var drawing = hidden.Ancestors<DocumentFormat.OpenXml.AlternateContent>().Single();
-        host.InsertAfterSelf(clone);
-        drawing.Remove();
-        clone.Append(drawing);
-        hidden.AllowOverlap = false;
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, header => {
+            DW.Anchor hidden = header.Descendants<DW.Anchor>()
+                .Single(anchor => anchor.Descendants<W.Text>().Single().Text == "PEERBOX");
+            W.Run host = hidden.Ancestors<W.Run>().Single();
+            // The clone shares PREFIX's run. Keep that ordinary text visibly separate.
+            var clone = new W.Run(new W.RunProperties(new W.Vanish()));
+            var drawing = hidden.Ancestors<DocumentFormat.OpenXml.AlternateContent>().Single();
+            host.InsertAfterSelf(clone);
+            drawing.Remove();
+            clone.Append(drawing);
+            hidden.AllowOverlap = false;
+        });
         string[] before = AnchoredRunningStoryXml(document);
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");

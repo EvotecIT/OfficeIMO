@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using Color = OfficeIMO.OfficeColor;
 
@@ -123,9 +124,10 @@ namespace OfficeIMO.Tests {
                     new MoveFromRun(new Run(new Text("MovedFrom "))) { Id = "2", Author = "OfficeIMO Tests", Date = DateTime.UtcNow },
                     new InsertedRun(new Run(new Text("Inserted ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) { Id = "3", Author = "OfficeIMO Tests", Date = DateTime.UtcNow },
                         new MoveToRun(new Run(new Text("MovedTo"))) { Id = "4", Author = "OfficeIMO Tests", Date = DateTime.UtcNow }));
-                paragraph._paragraph.Append(contentControl);
+                paragraph.Edit(p => p.Append(contentControl));
 
-                var contentControlParagraph = new WordParagraph(document, paragraph._paragraph, contentControl);
+                var contentControlParagraph = WordParagraph.WrapContentControl(document, paragraph.ParagraphNode,
+                    paragraph.ParagraphNode.Child(WordXml.W, "sdt"));
                 Assert.Equal("Visible Inserted MovedTo", contentControlParagraph.Text);
             }
         }

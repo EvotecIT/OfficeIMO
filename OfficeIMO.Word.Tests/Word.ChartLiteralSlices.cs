@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Drawing.Charts;
 using OfficeIMO.Word;
 using Xunit;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests;
 

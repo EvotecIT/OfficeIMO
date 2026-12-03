@@ -129,6 +129,14 @@ public partial class WordSection {
 
     internal static WordSection AddOwnedSection(WordDocument document, WordPackageModel model, string breakToken) {
         List<WordSection> sections = document.Sections;
+        if (sections.Count == 0) {
+            // Removing the last section leaves the body without section properties; the new section becomes them.
+            WordOwnedSave.EnsureBodySectionProperties(model);
+            var only = new WordSection(document, new OfficeXmlNode(model.Document, model.Body).Child(SectionNamespace, "sectPr"));
+            sections.Add(only);
+            only.SetBreakType(breakToken);
+            return only;
+        }
         WordSection preceding = sections[sections.Count - 1];
         OfficeXmlNode final = preceding.EditSectionNode();
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
@@ -202,8 +210,8 @@ public partial class WordSection {
         const int W = SectionNamespace;
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
         OfficeXmlNode boundary = FindOwnedBodyBoundary(body);
-        // The final section is represented directly under the body and follows a separate legacy path.
-        if (!boundary.Is(W, "p")) return null;
+        bool final = boundary.Is(W, "sectPr");
+        if (!final && !boundary.Is(W, "p")) return null;
 
         List<WordSection> sections = _document.Sections;
         int ordinal = sections.IndexOf(this);
@@ -212,15 +220,42 @@ public partial class WordSection {
         if (ordinal > 0 && !preceding.Is(W, "p")) return null;
 
         OfficeXmlNode first = preceding.Exists ? preceding.NextSibling : body.FirstChild;
+        if (final) {
+            // The final section's properties sit under the body: this section now ends at a boundary paragraph that
+            // carries a copy of them, and the copied content becomes the final section.
+            PlaceFinalSection(body, boundary);
+            OfficeXmlNode terminal = WordTableXml.TerminalExtension(body);
+            OfficeXmlNode end = terminal.Exists ? terminal : boundary;
+            var content = new List<OfficeXmlNode>();
+            for (OfficeXmlNode current = first; current.Exists && current != end; current = current.NextSibling) content.Add(current);
+            OfficeXmlNode paragraph = body.CreateElement(W, "p");
+            OfficeXmlNode properties = paragraph.Append(paragraph.CreateElement(W, "pPr"));
+            OfficeXmlNode ending = properties.Append(properties.CreateElement(W, "sectPr"));
+            CopySectionProperties(boundary, ending);
+            body.InsertBefore(paragraph, end);
+            foreach (OfficeXmlNode current in content) CloneBlock(current, end);
+            _ownedSectionNode = ending;
+            var last = new WordSection(_document, boundary);
+            sections.Insert(ordinal + 1, last);
+            model.MarkChanged();
+            return last;
+        }
+
         OfficeXmlNode reference = boundary.NextSibling;
         for (OfficeXmlNode current = first; current.Exists && current != boundary; current = current.NextSibling)
-            body.InsertBefore(current.Clone(), reference);
+            CloneBlock(current, reference);
         OfficeXmlNode copy = body.InsertBefore(boundary.Clone(), reference);
 
         var section = new WordSection(_document, copy.Child(W, "pPr").Child(W, "sectPr"));
         sections.Insert(ordinal + 1, section);
         model.MarkChanged();
         return section;
+    }
+
+    private static void CloneBlock(OfficeXmlNode block, OfficeXmlNode reference) {
+        OfficeXmlNode copy = block.Clone();
+        WordTable.CopyGridNormalizationState(block, copy);
+        block.Parent.InsertBefore(copy, reference);
     }
 
     private bool TryRemovePlainOwnedSection() {

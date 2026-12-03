@@ -6,6 +6,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using Xunit;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests;
 
@@ -71,13 +72,17 @@ public sealed class WordSmartArtSharedPageTests {
         Assert.All(labels, label => Assert.Contains(label, svg, StringComparison.Ordinal));
     }
 
+    private const string DiagramLayoutRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/diagramLayout";
+    private const string DiagramDrawingRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/diagramDrawing";
+
     [Fact]
     public void UnknownDiagramLayoutRetainsAllNodeTextInAnExplicitFallback() {
         using WordDocument document = WordDocument.Create();
         WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);
         while (smartArt.NodeCount < 3) smartArt.AddNode("Node");
         string[] labels = SetNodeLabels(smartArt);
-        document.MainDocumentPartRoot.DiagramLayoutDefinitionParts.Single().LayoutDefinition!.UniqueId = "urn:officeimo:unknown-layout";
+        WordPackageXml.Edit(document, Assert.Single(WordPackageXml.Parts(document, DiagramLayoutRelationshipType)),
+            xml => new DocumentFormat.OpenXml.Drawing.Diagrams.LayoutDefinition(xml), layout => layout.UniqueId = "urn:officeimo:unknown-layout");
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-smart-art-layout-approximated" &&
             warning.Message.Contains("text layout", StringComparison.Ordinal));
@@ -89,10 +94,10 @@ public sealed class WordSmartArtSharedPageTests {
         using WordDocument document = WordDocument.Create();
         WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
         string[] labels = SetNodeLabels(smartArt);
-        var part = document.MainDocumentPartRoot.DiagramPersistLayoutParts.Single();
         string modelId = smartArt.GetPersistedLayoutShapes().First(shape => shape.Text == labels[0]).ModelId;
-        part.Drawing!.Descendants<DocumentFormat.OpenXml.Office.Drawing.Shape>()
-            .First(shape => shape.ModelId?.Value == modelId).Remove();
+        WordPackageXml.Edit(document, Assert.Single(WordPackageXml.Parts(document, DiagramDrawingRelationshipType)),
+            xml => new DocumentFormat.OpenXml.Office.Drawing.Drawing(xml),
+            drawing => drawing.Descendants<DocumentFormat.OpenXml.Office.Drawing.Shape>().First(shape => shape.ModelId?.Value == modelId).Remove());
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-smart-art-layout-approximated");
         AssertSharedSvgPages(document, conversion, labels, "native-smart-art-layout-approximated");

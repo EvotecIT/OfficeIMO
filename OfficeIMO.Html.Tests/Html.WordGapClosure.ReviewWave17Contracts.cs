@@ -16,8 +16,8 @@ public partial class HtmlWordGapClosure {
         WordParagraph code = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "x");
         WordParagraph after = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "after");
 
-        Assert.Same(before._paragraph, code._paragraph);
-        Assert.Same(code._paragraph, after._paragraph);
+        Assert.Equal(before.ParagraphNode, code.ParagraphNode);
+        Assert.Equal(code.ParagraphNode, after.ParagraphNode);
     }
 
     [Fact]
@@ -39,19 +39,22 @@ public partial class HtmlWordGapClosure {
 
     [Fact]
     public void WordRunShading_ExactFillResetsPatternAndForegroundState() {
-        using WordDocument document = WordDocument.Create();
-        WordParagraph run = document.AddParagraph("Pattern");
-        run.BackgroundColor = OfficeColor.Parse("0000FF");
-        Shading shading = run._runProperties!.Shading!;
-        shading.Val = ShadingPatternValues.Percent50;
-        shading.Color = "FF0000";
-        shading.ThemeColor = ThemeColorValues.Accent1;
-        shading.ThemeTint = "44";
-        shading.ThemeShade = "77";
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("Pattern").BackgroundColor = OfficeColor.Parse("0000FF");
+        using WordDocument document = WordPackageFixture.Edit(source, package => {
+            Shading patterned = WordPackageFixture.Body(package).Descendants<RunProperties>().Single().Shading!;
+            patterned.Val = ShadingPatternValues.Percent50;
+            patterned.Color = "FF0000";
+            patterned.ThemeColor = ThemeColorValues.Accent1;
+            patterned.ThemeTint = "44";
+            patterned.ThemeShade = "77";
+        });
+        WordParagraph run = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Pattern");
 
         run.BackgroundColor = OfficeColor.Parse("ABCDEF");
 
         Assert.Equal(OfficeColor.Parse("ABCDEF"), run.BackgroundColor);
+        Shading shading = WordPackageFixture.Xml(run).Descendants<RunProperties>().Single().Shading!;
         Assert.Equal(ShadingPatternValues.Clear, shading.Val?.Value);
         Assert.Null(shading.Color);
         Assert.Null(shading.ThemeColor);
@@ -67,7 +70,7 @@ public partial class HtmlWordGapClosure {
         WordParagraph firstRun = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "a");
         WordParagraph secondRun = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "b");
 
-        Assert.Same(firstRun._paragraph, secondRun._paragraph);
+        Assert.Equal(firstRun.ParagraphNode, secondRun.ParagraphNode);
         Assert.Equal(150, checked((int?)(firstRun.IndentationBefore?.ToTwips())));
     }
 

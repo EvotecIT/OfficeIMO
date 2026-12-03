@@ -16,7 +16,7 @@ public partial class Word {
         using WordDocument document = CreateEmptyRunningStoryDocument("absent", footer: true);
         WordHeaderFooter[] stories = { document.PageSetup.FirstPageFooter, document.PageSetup.EvenPageFooter, document.PageSetup.Footer };
         foreach (WordHeaderFooter story in stories)
-            foreach (var child in story.ChildElements.ToArray()) child.Remove();
+            ClearRunningStory(story);
         for (int index = 0; index < 3; index++) {
             if (index != emptyVariant) {
                 WordParagraph field = stories[index].AddParagraph("FIELD" + index + ":");
@@ -60,7 +60,7 @@ public partial class Word {
         using WordDocument source = CreateEmptyRunningStoryDocument("absent", footer: true);
         WordHeaderFooter[] stories = { source.PageSetup.FirstPageFooter, source.PageSetup.EvenPageFooter, source.PageSetup.Footer };
         foreach (WordHeaderFooter story in stories)
-            foreach (var child in story.ChildElements.ToArray()) child.Remove();
+            ClearRunningStory(story);
         // Creating first/even stories also creates header peers. This control
         // isolates footer admission from those implicit header line boxes.
         WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.RemoveAllChildren<W.HeaderReference>());
@@ -125,7 +125,7 @@ public partial class Word {
     public void SaveAsPdf_EmptyRunningFooterPreservesGeneratedPageNumberPresentation(int emptyVariant, bool typography) {
         using WordDocument document = CreateEmptyRunningStoryDocument("absent", footer: true);
         WordHeaderFooter[] stories = { document.PageSetup.FirstPageFooter, document.PageSetup.EvenPageFooter, document.PageSetup.Footer };
-        foreach (var child in stories[emptyVariant].ChildElements.ToArray()) child.Remove();
+        ClearRunningStory(stories[emptyVariant]);
         for (int index = 0; index < 3; index++) {
             if (index != emptyVariant) stories[index].AddParagraph("STORY" + index);
             WordParagraph body = document.AddParagraph("A");

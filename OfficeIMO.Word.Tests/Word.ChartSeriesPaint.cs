@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests;
 
@@ -141,25 +142,28 @@ public sealed class WordChartSeriesPaintTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Paint", new[] { 2d, 4d }) }));
-        var part = chart.ChartPart!;
-        var nativeChart = part.ChartSpace!.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Chart>()!;
-        nativeChart.ReplaceChild(sourcePlot.CloneNode(true), nativeChart.PlotArea!);
-        nativeChart.Legend?.Remove();
-        part.ChartSpace.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.ExternalData>();
-        foreach (var embedded in part.GetPartsOfType<DocumentFormat.OpenXml.Packaging.EmbeddedPackagePart>().ToArray()) part.DeletePart(embedded);
-        foreach (var native in nativeChart.Descendants<DocumentFormat.OpenXml.Drawing.Charts.LineChartSeries>()) {
-            native.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.Marker>();
-            native.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.Marker(new DocumentFormat.OpenXml.Drawing.Charts.Symbol {
-                Val = DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues.Circle }), true);
-            var properties = native.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.ChartShapeProperties>()!;
-            properties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>(); properties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.NoFill>();
-            properties.AddChild(fill ? (DocumentFormat.OpenXml.OpenXmlElement)new DocumentFormat.OpenXml.Drawing.SolidFill(
-                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "0000FF" }) : new DocumentFormat.OpenXml.Drawing.NoFill(), true);
-            var line = properties.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
-            line.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>(); line.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.NoFill>();
-            line.Width = 38100;
-            line.AddChild(outline ? (DocumentFormat.OpenXml.OpenXmlElement)new DocumentFormat.OpenXml.Drawing.SolidFill(
-                new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "FF0000" }) : new DocumentFormat.OpenXml.Drawing.NoFill(), true);
+        WordChartXml.Edit(document, chart, space => {
+            var nativeChart = space.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Chart>()!;
+            nativeChart.ReplaceChild(sourcePlot.CloneNode(true), nativeChart.PlotArea!);
+            nativeChart.Legend?.Remove();
+            space.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.ExternalData>();
+            foreach (var native in nativeChart.Descendants<DocumentFormat.OpenXml.Drawing.Charts.LineChartSeries>()) {
+                native.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Charts.Marker>();
+                native.AddChild(new DocumentFormat.OpenXml.Drawing.Charts.Marker(new DocumentFormat.OpenXml.Drawing.Charts.Symbol {
+                    Val = DocumentFormat.OpenXml.Drawing.Charts.MarkerStyleValues.Circle }), true);
+                var properties = native.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.ChartShapeProperties>()!;
+                properties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>(); properties.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.NoFill>();
+                properties.AddChild(fill ? (DocumentFormat.OpenXml.OpenXmlElement)new DocumentFormat.OpenXml.Drawing.SolidFill(
+                    new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "0000FF" }) : new DocumentFormat.OpenXml.Drawing.NoFill(), true);
+                var line = properties.GetFirstChild<DocumentFormat.OpenXml.Drawing.Outline>()!;
+                line.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SolidFill>(); line.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.NoFill>();
+                line.Width = 38100;
+                line.AddChild(outline ? (DocumentFormat.OpenXml.OpenXmlElement)new DocumentFormat.OpenXml.Drawing.SolidFill(
+                    new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "FF0000" }) : new DocumentFormat.OpenXml.Drawing.NoFill(), true);
+            }
+        });
+        foreach (var embedded in WordChartXml.Part(document, chart).Parts(OfficeIMO.Word.OpenXml.WordPartView.PackageRelationshipType).ToArray()) {
+            WordPackageXml.DeletePart(document, embedded);
         }
         Assert.True(chart.TryGetOfficeSnapshot(out var shared));
         Assert.True(WordPdfConverterExtensions.TryCreateNativeWordChartSnapshot(chart, out var pdf, out var reason), reason);

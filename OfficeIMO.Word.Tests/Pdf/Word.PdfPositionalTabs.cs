@@ -29,12 +29,12 @@ public partial class Word {
         paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.EditRun(run => run.Append(new W.Text("Footer Left"), CreateNativeInputPositionalTab("center", false)));
         if (splitFormatting) {
-            // Kept on the SDK: a paragraph edit rewrites w:ind/@w:left as w:start, and the footer then loses its indent in PDF output.
-            paragraph._paragraph.Append(
-                new W.Run((W.RunProperties)paragraph._run!.RunProperties!.CloneNode(true), new W.Text("Footer ") { Space = SpaceProcessingModeValues.Preserve }),
+            W.RunProperties runProperties = paragraph.RunXml()!.RunProperties!;
+            paragraph.Edit(p => p.Append(
+                new W.Run((W.RunProperties)runProperties.CloneNode(true), new W.Text("Footer ") { Space = SpaceProcessingModeValues.Preserve }),
                 new W.Run(new W.RunProperties(new W.Bold(), new W.RunFonts { Ascii = "Arial", HighAnsi = "Arial" }, new W.FontSize { Val = "20" }), new W.Text("Middle")),
                 new W.Run(CreateNativeInputPositionalTab("right", false)),
-                new W.SimpleField(new W.Run((W.RunProperties)paragraph._run.RunProperties.CloneNode(true), new W.Text("Footer Right"))) { Instruction = " QUOTE \"Footer Right\" " });
+                new W.SimpleField(new W.Run((W.RunProperties)runProperties.CloneNode(true), new W.Text("Footer Right"))) { Instruction = " QUOTE \"Footer Right\" " }));
         } else paragraph.EditRun(run => run.Append(new W.Text("Footer Middle"), CreateNativeInputPositionalTab("right", false), new W.Text("Footer Right")));
         document.AddParagraph("BodyMarker");
 

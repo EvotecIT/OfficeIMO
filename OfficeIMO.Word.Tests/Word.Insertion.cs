@@ -50,5 +50,28 @@ namespace OfficeIMO.Tests {
                 Assert.IsType<Paragraph>(body.ChildElements[2]);
             }
         }
+
+        [Fact]
+        public void Test_InsertTableAfterWithCellParagraphsAddedBeforeInsertion() {
+            using var stream = new MemoryStream();
+            using (var document = WordDocument.Create(stream)) {
+                WordParagraph before = document.AddParagraph("Before");
+                WordTable table = document.CreateTable(1, 2);
+                table.Rows[0].Cells[0].AddParagraph("First", removeExistingParagraphs: true).Bold = true;
+                table.Rows[0].Cells[1].AddParagraph("Second").SetItalic();
+                document.InsertTableAfter(before, table);
+                document.Save();
+            }
+
+            stream.Position = 0;
+            using (var document = WordDocument.Load(stream)) {
+                WordTableCell[] cells = document.Tables.Single().Rows[0].Cells.ToArray();
+                WordParagraph first = Assert.Single(cells[0].Paragraphs);
+                Assert.Equal("First", first.Text);
+                Assert.True(first.Bold);
+                Assert.Equal(new[] { "", "Second" }, cells[1].Paragraphs.Select(paragraph => paragraph.Text).ToArray());
+                Assert.True(cells[1].Paragraphs[1].Italic);
+            }
+        }
     }
 }

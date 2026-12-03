@@ -44,7 +44,7 @@ public partial class HtmlWordToHtml {
         }
         input.Position = 0;
         using WordDocument document = WordDocument.Load(input);
-        string before = document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.OuterXml;
+        string before = StylesXml(document);
 
         string output = document.ToHtml(new WordHtmlExportOptions {
             IncludeDefaultCss = false, IncludeParagraphClasses = true, IncludeRunClasses = true
@@ -71,8 +71,11 @@ public partial class HtmlWordToHtml {
             element.GetAttribute("style")!.Contains("background-color:#e8f1db", StringComparison.Ordinal));
         WordParagraph lowerRun = document.Paragraphs.Single(paragraph => paragraph.Text == "Lower");
         Assert.Equal("E8F1DB", WordRunFormatting.ResolveRunShadingFillColorHex(lowerRun));
-        Assert.Equal(before, document.MainDocumentPartRoot.StyleDefinitionsPart.Styles.OuterXml);
+        Assert.Equal(before, StylesXml(document));
     }
+
+    private static string StylesXml(WordDocument document) =>
+        WordPackageFixture.Read(document, package => WordPackageFixture.Styles(package).OuterXml);
 
     private static StyleRunProperties OrderedRunProperties(params OpenXmlElement[] children) {
         var properties = new StyleRunProperties();

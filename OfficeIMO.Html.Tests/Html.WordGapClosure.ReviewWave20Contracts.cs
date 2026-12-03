@@ -18,8 +18,8 @@ public partial class HtmlWordGapClosure {
 
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
         WordTable table = Assert.Single(document.Tables);
-        Paragraph spacing = Assert.IsType<Paragraph>(
-            table._table.PreviousSibling());
+        Paragraph spacing = Assert.IsType<Paragraph>(WordPackageFixture.Read(document, package =>
+            WordPackageFixture.Body(package).Elements<Table>().Single().PreviousSibling()));
 
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(15), table.StyleDetails?.TableIndentation);
         Assert.Equal("150", spacing.ParagraphProperties?
@@ -135,7 +135,7 @@ public partial class HtmlWordGapClosure {
     }
 
     private static OpenXmlElement[] GetBodyBlocks(WordDocument document) =>
-        document._wordprocessingDocument.MainDocumentPart!.Document.Body!.ChildElements
+        WordPackageFixture.Read(document, package => WordPackageFixture.Body(package).ChildElements
             .Where(element => element is Paragraph or Table)
-            .ToArray();
+            .ToArray());
 }

@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AddingATableKeepsTheTerminalBodyExtensionLast() {
             using WordDocument document = WordDocument.Create();
-            OfficeXmlNode body = OfficeXmlNode.FromSdk(document.BodyRoot);
+            OfficeXmlNode body = WordPackageXml.Main(document).Root.WChild("body");
             OfficeXmlNode section = body.WChild("sectPr");
             if (section.Exists) section.Remove();
             OfficeXmlNode extension = body.Append(body.CreateElement(W, "extLst"));

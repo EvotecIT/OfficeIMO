@@ -1,11 +1,12 @@
 using DocumentFormat.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Tests {
 
@@ -116,17 +117,17 @@ namespace OfficeIMO.Tests {
                 Encoding.UTF8.GetBytes(svg!);
             WordImage image = paragraph.AddImage(new MemoryStream(bytes), extension ? "fallback.png" : "image.svg", OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40))!;
             if (extension) {
-                OpenXmlPart owner = WordPartOwnership.Resolve(document, paragraph._paragraph);
+                WordPartView owner = WordPackageXml.AllParts(document).Single(part => part.RootIfLoaded.Tree == paragraph.ParagraphNode.Tree);
                 string id = "missingSvg";
                 if (svg != null) {
-                    ImagePart part = owner.AddNewPart<ImagePart>("image/svg+xml");
-                    part.FeedData(new MemoryStream(Encoding.UTF8.GetBytes(svg)));
-                    id = owner.GetIdOfPart(part);
+                    id = WordPackageXml.AddPart(document, owner.PartName, WordPackageView.ImageRelationshipType, "image/svg+xml",
+                        "/word/media/image.svg", Encoding.UTF8.GetBytes(svg)).RelationshipId;
                 }
                 OpenXmlUnknownElement svgBlip = new OpenXmlUnknownElement("asvg", "svgBlip", SvgNamespace);
                 svgBlip.SetAttribute(new OpenXmlAttribute("r", "embed", RelationshipNamespace, id));
-                image.SdkDrawing().Descendants<A.Blip>().Single().GetFirstChild<A.BlipExtensionList>()!.Append(
-                    new A.BlipExtension(svgBlip) { Uri = "{96DAC541-7B7A-43D3-8B79-8F7C33B92B69}" });
+                WordNodeXml.Edit<W.Drawing>(document, image.ImageDrawingNode, drawing =>
+                    drawing.Descendants<A.Blip>().Single().GetFirstChild<A.BlipExtensionList>()!.Append(
+                        new A.BlipExtension(svgBlip) { Uri = "{96DAC541-7B7A-43D3-8B79-8F7C33B92B69}" }));
             }
             return document;
         }

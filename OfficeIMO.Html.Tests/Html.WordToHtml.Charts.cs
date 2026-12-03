@@ -3,10 +3,12 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
+using DocumentFormat.OpenXml.Packaging;
 using System.Text;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 
 namespace OfficeIMO.Tests;
 
@@ -16,21 +18,23 @@ public sealed class HtmlWordChartTests {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var paragraphs = document.Paragraphs.ToArray();
-        var visibleRun = paragraphs[0].GetRuns().Single()._run!;
-        var hiddenRun = paragraphs[1].GetRuns().Single()._run!;
-        var hiddenDrawing = hiddenRun.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!;
-        hiddenDrawing.Remove();
-        var visibleDrawing = visibleRun.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!;
-        visibleDrawing.Remove();
-        visibleRun.Append(
-            new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Begin },
-            hiddenDrawing,
-            new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.Separate },
-            visibleDrawing,
-            new DocumentFormat.OpenXml.Wordprocessing.FieldChar { FieldCharType = DocumentFormat.OpenXml.Wordprocessing.FieldCharValues.End });
+        using var edited = EditPackage(document, package => {
+            var paragraphs = BodyParagraphs(package);
+            var visibleRun = paragraphs[0].Elements<W.Run>().Single();
+            var hiddenRun = paragraphs[1].Elements<W.Run>().Single();
+            var hiddenDrawing = hiddenRun.GetFirstChild<W.Drawing>()!;
+            hiddenDrawing.Remove();
+            var visibleDrawing = visibleRun.GetFirstChild<W.Drawing>()!;
+            visibleDrawing.Remove();
+            visibleRun.Append(
+                new W.FieldChar { FieldCharType = W.FieldCharValues.Begin },
+                hiddenDrawing,
+                new W.FieldChar { FieldCharType = W.FieldCharValues.Separate },
+                visibleDrawing,
+                new W.FieldChar { FieldCharType = W.FieldCharValues.End });
+        });
 
-        var result = document.ConvertToHtmlWithEvidence();
+        var result = edited.ConvertToHtmlWithEvidence();
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Single(html.QuerySelectorAll("img"));
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
@@ -60,8 +64,9 @@ public sealed class HtmlWordChartTests {
         document.AddChart(OfficeChartType.ColumnClustered,Data());
         var paragraph = document.Paragraphs.Single();
         paragraph.SetStyleId(style);
-        paragraph.GetRuns().Single()._run!.Append(new DocumentFormat.OpenXml.Wordprocessing.Text(" chart text"));
-        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        using var edited = EditPackage(document, package =>
+            BodyParagraphs(package).Single().Elements<W.Run>().Single().Append(new W.Text(" chart text")));
+        var html = new HtmlParser().ParseDocument(edited.ToHtml());
         Assert.Single(html.QuerySelectorAll("img"));
         Assert.Contains("chart text", html.Body!.TextContent);
     }
@@ -75,17 +80,22 @@ public sealed class HtmlWordChartTests {
         using var document = WordDocument.Create();
         if (withChart) document.AddChart(OfficeChartType.ColumnClustered,Data());
         else document.AddParagraph("Adjacent text");
-        var targetRun = document.Paragraphs.First().GetRuns().Single()._run!;
         for (int index = 1; index <= 2; index++) {
             var source = document.AddParagraph("Reference " + index);
-            var noteRun = footnote ? source.AddFootNote("Note " + index).Paragraph : source.AddEndNote("Note " + index).Paragraph;
-            var reference = footnote
-                ? (DocumentFormat.OpenXml.OpenXmlElement)noteRun._run!.Elements<DocumentFormat.OpenXml.Wordprocessing.FootnoteReference>().Single()
-                : noteRun._run!.Elements<DocumentFormat.OpenXml.Wordprocessing.EndnoteReference>().Single();
-            reference.Remove();
-            targetRun.Append(reference);
+            if (footnote) source.AddFootNote("Note " + index); else source.AddEndNote("Note " + index);
         }
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportFootnotes = true, ExportEndnotes = true });
+        using var edited = EditPackage(document, package => {
+            var paragraphs = BodyParagraphs(package);
+            var targetRun = paragraphs[0].Elements<W.Run>().Single();
+            for (int index = 1; index <= 2; index++) {
+                var reference = footnote
+                    ? (DocumentFormat.OpenXml.OpenXmlElement)paragraphs[index].Descendants<W.FootnoteReference>().Single()
+                    : paragraphs[index].Descendants<W.EndnoteReference>().Single();
+                reference.Remove();
+                targetRun.Append(reference);
+            }
+        });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportFootnotes = true, ExportEndnotes = true });
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Equal(withChart ? 1 : 0, html.QuerySelectorAll("img").Length);
         Assert.Single(html.QuerySelectorAll("a[href='#" + (footnote ? "fn1" : "en1") + "']"));
@@ -98,15 +108,20 @@ public sealed class HtmlWordChartTests {
     public void Export_EachMixedChartRunCommentReferenceUsesItsOwnOccurrence() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var chartRun = document.Paragraphs.First().GetRuns().Single()._run!;
         for (int index = 1; index <= 2; index++) {
             var source = document.AddParagraph("Comment " + index);
             source.AddComment("Reviewer", "R", "Note " + index);
-            var reference = source._paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.CommentReference>().Single();
-            reference.Remove();
-            chartRun.Append(reference);
         }
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportComments = true });
+        using var edited = EditPackage(document, package => {
+            var paragraphs = BodyParagraphs(package);
+            var chartRun = paragraphs[0].Elements<W.Run>().Single();
+            for (int index = 1; index <= 2; index++) {
+                var reference = paragraphs[index].Descendants<W.CommentReference>().Single();
+                reference.Remove();
+                chartRun.Append(reference);
+            }
+        });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportComments = true });
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Single(html.QuerySelectorAll("img"));
         Assert.Single(html.QuerySelectorAll("a[href='#comment1']"));
@@ -140,11 +155,11 @@ public sealed class HtmlWordChartTests {
     public void Export_ChartRunsRetainCarriageReturnsAndEachBreakType() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var run = document.Paragraphs.Single().GetRuns().Single()._run!;
-        run.Append(new DocumentFormat.OpenXml.Wordprocessing.CarriageReturn(),
-            new DocumentFormat.OpenXml.Wordprocessing.Break(),
-            new DocumentFormat.OpenXml.Wordprocessing.Break { Type = DocumentFormat.OpenXml.Wordprocessing.BreakValues.Page });
-        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        using var edited = EditPackage(document, package =>
+            BodyParagraphs(package).Single().Elements<W.Run>().Single().Append(new W.CarriageReturn(),
+                new W.Break(),
+                new W.Break { Type = W.BreakValues.Page }));
+        var html = new HtmlParser().ParseDocument(edited.ToHtml());
         Assert.Equal(2, html.QuerySelectorAll("br:not([style])").Length);
         Assert.Single(html.QuerySelectorAll("br[style*='page']"));
     }
@@ -187,17 +202,20 @@ public sealed class HtmlWordChartTests {
         using var document = WordDocument.Create();
         var region = header ? (WordHeaderFooter)document.Sections[0].PageSetup.Header
             : document.Sections[0].PageSetup.Footer;
-        var chart = region.AddParagraph().AddChart(OfficeChartType.ColumnClustered,Data());
-        var paragraph = document.AddParagraph("Revision");
-        var run = paragraph.GetRuns().Single()._run!; run.Remove();
-        paragraph._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.InsertedRun(run) { Id = "1", Author = "Review" });
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true, TrackedChangePolicy = policy });
+        region.AddParagraph().AddChart(OfficeChartType.ColumnClustered,Data());
+        document.AddParagraph("Revision");
+        using var edited = EditPackage(document, package =>
+            WrapInRevision(Body(package).Elements<W.Paragraph>().Single(item => item.InnerText == "Revision"), inserted: true, "Review"));
+        var editedRegion = header ? (WordHeaderFooter)edited.Sections[0].PageSetup.Header : edited.Sections[0].PageSetup.Footer;
+        var chart = editedRegion.Paragraphs.SelectMany(item => item.GetRuns()).Single(item => item.IsChart).Chart!;
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true, TrackedChangePolicy = policy });
         Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll((header ? "header" : "footer") + " img"));
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
         Assert.True(chart.TryGetOfficeSnapshot(out _));
-        var repeated = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true, TrackedChangePolicy = policy });
+        var repeated = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true, TrackedChangePolicy = policy });
         Assert.Single(new HtmlParser().ParseDocument(repeated.RequireValue()).QuerySelectorAll((header ? "header" : "footer") + " img"));
-        Assert.Single(paragraph._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.InsertedRun>());
+        Assert.Single(ReadPackage(edited, package => Body(package).Elements<W.Paragraph>().Single(item => item.InnerText == "Revision")
+            .Elements<W.InsertedRun>().ToList()));
     }
     [Theory]
     [InlineData(true)]
@@ -205,20 +223,22 @@ public sealed class HtmlWordChartTests {
     public void Export_PreservesChartsAndTextInNestedHyperlinkContentControls(bool hyperlinkOutside) {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var paragraph = document.Paragraphs.Single();
-        var run = paragraph.GetRuns().Single()._run!;
-        run.Remove();
-        var before = new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text("Before "));
-        var after = new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text(" After"));
-        var hyperlink = new DocumentFormat.OpenXml.Wordprocessing.Hyperlink { Anchor = "chart-target" };
-        var content = new DocumentFormat.OpenXml.Wordprocessing.SdtContentRun();
-        var control = new DocumentFormat.OpenXml.Wordprocessing.SdtRun(new DocumentFormat.OpenXml.Wordprocessing.SdtProperties(), content);
-        if (hyperlinkOutside) {
-            content.Append(run); hyperlink.Append(before, control, after); paragraph._paragraph.Append(hyperlink);
-        } else {
-            hyperlink.Append(run); content.Append(before, hyperlink, after); paragraph._paragraph.Append(control);
-        }
-        var result = document.ConvertToHtmlWithEvidence();
+        using var edited = EditPackage(document, package => {
+            var paragraph = BodyParagraphs(package).Single();
+            var run = paragraph.Elements<W.Run>().Single();
+            run.Remove();
+            var before = new W.Run(new W.Text("Before "));
+            var after = new W.Run(new W.Text(" After"));
+            var hyperlink = new W.Hyperlink { Anchor = "chart-target" };
+            var content = new W.SdtContentRun();
+            var control = new W.SdtRun(new W.SdtProperties(), content);
+            if (hyperlinkOutside) {
+                content.Append(run); hyperlink.Append(before, control, after); paragraph.Append(hyperlink);
+            } else {
+                hyperlink.Append(run); content.Append(before, hyperlink, after); paragraph.Append(control);
+            }
+        });
+        var result = edited.ConvertToHtmlWithEvidence();
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Single(html.QuerySelectorAll("a[href='#chart-target'] img"));
         Assert.Contains("Before", html.Body!.TextContent);
@@ -231,19 +251,21 @@ public sealed class HtmlWordChartTests {
     public void Export_NestedLinkedChartUsesItsOwnRevisionAndTextFormatting(string style, string tag) {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var paragraph = document.Paragraphs.Single();
-        var run = paragraph.GetRuns().Single()._run!;
-        run.Remove();
-        run.RunProperties = new DocumentFormat.OpenXml.Wordprocessing.RunProperties(
-            new DocumentFormat.OpenXml.Wordprocessing.RunStyle { Val = style },
-            new DocumentFormat.OpenXml.Wordprocessing.Bold());
-        run.Append(new DocumentFormat.OpenXml.Wordprocessing.Text("Nested bold"));
-        var hyperlink = new DocumentFormat.OpenXml.Wordprocessing.Hyperlink(
-            new DocumentFormat.OpenXml.Wordprocessing.Run(new DocumentFormat.OpenXml.Wordprocessing.Text("Before ")),
-            new DocumentFormat.OpenXml.Wordprocessing.SdtRun(new DocumentFormat.OpenXml.Wordprocessing.SdtProperties(),
-                new DocumentFormat.OpenXml.Wordprocessing.SdtContentRun(run))) { Anchor = "chart-target" };
-        paragraph._paragraph.Append(hyperlink);
-        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        using var edited = EditPackage(document, package => {
+            var paragraph = BodyParagraphs(package).Single();
+            var run = paragraph.Elements<W.Run>().Single();
+            run.Remove();
+            run.RunProperties = new W.RunProperties(
+                new W.RunStyle { Val = style },
+                new W.Bold());
+            run.Append(new W.Text("Nested bold"));
+            var hyperlink = new W.Hyperlink(
+                new W.Run(new W.Text("Before ")),
+                new W.SdtRun(new W.SdtProperties(),
+                    new W.SdtContentRun(run))) { Anchor = "chart-target" };
+            paragraph.Append(hyperlink);
+        });
+        var html = new HtmlParser().ParseDocument(edited.ToHtml());
         Assert.Single(html.QuerySelectorAll("a " + tag + " img"));
         Assert.Contains(html.QuerySelectorAll("strong"), item => item.TextContent == "Nested bold");
         Assert.DoesNotContain(html.QuerySelectorAll("strong"), item => item.TextContent.Contains("Before"));
@@ -252,13 +274,15 @@ public sealed class HtmlWordChartTests {
     public void Export_RendersChartsInsideRichTextContentControls() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var paragraph = document.Paragraphs.Single();
-        var run = paragraph.GetRuns().Single()._run!;
-        run.Remove();
-        paragraph._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.SdtRun(
-            new DocumentFormat.OpenXml.Wordprocessing.SdtProperties(),
-            new DocumentFormat.OpenXml.Wordprocessing.SdtContentRun(run)));
-        var result = document.ConvertToHtmlWithEvidence();
+        using var edited = EditPackage(document, package => {
+            var paragraph = BodyParagraphs(package).Single();
+            var run = paragraph.Elements<W.Run>().Single();
+            run.Remove();
+            paragraph.Append(new W.SdtRun(
+                new W.SdtProperties(),
+                new W.SdtContentRun(run)));
+        });
+        var result = edited.ConvertToHtmlWithEvidence();
         Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
     }
@@ -269,26 +293,21 @@ public sealed class HtmlWordChartTests {
     public void Export_RevisionMarkupWrapsChartArtifacts(bool inserted) {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var paragraph = document.Paragraphs.Single();
-        var run = paragraph.GetRuns().Single()._run!;
-        run.Remove();
-        if (inserted) paragraph._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.InsertedRun(run) { Id = "1", Author = "Reviewer" });
-        else paragraph._paragraph.Append(new DocumentFormat.OpenXml.Wordprocessing.DeletedRun(run) { Id = "1", Author = "Reviewer" });
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup });
+        using var edited = EditPackage(document, package => WrapInRevision(BodyParagraphs(package).Single(), inserted, "Reviewer"));
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { TrackedChangePolicy = WordTrackedChangeExportPolicy.Markup });
         Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll(inserted ? "ins img" : "del img"));
     }
 
     [Fact]
     public void Export_OmittedLinkedChartDoesNotConsumeTheDiscardedAnchorBudget() {
         using var document = WordDocument.Create();
-        var chart = document.AddChart(OfficeChartType.Line,Data());
-        chart.ChartPart!.ChartSpace!.Descendants<C.LineChartSeries>().Single().AddChild(new C.Smooth { Val = true }, true);
-        var paragraph = document.Paragraphs.Single();
-        var run = paragraph.GetRuns().Single()._run!;
-        paragraph.AddHyperLink("Link", new Uri("https://example.test/" + new string('a', 12000)));
-        var hyperlink = paragraph._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Hyperlink>().Single();
-        hyperlink.RemoveAllChildren(); run.Remove(); hyperlink.Append(run);
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { MaxOutputCharacters = 5000 });
+        document.AddChart(OfficeChartType.Line,Data());
+        document.Paragraphs.Single().AddHyperLink("Link", new Uri("https://example.test/" + new string('a', 12000)));
+        using var edited = EditPackage(document, package => {
+            ChartParts(package).Single().ChartSpace!.Descendants<C.LineChartSeries>().Single().AddChild(new C.Smooth { Val = true }, true);
+            MoveChartRunIntoHyperlink(BodyParagraphs(package).Single());
+        });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { MaxOutputCharacters = 5000 });
         Assert.DoesNotContain("<a ", result.RequireValue());
         Assert.Single(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
     }
@@ -297,12 +316,14 @@ public sealed class HtmlWordChartTests {
     public void Export_AdjacentChartTextPreservesExplicitCapsResets() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var run = document.Paragraphs.Single().GetRuns().Single()._run!;
-        run.RunProperties = new DocumentFormat.OpenXml.Wordprocessing.RunProperties(
-            new DocumentFormat.OpenXml.Wordprocessing.Caps { Val = false },
-            new DocumentFormat.OpenXml.Wordprocessing.SmallCaps { Val = false });
-        run.Append(new DocumentFormat.OpenXml.Wordprocessing.Text("Mixed case"));
-        var html = document.ToHtml();
+        using var edited = EditPackage(document, package => {
+            var run = BodyParagraphs(package).Single().Elements<W.Run>().Single();
+            run.RunProperties = new W.RunProperties(
+                new W.Caps { Val = false },
+                new W.SmallCaps { Val = false });
+            run.Append(new W.Text("Mixed case"));
+        });
+        var html = edited.ToHtml();
         Assert.Contains("text-transform:none", html);
         Assert.Contains("font-variant:normal", html);
     }
@@ -314,37 +335,41 @@ public sealed class HtmlWordChartTests {
         byte[] second = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABFSURBVEhLY1BNfv2flpgBXYDaeBhaILCzkSKMbt6oBRgY3bxRCzAwunmjFmBgdPNGLcDA6OaNWoCB0c3DsIDaeNQCghgAFxBXzP1LTe4AAAAASUVORK5CYII=");
         var firstImage = document.AddParagraph().AddImage(new MemoryStream(first), "first.gif", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
         var secondImage = document.AddParagraph().AddImage(new MemoryStream(second), "second.png", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
-        var target = document.Paragraphs[0].GetRuns().Single()._run!;
-        foreach (var item in new[] { (firstImage, "First"), (secondImage, "Second") }) {
-            string id = item.Item1.RelationshipId!;
-            item.Item1.ImageDrawingNode.Remove();
-            target.Append(new DocumentFormat.OpenXml.Wordprocessing.Picture(
-                new DocumentFormat.OpenXml.Vml.Shape(new DocumentFormat.OpenXml.Vml.ImageData { RelationshipId = id }) {
-                    Id = item.Item2, Style = "width:15pt;height:15pt"
-                }));
-        }
-        document.Paragraphs[1].Remove();
-        document.Paragraphs[1].Remove();
-        var result = document.ConvertToHtmlWithEvidence();
-        var images = new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img");
-        Assert.Equal(3, images.Length);
-        Assert.Equal("data:image/gif;base64," + Convert.ToBase64String(first), images[1].GetAttribute("src"));
-        Assert.Equal("data:image/png;base64," + Convert.ToBase64String(second), images[2].GetAttribute("src"));
-        Assert.Equal("20", images[2].GetAttribute("width"));
+        var images = new[] { (firstImage.RelationshipId!, "First"), (secondImage.RelationshipId!, "Second") };
+        using var edited = EditPackage(document, package => {
+            var paragraphs = BodyParagraphs(package);
+            var target = paragraphs[0].Elements<W.Run>().Single();
+            foreach (var (id, name) in images) {
+                target.Append(new W.Picture(
+                    new DocumentFormat.OpenXml.Vml.Shape(new DocumentFormat.OpenXml.Vml.ImageData { RelationshipId = id }) {
+                        Id = name, Style = "width:15pt;height:15pt"
+                    }));
+            }
+            // The image paragraphs go with their drawings; the image parts stay for the VML pictures.
+            paragraphs[1].Remove();
+            paragraphs[2].Remove();
+        });
+        var result = edited.ConvertToHtmlWithEvidence();
+        var rendered = new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img");
+        Assert.Equal(3, rendered.Length);
+        Assert.Equal("data:image/gif;base64," + Convert.ToBase64String(first), rendered[1].GetAttribute("src"));
+        Assert.Equal("data:image/png;base64," + Convert.ToBase64String(second), rendered[2].GetAttribute("src"));
+        Assert.Equal("20", rendered[2].GetAttribute("width"));
     }
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Export_DiagnosesUnsupportedExtendedChartsIncludingChartOnlyHeaders(bool header) {
         using var document = WordDocument.Create();
-        var chart = header
-            ? document.Sections[0].PageSetup.Header.AddParagraph().AddChart(OfficeChartType.ColumnClustered,Data())
-            : document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var reference = chart.Drawing!.Descendants<C.ChartReference>().Single();
-        var extended = new DocumentFormat.OpenXml.OpenXmlUnknownElement("cx", "chart", "http://schemas.microsoft.com/office/drawing/2014/chartex");
-        extended.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", reference.Id!.Value!));
-        reference.Parent!.ReplaceChild(extended, reference);
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+        if (header) document.Sections[0].PageSetup.Header.AddParagraph().AddChart(OfficeChartType.ColumnClustered,Data());
+        else document.AddChart(OfficeChartType.ColumnClustered,Data());
+        using var edited = EditPackage(document, package => {
+            var reference = StoryRoots(package).SelectMany(root => root.Descendants<C.ChartReference>()).Single();
+            var extended = new DocumentFormat.OpenXml.OpenXmlUnknownElement("cx", "chart", "http://schemas.microsoft.com/office/drawing/2014/chartex");
+            extended.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("r", "id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships", reference.Id!.Value!));
+            reference.Parent!.ReplaceChild(extended, reference);
+        });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
         Assert.Single(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-chart-omitted");
         Assert.Empty(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
     }
@@ -353,16 +378,17 @@ public sealed class HtmlWordChartTests {
     [InlineData(true)]
     public void Export_ElementBudgetIncludesChartPartsBeforeSnapshotReading(bool header) {
         using var document = WordDocument.Create();
-        var chart = header
-            ? document.Sections[0].PageSetup.Header.AddParagraph().AddChart(OfficeChartType.ColumnClustered,Data())
-            : document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var space = chart.ChartPart!.ChartSpace!;
-        var native = space.GetFirstChild<C.Chart>()!;
-        native.Append(new C.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(),
-            new DocumentFormat.OpenXml.Drawing.ListStyle(),
-            new DocumentFormat.OpenXml.Drawing.Paragraph(Enumerable.Range(0, 1000).Select(index =>
-                new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Extra text"))))));
-        var error = Assert.Throws<HtmlConversionLimitException>(() => document.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = 500 }));
+        if (header) document.Sections[0].PageSetup.Header.AddParagraph().AddChart(OfficeChartType.ColumnClustered,Data());
+        else document.AddChart(OfficeChartType.ColumnClustered,Data());
+        using var edited = EditPackage(document, package => {
+            var space = ChartParts(package).Single().ChartSpace!;
+            var native = space.GetFirstChild<C.Chart>()!;
+            native.Append(new C.TextProperties(new DocumentFormat.OpenXml.Drawing.BodyProperties(),
+                new DocumentFormat.OpenXml.Drawing.ListStyle(),
+                new DocumentFormat.OpenXml.Drawing.Paragraph(Enumerable.Range(0, 1000).Select(index =>
+                    new DocumentFormat.OpenXml.Drawing.Run(new DocumentFormat.OpenXml.Drawing.Text("Extra text"))))));
+        });
+        var error = Assert.Throws<HtmlConversionLimitException>(() => edited.ToHtml(new WordHtmlExportOptions { MaxDocumentElements = 500 }));
         Assert.Equal("word-element-limit-exceeded", error.Code);
         Assert.Contains("chart", error.LimitSource, StringComparison.OrdinalIgnoreCase);
     }
@@ -396,15 +422,17 @@ public sealed class HtmlWordChartTests {
     public void Export_SelectsOnlyTheEffectiveAlternateContentChart(bool supportedChoice) {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered, Data(), new OfficeIMO.Word.WordChartOptions { Title = "Selected chart" });
-        var run = document.Paragraphs.Single().GetRuns().Single()._run!;
-        var drawing = run.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!;
-        drawing.Remove();
-        var choice = new DocumentFormat.OpenXml.AlternateContentChoice { Requires = supportedChoice ? "wps" : "unsupported" };
-        var fallback = new DocumentFormat.OpenXml.AlternateContentFallback();
-        if (supportedChoice) { choice.Append(drawing); fallback.Append(drawing.CloneNode(true)); }
-        else { choice.Append(new DocumentFormat.OpenXml.Wordprocessing.Text("Unselected")); fallback.Append(drawing); }
-        run.Append(new DocumentFormat.OpenXml.AlternateContent(choice, fallback));
-        var result = document.ConvertToHtmlWithEvidence();
+        using var edited = EditPackage(document, package => {
+            var run = BodyParagraphs(package).Single().Elements<W.Run>().Single();
+            var drawing = run.GetFirstChild<W.Drawing>()!;
+            drawing.Remove();
+            var choice = new DocumentFormat.OpenXml.AlternateContentChoice { Requires = supportedChoice ? "wps" : "unsupported" };
+            var fallback = new DocumentFormat.OpenXml.AlternateContentFallback();
+            if (supportedChoice) { choice.Append(drawing); fallback.Append(drawing.CloneNode(true)); }
+            else { choice.Append(new W.Text("Unselected")); fallback.Append(drawing); }
+            run.Append(new DocumentFormat.OpenXml.AlternateContent(choice, fallback));
+        });
+        var result = edited.ConvertToHtmlWithEvidence();
         Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
         Assert.DoesNotContain("Unselected", result.RequireValue());
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
@@ -416,13 +444,12 @@ public sealed class HtmlWordChartTests {
     public void Export_PreservesChartHyperlinkWithOrWithoutAdjacentText(bool adjacentText) {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var paragraph = document.Paragraphs.Single();
-        var run = paragraph.GetRuns().Single()._run!;
-        paragraph.AddHyperLink("Link", new Uri("https://example.test/chart"));
-        var hyperlink = paragraph._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Hyperlink>().Single();
-        hyperlink.RemoveAllChildren(); run.Remove(); hyperlink.Append(run);
-        if (adjacentText) { run.PrependChild(new DocumentFormat.OpenXml.Wordprocessing.Text("Before ")); run.Append(new DocumentFormat.OpenXml.Wordprocessing.Text(" after")); }
-        var dom = new HtmlParser().ParseDocument(document.ToHtml());
+        document.Paragraphs.Single().AddHyperLink("Link", new Uri("https://example.test/chart"));
+        using var edited = EditPackage(document, package => {
+            var run = MoveChartRunIntoHyperlink(BodyParagraphs(package).Single());
+            if (adjacentText) { run.PrependChild(new W.Text("Before ")); run.Append(new W.Text(" after")); }
+        });
+        var dom = new HtmlParser().ParseDocument(edited.ToHtml());
         var image = Assert.Single(dom.QuerySelectorAll("img"));
         Assert.Equal("https://example.test/chart", image.ParentElement!.GetAttribute("href"));
         if (adjacentText) Assert.Equal("Before  after", dom.Body!.TextContent.Trim());
@@ -435,13 +462,15 @@ public sealed class HtmlWordChartTests {
         document.AddChart(OfficeChartType.Doughnut, Data(), new OfficeIMO.Word.WordChartOptions { Title = "Second chart" });
         using var pixels = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABFSURBVEhLY1BNfv2flpgBXYDaeBhaILCzkSKMbt6oBRgY3bxRCzAwunmjFmBgdPNGLcDA6OaNWoCB0c3DsIDaeNQCghgAFxBXzP1LTe4AAAAASUVORK5CYII="));
         document.AddParagraph().AddImage(pixels, "marker.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), options: new OfficeIMO.Word.WordImageOptions { AltText = "Picture marker" });
-        var runs = document.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()).Select(run => run._run!).ToArray();
-        var secondDrawing = runs[1].GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!;
-        var pictureDrawing = runs[2].GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!;
-        secondDrawing.Remove(); pictureDrawing.Remove();
-        runs[0].PrependChild(pictureDrawing); runs[0].Append(secondDrawing);
-        runs[1].Remove(); runs[2].Remove();
-        var result = document.ConvertToHtmlWithEvidence();
+        using var edited = EditPackage(document, package => {
+            var runs = BodyParagraphs(package).SelectMany(paragraph => paragraph.Elements<W.Run>()).ToArray();
+            var secondDrawing = runs[1].GetFirstChild<W.Drawing>()!;
+            var pictureDrawing = runs[2].GetFirstChild<W.Drawing>()!;
+            secondDrawing.Remove(); pictureDrawing.Remove();
+            runs[0].PrependChild(pictureDrawing); runs[0].Append(secondDrawing);
+            runs[1].Remove(); runs[2].Remove();
+        });
+        var result = edited.ConvertToHtmlWithEvidence();
         var images = new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img");
         Assert.Equal(3, images.Length);
         Assert.Equal(new[] { "Picture marker", "First chart", "Second chart" }, images.Select(image => image.GetAttribute("alt")));
@@ -452,10 +481,12 @@ public sealed class HtmlWordChartTests {
     public void Export_PreservesTextAdjacentToChartInTheSameRun() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var run = document.Paragraphs.Single().GetRuns().Single()._run!;
-        run.PrependChild(new DocumentFormat.OpenXml.Wordprocessing.Text("Before chart "));
-        run.Append(new DocumentFormat.OpenXml.Wordprocessing.Text(" after chart"));
-        var result = document.ConvertToHtmlWithEvidence();
+        using var edited = EditPackage(document, package => {
+            var run = BodyParagraphs(package).Single().Elements<W.Run>().Single();
+            run.PrependChild(new W.Text("Before chart "));
+            run.Append(new W.Text(" after chart"));
+        });
+        var result = edited.ConvertToHtmlWithEvidence();
         string html = result.RequireValue();
         Assert.Contains("Before chart", html);
         Assert.Contains("after chart", html);
@@ -467,10 +498,13 @@ public sealed class HtmlWordChartTests {
     public void Export_TraversesChartOnlyHeaderEvenWhenItsRelationshipCannotBeProjected() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        var source = document.Paragraphs.Single().GetRuns().Single()._run!;
-        var header = document.Sections[0].PageSetup.Header.AddParagraph();
-        header._paragraph.Append(source.CloneNode(true));
-        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
+        document.Sections[0].PageSetup.Header.AddParagraph();
+        using var edited = EditPackage(document, package => {
+            var source = BodyParagraphs(package).Single().Elements<W.Run>().Single();
+            var header = DefaultStoryPart<HeaderPart>(package, footer: false).Header!;
+            header.Elements<W.Paragraph>().Last().Append(source.CloneNode(true));
+        });
+        var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
         var dom = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.NotNull(dom.QuerySelector("header"));
         Assert.Null(dom.QuerySelector("header img"));
@@ -482,17 +516,18 @@ public sealed class HtmlWordChartTests {
     [InlineData(true)]
     public void Export_UsesTheNativeHeaderOrFooterChartPart(bool footer) {
         using var document = WordDocument.Create();
-        var bodyChart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Body", new[] { 1d }, null, OfficeColor.Parse("#224466")) }), new OfficeIMO.Word.WordChartOptions { Title = "Body" });
+        document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Body", new[] { 1d }, null, OfficeColor.Parse("#224466")) }), new OfficeIMO.Word.WordChartOptions { Title = "Body" });
         WordHeaderFooter region = footer ? document.Sections[0].PageSetup.Footer : document.Sections[0].PageSetup.Header;
-        var regionChart = region.AddParagraph().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "B" }, new[] { new OfficeSeries("Region", new[] { 9d }, null, OfficeColor.Parse("#D97706")) }), new OfficeIMO.Word.WordChartOptions { Title = "Region" });
-        var owner = footer ? (DocumentFormat.OpenXml.Packaging.OpenXmlPart)region._footer!.FooterPart! : region._header!.HeaderPart!;
+        region.AddParagraph().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "B" }, new[] { new OfficeSeries("Region", new[] { 9d }, null, OfficeColor.Parse("#D97706")) }), new OfficeIMO.Word.WordChartOptions { Title = "Region" });
         const string id = "rIdChartCollision";
-        document.MainDocumentPartRoot.ChangeIdOfPart(bodyChart.ChartPart!, id);
-        bodyChart.Drawing!.Descendants<C.ChartReference>().Single().Id = id;
-        owner.ChangeIdOfPart(regionChart.ChartPart!, id);
-        regionChart.Drawing!.Descendants<C.ChartReference>().Single().Id = id;
-        using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
-        using var reopened = WordDocument.Load(stream);
+        using var reopened = EditPackage(document, package => {
+            MainDocumentPart main = package.MainDocumentPart!;
+            main.ChangeIdOfPart(main.ChartParts.Single(), id);
+            main.Document!.Descendants<C.ChartReference>().Single().Id = id;
+            OpenXmlPart owner = footer ? DefaultStoryPart<FooterPart>(package, footer: true) : DefaultStoryPart<HeaderPart>(package, footer: false);
+            owner.ChangeIdOfPart(owner.GetPartsOfType<ChartPart>().Single(), id);
+            owner.RootElement!.Descendants<C.ChartReference>().Single().Id = id;
+        });
         var result = reopened.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { ExportHeadersAndFooters = true });
         var dom = new HtmlParser().ParseDocument(result.RequireValue());
         var image = Assert.Single(dom.QuerySelectorAll(footer ? "footer img" : "header img"));
@@ -542,15 +577,15 @@ public sealed class HtmlWordChartTests {
             new(noFill: true, outlineColor: OfficeColor.Parse("#778899"), outlineWidth: global::OfficeIMO.OfficeLength.Points(2), showOutline: true),
             new(hatch: OfficeChartHatchPattern.DiagonalCross, hatchColor: OfficeColor.Parse("#ABCDEF"))
         });
-        var chart = document.AddChart(OfficeChartType.Doughnut,new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series }));
-        string native = chart.ChartPart!.ChartSpace!.OuterXml;
+        document.AddChart(OfficeChartType.Doughnut,new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series }));
+        string native = ChartSpaceXml(document);
         var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { EmbedImagesAsBase64 = false });
         var image = new HtmlParser().ParseDocument(result.RequireValue()).QuerySelector("img")!;
         string svg = Encoding.UTF8.GetString(Convert.FromBase64String(image.GetAttribute("src")!.Substring("data:image/svg+xml;base64,".Length)));
         Assert.Contains("#224466", svg, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("#778899", svg, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("#ABCDEF", svg, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(native, chart.ChartPart.ChartSpace.OuterXml);
+        Assert.Equal(native, ChartSpaceXml(document));
     }
 
     [Theory]
@@ -558,16 +593,18 @@ public sealed class HtmlWordChartTests {
     [InlineData(true)]
     public void Export_ReportsUnsupportedChartOmission(bool gradientSeriesLine) {
         using var document = WordDocument.Create();
-        var chart = document.AddChart(OfficeChartType.Line,Data());
-        C.LineChartSeries series = chart.ChartPart!.ChartSpace!.Descendants<C.LineChartSeries>().Single();
-        if (gradientSeriesLine) {
-            series.GetFirstChild<C.ChartShapeProperties>()?.Remove();
-            series.InsertAfter(new C.ChartShapeProperties(new A.Outline(new A.GradientFill(new A.GradientStopList(
-                new A.GradientStop(new A.RgbColorModelHex { Val = "112233" }) { Position = 0 },
-                new A.GradientStop(new A.RgbColorModelHex { Val = "445566" }) { Position = 100000 })))),
-                series.GetFirstChild<C.SeriesText>());
-        } else series.AddChild(new C.Smooth { Val = true }, true);
-        var result = document.ConvertToHtmlWithEvidence();
+        document.AddChart(OfficeChartType.Line,Data());
+        using var edited = EditPackage(document, package => {
+            C.LineChartSeries series = ChartParts(package).Single().ChartSpace!.Descendants<C.LineChartSeries>().Single();
+            if (gradientSeriesLine) {
+                series.GetFirstChild<C.ChartShapeProperties>()?.Remove();
+                series.InsertAfter(new C.ChartShapeProperties(new A.Outline(new A.GradientFill(new A.GradientStopList(
+                    new A.GradientStop(new A.RgbColorModelHex { Val = "112233" }) { Position = 0 },
+                    new A.GradientStop(new A.RgbColorModelHex { Val = "445566" }) { Position = 100000 })))),
+                    series.GetFirstChild<C.SeriesText>());
+            } else series.AddChild(new C.Smooth { Val = true }, true);
+        });
+        var result = edited.ConvertToHtmlWithEvidence();
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
         Assert.Empty(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
     }
@@ -590,4 +627,67 @@ public sealed class HtmlWordChartTests {
     }
 
     private static OfficeChartData Data() => new(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) });
+
+    /// <summary>Saves the document, changes the saved package through the Open XML SDK and loads the result.</summary>
+    private static WordDocument EditPackage(WordDocument document, Action<WordprocessingDocument> edit) {
+        using var stream = new MemoryStream();
+        byte[] bytes = document.CurrentPackageBytes();
+        stream.Write(bytes, 0, bytes.Length);
+        using (WordprocessingDocument package = WordprocessingDocument.Open(stream, true)) edit(package);
+        return WordDocument.Load(new MemoryStream(stream.ToArray()));
+    }
+
+    /// <summary>Reads a copy of the document's current package, leaving the document alone.</summary>
+    private static T ReadPackage<T>(WordDocument document, Func<WordprocessingDocument, T> read) {
+        using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(document.CurrentPackageBytes()), false);
+        return read(package);
+    }
+
+    private static string ChartSpaceXml(WordDocument document) =>
+        ReadPackage(document, package => ChartParts(package).Single().ChartSpace!.OuterXml);
+
+    private static W.Body Body(WordprocessingDocument package) => package.MainDocumentPart!.Document!.Body!;
+
+    private static W.Paragraph[] BodyParagraphs(WordprocessingDocument package) => Body(package).Elements<W.Paragraph>().ToArray();
+
+    /// <summary>The document, header and footer roots, which hold the chart drawings.</summary>
+    private static IEnumerable<DocumentFormat.OpenXml.OpenXmlElement> StoryRoots(WordprocessingDocument package) {
+        MainDocumentPart main = package.MainDocumentPart!;
+        yield return main.Document!;
+        foreach (HeaderPart part in main.HeaderParts) yield return part.Header!;
+        foreach (FooterPart part in main.FooterParts) yield return part.Footer!;
+    }
+
+    /// <summary>The chart parts of the document, its headers and its footers.</summary>
+    private static IEnumerable<ChartPart> ChartParts(WordprocessingDocument package) {
+        MainDocumentPart main = package.MainDocumentPart!;
+        return main.ChartParts
+            .Concat(main.HeaderParts.SelectMany(part => part.ChartParts))
+            .Concat(main.FooterParts.SelectMany(part => part.ChartParts));
+    }
+
+    /// <summary>The default header or footer part of the first section.</summary>
+    private static T DefaultStoryPart<T>(WordprocessingDocument package, bool footer) where T : OpenXmlPart {
+        W.SectionProperties section = Body(package).Descendants<W.SectionProperties>().First();
+        string id = footer
+            ? section.Elements<W.FooterReference>().Single(reference => reference.Type?.Value == W.HeaderFooterValues.Default).Id!.Value!
+            : section.Elements<W.HeaderReference>().Single(reference => reference.Type?.Value == W.HeaderFooterValues.Default).Id!.Value!;
+        return (T)package.MainDocumentPart!.GetPartById(id);
+    }
+
+    /// <summary>Wraps the paragraph's only run in an insertion or a deletion.</summary>
+    private static void WrapInRevision(W.Paragraph paragraph, bool inserted, string author) {
+        var run = paragraph.Elements<W.Run>().Single();
+        run.Remove();
+        if (inserted) paragraph.Append(new W.InsertedRun(run) { Id = "1", Author = author });
+        else paragraph.Append(new W.DeletedRun(run) { Id = "1", Author = author });
+    }
+
+    /// <summary>Moves the paragraph's chart run into its only hyperlink, in place of the hyperlink's own runs.</summary>
+    private static W.Run MoveChartRunIntoHyperlink(W.Paragraph paragraph) {
+        var run = paragraph.Elements<W.Run>().Single(item => item.GetFirstChild<W.Drawing>() != null);
+        var hyperlink = paragraph.Elements<W.Hyperlink>().Single();
+        hyperlink.RemoveAllChildren(); run.Remove(); hyperlink.Append(run);
+        return run;
+    }
 }

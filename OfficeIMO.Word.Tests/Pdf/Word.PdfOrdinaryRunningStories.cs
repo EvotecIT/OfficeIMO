@@ -109,7 +109,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         document.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(18D);
         document.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(18D);
-        string before = (footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : (WordHeaderFooter)document.PageSetup.GetHeader(WordHeaderFooterType.Default)).ChildElements.First().Parent!.OuterXml;
+        string before = RunningStoryXml((footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : (WordHeaderFooter)document.PageSetup.GetHeader(WordHeaderFooterType.Default))!).OuterXml;
         using var near = OpenJoinedParagraphPdf(document);
         document.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(54D);
         document.Sections[0].PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Points(54D);
@@ -124,7 +124,7 @@ public partial class Word {
         double nearY = near.GetPage(1).GetWords().Single(word => word.Text == "ALPHA").Letters[0].StartBaseLine.Y;
         double farY = far.GetPage(1).GetWords().Single(word => word.Text == "ALPHA").Letters[0].StartBaseLine.Y;
         Assert.InRange(farY - nearY, footer ? 35.999D : -36.001D, footer ? 36.001D : -35.999D);
-        Assert.Equal(before, (footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : (WordHeaderFooter)document.PageSetup.GetHeader(WordHeaderFooterType.Default)).ChildElements.First().Parent!.OuterXml);
+        Assert.Equal(before, RunningStoryXml((footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : (WordHeaderFooter)document.PageSetup.GetHeader(WordHeaderFooterType.Default))!).OuterXml);
     }
 
     [Theory]

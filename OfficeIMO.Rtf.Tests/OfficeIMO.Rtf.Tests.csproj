@@ -64,6 +64,10 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordPartXml.cs" Link="Shared\WordPartXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordNodeXml.cs" Link="Shared\WordNodeXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordPackageXml.cs" Link="Shared\WordPackageXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordChartXml.cs" Link="Shared\WordChartXml.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Open XML SDK authors fixtures and reads or validates saved packages independently of OfficeIMO. Test-only. -->

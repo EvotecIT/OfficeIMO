@@ -98,7 +98,7 @@ internal static class WordPackageXml {
         return (view.OwnedPart(name), id);
     }
 
-    /// <summary>Removes a part and every relationship to it from the package and the parts that point at it.</summary>
+    /// <summary>Removes a part, its own relationships and every relationship to it from the package and the parts that point at it.</summary>
     internal static void DeletePart(WordDocument document, WordPartView part) {
         WordPackageView view = OwnedView(document);
         OfficeOpcEditablePackage package = view.OwnedPackage;
@@ -118,6 +118,7 @@ internal static class WordPackageXml {
             }
             foreach (int child in remove) relationships.Remove(child);
         }
+        package.DeletePart(OfficeOpcPartNames.GetRelationshipsPartName(part.PartName));
         package.DeletePart(part.PartName);
         document._ownedModel!.MarkChanged();
     }

@@ -274,7 +274,7 @@ public partial class Word {
         var choice = new AlternateContentChoice(new Table(new TableRow())) { Requires = "w14" };
         choice.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
         var alternate = new AlternateContent(choice, new AlternateContentFallback(new Table(new TableRow())));
-        document.BodyRoot.InsertBefore(alternate, document.BodyRoot.GetFirstChild<SectionProperties>());
+        WordPartXml.EditBody(document, body => body.InsertBefore(alternate, body.GetFirstChild<SectionProperties>()));
 
         XNamespace w = TableExtensionWordNamespace;
         XNamespace mc = TableExtensionCompatibilityNamespace;

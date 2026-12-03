@@ -6,6 +6,7 @@ using OfficeIMO.Word;
 using Xunit;
 
 using Color = OfficeIMO.OfficeColor;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests {
     /// <summary>

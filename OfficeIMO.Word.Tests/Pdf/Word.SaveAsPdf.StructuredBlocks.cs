@@ -6,6 +6,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Tests.Pdf;
+using OfficeIMO.TestSupport.OpenXml;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using System.Reflection;
@@ -1224,9 +1225,11 @@ public partial class Word {
             WordChart chart = document.AddChart("Untrusted Word chart extent",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 3);
             chart.AddPie("Failed", 1);
-            DW.Extent extent = chart.Drawing!.Inline?.Extent ?? chart.Drawing.Anchor!.Extent!;
-            extent.Cx = cx;
-            extent.Cy = cy;
+            EditChartDrawing(document, chart, drawing => {
+                DW.Extent extent = drawing.Inline?.Extent ?? drawing.Anchor!.Extent!;
+                extent.Cx = cx;
+                extent.Cy = cy;
+            });
             document.AddParagraph("After normalized chart extent");
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
@@ -1244,9 +1247,11 @@ public partial class Word {
             WordChart chart = document.AddChart("Wide Word chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 3);
             chart.AddPie("Failed", 1);
-            DW.Extent extent = chart.Drawing!.Inline?.Extent ?? chart.Drawing.Anchor!.Extent!;
-            extent.Cx = 9L * 914400L;
-            extent.Cy = 4L * 914400L;
+            EditChartDrawing(document, chart, drawing => {
+                DW.Extent extent = drawing.Inline?.Extent ?? drawing.Anchor!.Extent!;
+                extent.Cx = 9L * 914400L;
+                extent.Cy = 4L * 914400L;
+            });
             document.AddParagraph("After wide chart");
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
@@ -1395,18 +1400,17 @@ public partial class Word {
             chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
             document.AddParagraph("After bar labels");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            DataLabels labels = chartPart.ChartSpace!.Descendants<DataLabels>().First();
-            labels.GetFirstChild<ShowCategoryName>()!.Val = true;
-            labels.InsertBefore(new DataLabelPosition { Val = DataLabelPositionValues.Center }, labels.GetFirstChild<ShowLegendKey>());
-            labels.InsertBefore(new DocumentFormat.OpenXml.Drawing.Charts.NumberingFormat {
-                FormatCode = "0.0",
-                SourceLinked = false
-            }, labels.GetFirstChild<ShowLegendKey>());
-            ValueAxis valueAxis = chartPart.ChartSpace.Descendants<ValueAxis>().First();
-            valueAxis.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.NumberingFormat>()!.FormatCode = "#,##0.0";
+            WordChartXml.Edit(document, chart, chartSpace => {
+                DataLabels labels = chartSpace.Descendants<DataLabels>().First();
+                labels.GetFirstChild<ShowCategoryName>()!.Val = true;
+                labels.InsertBefore(new DataLabelPosition { Val = DataLabelPositionValues.Center }, labels.GetFirstChild<ShowLegendKey>());
+                labels.InsertBefore(new DocumentFormat.OpenXml.Drawing.Charts.NumberingFormat {
+                    FormatCode = "0.0",
+                    SourceLinked = false
+                }, labels.GetFirstChild<ShowLegendKey>());
+                ValueAxis valueAxis = chartSpace.Descendants<ValueAxis>().First();
+                valueAxis.GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.NumberingFormat>()!.FormatCode = "#,##0.0";
+            });
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
@@ -1437,20 +1441,19 @@ public partial class Word {
         WordChart chart = document.AddChart("Word PDF Scatter Axis Metadata",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
         chart.AddScatter("Points", new List<double> { 1, 2 }, new List<double> { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
 
-        ChartPart chartPart = (ChartPart)typeof(WordChart)
-            .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(chart)!;
-        ScatterChart scatter = chartPart.ChartSpace!.Descendants<ScatterChart>().First();
-        uint[] axisIds = scatter.Elements<AxisId>()
-            .Select(axis => axis.Val!.Value)
-            .ToArray();
+        WordChartXml.Edit(document, chart, chartSpace => {
+            ScatterChart scatter = chartSpace.Descendants<ScatterChart>().First();
+            uint[] axisIds = scatter.Elements<AxisId>()
+                .Select(axis => axis.Val!.Value)
+                .ToArray();
 
-        ValueAxis xAxis = chartPart.ChartSpace.Descendants<ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == axisIds[0]);
-        ValueAxis yAxis = chartPart.ChartSpace.Descendants<ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == axisIds[1]);
-        ApplyNumberFormat(xAxis, "0.0");
-        ApplyNumberFormat(yAxis, "#,##0.00");
-        xAxis.Append(CreateNativeWordChartAxisTitle("X Axis"));
-        yAxis.Append(CreateNativeWordChartAxisTitle("Y Axis"));
+            ValueAxis xAxis = chartSpace.Descendants<ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == axisIds[0]);
+            ValueAxis yAxis = chartSpace.Descendants<ValueAxis>().Single(axis => axis.AxisId!.Val!.Value == axisIds[1]);
+            ApplyNumberFormat(xAxis, "0.0");
+            ApplyNumberFormat(yAxis, "#,##0.00");
+            xAxis.Append(CreateNativeWordChartAxisTitle("X Axis"));
+            yAxis.Append(CreateNativeWordChartAxisTitle("Y Axis"));
+        });
 
         object snapshot = CreateNativeWordChartSnapshot(chart);
         object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
@@ -1472,15 +1475,14 @@ public partial class Word {
         chart.AddBar("VisibleLegend", new[] { 12, 24 }, OfficeColor.ParseHex("#70ad47"));
         chart.AddLegend(OfficeChartLegendPosition.Right);
 
-        ChartPart chartPart = (ChartPart)typeof(WordChart)
-            .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(chart)!;
-        SetNativeWordChartAxisDeleted(chartPart.ChartSpace!.Descendants<CategoryAxis>().First());
-        SetNativeWordChartAxisDeleted(chartPart.ChartSpace.Descendants<ValueAxis>().First());
-        Legend legend = chartPart.ChartSpace.Descendants<Legend>().First();
-        legend.Append(new LegendEntry(
-            new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 0U },
-            new Delete { Val = true }));
+        WordChartXml.Edit(document, chart, chartSpace => {
+            SetNativeWordChartAxisDeleted(chartSpace.Descendants<CategoryAxis>().First());
+            SetNativeWordChartAxisDeleted(chartSpace.Descendants<ValueAxis>().First());
+            Legend legend = chartSpace.Descendants<Legend>().First();
+            legend.Append(new LegendEntry(
+                new DocumentFormat.OpenXml.Drawing.Charts.Index { Val = 0U },
+                new Delete { Val = true }));
+        });
 
         object snapshot = CreateNativeWordChartSnapshot(chart);
         object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
@@ -1524,11 +1526,10 @@ public partial class Word {
             chart.AddBar("Actual", new[] { 10, 20 }, OfficeColor.ParseHex("#4472c4"));
             document.AddParagraph("After mixed chart");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            PlotArea plotArea = chartPart.ChartSpace!.Descendants<PlotArea>().First();
-            plotArea.InsertBefore(new BubbleChart(), plotArea.GetFirstChild<BarChart>()!);
+            WordChartXml.Edit(document, chart, chartSpace => {
+                PlotArea plotArea = chartSpace.Descendants<PlotArea>().First();
+                plotArea.InsertBefore(new BubbleChart(), plotArea.GetFirstChild<BarChart>()!);
+            });
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("TryCreateNativeWordChartSnapshot", BindingFlags.NonPublic | BindingFlags.Static)!;
             object?[] arguments = { chart, null, null };
@@ -1602,11 +1603,10 @@ public partial class Word {
             chart.AddLine("Trend", new List<int> { 10, 15, 20 }, OfficeColor.ParseHex("#4472c4"));
             document.AddParagraph("After line no markers");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            LineChartSeries series = chartPart.ChartSpace!.Descendants<LineChartSeries>().First();
-            series.InsertBefore(new Marker(new Symbol { Val = MarkerStyleValues.None }), series.GetFirstChild<CategoryAxisData>());
+            WordChartXml.Edit(document, chart, chartSpace => {
+                LineChartSeries series = chartSpace.Descendants<LineChartSeries>().First();
+                series.InsertBefore(new Marker(new Symbol { Val = MarkerStyleValues.None }), series.GetFirstChild<CategoryAxisData>());
+            });
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
@@ -1670,12 +1670,11 @@ public partial class Word {
             chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
             document.AddParagraph("After chart area colors");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            Chart chartElement = chartPart.ChartSpace!.GetFirstChild<Chart>()!;
-            chartElement.Append(CreateNativeChartShapeProperties("FFF2CC", "7F6000"));
-            chartElement.PlotArea!.Append(CreateNativeChartShapeProperties("D9EAF7", "1F4E79"));
+            WordChartXml.Edit(document, chart, chartSpace => {
+                Chart chartElement = chartSpace.GetFirstChild<Chart>()!;
+                chartElement.Append(CreateNativeChartShapeProperties("FFF2CC", "7F6000"));
+                chartElement.PlotArea!.Append(CreateNativeChartShapeProperties("D9EAF7", "1F4E79"));
+            });
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
@@ -1714,19 +1713,18 @@ public partial class Word {
             chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
             document.AddParagraph("After axis grid colors");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            ValueAxis valueAxis = chartPart.ChartSpace!.Descendants<ValueAxis>().First();
-            valueAxis.RemoveAllChildren<ChartShapeProperties>();
-            valueAxis.Append(CreateNativeChartOutlineShapeProperties("FF0000"));
-            MajorGridlines gridlines = valueAxis.GetFirstChild<MajorGridlines>() ?? new MajorGridlines();
-            if (gridlines.Parent == null) {
-                valueAxis.InsertAfter(gridlines, valueAxis.GetFirstChild<AxisPosition>());
-            }
+            WordChartXml.Edit(document, chart, chartSpace => {
+                ValueAxis valueAxis = chartSpace.Descendants<ValueAxis>().First();
+                valueAxis.RemoveAllChildren<ChartShapeProperties>();
+                valueAxis.Append(CreateNativeChartOutlineShapeProperties("FF0000"));
+                MajorGridlines gridlines = valueAxis.GetFirstChild<MajorGridlines>() ?? new MajorGridlines();
+                if (gridlines.Parent == null) {
+                    valueAxis.InsertAfter(gridlines, valueAxis.GetFirstChild<AxisPosition>());
+                }
 
-            gridlines.RemoveAllChildren<ChartShapeProperties>();
-            gridlines.Append(CreateNativeChartOutlineShapeProperties("00FF00"));
+                gridlines.RemoveAllChildren<ChartShapeProperties>();
+                gridlines.Append(CreateNativeChartOutlineShapeProperties("00FF00"));
+            });
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
@@ -1755,11 +1753,10 @@ public partial class Word {
         chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
         chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
 
-        ChartPart chartPart = (ChartPart)typeof(WordChart)
-            .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-            .GetValue(chart)!;
-        ValueAxis valueAxis = chartPart.ChartSpace!.Descendants<ValueAxis>().First();
-        valueAxis.RemoveAllChildren<MajorGridlines>();
+        WordChartXml.Edit(document, chart, chartSpace => {
+            ValueAxis valueAxis = chartSpace.Descendants<ValueAxis>().First();
+            valueAxis.RemoveAllChildren<MajorGridlines>();
+        });
 
         object snapshot = CreateNativeWordChartSnapshot(chart);
         object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
@@ -1782,16 +1779,15 @@ public partial class Word {
             chart.AddBar("Actual", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
             document.AddParagraph("After chart title color");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            A.DefaultRunProperties titleRunProperties = chartPart.ChartSpace!
-                .GetFirstChild<Chart>()!
-                .Title!
-                .Descendants<A.DefaultRunProperties>()
-                .First();
-            titleRunProperties.RemoveAllChildren<A.SolidFill>();
-            titleRunProperties.Append(new A.SolidFill(new A.RgbColorModelHex { Val = "CC0066" }));
+            WordChartXml.Edit(document, chart, chartSpace => {
+                A.DefaultRunProperties titleRunProperties = chartSpace
+                    .GetFirstChild<Chart>()!
+                    .Title!
+                    .Descendants<A.DefaultRunProperties>()
+                    .First();
+                titleRunProperties.RemoveAllChildren<A.SolidFill>();
+                titleRunProperties.Append(new A.SolidFill(new A.RgbColorModelHex { Val = "CC0066" }));
+            });
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
@@ -1824,11 +1820,10 @@ public partial class Word {
             chart.AddBar("Volume", Enumerable.Range(1, 12).Select(index => index * 2).ToArray(), OfficeColor.ParseHex("#4472c4"));
             document.AddParagraph("After label skip chart");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            CategoryAxis axis = chartPart.ChartSpace!.Descendants<CategoryAxis>().First();
-            axis.Append(new TickLabelSkip { Val = 3 });
+            WordChartXml.Edit(document, chart, chartSpace => {
+                CategoryAxis axis = chartSpace.Descendants<CategoryAxis>().First();
+                axis.Append(new TickLabelSkip { Val = 3 });
+            });
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
@@ -1858,11 +1853,10 @@ public partial class Word {
             chart.AddBar("NoLegendSeries", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
             document.AddParagraph("After no legend chart");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            chartPart.ChartSpace!.Descendants<Legend>().ToList().ForEach(legend => legend.Remove());
-            chartPart.ChartSpace.Descendants<DataLabels>().ToList().ForEach(labels => labels.Remove());
+            WordChartXml.Edit(document, chart, chartSpace => {
+                chartSpace.Descendants<Legend>().ToList().ForEach(legend => legend.Remove());
+                chartSpace.Descendants<DataLabels>().ToList().ForEach(labels => labels.Remove());
+            });
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
@@ -1891,10 +1885,9 @@ public partial class Word {
             WordChart chart = document.AddChart("Word PDF Bottom Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("BottomLegendSeries", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            chartPart.ChartSpace!.Descendants<Legend>().ToList().ForEach(legend => legend.Remove());
+            WordChartXml.Edit(document, chart, chartSpace => {
+                chartSpace.Descendants<Legend>().ToList().ForEach(legend => legend.Remove());
+            });
             chart.AddLegend(OfficeChartLegendPosition.Bottom);
             document.AddParagraph("After bottom legend chart");
 
@@ -1926,10 +1919,9 @@ public partial class Word {
             WordChart chart = document.AddChart("Word PDF Left Legend",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddCategories(new[] { "Q1", "Q2", "Q3" }.ToList());
             chart.AddBar("LeftLegendSeries", new[] { 10, 12, 14 }, OfficeColor.ParseHex("#4472c4"));
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            chartPart.ChartSpace!.Descendants<Legend>().ToList().ForEach(legend => legend.Remove());
+            WordChartXml.Edit(document, chart, chartSpace => {
+                chartSpace.Descendants<Legend>().ToList().ForEach(legend => legend.Remove());
+            });
             chart.AddLegend(OfficeChartLegendPosition.Left);
             document.AddParagraph("After left legend chart");
 
@@ -1963,19 +1955,18 @@ public partial class Word {
             chart.AddBar("EMEA", new[] { 10, 12, 14 }, OfficeColor.Black);
             document.AddParagraph("After scheme chart colors");
 
-            ChartPart chartPart = (ChartPart)typeof(WordChart)
-                .GetProperty("ChartPart", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .GetValue(chart)!;
-            BarChartSeries series = chartPart.ChartSpace!.Descendants<BarChartSeries>().First();
-            ChartShapeProperties shapeProperties = series.GetFirstChild<ChartShapeProperties>() ?? new ChartShapeProperties();
-            if (shapeProperties.Parent == null) {
-                series.InsertAt(shapeProperties, 2);
-            }
+            WordChartXml.Edit(document, chart, chartSpace => {
+                BarChartSeries series = chartSpace.Descendants<BarChartSeries>().First();
+                ChartShapeProperties shapeProperties = series.GetFirstChild<ChartShapeProperties>() ?? new ChartShapeProperties();
+                if (shapeProperties.Parent == null) {
+                    series.InsertAt(shapeProperties, 2);
+                }
 
-            shapeProperties.RemoveAllChildren<A.SolidFill>();
-            shapeProperties.Append(new A.SolidFill(
-                new A.SchemeColor(
-                    new A.LuminanceModulation() { Val = 50000 }) { Val = A.SchemeColorValues.Accent1 }));
+                shapeProperties.RemoveAllChildren<A.SolidFill>();
+                shapeProperties.Append(new A.SolidFill(
+                    new A.SchemeColor(
+                        new A.LuminanceModulation() { Val = 50000 }) { Val = A.SchemeColorValues.Accent1 }));
+            });
 
             List<OfficeColor> palette = GetNativeWordChartPalette(CreateNativeWordChartSnapshot(chart));
             Assert.Equal(OfficeColor.ParseHex("#203864"), palette[0]);

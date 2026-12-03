@@ -25,14 +25,19 @@ public partial class Word {
                 styles.Append(new Style { Type = StyleValues.Paragraph, StyleId = rootId, CustomStyle = true,
                     StyleName = new StyleName { Val = rootId } });
             });
-            Paragraph[] paragraphs = CreateFieldFormattingStories(source);
-            foreach (Paragraph paragraph in new[] { paragraphs[0], paragraphs[story] }.Distinct()) {
-                paragraph.ParagraphProperties ??= new ParagraphProperties();
-                paragraph.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = rootId };
+            WordParagraph[] paragraphs = CreateFieldFormattingStoryParagraphs(source);
+            // WordParagraph equality compares content, so the story paragraphs are picked by index.
+            foreach (int index in new[] { 0, story }.Distinct()) {
+                paragraphs[index].Edit(paragraphXml => {
+                    paragraphXml.ParagraphProperties ??= new ParagraphProperties();
+                    paragraphXml.ParagraphProperties.ParagraphStyleId = new ParagraphStyleId { Val = rootId };
+                });
             }
-            AppendSplitFormattingField(paragraphs[story], complex, true, "FIRST", "SECOND");
-            Run second = paragraphs[story].Descendants<Run>().Single(run => run.InnerText == "SECOND");
-            second.RunProperties!.AddChild(new CharacterScale { Val = explicitWidth }, true);
+            paragraphs[story].Edit(paragraphXml => {
+                AppendSplitFormattingField(paragraphXml, complex, true, "FIRST", "SECOND");
+                Run second = paragraphXml.Descendants<Run>().Single(run => run.InnerText == "SECOND");
+                second.RunProperties!.AddChild(new CharacterScale { Val = explicitWidth }, true);
+            });
             Assert.Empty(source.ValidateDocument());
 
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -70,11 +75,14 @@ public partial class Word {
                 styles.DocDefaults.RunPropertiesDefault.RunPropertiesBaseStyle!.AddChild(new CharacterScale { Val = width }, true);
             });
         }
-        Paragraph[] paragraphs = CreateFieldFormattingStories(source);
+        WordParagraph[] paragraphs = CreateFieldFormattingStoryParagraphs(source);
         for (int index = 0; index < paragraphs.Length; index++) {
-            AppendSplitFormattingField(paragraphs[index], complex, true, "FIRST" + index, "SECOND" + index);
-            Run second = paragraphs[index].Descendants<Run>().Single(run => run.InnerText == "SECOND" + index);
-            second.RunProperties!.AddChild(new CharacterScale { Val = width }, true);
+            int story = index;
+            paragraphs[story].Edit(paragraphXml => {
+                AppendSplitFormattingField(paragraphXml, complex, true, "FIRST" + story, "SECOND" + story);
+                Run second = paragraphXml.Descendants<Run>().Single(run => run.InnerText == "SECOND" + story);
+                second.RunProperties!.AddChild(new CharacterScale { Val = width }, true);
+            });
         }
         string originalStyles = WordPartXml.Styles(source).OuterXml;
         Assert.Empty(source.ValidateDocument());

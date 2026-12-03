@@ -60,8 +60,8 @@ public partial class HtmlWordGapClosure {
         WordParagraph code = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "x");
         WordParagraph after = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "after");
 
-        Assert.Same(before._paragraph, code._paragraph);
-        Assert.Same(code._paragraph, after._paragraph);
+        Assert.Equal(before.ParagraphNode, code.ParagraphNode);
+        Assert.Equal(code.ParagraphNode, after.ParagraphNode);
     }
 
     [Fact]

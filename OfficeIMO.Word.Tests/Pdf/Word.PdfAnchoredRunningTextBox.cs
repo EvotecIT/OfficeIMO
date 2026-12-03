@@ -94,10 +94,11 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_PageAnchoredPeersWithDisallowedOverlapRetainWarnedContentFlow() {
         using WordDocument document = CreateOverlappingPageAnchoredPeerControl();
-        DW.Anchor[] anchors = document.Sections[1].PageSetup.FirstPageHeader.ChildElements
-            .SelectMany(child => child.Descendants<DW.Anchor>()).ToArray();
-        anchors[0].AllowOverlap = true;
-        anchors[1].AllowOverlap = false;
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, header => {
+            DW.Anchor[] anchors = header.Descendants<DW.Anchor>().ToArray();
+            anchors[0].AllowOverlap = true;
+            anchors[1].AllowOverlap = false;
+        });
         string[] before = AnchoredRunningStoryXml(document);
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.Contains(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
@@ -151,20 +152,21 @@ public partial class Word {
     public void SaveAsPdf_AnchoredRunningTextBoxPreservesAuthoredFillOutlineAndInsets() {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
-        DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.ChildElements
-            .SelectMany(child => child.Descendants<DW.Anchor>()).Single();
-        // Foreground fill and outline must clear the body, including stroke ink.
-        anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
-        Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
-        shape.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFF00" }), true);
-        shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) {
-            Width = 25400
-        }, true);
-        Wps.TextBodyProperties body = anchor.Descendants<Wps.TextBodyProperties>().Single();
-        body.LeftInset = 254000;
-        body.TopInset = 127000;
-        body.RightInset = 152400;
-        body.BottomInset = 76200;
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, header => {
+            DW.Anchor anchor = header.Descendants<DW.Anchor>().Single();
+            // Foreground fill and outline must clear the body, including stroke ink.
+            anchor.Elements<W14.RelativeHeight>().Single().PercentageHeight!.Text = "8000";
+            Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
+            shape.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFF00" }), true);
+            shape.AddChild(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "FF0000" })) {
+                Width = 25400
+            }, true);
+            Wps.TextBodyProperties body = anchor.Descendants<Wps.TextBodyProperties>().Single();
+            body.LeftInset = 254000;
+            body.TopInset = 127000;
+            body.RightInset = 152400;
+            body.BottomInset = 76200;
+        });
         string[] before = AnchoredRunningStoryXml(document);
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         using var controlPdf = PdfPigDocument.Open(control.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -228,15 +230,17 @@ public partial class Word {
 
     private static WordDocument CreateOverlappingPageAnchoredPeerControl() {
         WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
-        W.Paragraph paragraph = document.Sections[1].PageSetup.FirstPageHeader.ChildElements.OfType<W.Paragraph>().Single();
-        DW.Anchor original = paragraph.Descendants<DW.Anchor>().Single();
-        original.GetFirstChild<DW.DocProperties>()!.Id = 1U;
-        var peer = original.Ancestors<DocumentFormat.OpenXml.AlternateContent>().Single().CloneNode(true);
-        peer.Descendants<DW.DocProperties>().Single().Id = 2U;
-        peer.Descendants<W.Text>().Single().Text = "PEERBOX";
-        // The retained input places the cloned peer in the PREFIX run before
-        // the original BOX. Equal-depth paints keep that source order.
-        paragraph.Elements<W.Run>().First().Append(peer);
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, header => {
+            W.Paragraph paragraph = header.ChildElements.OfType<W.Paragraph>().Single();
+            DW.Anchor original = paragraph.Descendants<DW.Anchor>().Single();
+            original.GetFirstChild<DW.DocProperties>()!.Id = 1U;
+            var peer = original.Ancestors<DocumentFormat.OpenXml.AlternateContent>().Single().CloneNode(true);
+            peer.Descendants<DW.DocProperties>().Single().Id = 2U;
+            peer.Descendants<W.Text>().Single().Text = "PEERBOX";
+            // The retained input places the cloned peer in the PREFIX run before
+            // the original BOX. Equal-depth paints keep that source order.
+            paragraph.Elements<W.Run>().First().Append(peer);
+        });
         return document;
     }
 
@@ -252,7 +256,7 @@ public partial class Word {
         _ = later.PageSetup.Header;
         later.PageSetup.DifferentFirstPage = true;
         WordHeaderFooter story = later.PageSetup.FirstPageHeader;
-        foreach (var child in story.ChildElements.ToArray()) child.Remove();
+        ClearRunningStory(story);
         WordParagraph paragraph = story.AddParagraph("PREFIX");
         if (includeTextBox) {
             paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);

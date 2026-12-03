@@ -28,22 +28,23 @@ public partial class HtmlWordGapClosure {
 
     [Fact]
     public void WordToHtml_NonDefaultMarkedTextHighlightIsAppliedToTheMarkElement() {
-        using WordDocument document = WordDocument.Create();
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+        using WordDocument source = WordDocument.Create();
+        using WordDocument styled = WordPackageFixture.Edit(source, package => WordPackageFixture.Styles(package).Append(
             new Style(
                 new StyleName { Val = "Marked text" },
                 new StyleRunProperties(new Highlight { Val = HighlightColorValues.Green })) {
                 Type = StyleValues.Character,
                 StyleId = "HtmlMarkedText"
-            });
-        WordParagraph regular = document.AddParagraph("Regular");
+            }));
+        WordParagraph regular = styled.AddParagraph("Regular");
         regular.SetCharacterStyleId("HtmlMarkedText");
-        WordParagraph equationAdjacent = document.AddParagraph();
-        equationAdjacent._paragraph.Append(
-            new Run(
-                new RunProperties(new RunStyle { Val = "HtmlMarkedText" }),
-                new Text("Adjacent")),
-            new M.OfficeMath(new M.Run(new M.Text("x"))));
+        styled.AddParagraph();
+        using WordDocument document = WordPackageFixture.Edit(styled, package =>
+            WordPackageFixture.Body(package).Elements<Paragraph>().Last().Append(
+                new Run(
+                    new RunProperties(new RunStyle { Val = "HtmlMarkedText" }),
+                    new Text("Adjacent")),
+                new M.OfficeMath(new M.Run(new M.Text("x")))));
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true });
 

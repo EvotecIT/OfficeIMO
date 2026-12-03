@@ -5,6 +5,7 @@ using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using WP14 = DocumentFormat.OpenXml.Office2010.Word.Drawing;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -77,15 +78,17 @@ namespace OfficeIMO.Tests {
                 WordChart chart = document.AddChart("Anchored");
                 chart.AddCategories(new List<string> { "A", "B" });
                 chart.AddBar("Series", new List<int> { 1, 2 }, OfficeIMO.OfficeColor.Green);
-                ConvertChartToPageAnchor(chart, 36, 72);
-                DW.Anchor anchor = chart.Drawing!.Anchor!;
-                anchor.Append(new WP14.RelativeWidth(
-                    new WP14.PercentageWidth("50000")) {
-                    ObjectId = WP14.SizeRelativeHorizontallyValues.Page
-                });
-                anchor.Append(new WP14.RelativeHeight(
-                    new WP14.PercentageHeight("50000")) {
-                    RelativeFrom = WP14.SizeRelativeVerticallyValues.Page
+                ConvertChartToPageAnchor(document, chart, 36, 72);
+                EditChartDrawing(document, chart, drawing => {
+                    DW.Anchor anchor = drawing.Anchor!;
+                    anchor.Append(new WP14.RelativeWidth(
+                        new WP14.PercentageWidth("50000")) {
+                        ObjectId = WP14.SizeRelativeHorizontallyValues.Page
+                    });
+                    anchor.Append(new WP14.RelativeHeight(
+                        new WP14.PercentageHeight("50000")) {
+                        RelativeFrom = WP14.SizeRelativeVerticallyValues.Page
+                    });
                 });
 
                 Assert.True(chart.TryGetLayoutSnapshot(out WordDrawingLayoutInfo layout));
@@ -96,8 +99,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(72D, layout.VerticalOffsetPoints!.Value, 6);
                 Assert.Equal(WordDrawingWrapKind.Square, layout.Wrap);
                 chart.SetSize(OfficeIMO.OfficeLength.Pixels(400),OfficeIMO.OfficeLength.Pixels(200));
-                Assert.Null(anchor.GetFirstChild<WP14.RelativeWidth>());
-                Assert.Null(anchor.GetFirstChild<WP14.RelativeHeight>());
+                DW.Anchor resized = ReadChartDrawing(chart).Anchor!;
+                Assert.Null(resized.GetFirstChild<WP14.RelativeWidth>());
+                Assert.Null(resized.GetFirstChild<WP14.RelativeHeight>());
                 document.Save();
             }
 
@@ -143,11 +147,13 @@ namespace OfficeIMO.Tests {
                 WordChart chart = document.AddChart("Simple position");
                 chart.AddCategories(new List<string> { "A" });
                 chart.AddBar("Series", new List<int> { 1 }, OfficeIMO.OfficeColor.Blue);
-                ConvertChartToPageAnchor(chart, 300, 400);
-                DW.Anchor anchor = chart.Drawing!.Anchor!;
-                anchor.SimplePos = true;
-                anchor.SimplePosition!.X = (long)(21D * 12700D);
-                anchor.SimplePosition.Y = (long)(33D * 12700D);
+                ConvertChartToPageAnchor(document, chart, 300, 400);
+                EditChartDrawing(document, chart, drawing => {
+                    DW.Anchor anchor = drawing.Anchor!;
+                    anchor.SimplePos = true;
+                    anchor.SimplePosition!.X = (long)(21D * 12700D);
+                    anchor.SimplePosition.Y = (long)(33D * 12700D);
+                });
 
                 Assert.True(chart.TryGetLayoutSnapshot(out WordDrawingLayoutInfo layout));
                 Assert.True(layout.UsesSimplePosition);
@@ -169,8 +175,16 @@ namespace OfficeIMO.Tests {
             Assert.Empty(reloaded.ValidateDocument());
         }
 
-        private static void ConvertChartToPageAnchor(WordChart chart, double leftPoints, double topPoints) {
-            DocumentFormat.OpenXml.Wordprocessing.Drawing drawing = chart.Drawing!;
+        private static DocumentFormat.OpenXml.Wordprocessing.Drawing ReadChartDrawing(WordChart chart) =>
+            WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(chart.DrawingElement);
+
+        private static void EditChartDrawing(WordDocument document, WordChart chart, Action<DocumentFormat.OpenXml.Wordprocessing.Drawing> edit) =>
+            WordNodeXml.Edit(document, chart.DrawingElement, edit);
+
+        private static void ConvertChartToPageAnchor(WordDocument document, WordChart chart, double leftPoints, double topPoints) =>
+            EditChartDrawing(document, chart, drawing => ConvertDrawingToPageAnchor(drawing, leftPoints, topPoints));
+
+        private static void ConvertDrawingToPageAnchor(DocumentFormat.OpenXml.Wordprocessing.Drawing drawing, double leftPoints, double topPoints) {
             Inline inline = drawing.Inline!;
             var anchor = new DW.Anchor {
                 DistanceFromTop = 0U,

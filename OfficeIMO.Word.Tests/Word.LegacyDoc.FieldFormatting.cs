@@ -159,10 +159,6 @@ public partial class Word {
         }
     }
 
-    // Other test files append through the SDK elements this returns.
-    private static W.Paragraph[] CreateFieldFormattingStories(WordDocument source) =>
-        CreateFieldFormattingStoryParagraphs(source).Select(paragraph => paragraph._paragraph).ToArray();
-
     private static WordParagraph[] CreateFieldFormattingStoryParagraphs(WordDocument source) {
         _ = source.PageSetup.Header;
         WordParagraph notes = source.AddParagraph("References");

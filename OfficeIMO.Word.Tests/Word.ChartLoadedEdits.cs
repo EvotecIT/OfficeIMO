@@ -2,6 +2,7 @@ using OfficeIMO.Word;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
+using OfficeIMO.TestSupport.OpenXml;
 
 namespace OfficeIMO.Tests;
 
@@ -89,8 +90,10 @@ public sealed class WordChartLoadedEditTests {
                 title.PrependChild(new C.ChartText(new C.StringReference(new C.Formula("Sheet1!$A$1"),
                     new C.StringCache(new C.PointCount { Val = 1U }, new C.StringPoint(new C.NumericValue("Old")) { Index = 0U })))) ;
             });
-            var runs = CreateBarChart(document).ChartPart!.ChartSpace!.Descendants<C.Title>().First();
-            runs.Descendants<A.Run>().Single().InsertAfterSelf(new A.Run(new A.Text(" by region")));
+            WordChartXml.Edit(document, CreateBarChart(document), space => {
+                var runs = space.Descendants<C.Title>().First();
+                runs.Descendants<A.Run>().Single().InsertAfterSelf(new A.Run(new A.Text(" by region")));
+            });
         });
 
         WordChart referenceChart = reloaded.Charts[0];

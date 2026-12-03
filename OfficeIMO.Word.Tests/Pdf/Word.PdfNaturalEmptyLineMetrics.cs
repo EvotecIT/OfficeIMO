@@ -54,7 +54,7 @@ public partial class Word {
             "footer" => document.PageSetup.Footer,
             _ => null
         };
-        if (running != null) foreach (var element in running.ChildElements.ToArray()) element.Remove();
+        if (running != null) ClearRunningStory(running);
         WordParagraph Add(string text) => running != null ? running.AddParagraph(text) : cell != null
             ? cell.AddParagraph(text, removeExistingParagraphs: cell.Paragraphs.Count == 1 && cell.Paragraphs[0].Text.Length == 0)
             : document.AddParagraph(text);

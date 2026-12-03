@@ -13,7 +13,7 @@ public partial class WordSection {
     /// </summary>
     private bool TryRemoveOwnedSection() {
         if (_document._ownedModel is not { } model || _ownedSectionNode.IsNone || _document.IsOwnedReadOnly ||
-            _document.Sections.Count < 2) return false;
+            _document.Sections.Count == 0) return false;
         HashSet<int> numberingIds = CollectOwnedNumberingIds(model);
 
         foreach (WordElement element in ElementsByType.ToList()) {

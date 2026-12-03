@@ -127,6 +127,9 @@ namespace OfficeIMO.Word {
             return Reserve(document, count);
         }
 
+        /// <summary>Makes the next reservation rescan the owned package for ids added outside the allocator.</summary>
+        internal static void Invalidate(WordPackageModel model) => OwnedReservations.Remove(model);
+
         /// <summary>Makes the next reservation rescan the package for ids added outside the allocator.</summary>
         internal static void Invalidate(WordprocessingDocument document) {
             ArgumentNullException.ThrowIfNull(document);

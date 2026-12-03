@@ -160,15 +160,17 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_ExportsDirectAndStyleNumberedListsInsideTableCells() {
-            using var doc = WordDocument.Create();
-            WordList steps = doc.AddList(WordListStyle.Numbered);
+            using var source = WordDocument.Create();
+            WordList steps = source.AddList(WordListStyle.Numbered);
             steps.AddItem("Body step");
-            doc._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(
-                new StyleName { Val = "CellSteps" },
-                new StyleParagraphProperties(new NumberingProperties(
-                    new NumberingLevelReference { Val = 0 }, new NumberingId { Val = steps.NumberId }))) {
-                Type = StyleValues.Paragraph, StyleId = "CellSteps"
-            });
+            int numberId = steps.NumberId;
+            using var doc = WordPackageFixture.Edit(source, package =>
+                package.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(new Style(
+                    new StyleName { Val = "CellSteps" },
+                    new StyleParagraphProperties(new NumberingProperties(
+                        new NumberingLevelReference { Val = 0 }, new NumberingId { Val = numberId }))) {
+                    Type = StyleValues.Paragraph, StyleId = "CellSteps"
+                }));
 
             var table = doc.AddTable(2, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Procedure";
@@ -400,12 +402,13 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_ProjectsEquationInsideVisibleRevisionWrapper() {
-            using var doc = WordDocument.Create();
-            WordParagraph paragraph = doc.AddParagraph("Formula:");
-            paragraph._paragraph.Append(new MoveToRun(new M.OfficeMath(new M.Run(new M.Text("tracked")))) {
-                Id = "1",
-                Author = "Reviewer"
-            });
+            using var source = WordDocument.Create();
+            source.AddParagraph("Formula:");
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.LastParagraph(package).Append(new MoveToRun(new M.OfficeMath(new M.Run(new M.Text("tracked")))) {
+                    Id = "1",
+                    Author = "Reviewer"
+                }));
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
@@ -415,23 +418,26 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_PreservesBodyAndCellBlockContentControlsInOrder() {
-            using var document = WordDocument.Create();
-            WordParagraph before = document.AddParagraph("Before control");
-            WordTable table = document.AddTable(1, 1);
-            WordTableCell cell = table.Rows[0].Cells[0];
-            cell.Paragraphs[0].Text = "Cell before";
-            cell.SdkCell().Append(
-                new SdtBlock(new SdtContentBlock(new Paragraph(new Run(new Text("Controlled table"))))),
-                new Paragraph(new Run(new Text("Cell after"))));
-            document.AddParagraph("After control");
-            table._table.Remove();
-            before._paragraph.InsertAfterSelf(
-                new SdtBlock(new SdtContentBlock(
-                    new Paragraph(new Run(new Text("Controlled paragraph"))),
-                    new SdtBlock(
-                        new SdtProperties(new SdtContentDocPartObject(new DocPartGallery { Val = "Cover Pages" })),
-                        new SdtContentBlock(new Paragraph(new Run(new Text("Cached cover title"))))),
-                    new SdtBlock(new SdtContentBlock(table._table)))));
+            using var source = WordDocument.Create();
+            source.AddParagraph("Before control");
+            source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell before";
+            source.AddParagraph("After control");
+            using var document = WordPackageFixture.Edit(source, package => {
+                Body body = WordPackageFixture.Body(package);
+                Table table = body.Elements<Table>().Single();
+                table.Descendants<DocumentFormat.OpenXml.Wordprocessing.TableCell>().Single().Append(
+                    new SdtBlock(new SdtContentBlock(new Paragraph(new Run(new Text("Controlled table"))))),
+                    new Paragraph(new Run(new Text("Cell after"))));
+                Paragraph before = body.Elements<Paragraph>().Single(paragraph => paragraph.InnerText == "Before control");
+                table.Remove();
+                before.InsertAfterSelf(
+                    new SdtBlock(new SdtContentBlock(
+                        new Paragraph(new Run(new Text("Controlled paragraph"))),
+                        new SdtBlock(
+                            new SdtProperties(new SdtContentDocPartObject(new DocPartGallery { Val = "Cover Pages" })),
+                            new SdtContentBlock(new Paragraph(new Run(new Text("Cached cover title"))))),
+                        new SdtBlock(new SdtContentBlock(table)))));
+            });
 
             using var result = document.ToMarkdown(null, out OfficeConversionReport report);
             Assert.Collection(result.Blocks,
@@ -458,14 +464,15 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_ProjectsEquationInsideInlineContentControl() {
-            using var doc = WordDocument.Create();
-            WordParagraph paragraph = doc.AddParagraph("Formula:");
-            paragraph._paragraph.Append(new SdtRun(
-                new SdtProperties(new SdtId { Val = 2076 }),
-                new SdtContentRun(
-                    new Run(new Text(" control-prefix ")),
-                    new M.OfficeMath(new M.Run(new M.Text("controlled"))),
-                    new Run(new Text(" control-suffix")))));
+            using var source = WordDocument.Create();
+            source.AddParagraph("Formula:");
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.LastParagraph(package).Append(new SdtRun(
+                    new SdtProperties(new SdtId { Val = 2076 }),
+                    new SdtContentRun(
+                        new Run(new Text(" control-prefix ")),
+                        new M.OfficeMath(new M.Run(new M.Text("controlled"))),
+                        new Run(new Text(" control-suffix"))))));
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
@@ -478,14 +485,15 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_ProjectsEquationAndSurroundingTextInsideHyperlink() {
-            using var doc = WordDocument.Create();
-            WordParagraph paragraph = doc.AddParagraph("outer ");
-            paragraph._paragraph.Append(new Hyperlink(
-                new Run(new RunProperties(new Bold()), new Text("link-prefix ")),
-                new M.OfficeMath(new M.Run(new M.Text("linked"))),
-                new Run(new RunProperties(new Italic()), new Text(" link-suffix"))) {
-                Anchor = "target"
-            });
+            using var source = WordDocument.Create();
+            source.AddParagraph("outer ");
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.LastParagraph(package).Append(new Hyperlink(
+                    new Run(new RunProperties(new Bold()), new Text("link-prefix ")),
+                    new M.OfficeMath(new M.Run(new M.Text("linked"))),
+                    new Run(new RunProperties(new Italic()), new Text(" link-suffix"))) {
+                    Anchor = "target"
+                }));
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
@@ -501,20 +509,22 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_ExpandsHyperlinkWhoseEquationContentIsWrappedByInlineControl() {
-            using var doc = WordDocument.Create();
-            WordParagraph paragraph = doc.AddParagraph("before ");
-            HyperlinkRelationship relationship = doc._wordprocessingDocument.MainDocumentPart!
-                .AddHyperlinkRelationship(new Uri("https://officeimo.net/wrapped-equation"), true);
-            paragraph._paragraph.Append(new Hyperlink(
-                new SdtRun(
-                    new SdtProperties(new SdtId { Val = 2078 }),
-                    new SdtContentRun(
-                        new Run(new Text("wrapped-prefix ")),
-                        new M.OfficeMath(new M.Run(new M.Text("nested-math-value"))),
-                        new Run(new Text(" wrapped-suffix"))))) {
-                Id = relationship.Id
+            using var source = WordDocument.Create();
+            source.AddParagraph("before ");
+            using var doc = WordPackageFixture.Edit(source, package => {
+                HyperlinkRelationship relationship = package.MainDocumentPart!
+                    .AddHyperlinkRelationship(new Uri("https://officeimo.net/wrapped-equation"), true);
+                WordPackageFixture.LastParagraph(package).Append(new Hyperlink(
+                    new SdtRun(
+                        new SdtProperties(new SdtId { Val = 2078 }),
+                        new SdtContentRun(
+                            new Run(new Text("wrapped-prefix ")),
+                            new M.OfficeMath(new M.Run(new M.Text("nested-math-value"))),
+                            new Run(new Text(" wrapped-suffix"))))) {
+                    Id = relationship.Id
+                });
             });
-            paragraph.AddText(" after");
+            doc.Paragraphs[0].AddText(" after");
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
@@ -528,15 +538,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_PreservesBreakSharingAHyperlinkWithEquation() {
-            using var doc = WordDocument.Create();
-            WordParagraph paragraph = doc.AddParagraph("outer ");
-            paragraph._paragraph.Append(new Hyperlink(
-                new Run(new Text("prefix")),
-                new M.OfficeMath(new M.Run(new M.Text("linked"))),
-                new Run(new Break()),
-                new Run(new Text("suffix"))) {
-                Anchor = "target"
-            });
+            using var source = WordDocument.Create();
+            source.AddParagraph("outer ");
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.LastParagraph(package).Append(new Hyperlink(
+                    new Run(new Text("prefix")),
+                    new M.OfficeMath(new M.Run(new M.Text("linked"))),
+                    new Run(new Break()),
+                    new Run(new Text("suffix"))) {
+                    Anchor = "target"
+                }));
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
@@ -549,17 +560,18 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_PreservesFormControlValueSharingContainerWithEquation() {
-            using var doc = WordDocument.Create();
-            _ = doc._wordprocessingDocument;
-            WordParagraph paragraph = doc.AddParagraph("Choice: ");
+            using var source = WordDocument.Create();
+            WordParagraph paragraph = source.AddParagraph("Choice: ");
             WordDropDownList dropDown = paragraph.AddDropDownList(new[] { "First", "Selected" }, "Equation choice", "EquationChoice");
             dropDown.SelectedValue = "Selected";
-            SdtContentRun content = Assert.IsType<SdtRun>(dropDown.Node.SdkElement).SdtContentRun!;
-            Run displayRun = Assert.Single(content.Elements<Run>());
-            displayRun.Remove();
-            content.Append(
-                new M.OfficeMath(new M.Run(new M.Text("selected-equation"))),
-                displayRun);
+            using var doc = WordPackageFixture.Edit(source, package => {
+                SdtContentRun content = WordPackageFixture.Body(package).Descendants<SdtRun>().Single().SdtContentRun!;
+                Run displayRun = Assert.Single(content.Elements<Run>());
+                displayRun.Remove();
+                content.Append(
+                    new M.OfficeMath(new M.Run(new M.Text("selected-equation"))),
+                    displayRun);
+            });
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
@@ -575,12 +587,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_PreservesPictureControlSharingContainerWithEquation() {
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
-            using var doc = WordDocument.Create();
-            _ = doc._wordprocessingDocument;
-            WordParagraph paragraph = doc.AddParagraph("Picture: ");
-            WordPictureControl picture = paragraph.AddPictureControl(imagePath, alias: "Equation picture", tag: "EquationPicture");
-            Assert.IsType<SdtRun>(picture.Node.SdkElement).SdtContentRun!.Append(
-                new M.OfficeMath(new M.Run(new M.Text("picture-equation"))));
+            using var source = WordDocument.Create();
+            WordParagraph paragraph = source.AddParagraph("Picture: ");
+            paragraph.AddPictureControl(imagePath, alias: "Equation picture", tag: "EquationPicture");
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.Body(package).Descendants<SdtRun>().Single().SdtContentRun!.Append(
+                    new M.OfficeMath(new M.Run(new M.Text("picture-equation")))));
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
 
@@ -591,14 +603,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_ExportsComplexEqFieldOnceAsMathFence() {
-            using var doc = WordDocument.Create();
-            WordParagraph paragraph = doc.AddParagraph("before ");
-            paragraph._paragraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" EQ \\f(a,b) ")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("(a)/(b)")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            using var source = WordDocument.Create();
+            source.AddParagraph("before ");
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.LastParagraph(package).Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" EQ \\f(a,b) ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("(a)/(b)")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+            WordParagraph paragraph = doc.Paragraphs[0];
             paragraph.AddText(" after");
 
             string markdown = ((doc.ToMarkdown().ToMarkdown()));
@@ -611,14 +625,16 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_PageBreakPathDoesNotDuplicateComplexEqCachedResult() {
-            using var doc = WordDocument.Create();
-            WordParagraph paragraph = doc.AddParagraph("before ");
-            paragraph._paragraph.Append(
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-                new Run(new FieldCode(" EQ \\f(a,b) ")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
-                new Run(new Text("(a)/(b)")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            using var source = WordDocument.Create();
+            source.AddParagraph("before ");
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.LastParagraph(package).Append(
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
+                    new Run(new FieldCode(" EQ \\f(a,b) ")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+                    new Run(new Text("(a)/(b)")),
+                    new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
+            WordParagraph paragraph = doc.Paragraphs[0];
             paragraph.AddBreak(WordBreakType.Page);
             paragraph.AddText(" after");
 
@@ -713,12 +729,13 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_Preserves_Text_Around_Run_Level_PageBreaks() {
-            using var doc = WordDocument.Create();
-            var paragraph = doc.AddParagraph();
-            paragraph._paragraph.Append(new Run(
-                new Text("Before"),
-                new Break { Type = BreakValues.Page },
-                new Text("After")));
+            using var source = WordDocument.Create();
+            source.AddParagraph();
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.LastParagraph(package).Append(new Run(
+                    new Text("Before"),
+                    new Break { Type = BreakValues.Page },
+                    new Text("After"))));
 
             MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions());
 
@@ -731,14 +748,15 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_Detects_PageBreak_After_TextWrapping_Break_In_Same_Run() {
-            using var doc = WordDocument.Create();
-            var paragraph = doc.AddParagraph();
-            paragraph._paragraph.Append(new Run(
-                new Text("Before"),
-                new Break(),
-                new Text("Middle"),
-                new Break { Type = BreakValues.Page },
-                new Text("After")));
+            using var source = WordDocument.Create();
+            source.AddParagraph();
+            using var doc = WordPackageFixture.Edit(source, package =>
+                WordPackageFixture.LastParagraph(package).Append(new Run(
+                    new Text("Before"),
+                    new Break(),
+                    new Text("Middle"),
+                    new Break { Type = BreakValues.Page },
+                    new Text("After"))));
 
             MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions());
 
@@ -1074,16 +1092,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordChart_TryGetSnapshot_Uses_Max_Value_Count_For_Fallback_Categories() {
-            using var doc = WordDocument.Create();
-            var chart = doc.AddChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            chart.AddBar("Forecast", new System.Collections.Generic.List<int> { 11, 21, 31 }, OfficeColor.SeaGreen);
+            using var source = WordDocument.Create();
+            var created = source.AddChart("Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
+            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
+            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            created.AddBar("Forecast", new System.Collections.Generic.List<int> { 11, 21, 31 }, OfficeColor.SeaGreen);
 
-            var chartPart = Assert.Single(doc.MainDocumentPartRoot.ChartParts);
-            foreach (var categoryAxisData in chartPart.ChartSpace!.Descendants<C.CategoryAxisData>().ToList()) {
-                categoryAxisData.Remove();
-            }
+            using var doc = WordPackageFixture.Edit(source, package => {
+                var chartPart = Assert.Single(package.MainDocumentPart!.ChartParts);
+                foreach (var categoryAxisData in chartPart.ChartSpace!.Descendants<C.CategoryAxisData>().ToList()) {
+                    categoryAxisData.Remove();
+                }
+            });
+            WordChart chart = Assert.Single(doc.Charts);
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             Assert.Equal(new[] { "Category 1", "Category 2", "Category 3" }, snapshot.Data.Categories);
@@ -1110,22 +1131,25 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordChart_TryGetSnapshot_Prefers_Later_Real_Categories_Over_Early_Fallback() {
-            using var doc = WordDocument.Create();
-            var chart = doc.AddChart("Regional Pipeline",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("No categories", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
-            chart.AddBar("Real categories", new System.Collections.Generic.List<int> { 8, 14 }, OfficeColor.SeaGreen);
+            using var source = WordDocument.Create();
+            var created = source.AddChart("Regional Pipeline",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
+            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
+            created.AddBar("No categories", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            created.AddBar("Real categories", new System.Collections.Generic.List<int> { 8, 14 }, OfficeColor.SeaGreen);
 
-            C.BarChartSeries firstSeries = doc._wordprocessingDocument.MainDocumentPart!
-                .ChartParts
-                .First()
-                .ChartSpace!
-                .GetFirstChild<C.Chart>()!
-                .PlotArea!
-                .GetFirstChild<C.BarChart>()!
-                .Elements<C.BarChartSeries>()
-                .First();
-            firstSeries.GetFirstChild<C.CategoryAxisData>()?.Remove();
+            using var doc = WordPackageFixture.Edit(source, package => {
+                C.BarChartSeries firstSeries = package.MainDocumentPart!
+                    .ChartParts
+                    .First()
+                    .ChartSpace!
+                    .GetFirstChild<C.Chart>()!
+                    .PlotArea!
+                    .GetFirstChild<C.BarChart>()!
+                    .Elements<C.BarChartSeries>()
+                    .First();
+                firstSeries.GetFirstChild<C.CategoryAxisData>()?.Remove();
+            });
+            WordChart chart = Assert.Single(doc.Charts);
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
 
@@ -1134,69 +1158,78 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordChart_TryGetSnapshot_Rejects_Inflated_Cache_PointCounts() {
-            using var doc = WordDocument.Create();
-            var chart = doc.AddChart("Inflated cache",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            using var source = WordDocument.Create();
+            var created = source.AddChart("Inflated cache",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
+            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
+            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
 
-            C.ChartSpace? chartSpace = doc._wordprocessingDocument.MainDocumentPart!
-                .ChartParts
-                .First()
-                .ChartSpace;
-            Assert.NotNull(chartSpace);
-            foreach (C.PointCount pointCount in chartSpace!.Descendants<C.PointCount>()) {
-                pointCount.Val = 1_000_000U;
-            }
+            using var doc = WordPackageFixture.Edit(source, package => {
+                C.ChartSpace? chartSpace = package.MainDocumentPart!
+                    .ChartParts
+                    .First()
+                    .ChartSpace;
+                Assert.NotNull(chartSpace);
+                foreach (C.PointCount pointCount in chartSpace!.Descendants<C.PointCount>()) {
+                    pointCount.Val = 1_000_000U;
+                }
+            });
+            WordChart chart = Assert.Single(doc.Charts);
 
-            string before = chartSpace.OuterXml;
+            string before = ChartSpaceXml(doc);
             Assert.False(chart.TryGetSnapshot(out _));
-            Assert.Equal(before, chartSpace.OuterXml);
+            Assert.Equal(before, ChartSpaceXml(doc));
         }
 
         [Fact]
         public void WordChart_TryGetSnapshot_Rejects_Mixed_Unsupported_Chart_Plots() {
-            using var doc = WordDocument.Create();
-            var chart = doc.AddChart("Mixed plots",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
+            using var source = WordDocument.Create();
+            var created = source.AddChart("Mixed plots",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
+            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
+            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.CornflowerBlue);
 
-            C.PlotArea plotArea = doc._wordprocessingDocument.MainDocumentPart!
-                .ChartParts
-                .First()
-                .ChartSpace!
-                .GetFirstChild<C.Chart>()!
-                .PlotArea!;
-            plotArea.Append(new C.BubbleChart());
+            using var doc = WordPackageFixture.Edit(source, package => {
+                C.PlotArea plotArea = package.MainDocumentPart!
+                    .ChartParts
+                    .First()
+                    .ChartSpace!
+                    .GetFirstChild<C.Chart>()!
+                    .PlotArea!;
+                plotArea.Append(new C.BubbleChart());
+            });
+            WordChart chart = Assert.Single(doc.Charts);
 
             Assert.False(chart.TryGetSnapshot(out _));
         }
 
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Resolves_Theme_Series_Colors() {
-            using var doc = WordDocument.Create(new WordCreateOptions {
+            using var source = WordDocument.Create(new WordCreateOptions {
                 Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
                     accent1: OfficeColor.ParseHex("4472C4"), textMuted: OfficeColor.ParseHex("44546A")))
             });
-            var chart = doc.AddChart("Theme Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.Black);
+            var created = source.AddChart("Theme Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
+            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
+            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.Black);
 
-            C.BarChartSeries seriesElement = doc._wordprocessingDocument.MainDocumentPart!
-                .ChartParts
-                .First()
-                .ChartSpace!
-                .GetFirstChild<C.Chart>()!
-                .PlotArea!
-                .GetFirstChild<C.BarChart>()!
-                .Elements<C.BarChartSeries>()
-                .Single();
-            C.ChartShapeProperties shapeProperties = seriesElement.GetFirstChild<C.ChartShapeProperties>()!;
-            shapeProperties.RemoveAllChildren<A.SolidFill>();
-            var schemeColor = new A.SchemeColor { Val = A.SchemeColorValues.Accent1 };
-            schemeColor.Append(new A.LuminanceModulation { Val = 50000 });
-            schemeColor.Append(new A.LuminanceOffset { Val = 20000 });
-            schemeColor.Append(new A.AlphaModulation { Val = 50000 });
-            shapeProperties.Append(new A.SolidFill(schemeColor));
+            using var doc = WordPackageFixture.Edit(source, package => {
+                C.BarChartSeries seriesElement = package.MainDocumentPart!
+                    .ChartParts
+                    .First()
+                    .ChartSpace!
+                    .GetFirstChild<C.Chart>()!
+                    .PlotArea!
+                    .GetFirstChild<C.BarChart>()!
+                    .Elements<C.BarChartSeries>()
+                    .Single();
+                C.ChartShapeProperties shapeProperties = seriesElement.GetFirstChild<C.ChartShapeProperties>()!;
+                shapeProperties.RemoveAllChildren<A.SolidFill>();
+                var schemeColor = new A.SchemeColor { Val = A.SchemeColorValues.Accent1 };
+                schemeColor.Append(new A.LuminanceModulation { Val = 50000 });
+                schemeColor.Append(new A.LuminanceOffset { Val = 20000 });
+                schemeColor.Append(new A.AlphaModulation { Val = 50000 });
+                shapeProperties.Append(new A.SolidFill(schemeColor));
+            });
+            WordChart chart = Assert.Single(doc.Charts);
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             var series = Assert.Single(snapshot.Data.Series);
@@ -1221,26 +1254,29 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Resolves_Theme_Alias_Series_Colors() {
-            using var doc = WordDocument.Create(new WordCreateOptions {
+            using var source = WordDocument.Create(new WordCreateOptions {
                 Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(
                     accent1: OfficeColor.ParseHex("4472C4"), textMuted: OfficeColor.ParseHex("44546A")))
             });
-            var chart = doc.AddChart("Theme Alias Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
-            chart.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.Black);
+            var created = source.AddChart("Theme Alias Revenue",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
+            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2" });
+            created.AddBar("Actual", new System.Collections.Generic.List<int> { 10, 20 }, OfficeColor.Black);
 
-            C.BarChartSeries seriesElement = doc._wordprocessingDocument.MainDocumentPart!
-                .ChartParts
-                .First()
-                .ChartSpace!
-                .GetFirstChild<C.Chart>()!
-                .PlotArea!
-                .GetFirstChild<C.BarChart>()!
-                .Elements<C.BarChartSeries>()
-                .Single();
-            C.ChartShapeProperties shapeProperties = seriesElement.GetFirstChild<C.ChartShapeProperties>()!;
-            shapeProperties.RemoveAllChildren<A.SolidFill>();
-            shapeProperties.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text2 }));
+            using var doc = WordPackageFixture.Edit(source, package => {
+                C.BarChartSeries seriesElement = package.MainDocumentPart!
+                    .ChartParts
+                    .First()
+                    .ChartSpace!
+                    .GetFirstChild<C.Chart>()!
+                    .PlotArea!
+                    .GetFirstChild<C.BarChart>()!
+                    .Elements<C.BarChartSeries>()
+                    .Single();
+                C.ChartShapeProperties shapeProperties = seriesElement.GetFirstChild<C.ChartShapeProperties>()!;
+                shapeProperties.RemoveAllChildren<A.SolidFill>();
+                shapeProperties.Append(new A.SolidFill(new A.SchemeColor { Val = A.SchemeColorValues.Text2 }));
+            });
+            WordChart chart = Assert.Single(doc.Charts);
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             var series = Assert.Single(snapshot.Data.Series);
@@ -1263,24 +1299,27 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WordToMarkdown_VisualFallbackMode_Uses_Line_Outline_Color() {
-            using var doc = WordDocument.Create();
-            var chart = doc.AddChart("Trend",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
-            chart.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2", "Q3" });
-            chart.AddLine("Actual", new System.Collections.Generic.List<int> { 10, 20, 15 }, OfficeColor.Black);
+            using var source = WordDocument.Create();
+            var created = source.AddChart("Trend",width: OfficeIMO.OfficeLength.Pixels(400),height: OfficeIMO.OfficeLength.Pixels(240));
+            created.AddCategories(new System.Collections.Generic.List<string> { "Q1", "Q2", "Q3" });
+            created.AddLine("Actual", new System.Collections.Generic.List<int> { 10, 20, 15 }, OfficeColor.Black);
 
-            C.LineChartSeries seriesElement = doc._wordprocessingDocument.MainDocumentPart!
-                .ChartParts
-                .First()
-                .ChartSpace!
-                .GetFirstChild<C.Chart>()!
-                .PlotArea!
-                .GetFirstChild<C.LineChart>()!
-                .Elements<C.LineChartSeries>()
-                .Single();
-            C.ChartShapeProperties shapeProperties = seriesElement.GetFirstChild<C.ChartShapeProperties>()!;
-            shapeProperties.RemoveAllChildren<A.SolidFill>();
-            shapeProperties.RemoveAllChildren<A.Outline>();
-            shapeProperties.Append(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "CC3366" })));
+            using var doc = WordPackageFixture.Edit(source, package => {
+                C.LineChartSeries seriesElement = package.MainDocumentPart!
+                    .ChartParts
+                    .First()
+                    .ChartSpace!
+                    .GetFirstChild<C.Chart>()!
+                    .PlotArea!
+                    .GetFirstChild<C.LineChart>()!
+                    .Elements<C.LineChartSeries>()
+                    .Single();
+                C.ChartShapeProperties shapeProperties = seriesElement.GetFirstChild<C.ChartShapeProperties>()!;
+                shapeProperties.RemoveAllChildren<A.SolidFill>();
+                shapeProperties.RemoveAllChildren<A.Outline>();
+                shapeProperties.Append(new A.Outline(new A.SolidFill(new A.RgbColorModelHex { Val = "CC3366" })));
+            });
+            WordChart chart = Assert.Single(doc.Charts);
 
             Assert.True(chart.TryGetSnapshot(out var snapshot));
             var series = Assert.Single(snapshot.Data.Series);
@@ -1430,5 +1469,8 @@ namespace OfficeIMO.Tests {
 
             Assert.DoesNotContain("data:image/svg+xml;base64", markdown, StringComparison.Ordinal);
         }
+
+        private static string ChartSpaceXml(WordDocument document) =>
+            WordPackageFixture.Read(document, package => package.MainDocumentPart!.ChartParts.First().ChartSpace!.OuterXml);
     }
 }
