@@ -153,7 +153,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ReopenMaterializedPackage(Stream source) {
-            _packageValue = ExcelPackage.Open(source, readOnly: false, settings: null, ownsSource: false);
+            _packageValue = ExcelPackage.Open(source, readOnly: false, _loadSettings, ownsSource: false);
             _workBookPartValue = GetWorkbookPartOrThrow(_packageValue);
             _sharedStringPart = default;
             _coreProperties = null;
@@ -295,6 +295,7 @@ namespace OfficeIMO.Excel {
                 ExcelDocument document = CreateDocument(package, filePath, ownedOpenStream: packageStream,
                     packageContentTypesKnownNormalized: normalized, persistenceMode: options.PersistenceMode);
                 document._sourceMaxCharactersInPart = maximum;
+                document._loadSettings = settings;
                 document._usesFileBackedPackage = true;
                 document._readSnapshotAllowed = IsPlainLoadSettings(settings);
                 cancellationToken.ThrowIfCancellationRequested();
@@ -378,6 +379,7 @@ namespace OfficeIMO.Excel {
             }
             document._packageCopyOnWriteStream = retainPackageStream ? null : normalizedStream as OfficeCopyOnWriteStream;
             document._sourceMaxCharactersInPart = ReadMaxCharactersInPart(loadSettings);
+            document._loadSettings = loadSettings;
             // The streaming readers apply neither setting, so those loads read through the package.
             document._readSnapshotAllowed = IsPlainLoadSettings(loadSettings);
             return document;

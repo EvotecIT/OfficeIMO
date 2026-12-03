@@ -4,8 +4,8 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
-        // The settings a deferred load opens the package with; set while the package has not been opened.
-        private OfficeOpenXmlLoadSettings? _deferredLoadSettings;
+        // The settings the document was loaded with. The package opens, and reopens after a save, with them.
+        private OfficeOpenXmlLoadSettings? _loadSettings;
         private readonly object _deferredOpenGate = new();
         // Set while one thread opens the package, so the package getters on other threads wait for it to finish.
         private volatile bool _deferredSdkOpening;
@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel {
             Stream stream = OfficePackageLoadSource.CreatePackageStream(bytes, DocumentAccessMode.ReadWrite);
             ExcelPackage package;
             try {
-                package = ExcelPackage.Open(stream, _deferredReadOnly, _deferredLoadSettings, ownsSource: true);
+                package = ExcelPackage.Open(stream, _deferredReadOnly, _loadSettings, ownsSource: true);
             } catch {
                 stream.Dispose();
                 throw;
