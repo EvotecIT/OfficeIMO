@@ -2,10 +2,10 @@ namespace OfficeIMO.Epub;
 
 public static partial class EpubManuscript {
     /// <summary>Plans heading boundaries before cloning so document-local relationships retain their original elements.</summary>
-    private static HashSet<XElement> PlanChapterBoundaries(XElement body, int headingLevel,
+    private static HashSet<XElement> PlanChapterBoundaries(XElement body, EpubManuscriptOptions options,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         var allowed = new HashSet<XElement>();
-        if (headingLevel == 0) return allowed;
+        if (options.ChapterHeadingLevel == 0 && options.ChapterStarts == null) return allowed;
         var boundaries = new List<XElement>();
         var spans = new Dictionary<XElement, (int First, int Last)>();
         var ids = new Dictionary<string, XElement>(StringComparer.Ordinal);
@@ -49,8 +49,7 @@ public static partial class EpubManuscript {
 
         void Visit(XElement element, bool canSplit) {
             token.ThrowIfCancellationRequested();
-            int level = HeadingLevel(element);
-            if (canSplit && level != 0 && level <= headingLevel) {
+            if (canSplit && ChapterStartTitle(element, options) != null) {
                 if (readable) {
                     allowed.Add(element);
                     chapter++;

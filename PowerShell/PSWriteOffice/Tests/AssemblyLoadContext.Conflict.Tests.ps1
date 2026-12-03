@@ -2,7 +2,13 @@ Describe 'Packaged AssemblyLoadContext conflict isolation' {
     It 'loads after a default-context Open XML assembly without sharing the default ALC' {
         $packagedModuleRoot = Join-Path $PSScriptRoot '..\Artefacts\Unpacked\Modules'
         $packagedModule = Join-Path $packagedModuleRoot 'PSWriteOffice'
-        $packagedLoader = Join-Path $packagedModule 'Loader\Core\PowerForge.ModuleLoader.V2.dll'
+        # PowerForge versions its loader assembly name (V2, V4, ...); accept whichever the pinned build emits.
+        $packagedLoaderRoot = Join-Path $packagedModule 'Loader\Core'
+        $packagedLoader = Get-ChildItem -LiteralPath $packagedLoaderRoot -Filter 'PowerForge.ModuleLoader.V*.dll' -File -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+        if (-not $packagedLoader) {
+            $packagedLoader = Join-Path $packagedLoaderRoot 'PowerForge.ModuleLoader.V*.dll'
+        }
         $conflictOpenXmlPath = $env:PSWRITEOFFICE_CONFLICT_OPENXML_PATH
         $requirePackagedSmoke = $env:PSWRITEOFFICE_REQUIRE_ALC_SMOKE -eq 'true'
 

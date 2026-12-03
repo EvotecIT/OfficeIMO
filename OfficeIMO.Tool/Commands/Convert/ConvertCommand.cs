@@ -15,6 +15,8 @@ Usage:
                     [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss]
                     [--diagram-layers screen|print] [--require-no-loss] [--text-only]
                     [--epub-layout auto|reflowable|fixed-layout]
+                    [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>]
+                    [--ocr-provider-assembly <file>]
                     [--epub-profile standard|kobo|send-to-kindle|eink-compact|eink-large] [--epub-grayscale]
   officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>]
                     [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--require-no-loss] [--force]
@@ -36,7 +38,9 @@ MSG to EML reports omitted Outlook-specific metadata. Use --require-no-loss to r
 Other reported fidelity losses block MSG to EML and TNEF (winmail.dat) to MSG.
 EPUB PDF renders styled chapters in reading order and includes a navigation outline.
 Use --text-only to select the Reader text projection for email or EPUB.
-PDF to EPUB defaults to automatic layout selection. Use --epub-layout to choose reflowable or fixed layout.
+PDF to EPUB automatically keeps unresolved pages fixed and reflows the rest. Use --epub-layout to override.
+Use --ocr with --ocr-provider-assembly to recognize pages without body text using Tesseract.
+--ocr-language and --ocr-pages imply OCR. The page ranges restrict recognition without removing pages.
 Kobo output requires a .kepub.epub path. Send to Kindle reports offline compatibility findings.
 The e-ink presets resize supported raster images. Add --epub-grayscale to convert their pixels to grayscale.
 Draw PDF output keeps source page dimensions and uses print-visible layers by default.
@@ -177,9 +181,13 @@ internal sealed class ConvertRoute {
                 case "--diagram-layers":
                 case "--epub-profile":
                 case "--epub-layout":
+                case "--ocr-language":
+                case "--ocr-pages":
+                case "--ocr-provider-assembly":
                     _ = NextValue(args, ref index, token);
                     hasPdfOnlyOption = true;
                     break;
+                case "--ocr":
                 case "--epub-grayscale":
                 case "--allow-legacy-loss":
                 case "--require-no-loss":
