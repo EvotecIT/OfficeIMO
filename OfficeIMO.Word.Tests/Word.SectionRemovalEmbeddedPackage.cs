@@ -21,7 +21,6 @@ public partial class Word {
         Assert.Equal(3, loaded.Sections.Count);
         loaded.Sections[1].RemoveSection();
 
-        Assert.True(loaded.IsSdkDeferred);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(loaded.ToBytes()));
         Assert.Equal(2, reopened.Sections.Count);
         Assert.Equal(new[] { "First section", "Third section" },

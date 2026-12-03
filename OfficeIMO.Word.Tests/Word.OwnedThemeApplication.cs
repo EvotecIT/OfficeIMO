@@ -34,7 +34,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         heading.AddText(" updated").Bold = false;
         document.ApplyTheme(OfficeTheme.Dark);
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal(OfficeTheme.Dark.Name, reopened.Theme.Name);
@@ -44,7 +43,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(WordParagraphStyles.Heading2, savedRun.Style);
         Assert.False(savedRun.Bold);
         Assert.Equal(WordThemeDefaults.PageText(OfficeTheme.Dark), savedRun.Color);
-        Assert.Empty(reopened.OpenXmlSdkFallbacks);
 
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         using Stream xml = package.GetEntry(mainPart)!.Open();
@@ -74,7 +72,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using WordDocument document = WordDocument.Load(fixture);
         document.ApplyTheme(OfficeTheme.Modern);
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.NotEmpty(reopened.Tables);
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);

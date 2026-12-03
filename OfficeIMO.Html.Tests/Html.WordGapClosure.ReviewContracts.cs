@@ -285,7 +285,7 @@ public partial class HtmlWordGapClosure {
                 """<table><caption>Nested caption</caption><tr><td>Value</td></tr></table>"""),
             options);
 
-        OpenXmlElement[] elements = cell.SdkCell().ChildElements
+        OpenXmlElement[] elements = cell.Xml().ChildElements
             .Where(element => element is Table or Paragraph)
             .ToArray();
         Assert.Collection(
@@ -302,7 +302,7 @@ public partial class HtmlWordGapClosure {
 
         cell.AddHtml(HtmlConversionDocument.Parse("""<img alt="">"""));
 
-        Paragraph paragraph = Assert.Single(cell.SdkCell().Elements<Paragraph>());
+        Paragraph paragraph = Assert.Single(cell.Xml().Elements<Paragraph>());
         Assert.Equal("Existing", paragraph.InnerText);
     }
 
@@ -314,7 +314,7 @@ public partial class HtmlWordGapClosure {
 
         cell.AddHtml(HtmlConversionDocument.Parse("""<p>Added</p>"""));
 
-        Paragraph[] paragraphs = cell.SdkCell().Elements<Paragraph>().ToArray();
+        Paragraph[] paragraphs = cell.Xml().Elements<Paragraph>().ToArray();
         Assert.Equal(2, paragraphs.Length);
         Assert.NotNull(paragraphs[0].ParagraphProperties?.GetFirstChild<PageBreakBefore>());
         Assert.Equal(string.Empty, paragraphs[0].InnerText);
@@ -546,7 +546,7 @@ public partial class HtmlWordGapClosure {
 
         cell.AddHtml(HtmlConversionDocument.Parse("""<ul><li>Only item</li></ul>"""));
 
-        Paragraph paragraph = Assert.Single(cell.SdkCell().Elements<Paragraph>());
+        Paragraph paragraph = Assert.Single(cell.Xml().Elements<Paragraph>());
         Assert.Equal("Only item", paragraph.InnerText);
         Assert.Contains(cell.Paragraphs, item => item.IsListItem && item.Text == "Only item");
     }

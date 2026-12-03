@@ -1,3 +1,8 @@
+#if OFFICEIMO_WORD_ENGINE_ALIAS
+extern alias WordEngine;
+using OfficeXmlNode = WordEngine::OfficeIMO.OpenXml.Internal.OfficeXmlNode;
+using OfficeXmlAttribute = WordEngine::OfficeIMO.OpenXml.Internal.OfficeXmlAttribute;
+#endif
 using System.Text;
 using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
@@ -67,17 +72,11 @@ internal static class WordPartXml {
     /// <summary>The section's <c>w:sectPr</c> as the SDK types parse it.</summary>
     internal static W.SectionProperties SectionProperties(WordSection section) {
         OfficeXmlNode node = section.SectionNode;
-        if (node.SdkElement is W.SectionProperties live) return live;
         if (!node.Exists) throw new InvalidOperationException("The section has no section properties.");
         return new W.SectionProperties(Encoding.UTF8.GetString(node.OuterXml()));
     }
 
     internal static void EditSectionProperties(WordSection section, Action<W.SectionProperties> edit) {
-        OfficeXmlNode node = section.SectionNode;
-        if (node.SdkElement is W.SectionProperties live) {
-            edit(live);
-            return;
-        }
         EditNode(section._document, section.EditSectionNode(), xml => new W.SectionProperties(xml), edit);
         section.InvalidateOwnedStories();
     }
@@ -122,7 +121,7 @@ internal static class WordPartXml {
     /// returns the relationship id.
     /// </summary>
     internal static string AddPart(WordDocument document, string relationshipType, string contentType, string namePrefix, string markup) {
-        if (document._ownedModel == null) throw new InvalidOperationException("The document is held by the Open XML SDK.");
+        if (document._ownedModel == null) throw new ObjectDisposedException(nameof(WordDocument));
         WordPartView main = MainPart(document);
         OfficeOpcEditablePackage package = main.Package.OwnedPackage;
         string partName = namePrefix + ".xml";
@@ -156,10 +155,7 @@ internal static class WordPartXml {
 
     private static T? Read<T>(WordPartView? part, Func<string, T> parse) where T : OpenXmlElement {
         if (part == null) return null;
-        // On the SDK, the live root: the part view reads a part the SDK hasn't loaded from its bytes, a copy edits can't reach.
-        if (part.SdkPart != null && WordPackageView.SdkRootElement(part.SdkPart) is T sdk) return sdk;
         OfficeXmlNode root = part.Root;
-        if (root.SdkElement is T live) return live;
         return root.Exists ? parse(Encoding.UTF8.GetString(root.OuterXml())) : null;
     }
 
@@ -172,15 +168,7 @@ internal static class WordPartXml {
 
     private static void Edit<T>(WordDocument document, WordPartView? part, Func<string, T> parse, Action<T> edit) where T : OpenXmlElement {
         if (part == null) throw new InvalidOperationException("The document has no such part.");
-        if (part.SdkPart != null && WordPackageView.SdkRootElement(part.SdkPart) is T sdk) {
-            edit(sdk);
-            return;
-        }
         OfficeXmlNode root = part.Root;
-        if (root.SdkElement is T live) {
-            edit(live);
-            return;
-        }
         if (!root.Exists) throw new InvalidOperationException($"The part {part.PartName} has no markup.");
         EditNode(document, root, parse, edit);
     }

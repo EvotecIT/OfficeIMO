@@ -28,6 +28,7 @@ public partial class Word {
             foreach (W.Paragraph item in body.Elements<W.Paragraph>()
                 .Where(paragraph => paragraph.InnerText is "FIRSTITEM" or "SECONDITEM" or "THIRDITEM").ToList()) item.Remove();
         });
+        CommitRichNote(source, endnote, note);
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string NotesXml() => (endnote ? (OpenXmlElement)WordPartXml.Endnotes(document)! : WordPartXml.Footnotes(document)!).OuterXml;
@@ -60,6 +61,7 @@ public partial class Word {
         note.RemoveAllChildren();
         note.Append(new W.Paragraph(new W.ParagraphProperties(new W.ParagraphStyleId { Val = "NoteHeading" }),
             NoteBodyMarker(endnote: true), RichNoteRun("HEADINGNOTE")), new W.Paragraph(RichNoteRun("FOLLOWINGNOTE")));
+        CommitRichNote(source, true, note);
         Assert.Empty(source.ValidateDocument());
         string original = note.OuterXml;
         using var pdf = PdfPigDocument.Open(source.ToPdf(FootnoteDiagnosticOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

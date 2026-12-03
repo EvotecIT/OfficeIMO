@@ -12,8 +12,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetMeasuresParsedMathMl() {
             using WordDocument document = WordDocument.Create();
             string equationText = new string('"', 1024) + new string('\'', 1024);
-            document.AddParagraph()._paragraph.Append(
-                new M.OfficeMath(new M.Run(new M.Text(equationText))));
+            document.AddParagraph().Edit(xml => xml.Append(
+                new M.OfficeMath(new M.Run(new M.Text(equationText)))));
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false
             }).RequireValue();
@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
             for (int index = 0; index < 1024; index++) {
                 run.Append(new TabChar(), new CarriageReturn(), new Break(), new NoBreakHyphen(), new SoftHyphen());
             }
-            document.AddParagraph()._paragraph.Append(run);
+            document.AddParagraph().Edit(xml => xml.Append(run));
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
@@ -79,9 +79,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_OutputBudgetDoesNotPrechargeTransformedRunFont() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph()._paragraph.Append(new Run(
+            document.AddParagraph().Edit(xml => xml.Append(new Run(
                 new RunProperties(new RunFonts { Ascii = new string('F', 2048) }),
-                new Text("Visible content")));
+                new Text("Visible content"))));
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false,
                 IncludeFontStyles = true

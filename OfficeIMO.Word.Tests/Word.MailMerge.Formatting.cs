@@ -9,14 +9,9 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
-        [Theory]
-#if !NETFRAMEWORK
-        [InlineData(false)]
-#endif
-        [InlineData(true)]
-        public void Test_MailMerge_ClearsSelectedWrappedFieldResultOnly(bool sdkBacking) {
-            using WordDocument document = OpenWordTestDocument(sdkBacking, () => WordDocument.Create());
-            Assert.Equal(sdkBacking, document._ownedModel == null);
+        [Fact]
+        public void Test_MailMerge_ClearsSelectedWrappedFieldResultOnly() {
+            using WordDocument document = WordDocument.Create();
             OfficeXmlNode paragraph = document.AddParagraph().ParagraphNode;
             OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(W, "r"));
             run.Append(run.CreateElement(W, "fldChar")).SetAttribute(W, "fldCharType", "begin");
@@ -48,9 +43,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(extension, run.LastChild);
 
             static void AppendFixtureText(OfficeXmlNode parent, string value) {
-                // A generic SDK child under opaque markup might lack a typed text element.
-                if (parent.SdkElement is OpenXmlElement sdkParent) sdkParent.AppendChild(new Text(value));
-                else parent.Append(parent.CreateElement(W, "t")).SetInnerText(value);
+                parent.Append(parent.CreateElement(W, "t")).SetInnerText(value);
             }
         }
 

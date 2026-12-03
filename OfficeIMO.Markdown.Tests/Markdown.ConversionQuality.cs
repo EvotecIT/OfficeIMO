@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests {
             using var document = markdown.ToWord();
             WordParagraph code = document.Paragraphs.First(paragraph => paragraph.StyleId?.StartsWith("CodeLang_", StringComparison.Ordinal) == true);
             Assert.Single(document.Paragraphs.Where(paragraph => paragraph.StyleId?.StartsWith("CodeLang_", StringComparison.Ordinal) == true)
-                .Select(paragraph => paragraph._paragraph).Distinct());
-            Paragraph element = code._paragraph;
+                .GroupBy(paragraph => paragraph.ParagraphNode).Select(group => group.First().Xml()));
+            Paragraph element = code.Xml();
             Run[] runs = element.Elements<Run>().ToArray();
 
             Assert.Equal("CodeLang_bash", code.StyleId);
@@ -37,10 +37,10 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
             Paragraph code = Assert.Single(document.Paragraphs
                 .Where(paragraph => paragraph.StyleId == "CodeLang_csharp")
-                .Select(paragraph => paragraph._paragraph).Distinct());
+                .GroupBy(paragraph => paragraph.ParagraphNode).Select(group => group.First().Xml()));
 
             Assert.Equal(expectedTwips.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                code.ParagraphProperties!.Indentation!.Left!.Value);
+                (code.ParagraphProperties!.Indentation!.Left ?? code.ParagraphProperties.Indentation.Start)!.Value);
             Assert.Equal("run();", string.Concat(code.Descendants<Text>().Select(text => text.Text)));
             Assert.Empty(document.ValidateDocument());
         }
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             var markdown = Omd.MarkdownDocument.Parse("# Lumen\n\nSee [the changelog](#changelog) and [quick start](#quick-start).\n\n## Quick start\n\nText.\n\n## Changelog\n\nText.\n");
 
             using var document = markdown.ToWord(new MarkdownWordExportOptions(), out var report);
-            var body = document._wordprocessingDocument.MainDocumentPart!.Document!.Body!;
+            var body = WordPartXml.Body(document);
             string[] bookmarks = body.Descendants<BookmarkStart>().Select(bookmark => bookmark.Name!.Value!).ToArray();
             Hyperlink[] links = body.Descendants<Hyperlink>().ToArray();
 
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("quick_start", bookmarks);
             Assert.Equal(new[] { "changelog", "quick_start" }, links.Select(link => link.Anchor?.Value).ToArray());
             Assert.All(links, link => Assert.Null(link.Id));
-            Assert.Empty(document._wordprocessingDocument.MainDocumentPart!.HyperlinkRelationships);
+            Assert.Empty(WordPackageXml.OpenSaved(document).MainDocumentPart!.HyperlinkRelationships);
             // The bookmark wraps the heading paragraph content.
             Paragraph heading = body.Descendants<BookmarkStart>().First(bookmark => bookmark.Name == "changelog").Parent as Paragraph
                 ?? throw new InvalidOperationException("Bookmark is not inside a paragraph.");
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void MarkdownToWord_HeadingStylesHaveAThemeHierarchy() {
             using var document = Omd.MarkdownDocument.Parse("# One\n\n## Two\n\n### Three\n\nBody").ToWord();
-            var main = document._wordprocessingDocument.MainDocumentPart!;
+            var main = WordPackageXml.OpenSaved(document).MainDocumentPart!;
             var styles = main.StyleDefinitionsPart!.Styles!;
             OfficeTheme theme = OfficeTheme.Default;
             var fonts = main.ThemePart!.Theme!.ThemeElements!.FontScheme!;
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
             using var document = applyTheme
                 ? markdown.ToWord(new MarkdownWordExportOptions { ApplyDefaultTheme = true })
                 : markdown.ToWord();
-            var main = document._wordprocessingDocument.MainDocumentPart!;
+            var main = WordPackageXml.OpenSaved(document).MainDocumentPart!;
             var styles = main.StyleDefinitionsPart!.Styles!;
             Style normal = styles.Elements<Style>().Single(item => item.StyleId == "Normal");
             Assert.Equal(ThemeFontValues.MinorAscii, normal.StyleRunProperties!.RunFonts!.AsciiTheme!.Value);

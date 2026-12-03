@@ -89,9 +89,9 @@ public sealed class HtmlTextFormattingReviewWave35Tests {
         AddCapitalizationStyle(source, "InheritedCaps", new Caps());
         AddCapitalizationStyle(source, "InheritedSmallCaps", new SmallCaps());
         WordParagraph caps = source.AddParagraph().AddText("Caps off").SetCharacterStyleId("InheritedCaps");
-        caps._runProperties!.Caps = new Caps { Val = false };
+        caps.EditRun(xml => xml.RunProperties!.Caps = new Caps { Val = false });
         WordParagraph smallCaps = source.AddParagraph().AddText("Small caps off").SetCharacterStyleId("InheritedSmallCaps");
-        smallCaps._runProperties!.SmallCaps = new SmallCaps { Val = false };
+        smallCaps.EditRun(xml => xml.RunProperties!.SmallCaps = new SmallCaps { Val = false });
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true });
 
@@ -110,11 +110,11 @@ public sealed class HtmlTextFormattingReviewWave35Tests {
             new Underline { Val = UnderlineValues.Wave },
             new Strike(),
             new DoubleStrike()));
-        source._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(source, partXml => partXml.Append(style));
         WordParagraph run = source.AddParagraph().AddText("Decorations off").SetCharacterStyleId("InheritedDecorations");
-        run._runProperties!.Underline = new Underline { Val = UnderlineValues.None };
-        run._runProperties.Strike = new Strike { Val = false };
-        run._runProperties.DoubleStrike = new DoubleStrike { Val = false };
+        run.EditRun(xml => xml.RunProperties!.Underline = new Underline { Val = UnderlineValues.None });
+        run.EditRun(xml => xml.RunProperties!.Strike = new Strike { Val = false });
+        run.EditRun(xml => xml.RunProperties!.DoubleStrike = new DoubleStrike { Val = false });
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeRunClasses = true });
 
@@ -131,6 +131,6 @@ public sealed class HtmlTextFormattingReviewWave35Tests {
         var properties = new StyleRunProperties();
         properties.Append(capitalization);
         style.Append(properties);
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(document, partXml => partXml.Append(style));
     }
 }

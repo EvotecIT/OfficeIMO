@@ -17,7 +17,6 @@ public partial class Word {
 
         WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
-        Assert.True(document.IsSdkDeferred);
         WordCaptionListEntry entry = Assert.Single(report.Entries);
         Assert.Contains("Network diagram", entry.Text);
     }
@@ -38,7 +37,6 @@ public partial class Word {
             document.AddParagraph("Body");
 
             Assert.NotNull(document.TableOfContent);
-            Assert.True(document.IsSdkDeferred);
             bytes = document.ToBytes();
         }
 

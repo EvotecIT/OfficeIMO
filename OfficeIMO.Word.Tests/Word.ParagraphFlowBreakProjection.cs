@@ -26,10 +26,10 @@ public partial class Word {
         var paragraph = new W.Paragraph(CreateFlowBreakProjectionRun());
         string sourceXml = paragraph.OuterXml;
 
-        string projected = WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(paragraph), ' ');
+        string projected = WordParagraph.ReadVisibleText(WordNodeXml.Node(paragraph), ' ');
 
         Assert.Equal("\U0001F642LITERAL\u2028BEFORE MIDDLE AFTER", projected);
-        Assert.Equal("\U0001F642LITERAL\u2028BEFORE\u2028MIDDLE\u2028AFTER", WordParagraph.ReadVisibleText(OfficeXmlNode.FromSdk(paragraph)));
+        Assert.Equal("\U0001F642LITERAL\u2028BEFORE\u2028MIDDLE\u2028AFTER", WordParagraph.ReadVisibleText(WordNodeXml.Node(paragraph)));
         Assert.Equal(sourceXml, paragraph.OuterXml);
     }
 

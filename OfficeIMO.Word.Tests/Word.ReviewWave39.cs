@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
 #if WORD_PERFORMANCE_EVIDENCE && !NET472
             long before = GC.GetAllocatedBytesForCurrentThread();
 #endif
-            var occurrences = (IEnumerable)(discover.Invoke(null, new object[] { OfficeIMO.OpenXml.Internal.OfficeXmlNode.FromSdk(body) })
+            var occurrences = (IEnumerable)(discover.Invoke(null, new object[] { WordNodeXml.Node(body) })
                 ?? throw new InvalidOperationException("Merge-field discovery did not return a result."));
             int count = occurrences.Cast<object>().Count();
 #if WORD_PERFORMANCE_EVIDENCE && !NET472

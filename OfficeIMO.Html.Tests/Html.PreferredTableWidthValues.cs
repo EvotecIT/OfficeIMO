@@ -17,7 +17,7 @@ public partial class Html {
         Assert.Equal(new WordTableWidth?[] {
             WordTableWidth.Length(OfficeLength.Points(40)), null, WordTableWidth.Percent(37.02), WordTableWidth.Auto
         }, table.ColumnWidth);
-        Assert.Null(table.Rows[0].Cells[1].SdkCell().TableCellProperties!.TableCellWidth);
+        Assert.Null(table.Rows[0].Cells[1].Xml().TableCellProperties!.TableCellWidth);
         Assert.All(table.GridColumnWidth, width => Assert.True(width > OfficeLength.Zero));
     }
 

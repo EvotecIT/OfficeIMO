@@ -16,11 +16,9 @@ namespace OfficeIMO.Tests {
             document.AddParagraph("Second heading").Style = WordParagraphStyles.Heading2;
 
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
             byte[] bytes = document.ToBytes();
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
 
             using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
@@ -29,7 +27,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal("No headings", stored.TextNoContent);
             Assert.Equal(2, loaded.InspectFields().Count(field => field.FieldType == WordFieldType.PageRef));
 #if NET
-            Assert.True(loaded.IsSdkDeferred);
 #endif
 
             WordPartView glossaryPart = Assert.Single(WordPackageXml.Parts(loaded, WordPackageXml.GlossaryRelationshipType));
@@ -42,22 +39,6 @@ namespace OfficeIMO.Tests {
 
             document.Dispose();
             Assert.Equal("No headings", toc.TextNoContent);
-        }
-
-        [Fact]
-        public void Test_RetainedTableOfContentCanOpenSdkControlAfterDisposal() {
-            using WordDocument document = WordDocument.Create();
-            WordTableOfContent created = document.AddTableOfContent();
-            created.TextNoContent = "First message";
-            WordTableOfContent retained = Assert.IsType<WordTableOfContent>(document.TableOfContent);
-            created.TextNoContent = "Final message";
-#if NET
-            Assert.True(document.IsSdkDeferred);
-#endif
-            document.Dispose();
-
-            Assert.IsType<Body>(retained.SdtBlock.Parent);
-            Assert.Equal("Final message", retained.TextNoContent);
         }
 
         [Fact]
@@ -80,7 +61,6 @@ namespace OfficeIMO.Tests {
             Assert.False(loaded.Settings.UpdateFieldsOnOpen);
             Assert.DoesNotContain(loaded.InspectFields(), field => field.IsDirty);
 #if NET
-            Assert.True(loaded.IsSdkDeferred);
 #endif
         }
 

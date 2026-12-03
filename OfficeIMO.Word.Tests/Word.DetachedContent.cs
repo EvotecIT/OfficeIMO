@@ -43,7 +43,6 @@ public partial class Word {
         added.Bold = true;
         more.Italic = true;
         created.AddText(" tail").Underline = WordUnderlineStyle.Single;
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         XElement paragraph = SavedStoryParagraphs(document.ToBytes(), route.StartsWith("header", StringComparison.Ordinal))
             .Single(p => DetachedText(p) == "Added more tail");
@@ -75,7 +74,6 @@ public partial class Word {
         Assert.Same(table, document.InsertTableAfter(anchor, table));
         cellText.Bold = true;
         table.Rows[1].Cells[1].Paragraphs[0].Text = "After insertion";
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         byte[] saved = document.ToBytes();
         XElement savedTable = SavedStoryParagraphs(saved, header: false).First().Document!.Root!
@@ -106,7 +104,6 @@ public partial class Word {
         document.InsertTableAfter(anchor, table);
         first.Italic = true;
         table.Rows[0].Cells[1].AddParagraph("Added after insertion");
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         XElement savedTable = SavedStoryParagraphs(document.ToBytes(), header: true).First().Document!.Root!
             .Elements(DetachedW + "tbl").Single();
@@ -127,7 +124,6 @@ public partial class Word {
 
         Assert.Same(table, host.InsertTableAfterSelf(table));
         cell.Bold = true;
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         XElement body = SavedStoryParagraphs(document.ToBytes(), header: false).First().Document!.Root!.Element(DetachedW + "body")!;
         Assert.Equal(new[] { "Host", "Inserted", "After host" },

@@ -15,7 +15,6 @@ public partial class Word {
             "<w:fldSimple w:instr=\" TOC \\o &quot;1-3&quot; \\h \\z \\u \"><w:r><w:t>No table of contents entries found.</w:t></w:r></w:fldSimple>" +
             "</w:p>");
 
-        Assert.True(document.IsSdkDeferred);
         Assert.NotNull(document.TableOfContent);
     }
 }

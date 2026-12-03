@@ -65,7 +65,6 @@ public partial class Word {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         WordCheckBox checkBox = paragraph.AddCheckBox(tag: "approval");
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Table text";
         checkBox.IsChecked = true;
@@ -73,21 +72,6 @@ public partial class Word {
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.True(reopened.Paragraphs.Select(p => p.CheckBox).Single(c => c?.Tag == "approval")!.IsChecked);
         Assert.Equal("Table text", Assert.Single(reopened.Tables).Rows[0].Cells[0].Paragraphs[0].Text);
-    }
-
-    [Fact]
-    public void InlineEditing_DeepTextBoxParagraphRemainsEditableAfterSdkHandoff() {
-        using var document = WordDocument.Create();
-        WordTextBox box = document.AddTextBox("Outer");
-        for (int depth = 0; depth < 128; depth++)
-            box = box.Paragraphs[0].AddTextBox("Nested", WordImageTextWrapping.Square);
-        WordParagraph retained = box.Paragraphs[0];
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-
-        WordprocessingDocument package = document._wordprocessingDocument;
-        retained.Text = "Deepest edit";
-
-        Assert.Contains(package.MainDocumentPart!.Document.Descendants<Text>(), t => t.Text == "Deepest edit");
     }
 
     [Fact]
@@ -114,7 +98,6 @@ public partial class Word {
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
 
         Assert.Equal("BeforeFallbackAfter", document.Paragraphs[0].Text);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
     }
 
     [Fact]
@@ -168,10 +151,8 @@ public partial class Word {
         Assert.Contains(main.Document.Body!.Elements<Paragraph>().First().Elements<Run>(), run => run.InnerText == "Outside");
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void InlineEditing_RemoveSelectedControlKeepsRunsAndTerminalExtension(bool openSdk) {
+    [Fact]
+    public void InlineEditing_RemoveSelectedControlKeepsRunsAndTerminalExtension() {
         using var fixture = WordDocument.Create();
         const string w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
         var paragraph = new Paragraph {
@@ -187,7 +168,6 @@ public partial class Word {
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         WordParagraph selected = document.Paragraphs.SelectMany(p => new[] {p}.Concat(p.GetRuns()))
             .First(p => p.StructuredDocumentTag?.Tag == "remove");
-        if (openSdk) _ = document._wordprocessingDocument;
         selected.Remove();
 
         using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
@@ -225,28 +205,28 @@ public partial class Word {
         Assert.Equal(2, count);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void InlineEditing_RemovingChartPrunesItsWorkbookAndKeepsSharedParts(bool openSdk) {
+    [Fact]
+    public void InlineEditing_RemovingChartPrunesItsWorkbookAndKeepsSharedParts() {
         using var fixture = WordDocument.Create();
         var chartData = new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Series", new[] { 3d }) });
         fixture.AddChart(OfficeChartType.ColumnClustered, chartData);
         fixture.AddChart(OfficeChartType.ColumnClustered, chartData);
-        MainDocumentPart main = fixture._wordprocessingDocument.MainDocumentPart!;
-        var drawings = main.Document.Descendants<ChartReference>().ToArray();
-        drawings[0].Ancestors<Run>().First().PrependChild(new Text("Remove chart"));
-        var removed = (ChartPart)main.GetPartById(drawings[0].Id!.Value!);
-        var kept = (ChartPart)main.GetPartById(drawings[1].Id!.Value!);
-        var workbook = removed.EmbeddedPackagePart!;
-        var shared = removed.AddNewPart<ImagePart>("image/png");
-        shared.FeedData(new MemoryStream(new byte[] { 4, 5, 6 }));
-        kept.AddPart(shared);
-        string removedPath = removed.Uri.OriginalString.TrimStart('/');
-        string workbookPath = workbook.Uri.OriginalString.TrimStart('/');
-        string sharedPath = shared.Uri.OriginalString.TrimStart('/');
-        using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
-        if (openSdk) _ = document._wordprocessingDocument;
+        string removedPath = "", workbookPath = "", sharedPath = "";
+        byte[] fixtureBytes = WordPackageXml.EditSaved(fixture.ToBytes(), package => {
+            MainDocumentPart main = package.MainDocumentPart!;
+            var drawings = main.Document.Descendants<ChartReference>().ToArray();
+            drawings[0].Ancestors<Run>().First().PrependChild(new Text("Remove chart"));
+            var removed = (ChartPart)main.GetPartById(drawings[0].Id!.Value!);
+            var kept = (ChartPart)main.GetPartById(drawings[1].Id!.Value!);
+            var workbook = removed.EmbeddedPackagePart!;
+            var shared = removed.AddNewPart<ImagePart>("image/png");
+            shared.FeedData(new MemoryStream(new byte[] { 4, 5, 6 }));
+            kept.AddPart(shared);
+            removedPath = removed.Uri.OriginalString.TrimStart('/');
+            workbookPath = workbook.Uri.OriginalString.TrimStart('/');
+            sharedPath = shared.Uri.OriginalString.TrimStart('/');
+        });
+        using var document = WordDocument.Load(new MemoryStream(fixtureBytes));
         document.Paragraphs.First(p => p.Text == "Remove chart").Remove();
 
         byte[] bytes = document.ToBytes();

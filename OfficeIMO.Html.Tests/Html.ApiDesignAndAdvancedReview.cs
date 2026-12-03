@@ -315,9 +315,9 @@ public partial class Html {
         WordParagraph header = document.Sections[0]
             .PageSetup.Header
             .AddParagraph("PRIVATE HEADER ");
-        header._paragraph.Append(new SimpleField(new Run(new Text("PRIVATE HEADER RESULT"))) {
+        header.Edit(xml => xml.Append(new SimpleField(new Run(new Text("PRIVATE HEADER RESULT"))) {
             Instruction = "PRIVATE_HEADER_FIELD"
-        });
+        }));
         header.AddInsertedText("PRIVATE HEADER REVISION", "Reviewer");
 
         var deletedField = new DeletedRun {
@@ -331,7 +331,7 @@ public partial class Html {
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new DeletedText("PRIVATE DELETED RESULT")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-        body._paragraph.Append(deletedField);
+        body.Edit(xml => xml.Append(deletedField));
 
         HtmlTextConversionResult result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
             ExportHeadersAndFooters = false,
@@ -375,9 +375,9 @@ public partial class Html {
     [Fact]
     public void WordHtmlReview_BudgetsFieldAndRevisionInventoriesAndRestoresSourceOnFailure() {
         using WordDocument fieldDocument = WordDocument.Create();
-        fieldDocument.AddParagraph()._paragraph.Append(new SimpleField(new Run(new Text("value"))) {
+        fieldDocument.AddParagraph().Edit(xml => xml.Append(new SimpleField(new Run(new Text("value"))) {
             Instruction = new string('F', 12_000)
-        });
+        }));
         HtmlConversionLimitException fieldException = Assert.Throws<HtmlConversionLimitException>(() =>
             fieldDocument.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDefaultCss = false,

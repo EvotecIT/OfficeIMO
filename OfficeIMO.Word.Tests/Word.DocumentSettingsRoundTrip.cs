@@ -41,9 +41,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Null(background.Color);
         Assert.Equal("Pending edit", retained.Text);
         retained.Text = "Edited after replacing the background";
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         byte[] saved = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using var reopened = WordDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Edited after replacing the background");
         Assert.Null(reopened.Background.Color);
@@ -97,10 +95,8 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         added.EndnoteSettings.Position = WordEndnotePosition.SectionEnd;
         Assert.Equal(WordEndnotePosition.SectionEnd, retained.Position);
         Assert.Equal(4, retained.StartNumber);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         byte[] saved = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using var reopened = WordDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Paragraphs, item => item.Text == "Pending note edit");
         Assert.All(reopened.Sections, section => Assert.Equal(WordEndnotePosition.SectionEnd, section.EndnoteSettings.Position));
@@ -140,7 +136,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(" \t ", retained.Description);
 
         byte[] saved = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using var reopened = WordDocument.Load(new MemoryStream(saved));
         Assert.Equal("Quarterly notes", reopened.Properties.Title);
         Assert.Equal(creation, reopened.Properties.Created);
@@ -160,7 +155,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         retained.Text = "Retained body edit";
 
         byte[] saved = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using var reopened = WordDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Paragraphs, item => item.Text == "Retained body edit");
 
@@ -233,7 +227,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         retained.Text = "Retained edit";
 
         byte[] saved = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using var reopened = WordDocument.Load(new MemoryStream(saved));
         Assert.Contains(reopened.Paragraphs, item => item.Text == "Retained edit");
         Assert.All(reopened.Sections, section => Assert.Equal(WordEndnotePosition.SectionEnd, section.EndnoteSettings.Position));
@@ -267,7 +260,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.AddSection();
         paragraph.Text = "Retained note fixture edit";
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using var reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.Paragraphs, item => item.Text == "Retained note fixture edit");
         using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
@@ -286,16 +278,12 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using var document = WordDocument.Load(fixture);
         WordParagraph retained = document.AddParagraph("Report heading");
         document.AddTableOfContent(insertAtTop: true);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         document.AutoUpdateToc = true;
         document.AddSection();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         retained.Text = "Updated report heading";
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         string destination = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + extension);
         try {
             await document.SaveCopyAsync(destination);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             using (var saved = WordprocessingDocument.Open(destination, false)) {
                 Assert.Equal(type, saved.DocumentType);
                 Assert.NotNull(saved.MainDocumentPart!.FootnotesPart);
@@ -305,7 +293,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             }
             using (var reopened = WordDocument.Load(destination)) {
                 Assert.Equal(extension, reopened.SourceFormatDescriptor.Extension);
-                Assert.True(reopened.IsSdkDeferred);
             }
             using var originalType = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
             Assert.Equal(DocumentFormat.OpenXml.WordprocessingDocumentType.Document, originalType.DocumentType);
@@ -319,16 +306,13 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using MemoryStream fixture = CopyFixture("ExampleTemplate.dotx");
         using var document = WordDocument.Load(fixture);
         Assert.Equal(".dotx", document.SourceFormatDescriptor.Extension);
-        Assert.True(document.IsSdkDeferred);
         WordParagraph retained = document.AddParagraph("Report heading");
         document.AddSection();
         retained.Text = "Updated template paragraph";
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         Assert.Equal(".dotx", reopened.SourceFormatDescriptor.Extension);
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Updated template paragraph");
-        Assert.True(reopened.IsSdkDeferred);
     }
 
     [Theory]
@@ -357,7 +341,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
                 else document.Save(stream, options);
             }
 
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             using var reopening = new MemoryStream(stream.ToArray());
             using var reopened = WordDocument.Load(reopening, new WordLoadOptions { Password = password });
             Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Encrypted notes");
@@ -380,7 +363,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         source.Styles.AddParagraphStyle("ImportedTemplateStyle").Bold = true;
         using var document = WordDocument.Create(creation);
         document.Styles.Import(source, styleIds: new[] { "ImportedTemplateStyle" });
-        Assert.True(document.IsSdkDeferred);
 
         Assert.False(document.HasMacros);
         document.AddTable(1, 1, WordTableStyle.TableGrid);
@@ -396,7 +378,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using var document = WordDocument.Load(fixture);
         document.DocumentVariables["PendingCancellation"] = "value";
         Assert.True(document.GetSettingsRoot().Child(W.NamespaceName, "docVars").IsNone);
-        Assert.True(document.IsSdkDeferred);
         byte[] original = { 1, 2 };
         using var output = new MemoryStream(original);
         using var canceled = new CancellationTokenSource();

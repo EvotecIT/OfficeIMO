@@ -34,7 +34,6 @@ public sealed class WordOwnedLoadPaths {
             Assert.Equal(new[] { "Indented", "Strict" }, document.Paragraphs.Select(paragraph => paragraph.Text));
             document.AddParagraph("Added");
             saved = document.ToBytes();
-            Assert.True(document.IsSdkDeferred);
         }
 
         string body = ReadPart(saved, "word/document.xml");
@@ -66,7 +65,6 @@ public sealed class WordOwnedLoadPaths {
             Assert.Equal(branch, document.Paragraphs[0].Text);
             document.AddParagraph("Added");
             saved = document.ToBytes();
-            Assert.True(document.IsSdkDeferred);
         }
 
         string body = ReadPart(saved, "word/document.xml");
@@ -116,12 +114,10 @@ public sealed class WordOwnedLoadPaths {
         using var stream = new MemoryStream(bytes, writable: false);
         stream.Position = 3;
         using WordDocument document = WordDocument.Load(stream);
-        Assert.True(document.IsSdkDeferred);
         Assert.Equal(3, stream.Position);
         document.AddParagraph("Added");
         Assert.Equal(new[] { "Plain", "Added" }, document.Paragraphs.Select(paragraph => paragraph.Text));
         Assert.Throws<InvalidOperationException>(() => document.Save());
-        Assert.True(document.IsSdkDeferred);
     }
 
     [Fact]
@@ -136,7 +132,6 @@ public sealed class WordOwnedLoadPaths {
             document.AddParagraph("Added");
             Assert.Throws<WordSignatureSavePolicyException>(() => document.ToBytes());
             saved = document.ToBytes(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures });
-            Assert.True(document.IsSdkDeferred);
         }
 
         Assert.False(HasPart(saved, "_xmlsignatures/origin.sigs"));
@@ -166,7 +161,6 @@ public sealed class WordOwnedLoadPaths {
             document.AddParagraph("Added");
             Assert.Throws<WordSignatureSavePolicyException>(() => document.ToBytes());
             saved = document.ToBytes(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
-            Assert.True(document.IsSdkDeferred);
         }
         using WordDocument reloaded = LoadOwned(saved);
         Assert.Equal(new[] { "Signed", "Added" }, reloaded.Paragraphs.Select(paragraph => paragraph.Text));
@@ -222,7 +216,6 @@ public sealed class WordOwnedLoadPaths {
 
     private static WordDocument LoadOwned(byte[] bytes, WordLoadOptions? options = null) {
         WordDocument document = WordDocument.Load(new MemoryStream(bytes), options);
-        Assert.True(document.IsSdkDeferred);
         return document;
     }
 

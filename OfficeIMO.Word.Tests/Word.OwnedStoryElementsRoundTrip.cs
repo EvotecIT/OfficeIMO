@@ -21,12 +21,10 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         held.Text = "Edited header text";
 
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.Sections.Select(section => section.Headers.Default).OfType<WordHeader>()
             .SelectMany(story => story.Elements).OfType<WordParagraph>(), paragraph => paragraph.Text == "Edited header text");
         Assert.Contains("Embedded body text", Assert.Single(reopened.Elements.OfType<WordEmbeddedDocument>()).GetHtml());
-        Assert.Empty(reopened.OpenXmlSdkFallbacks);
 
         AssertStoryMetadata(bytes);
     }
@@ -55,7 +53,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal("edited header", headerTable.Rows[0].Cells[0].Paragraphs[0].Text);
 
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.Sections[0].Tables.SelectMany(table => table.Paragraphs), p => p.Text == "first section table");
         Assert.Contains(reopened.Tables.SelectMany(table => table.Paragraphs), p => p.Text == "appended table");
@@ -64,7 +61,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal("nested table", Assert.Single(Assert.Single(reopenedHost.NestedTables).Paragraphs).Text);
         Assert.Contains(reopened.Sections.Select((_, index) => reopened.GetHeaderForSection(index)).OfType<WordHeader>()
             .SelectMany(story => story.Tables).SelectMany(table => table.Paragraphs), p => p.Text == "edited header");
-        Assert.Empty(reopened.OpenXmlSdkFallbacks);
         AssertStoryMetadata(bytes);
     }
 

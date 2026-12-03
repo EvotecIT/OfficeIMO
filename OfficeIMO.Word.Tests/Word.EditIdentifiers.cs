@@ -227,8 +227,8 @@ namespace OfficeIMO.Tests {
             using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
             MainDocumentPart main = package.MainDocumentPart!;
             var roots = new List<OpenXmlElement> { main.Document.Body! };
-            roots.AddRange(main.HeaderParts.Select(part => part.Header));
-            roots.AddRange(main.FooterParts.Select(part => part.Footer));
+            roots.AddRange(main.HeaderParts.Select(part => (OpenXmlElement)part.Header!));
+            roots.AddRange(main.FooterParts.Select(part => (OpenXmlElement)part.Footer!));
 
             string[] bookmarkIds = roots.SelectMany(root => root.Descendants<BookmarkStart>())
                 .Where(start => start.Name?.Value != "_GoBack").Select(start => start.Id!.Value!).ToArray();

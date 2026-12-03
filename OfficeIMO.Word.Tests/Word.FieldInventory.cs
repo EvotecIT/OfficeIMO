@@ -183,7 +183,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { WordFieldType.Author, WordFieldType.FileName },
                 loaded.InspectFields().Select(field => field.FieldType!.Value));
 #if NET
-            Assert.True(loaded.IsSdkDeferred);
 #endif
 
             Assert.Equal(new[] { WordFieldType.Author, WordFieldType.FileName },
@@ -221,7 +220,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(WordFieldUpdateStatus.Updated, result.Status);
             Assert.Equal("12:34", field.Text);
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
 
             field.Text = "kept result";

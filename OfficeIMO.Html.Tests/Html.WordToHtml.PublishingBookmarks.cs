@@ -11,7 +11,7 @@ public partial class HtmlWordToHtml {
         using var document = WordDocument.Create();
         var target = document.AddParagraph("Target text");
         target.AddBookmark("primary");
-        target._paragraph.Append(new BookmarkStart { Id = "42", Name = "secondary" }, new BookmarkEnd { Id = "42" });
+        target.Edit(xml => xml.Append(new BookmarkStart { Id = "42", Name = "secondary" }, new BookmarkEnd { Id = "42" }));
         document.AddParagraph().AddHyperLink("Next", "secondary");
         var result = document.ConvertToHtmlWithEvidence(WordHtmlExportOptions.CreateSemanticDocumentProfile());
         var html = OfficeIMO.Html.HtmlConversionDocument.Parse(result.Value).Document;

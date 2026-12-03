@@ -37,14 +37,16 @@ public partial class Word {
         cells[0].RemoveAllChildren<W.Paragraph>();
         cells[0].Append(paragraphs[1], paragraphs[2]);
         note.Append(paragraphs[0], table, paragraphs[3]);
-        new WordParagraph(source, paragraphs[3], paragraphs[3].Elements<W.Run>().First()).AddBookmark("NoteTableAnchor");
-        var imageParagraph = new WordParagraph(source, cells[1].Elements<W.Paragraph>().Single());
-        using (var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80)))
-            imageParagraph.AddText(string.Empty).AddImage(pixels, "note-table.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
+        W.Paragraph cellImageParagraph = cells[1].Elements<W.Paragraph>().Single();
         var linkParagraph = new W.Paragraph();
         cells[1].Append(linkParagraph);
-        new WordParagraph(source, linkParagraph).AddHyperLink("CELLLINK", new Uri("https://example.test/note-table"));
         cells[1].Append(new W.Paragraph(new W.Hyperlink(RichNoteRun("CELLANCHORLINK")) { Anchor = "NoteTableAnchor" }));
+        CommitRichNote(source, endnote, note);
+        RichNoteParagraph(source, endnote, note, paragraphs[3], paragraphs[3].Elements<W.Run>().First()).AddBookmark("NoteTableAnchor");
+        WordParagraph imageParagraph = RichNoteParagraph(source, endnote, note, cellImageParagraph);
+        using (var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80)))
+            imageParagraph.AddText(string.Empty).AddImage(pixels, "note-table.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
+        RichNoteParagraph(source, endnote, note, linkParagraph).AddHyperLink("CELLLINK", new Uri("https://example.test/note-table"));
         WordPartXml.EditStyles(source, styles => styles.Append(new W.Style(
             new W.StyleName { Val = "Note cell typography" },
             new W.TableStyleProperties(new W.RunPropertiesBaseStyle(
@@ -114,6 +116,7 @@ public partial class Word {
         // An explicit false override is valid note flow, not an authored page break.
         note.GetFirstChild<W.Paragraph>()!.ParagraphProperties =
             new W.ParagraphProperties(new W.PageBreakBefore { Val = false });
+        CommitRichNote(source, endnote, note);
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         OpenXmlCompositeElement loadedNotes = LoadedNoteTableNotes(document, endnote);
@@ -159,6 +162,7 @@ public partial class Word {
             note.RemoveAllChildren();
             note.Append(new W.Paragraph(NoteBodyMarker(endnote), RichNoteRun("NOTESTART")), table,
                 new W.Paragraph(RichNoteRun("NOTEEND")));
+            CommitRichNote(source, endnote, note);
         } else {
             source.AddParagraph("BODYSTART");
             WordPartXml.EditBody(source, body => body.InsertBefore(table, body.Elements<W.SectionProperties>().Single()));
@@ -205,6 +209,7 @@ public partial class Word {
             TablePositionX = 0, TablePositionY = 0 }, true);
         else table.Descendants<W.TableCell>().First().TableCellProperties!.Append(new W.TextDirection { Val = W.TextDirectionValues.TopToBottomRightToLeft });
         note.Append(table);
+        CommitRichNote(source, false, note);
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string original = WordPartXml.Footnotes(document)!.OuterXml;

@@ -26,7 +26,7 @@ public class RtfWordTabStopTests {
             activePosition, RtfTabAlignment.Left, RtfTabLeader.None);
 
         using WordDocument word = source.ToWord();
-        Paragraph projected = Assert.Single(word._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Elements<Paragraph>());
+        Paragraph projected = Assert.Single(WordPartXml.Body(word).Elements<Paragraph>());
         TabStop[] stops = projected.ParagraphProperties!.Tabs!.Elements<TabStop>().ToArray();
 
         AssertWordTab(Assert.Single(stops, stop => stop.Val?.Value != TabStopValues.Clear),
@@ -79,7 +79,7 @@ public class RtfWordTabStopTests {
             2880, RtfTabAlignment.Left, RtfTabLeader.None);
 
         using WordDocument word = source.ToWord();
-        var main = word._wordprocessingDocument.MainDocumentPart!;
+        var main = WordPackageXml.OpenSaved(word).MainDocumentPart!;
         var roots = new List<DocumentFormat.OpenXml.OpenXmlElement> { main.Document! };
         if (main.FootnotesPart?.Footnotes is { } footnotes) roots.Add(footnotes);
         if (main.EndnotesPart?.Endnotes is { } endnotes) roots.Add(endnotes);
@@ -110,7 +110,7 @@ public class RtfWordTabStopTests {
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
-        var main = reopened._wordprocessingDocument.MainDocumentPart!;
+        var main = WordPackageXml.OpenSaved(reopened).MainDocumentPart!;
         Document mainDocument = Assert.IsType<Document>(main.Document);
         Style parent = Assert.Single(main.StyleDefinitionsPart!.Styles!.Elements<Style>(), item => item.StyleId?.Value == "RtfP7");
         AssertWordTab(Assert.Single(parent.StyleParagraphProperties!.Tabs!.Elements<TabStop>()), 4320, TabStopValues.Right, TabStopLeaderCharValues.Dot);
@@ -144,11 +144,11 @@ public class RtfWordTabStopTests {
         style.StyleParagraphProperties = new StyleParagraphProperties(new Tabs(
             new TabStop { Position = 4320, Val = TabStopValues.Right, Leader = TabStopLeaderCharValues.Dot },
             new TabStop { Position = 1440, Val = TabStopValues.Clear }));
-        word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+        WordPartXml.EditStyles(word, partXml => partXml.Append(style));
         WordParagraph paragraph = word.AddParagraph("Direct\tTab");
         paragraph.AddTabStop(OfficeLength.Emus(2880L * 635), WordTabAlignment.Decimal, WordTabLeader.Hyphen);
         paragraph.AddTabStop(OfficeLength.Emus(720L * 635), WordTabAlignment.Clear);
-        string before = word._document.OuterXml;
+        string before = WordPartXml.Document(word).OuterXml;
         string styleBefore = style.OuterXml;
 
         RtfDocument returned = word.ToRtf();
@@ -156,10 +156,10 @@ public class RtfWordTabStopTests {
         AssertRtfTab(Assert.Single(Assert.Single(returned.Styles, item => item.Name == "Tabs").TabStops),
             4320, RtfTabAlignment.Right, RtfTabLeader.Dots);
         AssertRtfTab(Assert.Single(Assert.Single(returned.Paragraphs).TabStops), 2880, RtfTabAlignment.Decimal, RtfTabLeader.Hyphen);
-        Assert.Equal(before, word._document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(word).OuterXml);
         Assert.Equal(styleBefore, style.OuterXml);
         using WordDocument roundTrip = returned.ToWord();
-        Paragraph roundTripParagraph = Assert.Single(roundTrip._document.Body!.Elements<Paragraph>());
+        Paragraph roundTripParagraph = Assert.Single(WordPartXml.Document(roundTrip).Body!.Elements<Paragraph>());
         AssertWordTab(Assert.Single(roundTripParagraph.ParagraphProperties!.Tabs!.Elements<TabStop>()),
             2880, TabStopValues.Decimal, TabStopLeaderCharValues.Hyphen);
     }

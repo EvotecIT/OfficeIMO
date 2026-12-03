@@ -56,12 +56,14 @@ public sealed class WordPageBreakConversionTests {
         var raster = new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Red);
         using var image = new System.IO.MemoryStream(OfficeIMO.Drawing.OfficePngWriter.Encode(raster));
         paragraph.AddImage(image, "marker.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
-        var drawing = paragraph._run!.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!;
-        drawing.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.Text("BEFORE"));
-        var boundary = new DocumentFormat.OpenXml.Wordprocessing.Break { Type = DocumentFormat.OpenXml.Wordprocessing.BreakValues.Page };
-        if (breakBeforeImage) drawing.InsertBeforeSelf(boundary);
-        else drawing.InsertAfterSelf(boundary);
-        paragraph._run.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("AFTER"));
+        paragraph.EditRun(run => {
+            var drawing = run.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!;
+            drawing.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.Text("BEFORE"));
+            var boundary = new DocumentFormat.OpenXml.Wordprocessing.Break { Type = DocumentFormat.OpenXml.Wordprocessing.BreakValues.Page };
+            if (breakBeforeImage) drawing.InsertBeforeSelf(boundary);
+            else drawing.InsertAfterSelf(boundary);
+        });
+        paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("AFTER")));
         var result = source.ConvertToOpenDocumentWithEvidence();
         var paragraphs = result.Value.Paragraphs;
         Assert.Equal(2, paragraphs.Count);
@@ -78,12 +80,12 @@ public sealed class WordPageBreakConversionTests {
         var paragraph = source.AddParagraph("A");
         byte[] bytes = OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Red));
         using (var first = new System.IO.MemoryStream(bytes)) paragraph.AddImage(first, "first.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
-        paragraph._run!.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("B"));
+        paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("B")));
         using (var second = new System.IO.MemoryStream(bytes)) paragraph.AddImage(second, "second.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
-        paragraph._run.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("C"));
-        paragraph._run.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Break { Type = DocumentFormat.OpenXml.Wordprocessing.BreakValues.Page });
+        paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("C")));
+        paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Break { Type = DocumentFormat.OpenXml.Wordprocessing.BreakValues.Page }));
         using (var third = new System.IO.MemoryStream(bytes)) paragraph.AddImage(third, "third.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
-        paragraph._run.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("D"));
+        paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("D")));
         var paragraphs = source.ConvertToOpenDocumentWithEvidence().Value.Paragraphs;
         Assert.Equal(2, paragraphs.Count);
         string Order(OdtParagraph item) => string.Concat(item.InlineNodes.Select(node => node.Image != null ? "[IMAGE]" : node.Text));

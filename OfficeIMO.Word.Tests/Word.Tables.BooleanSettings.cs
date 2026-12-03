@@ -49,10 +49,10 @@ public partial class Word {
         } else {
             var rowProperties = row.AddTableRowProperties();
             if (setting == "header") {
-                rowProperties.Append(OfficeXmlNode.FromSdk(WithValue(new W.TableHeader(), "off")));
+                rowProperties.Append(WordNodeXml.Node(WithValue(new W.TableHeader(), "off")));
                 row.RepeatHeaderRowAtTheTopOfEachPage = true;
             } else {
-                rowProperties.Append(OfficeXmlNode.FromSdk(WithValue(new W.CantSplit(), "off")));
+                rowProperties.Append(WordNodeXml.Node(WithValue(new W.CantSplit(), "off")));
                 row.AllowRowToBreakAcrossPages = false;
             }
         }

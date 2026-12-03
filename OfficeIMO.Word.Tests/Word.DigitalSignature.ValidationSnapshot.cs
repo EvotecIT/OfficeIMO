@@ -55,57 +55,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_DigitalSignature_ValidationSnapshotIncludesPendingDataPartFeedData() {
-            string filePath = CreateSignedDocumentWithMediaDataPart("WordDigitalSignaturePendingDataPartFeedData.docx");
-            using WordDocument loaded = WordDocument.Load(filePath);
-            MediaDataPart mediaDataPart = Assert.Single(loaded._wordprocessingDocument.DataParts.Cast<MediaDataPart>());
-            using (var replacement = new MemoryStream(new byte[] { 9, 8, 7, 6, 5 })) {
-                mediaDataPart.FeedData(replacement);
-            }
-
-            AssertLivePackageSignatureInvalid(loaded);
-        }
-
-        [Fact]
-        public void Test_DigitalSignature_ValidationSnapshotIncludesPendingDataPartAddition() {
-            string filePath = CreateSignedDocument("WordDigitalSignaturePendingDataPartAddition.docx");
-            using WordDocument loaded = WordDocument.Load(filePath);
-            MediaDataPart mediaDataPart = loaded._wordprocessingDocument.CreateMediaDataPart(MediaDataPartType.MpegVideo);
-            using (var content = new MemoryStream(new byte[] { 1, 3, 5, 7, 9 })) {
-                mediaDataPart.FeedData(content);
-            }
-            VideoReferenceRelationship relationship = loaded._wordprocessingDocument.MainDocumentPart!
-                .AddVideoReferenceRelationship(mediaDataPart);
-
-            byte[] snapshot = CreateValidationSnapshot(loaded);
-            using var archive = new ZipArchive(new MemoryStream(snapshot), ZipArchiveMode.Read);
-            ZipArchiveEntry? mediaEntry = archive.GetEntry(mediaDataPart.Uri.ToString().TrimStart('/'));
-            Assert.NotNull(mediaEntry);
-            using (Stream media = mediaEntry!.Open()) {
-                using var copied = new MemoryStream();
-                media.CopyTo(copied);
-                Assert.Equal(new byte[] { 1, 3, 5, 7, 9 }, copied.ToArray());
-            }
-            using Stream relationships = archive.GetEntry("word/_rels/document.xml.rels")!.Open();
-            XDocument relationshipDocument = XDocument.Load(relationships);
-            Assert.Contains(relationshipDocument.Root!.Elements(), element =>
-                string.Equals(element.Attribute("Id")?.Value, relationship.Id, System.StringComparison.Ordinal));
-        }
-
-        [Fact]
-        public void Test_DigitalSignature_ValidationSnapshotIncludesPendingDataPartRemoval() {
-            string filePath = CreateSignedDocumentWithMediaDataPart("WordDigitalSignaturePendingDataPartRemoval.docx");
-            using WordDocument loaded = WordDocument.Load(filePath);
-            MediaDataPart mediaDataPart = Assert.Single(loaded._wordprocessingDocument.DataParts.Cast<MediaDataPart>());
-            DataPartReferenceRelationship relationship = Assert.Single(
-                loaded._wordprocessingDocument.MainDocumentPart!.DataPartReferenceRelationships);
-            loaded._wordprocessingDocument.MainDocumentPart.DeleteReferenceRelationship(relationship);
-            loaded._wordprocessingDocument.DeletePart(mediaDataPart);
-
-            AssertLivePackageSignatureInvalid(loaded);
-        }
-
-        [Fact]
         public void Test_DigitalSignature_ValidationSnapshotIncludesPendingPartAddition() {
             string filePath = CreateSignedDocument("WordDigitalSignaturePendingPartAddition.docx");
             using WordDocument loaded = WordDocument.Load(filePath);
@@ -126,10 +75,8 @@ namespace OfficeIMO.Tests {
             string filePath = CreateSignedDocument("WordDigitalSignaturePendingAggregatePayloadLimit.docx");
             using WordDocument loaded = WordDocument.Load(filePath);
             for (int index = 0; index < 2; index++) {
-                MediaDataPart mediaDataPart = loaded._wordprocessingDocument.CreateMediaDataPart(MediaDataPartType.MpegVideo);
-                using var content = new MemoryStream(Enumerable.Repeat((byte)(index + 1), 80).ToArray());
-                mediaDataPart.FeedData(content);
-                loaded._wordprocessingDocument.MainDocumentPart!.AddVideoReferenceRelationship(mediaDataPart);
+                WordPackageXml.AddPart(loaded, WordPackageXml.Main(loaded).PartName, WordPackageView.ImageRelationshipType,
+                    "image/png", $"/word/media/pending{index}.png", Enumerable.Repeat((byte)(index + 1), 80).ToArray());
             }
 
             WordSignatureValidationReport validation = loaded.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions {
@@ -233,24 +180,6 @@ namespace OfficeIMO.Tests {
                 ImagePart imagePart = package.MainDocumentPart!.AddImagePart(ImagePartType.Png);
                 using var content = new MemoryStream(new byte[] { 1, 2, 3, 4, 5 });
                 imagePart.FeedData(content);
-            }
-            using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
-            WordPackageSigningResult signing = WordDocument.SignPackage(filePath, SecurityProvider, certificate);
-            Assert.True(signing.Succeeded, string.Join(System.Environment.NewLine, signing.Details));
-            return filePath;
-        }
-
-        private string CreateSignedDocumentWithMediaDataPart(string fileName) {
-            string filePath = Path.Combine(_directoryWithFiles, fileName);
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddParagraph("Signed validation snapshot with media data part");
-                document.Save();
-            }
-            using (WordprocessingDocument package = WordprocessingDocument.Open(filePath, true)) {
-                MediaDataPart mediaDataPart = package.CreateMediaDataPart(MediaDataPartType.MpegVideo);
-                using var content = new MemoryStream(new byte[] { 1, 2, 3, 4, 5 });
-                mediaDataPart.FeedData(content);
-                package.MainDocumentPart!.AddVideoReferenceRelationship(mediaDataPart);
             }
             using X509Certificate2 certificate = CreateSelfSignedSigningCertificate();
             WordPackageSigningResult signing = WordDocument.SignPackage(filePath, SecurityProvider, certificate);

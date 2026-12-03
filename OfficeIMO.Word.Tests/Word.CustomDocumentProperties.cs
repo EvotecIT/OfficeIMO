@@ -19,16 +19,12 @@ namespace OfficeIMO.Tests {
             byte[] value = { 0x00, 0x80, 0xff };
             document.CustomProperties["Binary"] = new WordCustomProperty(value, WordCustomPropertyType.Undefined);
             using var package = new MemoryStream(document.ToBytes());
-            Assert.Empty(document.OpenXmlSdkFallbacks);
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
 
             using WordDocument reopened = WordDocument.Load(package);
             Assert.Equal(value, reopened.CustomProperties["Binary"].Binary);
-            Assert.Empty(reopened.OpenXmlSdkFallbacks);
 #if NET
-            Assert.True(reopened.IsSdkDeferred);
 #endif
         }
 

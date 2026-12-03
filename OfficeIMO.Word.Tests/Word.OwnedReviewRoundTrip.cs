@@ -19,13 +19,10 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         held.Text = "Retained body edit";
 
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        Assert.True(document.IsSdkDeferred);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal(original.ToJson(), reopened.InspectReviewReport().ToJson());
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Retained body edit");
-        Assert.True(reopened.IsSdkDeferred);
     }
 
     [Theory]
@@ -54,7 +51,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         held.Text = "Edited after finalizing revisions";
 
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Edited after finalizing revisions");
         Assert.Empty(reopened.InspectReview().Revisions);
@@ -101,7 +97,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         held.Text = "Edited after promotion";
 
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Edited after promotion");
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
@@ -130,7 +125,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(WordUnderlineStyle.Single, retained.Underline);
         document.RejectRevisions(new WordRevisionFilter { RevisionType = WordReviewRevisionType.RunFormatting });
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.InspectReview().Revisions, revision => revision.Id == "901");

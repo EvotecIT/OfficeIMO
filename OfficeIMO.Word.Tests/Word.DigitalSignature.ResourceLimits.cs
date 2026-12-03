@@ -632,7 +632,6 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(validation.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded" &&
                 finding.Message.Contains("afchunk", StringComparison.OrdinalIgnoreCase));
-            Assert.Empty(loaded.OpenXmlSdkFallbacks);
         }
 
 #if NETFRAMEWORK

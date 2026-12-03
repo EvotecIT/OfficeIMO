@@ -220,19 +220,21 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_WordToHtml_DocumentElementBudgetIncludesCommentsPart() {
-            using var doc = WordDocument.Create();
-            doc.AddParagraph("Small visible body");
-            MainDocumentPart mainPart = doc._wordprocessingDocument.MainDocumentPart!;
-            WordprocessingCommentsPart commentsPart = mainPart.WordprocessingCommentsPart
-                ?? mainPart.AddNewPart<WordprocessingCommentsPart>();
-            commentsPart.Comments = new Comments();
-            for (int i = 0; i < 32; i++) {
-                commentsPart.Comments.Append(new Comment(
-                    new Paragraph(new Run(new Text("Budget comment " + i)))) {
-                    Id = i.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    Author = "Reviewer"
-                });
-            }
+            using var created = WordDocument.Create();
+            created.AddParagraph("Small visible body");
+            using WordDocument doc = WordPackageXml.EditSavedAndLoad(created, package => {
+                MainDocumentPart mainPart = package.MainDocumentPart!;
+                WordprocessingCommentsPart commentsPart = mainPart.WordprocessingCommentsPart
+                    ?? mainPart.AddNewPart<WordprocessingCommentsPart>();
+                commentsPart.Comments = new Comments();
+                for (int i = 0; i < 32; i++) {
+                    commentsPart.Comments.Append(new Comment(
+                        new Paragraph(new Run(new Text("Budget comment " + i)))) {
+                        Id = i.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        Author = "Reviewer"
+                    });
+                }
+            });
             var options = new WordHtmlExportOptions { MaxDocumentElements = 100 };
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => doc.ConvertToHtmlWithEvidence(options));
@@ -245,24 +247,26 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_DocumentElementBudgetIncludesExportedCustomProperties() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Small visible body");
-            CustomFilePropertiesPart sourceCustomPart = doc._wordprocessingDocument.AddCustomFilePropertiesPart();
-            sourceCustomPart.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties();
-            for (int i = 0; i < 200; i++) {
-                sourceCustomPart.Properties.Append(new DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty(
-                    new DocumentFormat.OpenXml.VariantTypes.VTLPWSTR("Value" + i)) {
-                    FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}",
-                    PropertyId = i + 2,
-                    Name = "BudgetProperty" + i
-                });
-            }
-            sourceCustomPart.Properties.Save();
+            byte[] edited = WordPackageXml.EditSaved(doc.ToBytes(), package => {
+                CustomFilePropertiesPart sourceCustomPart = package.CustomFilePropertiesPart ?? package.AddCustomFilePropertiesPart();
+                sourceCustomPart.Properties = new DocumentFormat.OpenXml.CustomProperties.Properties();
+                for (int i = 0; i < 200; i++) {
+                    sourceCustomPart.Properties.Append(new DocumentFormat.OpenXml.CustomProperties.CustomDocumentProperty(
+                        new DocumentFormat.OpenXml.VariantTypes.VTLPWSTR("Value" + i)) {
+                        FormatId = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}",
+                        PropertyId = i + 2,
+                        Name = "BudgetProperty" + i
+                    });
+                }
+                sourceCustomPart.Properties.Save();
+            });
             var options = new WordHtmlExportOptions {
                 IncludeCustomProperties = true,
                 MaxDocumentElements = 100
             };
-            using MemoryStream package = new System.IO.MemoryStream(doc.ToBytes());
+            using MemoryStream package = new System.IO.MemoryStream(edited);
             using WordDocument loaded = WordDocument.Load(package);
-            CustomFilePropertiesPart customPart = Assert.IsType<CustomFilePropertiesPart>(loaded._wordprocessingDocument.CustomFilePropertiesPart);
+            CustomFilePropertiesPart customPart = Assert.IsType<CustomFilePropertiesPart>(WordPackageXml.OpenSaved(loaded).CustomFilePropertiesPart);
             Assert.True(customPart.Properties!.Descendants().Count() > 100);
 
             HtmlConversionLimitException exception = Assert.Throws<HtmlConversionLimitException>(() => loaded.ConvertToHtmlWithEvidence(options));
@@ -1228,9 +1232,9 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_PreservesCachedSimpleDateFieldWithItalicText() {
             using var document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Due ");
-            paragraph._paragraph.Append(new SimpleField(new Run(new Text("2020-01-02"))) {
+            paragraph.Edit(xml => xml.Append(new SimpleField(new Run(new Text("2020-01-02"))) {
                 Instruction = " DATE \\@ \"yyyy-MM-dd\" "
-            });
+            }));
             paragraph.AddText(" confirmed").SetItalic();
 
             string html = document.ToHtml();
@@ -1497,7 +1501,7 @@ namespace OfficeIMO.Tests {
             var runProperties = new StyleRunProperties();
             runProperties.Append(new Color { Val = "auto" });
             style.Append(runProperties);
-            doc._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(style);
+            WordPartXml.EditStyles(doc, partXml => partXml.Append(style));
             doc.AddParagraph("Automatic color").SetStyleId("AutoColorStyle");
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true });

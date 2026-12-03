@@ -180,15 +180,17 @@ namespace OfficeIMO.Tests.Pdf {
                 }
 
                 tabs.Append(new W.TabStop { Position = 1_440, Val = W.TabStopValues.Left });
-                W.Styles styles = document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-                styles.Append(new W.Style(
-                    new W.StyleName { Val = styleId },
-                    new W.StyleParagraphProperties(tabs)) {
-                    Type = W.StyleValues.Paragraph,
-                    StyleId = styleId
+                WordPartXml.EditStyles(document, stylesXml => {
+                    W.Styles styles = stylesXml;
+                    styles.Append(new W.Style(
+                        new W.StyleName { Val = styleId },
+                        new W.StyleParagraphProperties(tabs)) {
+                        Type = W.StyleValues.Paragraph,
+                        StyleId = styleId
+                    });
                 });
-                paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-                paragraph._paragraph.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = styleId };
+                paragraph.Edit(xml => xml.ParagraphProperties ??= new W.ParagraphProperties());
+                paragraph.Edit(xml => xml.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = styleId });
 
                 using var pdf = PdfPigDocument.Open((document.ToPdf(new WordPdfExportOptions {
                     IncludePageNumbers = false,

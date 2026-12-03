@@ -23,33 +23,5 @@ namespace OfficeIMO.Tests {
             Assert.Equal(500U, Assert.Single(main.FootnotesPart!.Footnotes.Descendants<DW.DocProperties>()).Id!.Value);
             Assert.True(Assert.Single(main.Document.Descendants<DW.DocProperties>()).Id!.Value > 500U);
         }
-
-#if NET
-        [Fact]
-        [Trait("Category", "Performance")]
-        public void ALargePartWithoutIdsIsReadOnceAcrossReservations() {
-            using WordDocument document = WordDocument.Create();
-            WordprocessingDocument package = document._wordprocessingDocument;
-            WordprocessingCommentsPart comments = package.MainDocumentPart!.WordprocessingCommentsPart
-                ?? package.MainDocumentPart.AddNewPart<WordprocessingCommentsPart>();
-            var markup = new StringBuilder("<w:comments xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">");
-            for (int index = 0; markup.Length < 16 * 1024 * 1024; index++) {
-                markup.Append("<w:comment w:id=\"").Append(index).Append("\" w:author=\"A\"><w:p><w:r><w:t>Comment text without drawings</w:t></w:r></w:p></w:comment>");
-            }
-            markup.Append("</w:comments>");
-            using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(markup.ToString()))) comments.FeedData(stream);
-            markup.Clear();
-
-            document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int index = 0; index < 3; index++) {
-                document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
-            }
-            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-            Assert.False(comments.IsRootElementLoaded);
-            Assert.True(allocated < 4 * 1024 * 1024, $"Three more reservations allocated {allocated:N0} bytes.");
-        }
-#endif
     }
 }

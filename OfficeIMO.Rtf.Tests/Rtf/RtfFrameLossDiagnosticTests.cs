@@ -16,19 +16,21 @@ public class RtfFrameLossDiagnosticTests {
     public void WordDocumentDefaultParagraphLossIsReportedWithoutChangingSource(bool frame) {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("DEFAULTSMARKER");
-        W.Styles styles = word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!;
-        W.DocDefaults defaults = styles.DocDefaults ??= new W.DocDefaults();
-        W.ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??=
-            new W.ParagraphPropertiesDefault();
-        W.ParagraphPropertiesBaseStyle properties = paragraphDefaults.ParagraphPropertiesBaseStyle ??=
-            new W.ParagraphPropertiesBaseStyle();
-        if (frame) {
-            properties.AddChild(new W.FrameProperties { Width = "3600" }, true);
-        } else {
-            properties.AddChild(new W.Tabs(new W.TabStop { Val = W.TabStopValues.Clear, Position = 4320 }), true);
-        }
-        string documentXml = word._document.OuterXml;
-        string stylesXml = styles.OuterXml;
+        WordPartXml.EditStyles(word, stylesXml => {
+            W.Styles styles = stylesXml;
+            W.DocDefaults defaults = styles.DocDefaults ??= new W.DocDefaults();
+            W.ParagraphPropertiesDefault paragraphDefaults = defaults.ParagraphPropertiesDefault ??=
+                new W.ParagraphPropertiesDefault();
+            W.ParagraphPropertiesBaseStyle properties = paragraphDefaults.ParagraphPropertiesBaseStyle ??=
+                new W.ParagraphPropertiesBaseStyle();
+            if (frame) {
+                properties.AddChild(new W.FrameProperties { Width = "3600" }, true);
+            } else {
+                properties.AddChild(new W.Tabs(new W.TabStop { Val = W.TabStopValues.Clear, Position = 4320 }), true);
+            }
+        });
+        string documentXml = WordPartXml.Document(word).OuterXml;
+        string stylesXml = WordPartXml.Styles(word).OuterXml;
 
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
 
@@ -42,8 +44,8 @@ public class RtfFrameLossDiagnosticTests {
         Assert.Equal("DEFAULTSMARKER", converted.ToPlainText());
         Assert.False(converted.Frame.HasAnyValue);
         Assert.Empty(converted.TabStops);
-        Assert.Equal(documentXml, word._document.OuterXml);
-        Assert.Equal(stylesXml, styles.OuterXml);
+        Assert.Equal(documentXml, WordPartXml.Document(word).OuterXml);
+        Assert.Equal(stylesXml, WordPartXml.Styles(word).OuterXml);
     }
 
     [Theory]
@@ -80,11 +82,11 @@ public class RtfFrameLossDiagnosticTests {
             var section = Assert.Single(word.Sections);
             Assert.False(section.PageSetup.DifferentFirstPage);
             string relationshipId = story == "header"
-                ? Assert.Single(section._sectionProperties.Elements<W.HeaderReference>(),
+                ? Assert.Single(WordPartXml.SectionProperties(section).Elements<W.HeaderReference>(),
                     reference => reference.Type?.Value == W.HeaderFooterValues.Default).Id!.Value!
-                : Assert.Single(section._sectionProperties.Elements<W.FooterReference>(),
+                : Assert.Single(WordPartXml.SectionProperties(section).Elements<W.FooterReference>(),
                     reference => reference.Type?.Value == W.HeaderFooterValues.Default).Id!.Value!;
-            var part = word._wordprocessingDocument.MainDocumentPart!.GetPartById(relationshipId);
+            var part = WordPackageXml.OpenSaved(word).MainDocumentPart!.GetPartById(relationshipId);
             string nativeText = part switch {
                 DocumentFormat.OpenXml.Packaging.HeaderPart header => header.Header!.InnerText,
                 DocumentFormat.OpenXml.Packaging.FooterPart footer => footer.Footer!.InnerText,
@@ -157,16 +159,16 @@ public class RtfFrameLossDiagnosticTests {
         WordParagraph paragraph = word.AddParagraph("CLEARED");
         var tabs = new W.Tabs(new W.TabStop { Val = W.TabStopValues.Clear, Position = 4320 });
         if (inStyle) {
-            word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(word, partXml => partXml.Append(
                 new W.Style(new W.StyleParagraphProperties(tabs)) {
                     Type = W.StyleValues.Paragraph, StyleId = "ClearedTabs"
-                });
+                }));
             paragraph.SetStyleId("ClearedTabs");
         } else {
-            paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.AddChild(tabs, true);
+            paragraph.Edit(xml => xml.ParagraphProperties ??= new W.ParagraphProperties());
+            paragraph.Edit(xml => xml.ParagraphProperties.AddChild(tabs, true));
         }
-        string original = paragraph._paragraph.OuterXml;
+        string original = paragraph.Xml().OuterXml;
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
         RtfConversionDiagnostic warning = Assert.Single(result.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == "WordRtfTabClearsOmitted");
@@ -174,7 +176,7 @@ public class RtfFrameLossDiagnosticTests {
         Assert.Equal(1, warning.Count);
         Assert.True(result.HasLoss);
         Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
-        Assert.Equal(original, paragraph._paragraph.OuterXml);
+        Assert.Equal(original, paragraph.Xml().OuterXml);
         Assert.Contains("CLEARED", string.Concat(result.Value.Paragraphs.Select(item => item.ToPlainText())), StringComparison.Ordinal);
         Assert.Empty(Assert.Single(result.Value.Paragraphs).TabStops);
     }
@@ -189,17 +191,17 @@ public class RtfFrameLossDiagnosticTests {
         frame.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("w", "w",
             "http://schemas.openxmlformats.org/wordprocessingml/2006/main", "3600"));
         if (inStyle) {
-            word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+            WordPartXml.EditStyles(word, partXml => partXml.Append(
                 new W.Style(new W.StyleParagraphProperties(frame)) {
                     Type = W.StyleValues.Paragraph, StyleId = "Positioned"
-                });
+                }));
             paragraph.SetStyleId("Positioned");
         } else {
-            paragraph._paragraph.ParagraphProperties ??= new W.ParagraphProperties();
-            paragraph._paragraph.ParagraphProperties.AddChild(frame, true);
+            paragraph.Edit(xml => xml.ParagraphProperties ??= new W.ParagraphProperties());
+            paragraph.Edit(xml => xml.ParagraphProperties.AddChild(frame, true));
         }
-        string paragraphXml = paragraph._paragraph.OuterXml;
-        string stylesXml = word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
+        string paragraphXml = paragraph.Xml().OuterXml;
+        string stylesXml = WordPartXml.Styles(word).OuterXml;
 
         RtfConversionResult<RtfDocument> result = word.ConvertToRtfWithEvidence();
 
@@ -210,8 +212,8 @@ public class RtfFrameLossDiagnosticTests {
         Assert.True(result.HasLoss);
         Assert.Throws<RtfConversionLossException>(() => result.ThrowIfLoss());
         Assert.Contains("FRAMEDMARKER", string.Concat(result.Value.Paragraphs.Select(item => item.ToPlainText())), StringComparison.Ordinal);
-        Assert.Equal(paragraphXml, paragraph._paragraph.OuterXml);
-        Assert.Equal(stylesXml, word._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml);
+        Assert.Equal(paragraphXml, paragraph.Xml().OuterXml);
+        Assert.Equal(stylesXml, WordPartXml.Styles(word).OuterXml);
     }
 
     private static RtfParagraph AddParagraph(RtfDocument document, string story) {

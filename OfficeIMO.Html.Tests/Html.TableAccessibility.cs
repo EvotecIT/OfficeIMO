@@ -64,8 +64,9 @@ public partial class Html {
         WordTable outer = document.AddTable(1, 1);
         WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);
         nested.Rows[0].Cells[0].Paragraphs[0].Text = "Wrapped nested";
-        nested._table.Remove();
-        outer.Rows[0].Cells[0].SdkCell().Append(
+        W.Table nestedTable = nested.Xml();
+        outer.Rows[0].Cells[0].Edit(cell => cell.RemoveAllChildren<W.Table>());
+        outer.Rows[0].Cells[0].Edit(cell => cell.Append(
             new DocumentFormat.OpenXml.Wordprocessing.SdtBlock(
                 new DocumentFormat.OpenXml.Wordprocessing.SdtProperties(
                     new DocumentFormat.OpenXml.Wordprocessing.SdtAlias { Val = "Nested table wrapper" }),
@@ -73,10 +74,10 @@ public partial class Html {
                     new DocumentFormat.OpenXml.Wordprocessing.Paragraph(
                         new DocumentFormat.OpenXml.Wordprocessing.Run(
                             new DocumentFormat.OpenXml.Wordprocessing.Text("Before wrapped"))),
-                    nested._table,
+                    nestedTable,
                     new DocumentFormat.OpenXml.Wordprocessing.Paragraph(
                         new DocumentFormat.OpenXml.Wordprocessing.Run(
-                            new DocumentFormat.OpenXml.Wordprocessing.Text("After wrapped"))))));
+                            new DocumentFormat.OpenXml.Wordprocessing.Text("After wrapped")))))));
 
         string html = document.ToHtml();
         int beforeIndex = html.IndexOf("Before wrapped", StringComparison.Ordinal);
@@ -95,14 +96,17 @@ public partial class Html {
         WordTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Controlled table";
         document.AddParagraph("After control");
-        table._table.Remove();
-        before._paragraph.InsertAfterSelf(
-            new W.SdtBlock(new W.SdtContentBlock(
-                new W.Paragraph(new W.Run(new W.Text("Controlled paragraph"))),
-                new W.SdtBlock(
-                    new W.SdtProperties(new W.SdtContentDocPartObject(new W.DocPartGallery { Val = "Cover Pages" })),
-                    new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.Text("Cached cover title"))))),
-                new W.SdtBlock(new W.SdtContentBlock(table._table)))));
+        WordPartXml.EditBody(document, body => {
+            W.Table sdkTable = body.Elements<W.Table>().Single();
+            sdkTable.Remove();
+            body.Elements<W.Paragraph>().First(paragraph => paragraph.InnerText == "Before control").InsertAfterSelf(
+                new W.SdtBlock(new W.SdtContentBlock(
+                    new W.Paragraph(new W.Run(new W.Text("Controlled paragraph"))),
+                    new W.SdtBlock(
+                        new W.SdtProperties(new W.SdtContentDocPartObject(new W.DocPartGallery { Val = "Cover Pages" })),
+                        new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.Text("Cached cover title"))))),
+                    new W.SdtBlock(new W.SdtContentBlock(sdkTable)))));
+        });
 
         string html = document.ToHtml(null, out OfficeConversionReport report);
         var body = HtmlDocumentParser.ParseDocument(html).Body!;
@@ -125,16 +129,17 @@ public partial class Html {
         WordTable outer = document.AddTable(1, 1);
         WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);
         nested.Rows[0].Cells[0].Paragraphs[0].Text = "Custom XML nested";
-        nested._table.Remove();
-        outer.Rows[0].Cells[0].SdkCell().Append(
+        W.Table nestedTable = nested.Xml();
+        outer.Rows[0].Cells[0].Edit(cell => cell.RemoveAllChildren<W.Table>());
+        outer.Rows[0].Cells[0].Edit(cell => cell.Append(
             new DocumentFormat.OpenXml.Wordprocessing.CustomXmlBlock(
                 new DocumentFormat.OpenXml.Wordprocessing.Paragraph(
                     new DocumentFormat.OpenXml.Wordprocessing.Run(
                         new DocumentFormat.OpenXml.Wordprocessing.Text("Before custom XML"))),
-                nested._table,
+                nestedTable,
                 new DocumentFormat.OpenXml.Wordprocessing.Paragraph(
                     new DocumentFormat.OpenXml.Wordprocessing.Run(
-                        new DocumentFormat.OpenXml.Wordprocessing.Text("After custom XML")))));
+                        new DocumentFormat.OpenXml.Wordprocessing.Text("After custom XML"))))));
 
         string html = document.ToHtml();
         int beforeIndex = html.IndexOf("Before custom XML", StringComparison.Ordinal);

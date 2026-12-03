@@ -40,7 +40,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.AddParagraph("built-in heading").Style = WordParagraphStyles.Heading2;
         document.AddParagraph("external style").CharacterStyleId = "docDefaults";
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal("Georgia", reopened.Styles["Normal"].FontFamily);
@@ -52,7 +51,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(OfficeLength.Points(11), reopenedBody.FontSize);
         Assert.Equal(WordLineSpacing.Exact(OfficeLength.Points(15)), reopenedBody.LineSpacing);
         Assert.Equal(reopenedBody.StyleId, Assert.Single(reopened.Paragraphs, p => p.Text == "styled paragraph").StyleId);
-        Assert.Empty(reopened.OpenXmlSdkFallbacks);
 
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         using Stream xml = package.GetEntry(stylesPart)!.Open();

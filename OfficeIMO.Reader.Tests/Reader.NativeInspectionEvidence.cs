@@ -158,10 +158,10 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             document.AddParagraph("Source package");
-            document._wordprocessingDocument!.MainDocumentPart!.AddHyperlinkRelationship(new Uri("https://example.invalid/passive"), true);
             document.Save();
         }
-        byte[] bytes = stream.ToArray();
+        byte[] bytes = WordPackageXml.EditSaved(stream.ToArray(),
+            package => package.MainDocumentPart!.AddHyperlinkRelationship(new Uri("https://example.invalid/passive"), true));
         using var input = new MemoryStream(bytes, writable: false);
         using WordDocument owner = WordDocument.Load(input, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly, CaptureSourcePackageSecurity = true });
         Assert.NotNull(owner.SourcePackageSecurityReport);
@@ -198,9 +198,9 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         using (WordDocument document = WordDocument.Create(stream)) {
             document.AddParagraph("Target").AddComment("Reviewer", "R", "Parent evidence");
             document.Comments.Single().AddReply("Reply author", "RA", "Reply evidence");
-            document._wordprocessingDocument!.MainDocumentPart!.Document!.Body!.Append(new W.Paragraph(new W.InsertedRun(new W.Run(new W.Text("Tracked source"))) {
+            WordPartXml.EditBody(document, partXml => partXml.Append(new W.Paragraph(new W.InsertedRun(new W.Run(new W.Text("Tracked source"))) {
                 Id = "7", Author = "Editor", Date = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
-            }));
+            })));
             document.Save();
         }
         return stream.ToArray();

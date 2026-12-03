@@ -75,7 +75,7 @@ public sealed class RtfEquationTests {
     public void WordToRtf_MapsEquationsInsideVisibleRevisionWrappers() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("Formula: ");
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             new InsertedRun(new M.OfficeMath(new M.Run(new M.Text("inserted")))) {
                 Id = "1",
                 Author = "Reviewer"
@@ -99,7 +99,7 @@ public sealed class RtfEquationTests {
                 }) {
                 Id = "4",
                 Author = "Reviewer"
-            });
+            }));
 
         RtfDocument rtf = word.ToRtf();
         RtfField[] fields = Assert.Single(rtf.Paragraphs).Inlines.OfType<RtfField>().ToArray();
@@ -115,7 +115,7 @@ public sealed class RtfEquationTests {
     public void WordToRtf_MapsEquationsInsideHyperlinksAndNestedInlineContentControls() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph._paragraph.Append(new Hyperlink(
+        paragraph.Edit(xml => xml.Append(new Hyperlink(
             new Run(new Text("link-prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
             new M.OfficeMath(new M.Run(new M.Text("linked"))),
             new SdtRun(
@@ -126,7 +126,7 @@ public sealed class RtfEquationTests {
                     new Run(new Text(" nested-suffix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))),
             new Run(new Text("link-suffix"))) {
             Anchor = "target"
-        });
+        }));
 
         RtfParagraph rtfParagraph = Assert.Single(word.ToRtf().Paragraphs);
         RtfField hyperlinkField = Assert.Single(rtfParagraph.Inlines.OfType<RtfField>());
@@ -143,7 +143,7 @@ public sealed class RtfEquationTests {
         Assert.Equal(2, parsedHyperlink.Result.Inlines.OfType<RtfField>().Count(field => field.IsEquation));
 
         using WordDocument roundTrip = RtfDocument.ParseResult(serialized).Document.ToWord();
-        Hyperlink roundTripHyperlink = Assert.Single(Assert.Single(roundTrip.Paragraphs)._paragraph.Elements<Hyperlink>());
+        Hyperlink roundTripHyperlink = Assert.Single(Assert.Single(roundTrip.Paragraphs).Xml().Elements<Hyperlink>());
         Assert.Equal(2, roundTripHyperlink.Elements<SimpleField>().Count());
         Assert.Equal(2, roundTrip.Equations.Count);
         var hyperlinkErrors = roundTrip.ValidateDocument()
@@ -158,7 +158,7 @@ public sealed class RtfEquationTests {
         try {
             roundTrip.Save(docPath);
             using WordDocument docReload = WordDocument.Load(docPath);
-            Hyperlink docHyperlink = Assert.Single(Assert.Single(docReload.Paragraphs)._paragraph.Elements<Hyperlink>());
+            Hyperlink docHyperlink = Assert.Single(Assert.Single(docReload.Paragraphs).Xml().Elements<Hyperlink>());
             Assert.Equal(2, docHyperlink.Elements<SimpleField>().Count());
             Assert.Equal(new[] { "linked", "nested" }, docReload.Equations.Select(equation => equation.Text));
             var docErrors = docReload.ValidateDocument().ToArray();
@@ -175,10 +175,10 @@ public sealed class RtfEquationTests {
     public void WordToRtf_KeepsEquationOnlyHyperlinkAsNestedEqField() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph._paragraph.Append(new Hyperlink(
+        paragraph.Edit(xml => xml.Append(new Hyperlink(
             new M.OfficeMath(new M.Run(new M.Text("linked-only")))) {
             Anchor = "target"
-        });
+        }));
 
         RtfField hyperlinkField = Assert.Single(Assert.Single(word.ToRtf().Paragraphs).Inlines.OfType<RtfField>());
 
@@ -192,14 +192,14 @@ public sealed class RtfEquationTests {
     public void WordRtfRoundTrip_KeepsComplexEqFieldInsideHyperlink() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph._paragraph.Append(new Hyperlink(
+        paragraph.Edit(xml => xml.Append(new Hyperlink(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" EQ \\f(a,b) ")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("(a)/(b)")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.End })) {
             Anchor = "target"
-        });
+        }));
 
         RtfDocument rtf = word.ToRtf();
         RtfField hyperlinkField = Assert.Single(Assert.Single(rtf.Paragraphs).Inlines.OfType<RtfField>());
@@ -208,7 +208,7 @@ public sealed class RtfEquationTests {
         Assert.Contains("\\f(a,b)", equationField.Instruction, StringComparison.Ordinal);
 
         using WordDocument roundTrip = RtfDocument.ParseResult(rtf.ToRtf()).Document.ToWord();
-        Hyperlink roundTripHyperlink = Assert.Single(Assert.Single(roundTrip.Paragraphs)._paragraph.Elements<Hyperlink>());
+        Hyperlink roundTripHyperlink = Assert.Single(Assert.Single(roundTrip.Paragraphs).Xml().Elements<Hyperlink>());
         Assert.Single(roundTripHyperlink.Elements<SimpleField>());
         WordEquation equation = Assert.Single(roundTrip.Equations);
         Assert.Equal(WordEquationRepresentation.EquationField, equation.Representation);
@@ -224,7 +224,7 @@ public sealed class RtfEquationTests {
     public void WordToRtf_CapturesOmmlInsideActiveComplexHyperlinkResult() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" HYPERLINK \\l \"target\" ")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
@@ -245,7 +245,7 @@ public sealed class RtfEquationTests {
                 Author = "Reviewer"
             },
             new Run(new Text(" suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         RtfParagraph rtfParagraph = Assert.Single(word.ToRtf().Paragraphs);
         RtfField hyperlinkField = Assert.Single(rtfParagraph.Inlines.OfType<RtfField>());
@@ -269,7 +269,7 @@ public sealed class RtfEquationTests {
     public void WordToRtf_PreservesRevisionWrappedContainersInsideActiveComplexFieldResult() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" HYPERLINK \\l \"outer\" ")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
@@ -289,7 +289,7 @@ public sealed class RtfEquationTests {
                 Id = "2083",
                 Author = "Reviewer"
             },
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         RtfParagraph rtfParagraph = Assert.Single(word.ToRtf().Paragraphs);
         RtfField outerHyperlink = Assert.Single(rtfParagraph.Inlines.OfType<RtfField>());
@@ -320,7 +320,7 @@ public sealed class RtfEquationTests {
     public void WordToRtf_FlattensRevisedActiveFieldsButKeepsRevisedEquationFields() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             new InsertedRun(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" INCLUDEPICTURE \\\"https://example.test/active.png\\\" ")),
@@ -353,7 +353,7 @@ public sealed class RtfEquationTests {
             },
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("safe split result")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         RtfParagraph rtfParagraph = Assert.Single(word.ToRtf().Paragraphs);
         RtfField field = Assert.Single(rtfParagraph.Inlines.OfType<RtfField>());
@@ -370,12 +370,12 @@ public sealed class RtfEquationTests {
     public void WordToRtf_MapsTopLevelInlineContentControlWithoutDroppingNestedEquation() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("before ");
-        paragraph._paragraph.Append(new SdtRun(
+        paragraph.Edit(xml => xml.Append(new SdtRun(
             new SdtProperties(new SdtId { Val = 2076 }),
             new SdtContentRun(
                 new Run(new Text("control-prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
                 new M.OfficeMath(new M.Run(new M.Text("controlled"))),
-                new Run(new Text(" control-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
+                new Run(new Text(" control-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })))));
         paragraph.AddText(" after");
 
         RtfParagraph rtfParagraph = Assert.Single(word.ToRtf().Paragraphs);

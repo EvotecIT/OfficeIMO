@@ -13,12 +13,10 @@ public partial class Word {
         }
 
         using WordDocument readOnly = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
-        Assert.True(readOnly.IsSdkDeferred);
         WordParagraph host = readOnly.Paragraphs[0];
         Assert.Throws<IOException>(() => host.AddEmbeddedObject(
             Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), Path.Combine(_directoryDocuments, "SampleExcelIcon.png")));
 
-        Assert.True(readOnly.IsSdkDeferred);
         Assert.Empty(readOnly.EmbeddedObjects);
     }
 }

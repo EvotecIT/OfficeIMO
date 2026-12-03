@@ -31,7 +31,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(WordBreakType.Column, column.Break?.BreakType);
         Assert.Equal(WordBreakType.TextWrapping, wrapping.Break?.BreakType);
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Retained indexed paragraph");
         Assert.Equal(new[] { WordBreakType.Page, WordBreakType.Column, WordBreakType.TextWrapping },

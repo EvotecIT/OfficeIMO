@@ -40,7 +40,7 @@ public class RtfParsedParagraphStateTests {
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
-        Paragraph persisted = Assert.Single(reopened._document.Body!.Elements<Paragraph>());
+        Paragraph persisted = Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>());
         AssertWordSpacing(persisted, "240", LineSpacingRuleValues.Auto);
         if (stylesheet == "selected") {
             Assert.Equal("RtfP1", persisted.ParagraphProperties?.ParagraphStyleId?.Val?.Value);
@@ -86,7 +86,7 @@ public class RtfParsedParagraphStateTests {
         Assert.Null(parsedParagraph.LineSpacingTwips);
         using WordDocument authoredWord = authored.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(authoredWord.ToBytes()));
-        SpacingBetweenLines persisted = Assert.IsType<SpacingBetweenLines>(Assert.Single(reopened._document.Body!.Elements<Paragraph>()).ParagraphProperties?.SpacingBetweenLines);
+        SpacingBetweenLines persisted = Assert.IsType<SpacingBetweenLines>(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()).ParagraphProperties?.SpacingBetweenLines);
         Assert.Equal("120", persisted.Before?.Value);
         Assert.Equal("480", persisted.After?.Value);
     }
@@ -112,7 +112,7 @@ public class RtfParsedParagraphStateTests {
 
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
-        Paragraph persisted = Assert.Single(reopened._document.Body!.Elements<Paragraph>());
+        Paragraph persisted = Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>());
         LineSpacingRuleValues wordRule = rule == WordLineSpacingRule.Exact ? LineSpacingRuleValues.Exact
             : rule == WordLineSpacingRule.AtLeast ? LineSpacingRuleValues.AtLeast : LineSpacingRuleValues.Auto;
         AssertWordSpacing(persisted, "360", wordRule);
@@ -207,7 +207,7 @@ public class RtfParsedParagraphStateTests {
         Assert.Empty(terminal.TabStops);
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
-        var main = reopened._wordprocessingDocument.MainDocumentPart!;
+        var main = WordPackageXml.OpenSaved(reopened).MainDocumentPart!;
         Document document = Assert.IsType<Document>(main.Document);
         Paragraph persistedCell = Assert.Single(document.Descendants<Paragraph>(), paragraph => paragraph.InnerText == "Cell");
         Paragraph persistedNote = Assert.Single(main.FootnotesPart!.Footnotes!.Descendants<Paragraph>(), paragraph => paragraph.InnerText == "Note");
@@ -238,7 +238,7 @@ public class RtfParsedParagraphStateTests {
         Assert.Equal(afterAuto ? (int?)null : 0, effective.SpaceAfterTwips);
         using WordDocument word = source.ToWord();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(word.ToBytes()));
-        SpacingBetweenLines spacing = Assert.IsType<SpacingBetweenLines>(Assert.Single(reopened._document.Body!.Elements<Paragraph>()).ParagraphProperties?.SpacingBetweenLines);
+        SpacingBetweenLines spacing = Assert.IsType<SpacingBetweenLines>(Assert.Single(WordPartXml.Document(reopened).Body!.Elements<Paragraph>()).ParagraphProperties?.SpacingBetweenLines);
         Assert.Equal(beforeAuto, spacing.BeforeAutoSpacing?.Value);
         Assert.Equal(afterAuto, spacing.AfterAutoSpacing?.Value);
         Assert.Equal(beforeAuto ? null : "0", spacing.Before?.Value);

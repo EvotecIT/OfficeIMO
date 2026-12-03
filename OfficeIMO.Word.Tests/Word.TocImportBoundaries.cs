@@ -42,7 +42,6 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
             Assert.Null(document.TableOfContent);
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
             Assert.Equal(expected, WordPartXml.Body(document).OuterXml);
         }

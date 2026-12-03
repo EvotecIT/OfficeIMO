@@ -105,14 +105,14 @@ public class HtmlNativeTableWidths {
         last.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(50D);
         last.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(50D);
         if (footer) {
-            var reference = first._sectionProperties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.FooterReference>()!;
-            last._sectionProperties.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.FooterReference>();
-            if (!inherited) last._sectionProperties.PrependChild((DocumentFormat.OpenXml.Wordprocessing.FooterReference)reference.CloneNode(true));
+            var reference = WordPartXml.SectionProperties(first).GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.FooterReference>()!;
+            WordPartXml.EditSectionProperties(last, xml => xml.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.FooterReference>());
+            if (!inherited) WordPartXml.EditSectionProperties(last, xml => xml.PrependChild((DocumentFormat.OpenXml.Wordprocessing.FooterReference)reference.CloneNode(true)));
             last.Footers.Default = first.PageSetup.GetFooter(WordHeaderFooterType.Default);
         } else {
-            var reference = first._sectionProperties.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.HeaderReference>()!;
-            last._sectionProperties.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.HeaderReference>();
-            if (!inherited) last._sectionProperties.PrependChild((DocumentFormat.OpenXml.Wordprocessing.HeaderReference)reference.CloneNode(true));
+            var reference = WordPartXml.SectionProperties(first).GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.HeaderReference>()!;
+            WordPartXml.EditSectionProperties(last, xml => xml.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.HeaderReference>());
+            if (!inherited) WordPartXml.EditSectionProperties(last, xml => xml.PrependChild((DocumentFormat.OpenXml.Wordprocessing.HeaderReference)reference.CloneNode(true)));
             last.Headers.Default = first.PageSetup.GetHeader(WordHeaderFooterType.Default);
         }
         const string pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP4/w8AAv8B/h10yjMAAAAASUVORK5CYII=";

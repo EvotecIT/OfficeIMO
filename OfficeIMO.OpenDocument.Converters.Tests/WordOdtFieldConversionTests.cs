@@ -37,11 +37,11 @@ public sealed class WordOdtFieldConversionTests {
     public void LockedSimpleFieldsBecomeFixedOdtFieldsExceptPageCount() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             new SimpleField(new Run(new Text("4"))) { Instruction = " PAGE ", FieldLock = true },
             new SimpleField(new Run(new Text("Today"))) { Instruction = " DATE ", FieldLock = true },
             new SimpleField(new Run(new Text("09:30"))) { Instruction = " TIME ", FieldLock = true },
-            new SimpleField(new Run(new Text("12"))) { Instruction = " NUMPAGES ", FieldLock = true });
+            new SimpleField(new Run(new Text("12"))) { Instruction = " NUMPAGES ", FieldLock = true }));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdtParagraph result = Assert.Single(conversion.Value.Paragraphs);
@@ -71,11 +71,13 @@ public sealed class WordOdtFieldConversionTests {
     public void WordNoteFieldResultRetainsItsVisibleCachedText() {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Anchor").AddFootNote("Before ");
-        Footnote note = source._wordprocessingDocument.MainDocumentPart!.FootnotesPart!.Footnotes!
-            .Elements<Footnote>().Single(item => item.Type == null);
-        note.Descendants<Paragraph>().First().Append(
-            new SimpleField(new Run(new Text("7"))) { Instruction = " PAGE " },
-            new Run(new Text(" after") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+        WordPartXml.EditFootnotes(source, footnotesXml => {
+            Footnote note = footnotesXml
+                .Elements<Footnote>().Single(item => item.Type == null);
+            note.Descendants<Paragraph>().First().Append(
+                new SimpleField(new Run(new Text("7"))) { Instruction = " PAGE " },
+                new Run(new Text(" after") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }));
+        });
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdtNote converted = Assert.Single(conversion.Value.Paragraphs.Single().Notes);
@@ -88,13 +90,13 @@ public sealed class WordOdtFieldConversionTests {
     public void SimpleFieldInsideComplexInstructionIsNotConvertedOrDisplayed() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" IF ")),
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " },
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("Accepted")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdtParagraph result = Assert.Single(conversion.Value.Paragraphs);
@@ -110,16 +112,15 @@ public sealed class WordOdtFieldConversionTests {
     public void ComplexInstructionAcrossParagraphsHidesNestedSimpleField() {
         using WordDocument source = WordDocument.Create();
         WordParagraph instruction = source.AddParagraph();
-        instruction._paragraph.Append(
+        instruction.Edit(xml => xml.Append(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
-            new Run(new FieldCode(" IF ")));
+            new Run(new FieldCode(" IF "))));
         WordParagraph resultParagraph = source.AddParagraph();
-        resultParagraph._paragraph.Append(
+        resultParagraph.Edit(xml => xml.Append(
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " },
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("Accepted")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
-        Assert.Same(instruction._paragraph.Ancestors().Last(), resultParagraph._paragraph.Ancestors().Last());
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdtParagraph result = conversion.Value.Paragraphs.Last();
@@ -133,13 +134,13 @@ public sealed class WordOdtFieldConversionTests {
     public void SimpleFieldInsideComplexResultRetainsCachedTextWithLoss() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new FieldCode(" IF 1 = 1 ")),
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("Page ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " },
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdtParagraph result = Assert.Single(conversion.Value.Paragraphs);
@@ -247,7 +248,7 @@ public sealed class WordOdtFieldConversionTests {
 
         using WordDocument word = source.ConvertToWordWithEvidence(
             new WordOpenDocumentConversionOptions { LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
-        Run run = word._wordprocessingDocument.MainDocumentPart!.Document!.Body!
+        Run run = WordPartXml.Body(word)
             .Descendants<SimpleField>().Single().Elements<Run>().Single();
         Assert.NotNull(run.RunProperties?.Bold);
         Assert.Equal("336699", run.RunProperties?.Color?.Val?.Value);
@@ -282,7 +283,7 @@ public sealed class WordOdtFieldConversionTests {
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument word = conversion.Value;
-        Run run = word._wordprocessingDocument.MainDocumentPart!.Document!.Body!.Descendants<Run>()
+        Run run = WordPartXml.Body(word).Descendants<Run>()
             .Single(item => item.InnerText == "7");
         Assert.NotNull(run.RunProperties?.Bold);
         Assert.Equal("336699", run.RunProperties?.Color?.Val?.Value);
@@ -294,10 +295,10 @@ public sealed class WordOdtFieldConversionTests {
     public void WordFieldResultTabAndBreakRetainVisibleTextWithLoss() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(new SimpleField(new Run(
+        paragraph.Edit(xml => xml.Append(new SimpleField(new Run(
             new Text("A"), new TabChar(), new Text("B"), new Break(), new Text("C"))) {
             Instruction = " PAGE "
-        });
+        }));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("A\tB\nC", Assert.Single(conversion.Value.Paragraphs).Text);
@@ -310,13 +311,13 @@ public sealed class WordOdtFieldConversionTests {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
         paragraph.AddText("Page ");
-        paragraph._paragraph.Append(new SimpleField(new Run(
+        paragraph.Edit(xml => xml.Append(new SimpleField(new Run(
             new RunProperties(new Bold(), new Color { Val = "336699" }),
-            new Text("7"))) { Instruction = " PAGE " });
+            new Text("7"))) { Instruction = " PAGE " }));
         paragraph.AddText(" of ");
-        paragraph._paragraph.Append(new SimpleField(new Run(new Text("12"))) {
+        paragraph.Edit(xml => xml.Append(new SimpleField(new Run(new Text("12"))) {
             Instruction = " NUMPAGES "
-        });
+        }));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("Page 7 of 12", Assert.Single(conversion.Value.Paragraphs).Text);
@@ -400,9 +401,9 @@ public sealed class WordOdtFieldConversionTests {
     public void HyperlinkNestedFieldRetainsCachedTextAndReportsLoss() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(new Hyperlink(
+        paragraph.Edit(xml => xml.Append(new Hyperlink(
             new Run(new Text("See ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-            new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " }) { Anchor = "section" });
+            new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " }) { Anchor = "section" }));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("See 5", Assert.Single(conversion.Value.Paragraphs).Text);
@@ -418,10 +419,10 @@ public sealed class WordOdtFieldConversionTests {
     public void CustomXmlNestedFieldRetainsCachedTextAndReportsLoss() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(new CustomXmlRun(
+        paragraph.Edit(xml => xml.Append(new CustomXmlRun(
             new Run(new Text("Before ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " },
-            new Run(new Text(" after") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })));
+            new Run(new Text(" after") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("Before 5 after", Assert.Single(conversion.Value.Paragraphs).Text);
@@ -433,10 +434,10 @@ public sealed class WordOdtFieldConversionTests {
     public void ContentControlInsideSimpleFieldEmitsCachedTextOnce() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(new Run(new Text("Page ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
+        paragraph.Edit(xml => xml.Append(new Run(new Text("Page ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
             new SimpleField(new SdtRun(new SdtContentRun(new Run(new Text("5"))))) {
                 Instruction = " PAGE "
-            });
+            }));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("Page 5", Assert.Single(conversion.Value.Paragraphs).Text);
@@ -448,10 +449,10 @@ public sealed class WordOdtFieldConversionTests {
     public void SimpleFieldInsideContentControlKeepsOrderAndReportsLoss() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(new SdtRun(new SdtContentRun(
+        paragraph.Edit(xml => xml.Append(new SdtRun(new SdtContentRun(
             new Run(new Text("Page ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
             new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " },
-            new Run(new Text(" today") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
+            new Run(new Text(" today") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })))));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("Page 5 today", Assert.Single(conversion.Value.Paragraphs).Text);
@@ -465,10 +466,10 @@ public sealed class WordOdtFieldConversionTests {
     public void SimpleFieldInsideCustomXmlContentControlEmitsCachedTextOnce() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(new CustomXmlRun(
+        paragraph.Edit(xml => xml.Append(new CustomXmlRun(
             new SdtRun(new SdtContentRun(
                 new Run(new Text("Page ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
-                new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " }))));
+                new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " })))));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("Page 5", Assert.Single(conversion.Value.Paragraphs).Text);
@@ -480,9 +481,9 @@ public sealed class WordOdtFieldConversionTests {
     public void ContentControlBeforeHyperlinkFieldPreservesInlineOrder() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(new Hyperlink(
+        paragraph.Edit(xml => xml.Append(new Hyperlink(
             new SdtRun(new SdtContentRun(new Run(new Text("A")))),
-            new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " }) { Anchor = "section" });
+            new SimpleField(new Run(new Text("5"))) { Instruction = " PAGE " }) { Anchor = "section" }));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.Equal("A5", Assert.Single(conversion.Value.Paragraphs).Text);
@@ -494,13 +495,13 @@ public sealed class WordOdtFieldConversionTests {
     public void ComplexFieldInstructionRunsAndNestedSimpleFieldStayHidden() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
             new Run(new Text("instruction")),
             new SimpleField(new Run(new Text("hidden"))) { Instruction = " PAGE " },
             new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("Visible")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
 
@@ -511,12 +512,12 @@ public sealed class WordOdtFieldConversionTests {
     public void ComplexFieldInstructionAcrossParagraphsStaysHiddenInOdt() {
         using WordDocument source = WordDocument.Create();
         WordParagraph start = source.AddParagraph("Start ");
-        start._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }));
+        start.Edit(xml => xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Begin })));
         source.AddParagraph("Hidden instruction");
         WordParagraph result = source.AddParagraph("Result ");
-        result._paragraph.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
+        result.Edit(xml => xml.Append(new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
             new Run(new Text("Visible")),
-            new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+            new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         Assert.DoesNotContain(conversion.Value.Paragraphs, paragraph => paragraph.Text.Contains("Hidden instruction"));
@@ -542,9 +543,9 @@ public sealed class WordOdtFieldConversionTests {
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument target = conversion.Value;
-        Hyperlink linkedField = Assert.Single(target._wordprocessingDocument.MainDocumentPart!.Document!.Body!
+        Hyperlink linkedField = Assert.Single(WordPartXml.Body(target)
             .Descendants<Hyperlink>());
-        Assert.Equal("https://example.com/", target._wordprocessingDocument.MainDocumentPart!
+        Assert.Equal("https://example.com/", WordPackageXml.OpenSaved(target).MainDocumentPart!
             .HyperlinkRelationships.Single(relationship => relationship.Id == linkedField.Id!.Value).Uri.ToString());
         Assert.Equal("Linked date", string.Concat(linkedField.Descendants<Text>().Select(text => text.Text)));
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "fields" &&

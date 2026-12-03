@@ -157,7 +157,7 @@ public partial class WordRtfConverterTests {
         WordParagraph paragraph = word.AddParagraph();
         var simpleField = new SimpleField { Instruction = @" PAGE \* MERGEFORMAT " };
         simpleField.Append(new Run(new Text("1")));
-        paragraph._paragraph.Append(simpleField);
+        paragraph.Edit(xml => xml.Append(simpleField));
 
         RtfDocument rtfDocument = word.ToRtf();
 
@@ -188,7 +188,7 @@ public partial class WordRtfConverterTests {
     public void Word_To_Rtf_Bridge_Carries_Nested_ComplexFields() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        paragraph._paragraph.Append(
+        paragraph.Edit(xml => xml.Append(
             FieldRun(FieldCharValues.Begin),
             FieldCodeRun(@" IF 1 = 1 "),
             FieldRun(FieldCharValues.Separate),
@@ -199,7 +199,7 @@ public partial class WordRtfConverterTests {
             TextRun("1"),
             FieldRun(FieldCharValues.End),
             TextRun(" After"),
-            FieldRun(FieldCharValues.End));
+            FieldRun(FieldCharValues.End)));
 
         RtfDocument rtfDocument = word.ToRtf();
 
@@ -226,7 +226,7 @@ public partial class WordRtfConverterTests {
 
         using WordDocument word = rtfDocument.ToWord();
 
-        List<SimpleField> fields = word._document.Body!.Descendants<SimpleField>().ToList();
+        List<SimpleField> fields = WordPartXml.Document(word).Body!.Descendants<SimpleField>().ToList();
         Assert.Collection(fields,
             field => {
                 Assert.Equal("PAGE", field.Instruction?.Value);
@@ -247,7 +247,7 @@ public partial class WordRtfConverterTests {
 
         using WordDocument word = rtfDocument.ToWord();
 
-        SimpleField simpleField = Assert.Single(word._document.Body!.Descendants<SimpleField>());
+        SimpleField simpleField = Assert.Single(WordPartXml.Document(word).Body!.Descendants<SimpleField>());
         Assert.Equal(@"PAGE \* MERGEFORMAT", simpleField.Instruction?.Value);
         Assert.Equal("1", string.Concat(simpleField.Descendants<Text>().Select(text => text.Text)));
     }

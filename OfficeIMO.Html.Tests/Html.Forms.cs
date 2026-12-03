@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(doc.CheckBoxes);
             Assert.Empty(doc.DropDownLists);
             Assert.Empty(doc.ComboBoxes);
-            var documentText = string.Concat(doc._document.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(text => text.Text));
+            var documentText = string.Concat(WordPartXml.Body(doc).Descendants<Text>().Select(text => text.Text));
             Assert.DoesNotContain("secret", documentText, StringComparison.Ordinal);
             Assert.DoesNotContain("fakepath", documentText, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("Click", documentText, StringComparison.Ordinal);
@@ -272,7 +272,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("high", dropDown.SelectedValue);
             Assert.Equal("priority", dropDown.Alias);
             Assert.Equal("priority", dropDown.Tag);
-            var visibleText = string.Concat(doc._document.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(text => text.Text));
+            var visibleText = string.Concat(WordPartXml.Body(doc).Descendants<Text>().Select(text => text.Text));
             Assert.DoesNotContain("Low", visibleText, StringComparison.Ordinal);
         }
 
@@ -377,7 +377,7 @@ namespace OfficeIMO.Tests {
 
             var comboBox = Assert.Single(doc.ComboBoxes);
             Assert.Equal("Phone", comboBox.SelectedValue);
-            var textRuns = doc._document.MainDocumentPart!.Document.Body!.Descendants<Text>().Select(text => text.Text).ToList();
+            var textRuns = WordPartXml.Body(doc).Descendants<Text>().Select(text => text.Text).ToList();
             Assert.DoesNotContain(" ", textRuns);
         }
 
@@ -415,7 +415,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new DateTime(2026, 7, 14), datePicker.Date);
             Assert.Equal("Due date", datePicker.Alias);
             Assert.Equal("due-date", datePicker.Tag);
-            var displayedText = doc._document.MainDocumentPart!.Document.Body!.Descendants<SdtRun>()
+            var displayedText = WordPartXml.Body(doc).Descendants<SdtRun>()
                 .Single(sdt => sdt.SdtProperties?.Elements<SdtContentDate>().Any() == true)
                 .SdtContentRun!.Descendants<Text>().Single().Text;
             Assert.Equal("2026-07-14", displayedText);

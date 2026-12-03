@@ -213,7 +213,7 @@ public class RtfEffectiveNumberingRegressionTests {
         style.ListLevel = 2;
         document.AddParagraph("Styled").StyleId = 1;
         using WordDocument word = document.ToWord();
-        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(word._wordprocessingDocument));
+        Assert.Empty(new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)));
         using var bytes = new MemoryStream();
         word.Save(bytes);
         bytes.Position = 0;
@@ -236,7 +236,6 @@ public class RtfEffectiveNumberingRegressionTests {
         document.AddParagraph("First").SetList(3);
         document.AddParagraph("Nested").SetList(3, level: 1);
         using WordDocument word = document.ToWord();
-        Assert.Empty(word.OpenXmlSdkFallbacks);
 
         using var bytes = new MemoryStream();
         word.Save(bytes);

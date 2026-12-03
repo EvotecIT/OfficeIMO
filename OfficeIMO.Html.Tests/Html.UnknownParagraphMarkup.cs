@@ -51,18 +51,16 @@ public sealed class HtmlUnknownParagraphMarkupTests {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
         WordTextBox box = document.AddTextBox("Box text");
 
-        OpenXmlElement? target = wrappedStory switch {
-            "body" => body._paragraph,
-            "run" => body._paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First(),
-            "heading" => heading._paragraph,
-            "code" => code._paragraph,
-            "table cell" => table.Rows[0].Cells[0].SdkCell(),
-            "header" => header._paragraph,
-            "footnote" => note.Paragraphs!.Last()._paragraph,
-            "text box" => box.Paragraphs.Last()._paragraph,
-            _ => null
-        };
-        target?.AppendChild(Wrapper());
+        switch (wrappedStory) {
+            case "body": body.Edit(paragraph => paragraph.AppendChild(Wrapper())); break;
+            case "run": body.Edit(paragraph => paragraph.Elements<DocumentFormat.OpenXml.Wordprocessing.Run>().First().AppendChild(Wrapper())); break;
+            case "heading": heading.Edit(paragraph => paragraph.AppendChild(Wrapper())); break;
+            case "code": code.Edit(paragraph => paragraph.AppendChild(Wrapper())); break;
+            case "table cell": table.Rows[0].Cells[0].Edit(cell => cell.AppendChild(Wrapper())); break;
+            case "header": header.Edit(paragraph => paragraph.AppendChild(Wrapper())); break;
+            case "footnote": note.Paragraphs!.Last().Edit(paragraph => paragraph.AppendChild(Wrapper())); break;
+            case "text box": box.Paragraphs.Last().Edit(paragraph => paragraph.AppendChild(Wrapper())); break;
+        }
 
         return document.ToHtml(new WordHtmlExportOptions {
             ExportHeadersAndFooters = true

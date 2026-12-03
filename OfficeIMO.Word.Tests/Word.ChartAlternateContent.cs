@@ -26,7 +26,7 @@ public sealed class WordChartAlternateContentTests {
         Assert.True(paragraph.IsChart);
         Assert.True(paragraph.Chart!.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(3d, snapshot.Data.Series.Single().Values.Single());
-        var segments = WordEquation.GetVisibleContentSegments(OfficeXmlNode.FromSdk(paragraph.RunXml()!), Array.Empty<WordEquationOccurrence>());
+        var segments = WordEquation.GetVisibleContentSegments(WordNodeXml.Node(paragraph.RunXml()!), Array.Empty<WordEquationOccurrence>());
         Assert.Single(segments, segment => segment.IsRunArtifact);
         Assert.DoesNotContain(segments, segment => segment.Text == "Unselected");
     }

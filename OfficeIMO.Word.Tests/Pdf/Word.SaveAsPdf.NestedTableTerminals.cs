@@ -67,13 +67,14 @@ public partial class Word {
         if (noteKind != 0) {
             OpenXmlCompositeElement note = AddRichNoteFixture(document, endnote: noteKind == 2);
             note.RemoveAllChildren();
-            // The note fixture holds the document on the SDK, so these are the live elements.
+            // The table and paragraph move from the body into the note.
             W.Table outerTable = outer.Xml();
             W.Paragraph afterParagraph = after.Xml();
-            outerTable.Remove();
-            afterParagraph.Remove();
+            outer.Remove();
+            after.Remove();
             note.Append(new W.Paragraph(NoteBodyMarker(noteKind == 2), RichNoteRun("TERMINALNOTEBEFORE")),
                 outerTable, afterParagraph);
+            CommitRichNote(document, noteKind == 2, note);
         }
         Assert.Empty(document.ValidateDocument());
         string OriginalXml() => WordPartXml.Document(document).OuterXml + WordPartXml.StylesOrNull(document)?.OuterXml +

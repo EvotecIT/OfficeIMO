@@ -9,7 +9,12 @@ public partial class Word {
     [Fact]
     public void BuiltInTableStyleDefinitionsAreTypedStylesUnderTheirOwnIdentifiers() {
         foreach (WordTableStyle style in Enum.GetValues(typeof(WordTableStyle))) {
-            Style definition = WordTableStyles.GetStyleDefinition(style);
+            // OfficeIMO Modern is built from the document theme rather than stored as markup.
+            if (WordTableStyles.GetStyleMarkup(style) is not { } markup) {
+                Assert.Equal(WordTableStyle.OfficeIMOModern, style);
+                continue;
+            }
+            var definition = new Style(markup);
 
             // Every element reads back as the SDK's typed class: a misspelled or misplaced element would be unknown.
             Assert.Empty(definition.Descendants<OpenXmlUnknownElement>());
@@ -25,9 +30,6 @@ public partial class Word {
                 _ => string.Join(" ", System.Text.RegularExpressions.Regex.Matches(style.ToString(), "[A-Z][a-z]*|[0-9]+").Cast<System.Text.RegularExpressions.Match>().Select(match => match.Value))
             };
             Assert.Equal(expectedName, definition.StyleName!.Val!.Value);
-
-            // Callers add the definition to a document, so each call gets its own copy.
-            Assert.NotSame(definition, WordTableStyles.GetStyleDefinition(style));
         }
     }
 }

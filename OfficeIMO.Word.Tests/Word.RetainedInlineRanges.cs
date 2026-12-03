@@ -37,7 +37,6 @@ public partial class Word {
         document.Paragraphs.Last(p => p.Text == "Linked text").GetRange(0, 6).AddHyperLink(new Uri("https://example.test/range"));
         links[0].Text = "First edited";
         links[1].Uri = new Uri("https://example.test/second");
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordHyperLink[] saved = reopened.Paragraphs.Select(p => p.Hyperlink).Where(link => link != null).Select(link => link!)
@@ -67,7 +66,6 @@ public partial class Word {
         loaded.Paragraphs[0].GetRange(0, 6).Replace(content => content.AddText("Top"));
         links[0].Text = "Edited link";
         links[1].Remove(includingParagraph: false);
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         var saved = reopened.Sections[0].PageSetup.Header;
@@ -100,7 +98,6 @@ public partial class Word {
         paragraph.GetRange(0, 5).Format(run => run.Italic = true);
         equations[0].Text = "c";
         equations[1].Text = "d";
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
         XDocument saved;

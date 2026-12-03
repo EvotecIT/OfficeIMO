@@ -32,7 +32,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         held.Text = "edited font text";
         document.EmbedFont(fontPath);
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "edited font text");

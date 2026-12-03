@@ -86,8 +86,6 @@ public partial class Word {
         Assert.Throws<KeyNotFoundException>(() => target.Styles.Import(source, styleIds: new[] { "SourceGhost" }));
         WordStyleImportReport report = target.Styles.Import(source, styleIds: new[] { "Imported" });
         Assert.Equal("Imported", Assert.Single(report.Added));
-        Assert.Empty(source.OpenXmlSdkFallbacks);
-        Assert.Empty(target.OpenXmlSdkFallbacks);
         using var saved = new MemoryStream(target.ToBytes());
         using var archive = new ZipArchive(saved, ZipArchiveMode.Read);
         using Stream part = archive.GetEntry("word/styles.xml")!.Open();
@@ -98,7 +96,6 @@ public partial class Word {
 
         Assert.True(target.Styles.Remove("Imported"));
         Assert.False(target.Styles.Contains("Imported"));
-        Assert.Empty(target.OpenXmlSdkFallbacks);
 
         MemoryStream Package(string? visible, string hidden) {
             var bytes = new MemoryStream();

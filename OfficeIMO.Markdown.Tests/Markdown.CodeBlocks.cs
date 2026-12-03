@@ -34,10 +34,10 @@ namespace OfficeIMO.Tests {
             var paragraph = doc.AddParagraph();
             paragraph.SetStyleId("CodeLang_csharp");
             paragraph.PageBreakBefore = true;
-            paragraph._paragraph.Append(new Run(
+            paragraph.Edit(xml => xml.Append(new Run(
                 new Text("Before"),
                 new Break { Type = BreakValues.Page },
-                new Text("After")));
+                new Text("After"))));
 
             OfficeIMO.Markdown.MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions());
 

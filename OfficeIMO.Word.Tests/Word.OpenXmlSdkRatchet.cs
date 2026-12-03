@@ -5,14 +5,12 @@ using Xunit.Abstractions;
 
 namespace OfficeIMO.Tests {
     /// <summary>
-    /// Tracks how much of OfficeIMO.Word still uses the Open XML SDK and <c>System.IO.Packaging</c>, the package API the
-    /// SDK brings in. Every use of either belongs in the bridge folder (<c>OfficeIMO.Word/OpenXmlSdk</c>); these count the
-    /// source files outside it whose code uses their types. The counts may only go down: lower the baseline in the change
-    /// that removes files from a list.
+    /// Keeps OfficeIMO.Word free of the Open XML SDK and <c>System.IO.Packaging</c>, the package API the SDK brings in:
+    /// these count the source files whose compiled code uses their types, which must stay at none.
     /// </summary>
     public class WordOpenXmlSdkRatchet {
-        private const int Baseline = 72;
-        private const int PackagingBaseline = 7;
+        private const int Baseline = 0;
+        private const int PackagingBaseline = 0;
         private readonly ITestOutputHelper _output;
 
         public WordOpenXmlSdkRatchet(ITestOutputHelper output) => _output = output;

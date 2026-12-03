@@ -418,7 +418,7 @@ public partial class Word {
             table.Rows[1].Cells[0].Paragraphs[0].Text = "GBOffset";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "GBEnd";
             table.Rows[1].Cells[2].Remove();
-            table.Rows[1].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridBefore { Val = 1 }));
+            table.Rows[1].AddTableRowProperties().Append(WordNodeXml.Node(new GridBefore { Val = 1 }));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -460,7 +460,7 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "GALeft";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "GAMid";
             table.Rows[0].Cells[2].Remove();
-            table.Rows[0].AddTableRowProperties().Append(OfficeXmlNode.FromSdk(new GridAfter { Val = 1 }));
+            table.Rows[0].AddTableRowProperties().Append(WordNodeXml.Node(new GridAfter { Val = 1 }));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

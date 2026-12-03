@@ -28,8 +28,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Same(document.Sections.Last(), held.Parent);
         held.Text = "Edits to the retained run";
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        Assert.True(document.IsSdkDeferred);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Other pending text");
@@ -61,21 +59,16 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Same(cell, table.Rows[0].Cells[0]);
         run.Text = " updated";
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        Assert.True(document.IsSdkDeferred);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         WordTableCell savedCell = reopened.Tables[0].Rows[0].Cells[0];
         Assert.Equal(new[] { "Kept", " updated" }, savedCell.Paragraphs.Select(paragraph => paragraph.Text));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AlreadyAttachedParagraphIsRejectedBeforeReplacingCellContent(bool openSdk) {
+    [Fact]
+    public void AlreadyAttachedParagraphIsRejectedBeforeReplacingCellContent() {
         using MemoryStream fixture = CopyFixture("DocumentWithTables.docx");
         using WordDocument document = WordDocument.Load(fixture);
-        if (openSdk) _ = document._wordprocessingDocument;
         WordTableCell cell = document.Tables[0].Rows[0].Cells[0];
         cell.AddParagraph("Existing cell content");
         WordParagraph first = document.AddParagraph("First");

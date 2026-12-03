@@ -22,13 +22,11 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.CustomProperties["Client"] = new WordCustomProperty("Final client");
         document.DocumentVariables["Owner"] = "Final owner";
         AssertFields(document.UpdateFieldsAndGetReport(options), "Final client", "Final owner");
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         byte[] bytes = document.ToBytes();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal("Quarterly report", reopened.Properties.Title);
         AssertFields(reopened.UpdateFieldsAndGetReport(options), "Final client", "Final owner");
-        Assert.Empty(reopened.OpenXmlSdkFallbacks);
 
         static void AssertFields(WordFieldUpdateReport report, string client, string owner) {
             var clientField = Assert.Single(report.Results, result => result.FieldType == WordFieldType.DocProperty);

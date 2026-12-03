@@ -157,7 +157,6 @@ public partial class Word {
         Assert.Throws<KeyNotFoundException>(() => loaded.OpenEmbeddedPayload("/word/document.xml#missing", 10));
         Assert.Throws<ArgumentException>(() => loaded.OpenEmbeddedPayload(" ", 10));
         Assert.Throws<ArgumentOutOfRangeException>(() => loaded.OpenEmbeddedPayload(listed.Id, -1));
-        Assert.Empty(loaded.OpenXmlSdkFallbacks);
 
         static byte[] ReadAll(Stream stream) {
             using var buffer = new MemoryStream();

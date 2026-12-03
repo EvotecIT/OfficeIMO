@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
             };
 
             document.AddHtml(html, options);
-            List<Paragraph> paragraphs = document.BodyRoot.Elements<Paragraph>()
+            List<Paragraph> paragraphs = WordPartXml.Body(document).Elements<Paragraph>()
                 .Where(paragraph => paragraph.InnerText.Trim().Length > 0 && paragraph.InnerText != "Existing template text").ToList();
 
             Assert.Equal("Titre1", StyleOf(paragraphs, "Report"));
@@ -201,13 +201,13 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AddHtml_WithUnknownDefaultParagraphStyle_ThrowsBeforeChangingTheDocument() {
             using WordDocument document = LoadTemplate();
-            int blocks = document.BodyRoot.ChildElements.Count;
+            int blocks = WordPartXml.Body(document).ChildElements.Count;
 
             var exception = Assert.Throws<InvalidOperationException>(() =>
                 document.AddHtml("<p>Body</p>", new HtmlWordExportOptions { DefaultParagraphStyleId = "MissingBody" }));
 
             Assert.Contains("MissingBody", exception.Message, StringComparison.Ordinal);
-            Assert.Equal(blocks, document.BodyRoot.ChildElements.Count);
+            Assert.Equal(blocks, WordPartXml.Body(document).ChildElements.Count);
         }
 
         private static string? StyleOf(IEnumerable<Paragraph> paragraphs, string text) =>

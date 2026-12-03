@@ -18,7 +18,6 @@ public partial class Word {
         using (WordDocument document = WordDocument.Load(new MemoryStream(withSections))) {
             Assert.NotEmpty(document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.RevisionIdentifiers));
             document.RemoveHiddenData(new OfficeHiddenDataOptions { Kinds = OfficeHiddenDataKind.RevisionIdentifiers });
-            Assert.True(document.IsSdkDeferred);
             cleaned = document.ToBytes();
         }
 

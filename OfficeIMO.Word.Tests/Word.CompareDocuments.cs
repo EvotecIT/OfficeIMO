@@ -115,7 +115,6 @@ namespace OfficeIMO.Tests {
             Table table = Assert.Single(body.Elements<Table>());
             Assert.Contains(table.Descendants<InsertedRun>(), run => run.InnerText == "Added cell");
             Assert.IsType<SectionProperties>(body.LastChild);
-            Assert.Empty(result.OpenXmlSdkFallbacks);
             AssertNoTempArtifact(result);
         }
 

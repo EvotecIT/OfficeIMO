@@ -33,7 +33,6 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.Sections.Last().PageSetup.Header.AddHtml(OfficeIMO.Html.HtmlConversionDocument.Parse("<p>Header content</p>"));
             document.Sections.Last().PageSetup.Footer.AddHtml(OfficeIMO.Html.HtmlConversionDocument.Parse("<p>Footer content</p>"));
-            Assert.Empty(document.OpenXmlSdkFallbacks);
 
             using var ms = new System.IO.MemoryStream();
             document.Save(ms);

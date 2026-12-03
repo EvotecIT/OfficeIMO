@@ -314,10 +314,3 @@ public sealed class WordConversionFieldVisibilityTests {
         Assert.Contains("[Linked]", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
     }
 }
-
-internal static class WordTestDrawingMarkup {
-    internal static DocumentFormat.OpenXml.Wordprocessing.Drawing SdkDrawing(this WordImage image) {
-        _ = image.Paragraph._paragraph;
-        return (DocumentFormat.OpenXml.Wordprocessing.Drawing)image.ImageDrawingNode.SdkElement!;
-    }
-}

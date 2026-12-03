@@ -83,10 +83,10 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ExportsEquationInsideVisibleRevisionWrapper() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("before ");
-            paragraph._paragraph.Append(new InsertedRun(new M.OfficeMath(new M.Run(new M.Text("tracked")))) {
+            paragraph.Edit(xml => xml.Append(new InsertedRun(new M.OfficeMath(new M.Run(new M.Text("tracked")))) {
                 Id = "1",
                 Author = "Reviewer"
-            });
+            }));
             paragraph.AddText(" after");
 
             string html = document.ToHtml();
@@ -102,12 +102,12 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ExportsEquationInsideInlineContentControl() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("before ");
-            paragraph._paragraph.Append(new SdtRun(
+            paragraph.Edit(xml => xml.Append(new SdtRun(
                 new SdtProperties(new SdtId { Val = 2076 }),
                 new SdtContentRun(
                     new Run(new Text("control-prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
                     new M.OfficeMath(new M.Run(new M.Text("controlled"))),
-                    new Run(new Text(" control-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
+                    new Run(new Text(" control-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })))));
             paragraph.AddText(" after");
 
             string html = document.ToHtml();
@@ -125,12 +125,12 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ExportsEquationAndSurroundingTextInsideHyperlink() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
-            paragraph._paragraph.Append(new Hyperlink(
+            paragraph.Edit(xml => xml.Append(new Hyperlink(
                 new Run(new RunProperties(new Bold()), new Text("link-prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
                 new M.OfficeMath(new M.Run(new M.Text("linked"))),
                 new Run(new RunProperties(new Italic()), new Text(" link-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
                 Anchor = "target"
-            });
+            }));
 
             string html = document.ToHtml();
 
@@ -154,10 +154,10 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ExportsEquationOnlyHyperlinkAsLinkedMathMl() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
-            paragraph._paragraph.Append(new Hyperlink(
+            paragraph.Edit(xml => xml.Append(new Hyperlink(
                 new M.OfficeMath(new M.Run(new M.Text("linked-only")))) {
                 Anchor = "target"
-            });
+            }));
 
             string html = document.ToHtml();
 
@@ -171,13 +171,13 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_PreservesBreakSharingAHyperlinkWithEquation() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
-            paragraph._paragraph.Append(new Hyperlink(
+            paragraph.Edit(xml => xml.Append(new Hyperlink(
                 new Run(new Text("prefix")),
                 new M.OfficeMath(new M.Run(new M.Text("linked"))),
                 new Run(new Break()),
                 new Run(new Text("suffix"))) {
                 Anchor = "target"
-            });
+            }));
 
             string html = document.ToHtml();
 
@@ -195,14 +195,14 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_PreservesFormControlSharingInlineContainerWithEquation() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("before ");
-            paragraph._paragraph.Append(new SdtRun(
+            paragraph.Edit(xml => xml.Append(new SdtRun(
                 new SdtProperties(
                     new SdtAlias { Val = "Equation approval" },
                     new Tag { Val = "EquationApproval" },
                     new W14.SdtContentCheckBox(new W14.Checked { Val = W14.OnOffValues.One })),
                 new SdtContentRun(
                     new M.OfficeMath(new M.Run(new M.Text("approved"))),
-                    new Run(new Text("☑")))));
+                    new Run(new Text("☑"))))));
 
             string html = document.ToHtml();
             IDocument parsed = HtmlDocumentParser.ParseDocument(html);
@@ -242,7 +242,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ExpandsHyperlinkWhoseVisibleEquationContentIsWrappedByInlineControl() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("before ");
-            paragraph._paragraph.Append(new Hyperlink(
+            paragraph.Edit(xml => xml.Append(new Hyperlink(
                 new SdtRun(
                     new SdtProperties(new SdtId { Val = 2078 }),
                     new SdtContentRun(
@@ -250,7 +250,7 @@ namespace OfficeIMO.Tests {
                         new M.OfficeMath(new M.Run(new M.Text("nested-linked"))),
                         new Run(new Text(" nested-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })))) {
                 Anchor = "nested-equation-target"
-            });
+            }));
             paragraph.AddText(" after");
 
             string html = document.ToHtml();
@@ -267,7 +267,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_PreservesInnerHyperlinkOnEquationInsideInlineControl() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
-            paragraph._paragraph.Append(new SdtRun(
+            paragraph.Edit(xml => xml.Append(new SdtRun(
                 new SdtProperties(new SdtId { Val = 2079 }),
                 new SdtContentRun(
                     new Hyperlink(
@@ -275,7 +275,7 @@ namespace OfficeIMO.Tests {
                         new M.OfficeMath(new M.Run(new M.Text("inner-linked"))),
                         new Run(new Text(" inner-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
                         Anchor = "inner-equation-target"
-                    })));
+                    }))));
 
             IDocument parsed = HtmlDocumentParser.ParseDocument(document.ToHtml());
             IElement linkedMath = Assert.IsAssignableFrom<IElement>(
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_PreservesSemanticRunTagsBesideEquation() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph();
-            paragraph._paragraph.Append(new Hyperlink(
+            paragraph.Edit(xml => xml.Append(new Hyperlink(
                 new Run(new RunProperties(new RunStyle { Val = "HtmlCode" }), new Text("code")),
                 new Run(new RunProperties(new RunStyle { Val = "HtmlDeletedText" }, new Strike()), new Text("deleted")),
                 new M.OfficeMath(new M.Run(new M.Text("semantic-equation"))),
@@ -298,7 +298,7 @@ namespace OfficeIMO.Tests {
                 new Run(new RunProperties(new RunStyle { Val = "HtmlCite" }), new Text("citation")),
                 new Run(new RunProperties(new RunStyle { Val = "HtmlDfn" }), new Text("definition"))) {
                 Anchor = "semantic-equation-target"
-            });
+            }));
 
             IElement anchor = Assert.IsAssignableFrom<IElement>(
                 HtmlDocumentParser.ParseDocument(document.ToHtml()).QuerySelector("a[href='#semantic-equation-target']"));
@@ -318,13 +318,13 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ExpandsVisibleRevisionTextAroundEquation() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("before ");
-            paragraph._paragraph.Append(new InsertedRun(
+            paragraph.Edit(xml => xml.Append(new InsertedRun(
                 new Run(new Text("revision-prefix ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }),
                 new M.OfficeMath(new M.Run(new M.Text("revision-equation"))),
                 new Run(new Text(" revision-suffix") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve })) {
                 Id = "2078",
                 Author = "Reviewer"
-            });
+            }));
             paragraph.AddText(" after");
 
             IElement output = Assert.IsAssignableFrom<IElement>(
@@ -343,12 +343,12 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ExportsComplexEqFieldsAsMathMlWithoutCachedTextDuplication() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("before ");
-            paragraph._paragraph.Append(
+            paragraph.Edit(xml => xml.Append(
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                 new Run(new FieldCode(" EQ \\f(a,b) ")),
                 new Run(new FieldChar { FieldCharType = FieldCharValues.Separate }),
                 new Run(new Text("(a)/(b)")),
-                new Run(new FieldChar { FieldCharType = FieldCharValues.End }));
+                new Run(new FieldChar { FieldCharType = FieldCharValues.End })));
             paragraph.AddText(" after");
 
             string html = document.ToHtml();
@@ -431,7 +431,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             WordParagraph paragraph = Assert.Single(document.Paragraphs);
-            Hyperlink hyperlink = Assert.Single(paragraph._paragraph.Elements<Hyperlink>());
+            Hyperlink hyperlink = Assert.Single(paragraph.Xml().Elements<Hyperlink>());
             Assert.Equal("target", hyperlink.Anchor?.Value);
             Assert.Collection(
                 hyperlink.ChildElements,
@@ -450,10 +450,10 @@ namespace OfficeIMO.Tests {
             using WordDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             WordParagraph paragraph = Assert.Single(document.Paragraphs);
-            Hyperlink hyperlink = Assert.Single(paragraph._paragraph.Elements<Hyperlink>());
+            Hyperlink hyperlink = Assert.Single(paragraph.Xml().Elements<Hyperlink>());
             Assert.Single(hyperlink.Elements<M.OfficeMath>());
             Assert.Empty(hyperlink.Elements<Run>());
-            Assert.Equal("https://example.test/math", new WordHyperLink(document, paragraph._paragraph, hyperlink).Uri?.ToString());
+            Assert.Equal("https://example.test/math", Assert.Single(document.HyperLinks).Uri?.ToString());
             Assert.Equal("x", Assert.Single(document.Equations).Text);
             Assert.Empty(document.ValidateDocument());
         }

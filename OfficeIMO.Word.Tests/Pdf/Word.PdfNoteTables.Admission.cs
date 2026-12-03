@@ -31,11 +31,7 @@ public partial class Word {
         W.Table table = CreateVerticallyMergedNoteTable(repeatHeader: profile == "header");
         note.Append(table);
         W.TableRow[] rows = table.Elements<W.TableRow>().ToArray();
-        if (profile == "image") {
-            W.Paragraph anchor = rows[0].Elements<W.TableCell>().First().Elements<W.Paragraph>().Single();
-            using var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80));
-            new WordParagraph(source, anchor).AddText(string.Empty).AddImage(pixels, "merged-note.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
-        } else if (profile == "fixed") {
+        if (profile == "fixed") {
             rows[1].TableRowProperties = new W.TableRowProperties(new W.TableRowHeight { Val = 500U, HeightType = W.HeightRuleValues.Exact });
         } else if (profile == "cantSplit") {
             // All rows use the table's effective false default; there is no
@@ -47,6 +43,12 @@ public partial class Word {
             // The span is wholly inside two header rows, so the Word owner
             // retains that role rather than suppressing a crossed boundary.
             rows[1].TableRowProperties = new W.TableRowProperties(new W.TableHeader());
+        }
+        CommitRichNote(source, endnote, note);
+        if (profile == "image") {
+            W.Paragraph anchor = rows[0].Elements<W.TableCell>().First().Elements<W.Paragraph>().Single();
+            using var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80));
+            RichNoteParagraph(source, endnote, note, anchor).AddText(string.Empty).AddImage(pixels, "merged-note.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
         }
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
@@ -85,6 +87,7 @@ public partial class Word {
         OpenXmlCompositeElement note = AddRichNoteFixture(source, endnote);
         W.Table table = CreateVerticallyMergedNoteTable(repeatHeader: true);
         note.Append(table);
+        CommitRichNote(source, endnote, note);
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string NotesXml() => endnote ? WordPartXml.Endnotes(document)!.OuterXml : WordPartXml.Footnotes(document)!.OuterXml;

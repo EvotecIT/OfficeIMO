@@ -21,6 +21,6 @@ public partial class WordRtfConverterTests {
         Assert.NotNull(footNote.ParentParagraph);
         Assert.Contains(word.Paragraphs, item => item.Text == "Body");
         Assert.Contains(footNote.Paragraphs!, item => item.Text == "Footnote body");
-        Assert.Single(word._document.Body!.Descendants<FootnoteReference>());
+        Assert.Single(WordPartXml.Document(word).Body!.Descendants<FootnoteReference>());
     }
 }

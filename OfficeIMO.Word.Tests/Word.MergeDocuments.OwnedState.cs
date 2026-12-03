@@ -18,7 +18,6 @@ public partial class Word {
 
         destination.AppendDocument(source);
 
-        Assert.True(destination.IsSdkDeferred);
         Assert.True(destination.Styles.Contains("SourceOnlyStyle"));
     }
 
@@ -34,7 +33,6 @@ public partial class Word {
 
         destination.AppendDocument(source);
 
-        Assert.True(destination.IsSdkDeferred);
         Assert.NotNull(destination.TableOfContent);
     }
 
@@ -60,7 +58,6 @@ public partial class Word {
 
         destination.AppendDocument(source);
 
-        Assert.True(destination.IsSdkDeferred);
         XElement comments = ReadZipXml(destination.ToBytes(), "word/comments.xml");
         Assert.Contains("w15", ((string?)comments.Attribute(mc + "Ignorable") ?? string.Empty).Split(' '));
     }

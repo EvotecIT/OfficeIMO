@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests
     public partial class Word
     {
         [Fact]
-        public void Test_OfficeIMOValueTypesAreClrEnumsAndMapToOpenXml()
+        public void Test_OfficeIMOValueTypesAreClrEnums()
         {
             Type[] publicTypes =
             {
@@ -23,22 +23,6 @@ namespace OfficeIMO.Tests
                 typeof(WordVerticalRelativePosition)
             };
             Assert.All(publicTypes, type => Assert.True(type.IsEnum, $"{type.Name} must remain a CLR enum."));
-            Assert.Equal(BreakValues.Page, WordBreakType.Page.ToOpenXml());
-            Assert.Equal(HeaderFooterValues.First, WordHeaderFooterType.First.ToOpenXml());
-            Assert.Equal(JustificationValues.Center, WordParagraphAlignment.Center.ToOpenXml());
-            Assert.Equal(UnderlineValues.Double, WordUnderlineStyle.Double.ToOpenXml());
-            Assert.Equal(TableVerticalAlignmentValues.Bottom, WordTableVerticalAlignment.Bottom.ToOpenXml());
-            Assert.Equal(TextDirectionValues.LefToRightTopToBottom, WordTextDirection.LeftToRightTopToBottom.ToOpenXml());
-            Assert.Equal(HorizontalRelativePositionValues.Column, WordHorizontalRelativePosition.Column.ToOpenXml());
-            Assert.Equal(VerticalRelativePositionValues.Paragraph, WordVerticalRelativePosition.Paragraph.ToOpenXml());
-            AssertCompleteMapping<WordBreakType>(value => value.ToOpenXml());
-            AssertCompleteMapping<WordHeaderFooterType>(value => value.ToOpenXml());
-            AssertCompleteMapping<WordParagraphAlignment>(value => value.ToOpenXml());
-            AssertCompleteMapping<WordUnderlineStyle>(value => value.ToOpenXml());
-            AssertCompleteMapping<WordTableVerticalAlignment>(value => value.ToOpenXml());
-            AssertCompleteMapping<WordTextDirection>(value => value.ToOpenXml());
-            AssertCompleteMapping<WordHorizontalRelativePosition>(value => value.ToOpenXml());
-            AssertCompleteMapping<WordVerticalRelativePosition>(value => value.ToOpenXml());
         }
 
         [Fact]
@@ -88,13 +72,6 @@ namespace OfficeIMO.Tests
             var mainDocument = WordPartXml.Document(document);
             Assert.Equal(UnderlineValues.WavyDouble, mainDocument?.Descendants<Underline>().Last().Val?.Value);
             Assert.Equal(BreakValues.Column, mainDocument?.Descendants<Break>().Last().Type?.Value);
-        }
-
-        private static void AssertCompleteMapping<T>(Func<T, object> map)
-            where T : struct
-        {
-            T[] values = Enum.GetValues(typeof(T)).Cast<T>().ToArray();
-            Assert.Equal(values.Length, values.Select(map).Distinct().Count());
         }
     }
 }

@@ -29,7 +29,7 @@ public class RtfMergeSectionRegressionTests {
         Assert.Equal(2, word.Sections[0].ColumnCount);
         Assert.Null(word.Sections[1].ColumnCount);
         Assert.Null(word.Sections[1].ColumnsSpace);
-        string[] errors = new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(word._wordprocessingDocument).Select(item => item.Description).ToArray();
+        string[] errors = new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)).Select(item => item.Description).ToArray();
         Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
     }
 
@@ -65,7 +65,7 @@ public class RtfMergeSectionRegressionTests {
             Assert.Equal(1800, value.Sections[1].PageSetup.MarginLeftTwips);
         }
         using WordDocument word = destination.ToWord();
-        string[] errors = new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(word._wordprocessingDocument).Select(item => item.Description + " " + item.Node?.OuterXml).ToArray();
+        string[] errors = new DocumentFormat.OpenXml.Validation.OpenXmlValidator().Validate(WordPackageXml.OpenSaved(word)).Select(item => item.Description + " " + item.Node?.OuterXml).ToArray();
         Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors));
         Assert.Equal(OfficePageOrientation.Portrait, word.Sections[1].PageSetup.Orientation);
         Assert.Equal("Source header", string.Concat(word.Sections[1].PageSetup.Header.Paragraphs.Select(item => item.Text)));

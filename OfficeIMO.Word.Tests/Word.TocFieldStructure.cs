@@ -142,7 +142,6 @@ namespace OfficeIMO.Tests {
             WordTableOfContent index = Assert.IsType<WordTableOfContent>(document.TableOfContent);
             Assert.Equal("Known", Assert.Single(index.RefreshIndex().Entries).Term);
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
 
             var body = WordPartXml.Body(document);
@@ -185,7 +184,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Known", Assert.Single(table.RefreshIndex().Entries).Term);
             }
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
         }
 
@@ -222,8 +220,6 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = LoadTocFixture(fixture)) {
                 document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination(options));
-                Assert.Empty(document.OpenXmlSdkFallbacks);
-                Assert.True(document.IsSdkDeferred);
                 using (WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()))) {
                     Assert.Equal(new TocPdfPages(6, 3, 3), ReadTocPdfPages(reopened, options));
                 }

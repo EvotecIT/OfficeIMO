@@ -21,7 +21,6 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(originalPath, document.FilePath);
 
                 document.SaveCopy(copyPath);
-                Assert.Empty(document.OpenXmlSdkFallbacks);
                 Assert.Equal(originalPath, document.FilePath);
                 Assert.True(File.Exists(copyPath));
                 using var newDoc = WordDocument.Load(copyPath);
@@ -60,7 +59,6 @@ namespace OfficeIMO.Tests {
             content.Position = 0;
             using WordDocument document = WordDocument.Load(content);
 #if NET
-            Assert.True(document.IsSdkDeferred);
 #endif
             string copy = Path.Combine(_directoryWithFiles, "MacroFree.docx");
             if (asynchronous) await document.SaveCopyAsync(copy);
@@ -83,7 +81,6 @@ namespace OfficeIMO.Tests {
             document.Save();
             await document.SaveCopyAsync(copyPath);
 
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             Assert.Equal(originalPath, document.FilePath);
             using WordDocument copy = WordDocument.Load(copyPath);
             Assert.Equal("Async copy", Assert.Single(copy.Paragraphs).Text);

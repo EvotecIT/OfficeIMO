@@ -53,7 +53,8 @@
     <ProjectReference Include="..\OfficeIMO.PowerPoint.Pdf\OfficeIMO.PowerPoint.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.Core\OfficeIMO.Reader.Core.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.Html\OfficeIMO.Reader.Html.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Word\OfficeIMO.Word.csproj" />
+    <!-- Excel and PowerPoint expose the same internal XML node type; the shared Word test helpers name Word's. -->
+    <ProjectReference Include="..\OfficeIMO.Word\OfficeIMO.Word.csproj" Aliases="global,WordEngine" />
     <ProjectReference Include="..\OfficeIMO.Word.Html\OfficeIMO.Word.Html.csproj" />
     <ProjectReference Include="..\OfficeIMO.Word.Pdf\OfficeIMO.Word.Pdf.csproj" />
   </ItemGroup>
@@ -112,7 +113,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\TestSupport\OpenXml\WordTableFixtureMarkup.cs" Link="Shared\WordTableFixtureMarkup.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
@@ -120,5 +120,14 @@
   <ItemGroup>
     <!-- The Open XML SDK authors fixtures and reads or validates saved packages independently of OfficeIMO. Test-only. -->
     <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+  </ItemGroup>
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);OFFICEIMO_WORD_ENGINE_ALIAS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\TestSupport\OpenXml\WordPartXml.cs" Link="Shared\WordPartXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordNodeXml.cs" Link="Shared\WordNodeXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordPackageXml.cs" Link="Shared\WordPackageXml.cs" />
+    <Compile Include="..\TestSupport\OpenXml\WordChartXml.cs" Link="Shared\WordChartXml.cs" />
   </ItemGroup>
 </Project>

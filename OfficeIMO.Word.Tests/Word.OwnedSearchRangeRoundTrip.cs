@@ -33,13 +33,10 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         held.Text = "Retained body edit";
 
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
-        Assert.True(document.IsSdkDeferred);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal("Revised body", Assert.Single(reopened.Find("Revised body").Ranges).Text);
         Assert.Equal("amended footnote", Assert.Single(reopened.Find("amended footnote").Ranges).Text);
         Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == "Retained body edit");
-        Assert.True(reopened.IsSdkDeferred);
 
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         using Stream xml = package.GetEntry(notesPart)!.Open();
@@ -60,7 +57,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using WordDocument document = WordDocument.Load(fixture);
         Assert.True(document.CleanupDocument(WordDocumentCleanupOptions.MergeIdenticalRuns) > 0);
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal("Cleanup test", Assert.Single(reopened.Find("Cleanup test").Ranges).Text);
@@ -89,10 +85,8 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal("Original first replacement Middle Last", result.Text);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void CleanupDoesNotMergeAcrossAnAnnotationInsideARun(bool openSdk) {
+    [Fact]
+    public void CleanupDoesNotMergeAcrossAnAnnotationInsideARun() {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         const string part = "word/document.xml";
         const string id = "11AABBCC";
@@ -103,7 +97,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
                     new XComment("Keep this annotation")))));
 
         using WordDocument document = WordDocument.Load(fixture);
-        if (openSdk) _ = document._wordprocessingDocument;
         document.CleanupDocument(WordDocumentCleanupOptions.MergeIdenticalRuns);
         byte[] bytes = document.ToBytes();
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
@@ -150,7 +143,6 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         Assert.Equal(2, blocks.Length);
         blocks[0].GetRange().ExtendTo(blocks[1].GetRange()).Replace("Joined range paragraph");
         byte[] bytes = document.ToBytes();
-        Assert.Empty(document.OpenXmlSdkFallbacks);
 
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         using Stream xml = package.GetEntry(part)!.Open();

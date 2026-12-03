@@ -1213,7 +1213,6 @@ namespace OfficeIMO.Tests {
             document.AddSection();
             WordSignatureSavePolicyException blocked = Assert.Throws<WordSignatureSavePolicyException>(() => document.ToBytes());
             Assert.True(blocked.SignatureInfo.HasDigitalSignatureOriginPart);
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             Assert.Equal("Pending edit of a signed fixture", held.Text);
 
             using var preserved = new MemoryStream(document.ToBytes(new WordSaveOptions {
@@ -1223,7 +1222,6 @@ namespace OfficeIMO.Tests {
                 Assert.True(reopened.InspectSignatures().HasDigitalSignatureOriginPart);
                 Assert.Equal(2, reopened.InspectSignatures().SignatureParts.Count);
                 Assert.Contains(reopened.Paragraphs, paragraph => paragraph.Text == held.Text);
-                Assert.Empty(reopened.OpenXmlSdkFallbacks);
             }
 
             held.Text = "Retained after removing signatures";
@@ -1234,12 +1232,10 @@ namespace OfficeIMO.Tests {
             var validation = document.ValidateSignatures(SecurityProvider, new WordSignatureValidationOptions { MaxSignatureParts = 1 });
             Assert.False(validation.SignatureInfo.HasSignatures);
             Assert.DoesNotContain(validation.Diagnostics, finding => finding.Code == "signature-resource-limit-exceeded");
-            Assert.Empty(document.OpenXmlSdkFallbacks);
             using WordDocument reopenedUnsigned = WordDocument.Load(unsigned);
             Assert.False(reopenedUnsigned.InspectSignatures().HasSignatures);
             Assert.Contains(reopenedUnsigned.Paragraphs, paragraph => paragraph.Text == held.Text);
             Assert.NotEmpty(reopenedUnsigned.FootNotes);
-            Assert.Empty(reopenedUnsigned.OpenXmlSdkFallbacks);
             using var unsignedPackage = new ZipArchive(unsigned, ZipArchiveMode.Read, leaveOpen: true);
             using var properties = new StreamReader(unsignedPackage.GetEntry("docProps/app.xml")!.Open());
             Assert.Contains("<!--Keep unrelated application metadata.-->", properties.ReadToEnd());
@@ -1268,7 +1264,7 @@ namespace OfficeIMO.Tests {
                 }
             }
 
-            Assert.Null(OfficeIMO.Word.OpenXml.WordPackageModel.TryOpen(invalid.ToArray(), 0));
+            Assert.ThrowsAny<Exception>(() => WordDocument.Load(new MemoryStream(invalid.ToArray())));
         }
 
         [Fact]
@@ -1450,14 +1446,12 @@ namespace OfficeIMO.Tests {
             Assert.False(Assert.Single(validation.Signatures).IsValidUnderPolicy);
             Assert.False(validation.IsValidUnderPolicy);
             Assert.Equal(encodedPackageBeforeValidation, loaded._ownedModel!.SourceBytes);
-            Assert.Empty(loaded.OpenXmlSdkFallbacks);
 
             loaded.AddParagraph("Second unsaved mutation after validation");
             WordSignatureValidationReport repeatedValidation = loaded.ValidateSignatures(SecurityProvider, options);
             Assert.Equal(WordSignatureValidationState.Failed, repeatedValidation.SignedPartDigestStatus);
             Assert.False(repeatedValidation.IsValidUnderPolicy);
             Assert.Equal(encodedPackageBeforeValidation, loaded._ownedModel!.SourceBytes);
-            Assert.Empty(loaded.OpenXmlSdkFallbacks);
 
             using MemoryStream saved = new System.IO.MemoryStream(loaded.ToBytes(
                 options: new WordSaveOptions {
