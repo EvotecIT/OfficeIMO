@@ -43,4 +43,26 @@ public partial class Word {
 
         Assert.NotNull(document.TableOfContent);
     }
+
+    [Fact]
+    public void TableInsertedInHeaderKeepsRebuildingItsGridFromCellWidths() {
+        using var document = WordDocument.Create();
+        WordParagraph anchor = document.Sections[0].PageSetup.Header.AddParagraph("Header anchor");
+        WordTable table = document.CreateTable(1, 2);
+        WordTable nested = table.Rows[0].Cells[0].AddTable(1, 2);
+
+        document.InsertTableAfter(anchor, table);
+        table.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Emus(4000L * 635));
+        table.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Emus(1000L * 635));
+        nested.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Emus(3000L * 635));
+        nested.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Emus(500L * 635));
+
+        XElement savedTable = SavedStoryParagraphs(document.ToBytes(), header: true).First().Document!.Root!
+            .Elements(DetachedW + "tbl").Single();
+        Assert.Equal(new[] { 4000, 1000 }, GridColumns(savedTable));
+        Assert.Equal(new[] { 3000, 500 }, GridColumns(savedTable.Descendants(DetachedW + "tbl").Single()));
+
+        static int[] GridColumns(XElement table) => table.Element(DetachedW + "tblGrid")!.Elements(DetachedW + "gridCol")
+            .Select(column => (int)column.Attribute(DetachedW + "w")!).ToArray();
+    }
 }
