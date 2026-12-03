@@ -71,7 +71,9 @@ public partial class WordSection {
             string part = pending.Pop();
             if (!visited.Add(part) || !model.Package.PartExists(part)) continue;
             // An embedded Word package shares the prefix but is a ZIP; every WordprocessingML XML part ends in +xml.
-            if (model.Package.GetContentType(part) is { } contentType &&
+            // The main part is always markup, including the macro-enabled main parts whose type has another prefix.
+            if (string.Equals(part, model.MainPartName, StringComparison.OrdinalIgnoreCase) ||
+                model.Package.GetContentType(part) is { } contentType &&
                 contentType.StartsWith(WordprocessingContentTypePrefix, StringComparison.OrdinalIgnoreCase) &&
                 contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase)) {
                 OfficeXmlTree tree = model.Package.GetXml(part);
