@@ -302,7 +302,7 @@ namespace OfficeIMO.PowerPoint {
             // ---- Names and ids ------------------------------------------------------------------------------------
 
             /// <summary>A relationship id the way the SDK generates one for a part added without an id.</summary>
-            internal static string NewSdkRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
+            internal static string NewSdkRelationshipId() => OfficeOpcEditablePackage.RandomRelationshipId();
 
             /// <summary>The smallest free <c>rIdN</c> of a part, as the engine numbers relationships it names itself.</summary>
             internal static string SmallestFreeRelationshipId(OfficeOpcEditablePackage package, string owner) {

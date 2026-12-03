@@ -182,13 +182,6 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             tree.DeclareNamespace(tree.Root, "w", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.WordprocessingML)!);
             tree.DeclareNamespace(tree.Root, "r", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.Relationships)!);
         }
-
-        private string NextPartName(string prefix, string extension) {
-            for (int index = 1; ; index++) {
-                string name = prefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
-                if (!_package.PartExists(name)) return name;
-            }
-        }
     }
 
     /// <summary>An XML part of the package being written: its name, for relationships, and its tree.</summary>

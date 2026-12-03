@@ -57,7 +57,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 tree.Append(tree.Root, element);
             }
 
-            _package.AddRelationship(null, OfficeOpcRelationshipTypes.CoreProperties, CorePropertiesPartName, id: NextRelationshipId());
+            _package.AddRelationship(null, OfficeOpcRelationshipTypes.CoreProperties, CorePropertiesPartName, id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
 
         private void AddApplicationProperties(LegacyDocDocumentProperties properties) {
@@ -72,7 +72,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
 
             Add("Company", properties.Company);
             Add("Manager", properties.Manager);
-            _package.AddRelationship(null, OfficeOpcRelationshipTypes.ExtendedProperties, ApplicationPropertiesPartName, id: NextRelationshipId());
+            _package.AddRelationship(null, OfficeOpcRelationshipTypes.ExtendedProperties, ApplicationPropertiesPartName, id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
     }
 }

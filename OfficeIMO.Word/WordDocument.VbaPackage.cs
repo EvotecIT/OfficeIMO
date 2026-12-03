@@ -101,13 +101,10 @@ public partial class WordDocument {
 
     private static string AddVbaPart(OfficeOpcEditablePackage package, string owner, string fileName, string contentType, string type, byte[] bytes) {
         string directory = owner.Substring(0, owner.LastIndexOf('/') + 1);
-        string name = directory + fileName;
-        for (int suffix = 2; package.PartExists(name); suffix++) {
-            name = directory + Path.GetFileNameWithoutExtension(fileName) + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + Path.GetExtension(fileName);
-        }
+        string name = package.FreePartName(directory + Path.GetFileNameWithoutExtension(fileName), Path.GetExtension(fileName));
         if (fileName.EndsWith(".bin", StringComparison.Ordinal)) package.AddDefaultContentType("bin", contentType);
         package.CreateBinaryPart(name, package.GetContentType(name) == contentType ? null : contentType, bytes);
-        return package.AddRelationship(owner, type, OfficeOpcPartNames.GetRelativeTarget(owner, name), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+        return package.AddRelationship(owner, type, OfficeOpcPartNames.GetRelativeTarget(owner, name), id: OfficeOpcEditablePackage.RandomRelationshipId());
     }
 
     internal static IEnumerable<string> VbaSignatureRelationships(WordPartView project) {

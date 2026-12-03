@@ -196,11 +196,7 @@ internal sealed class WordPackageModel : IDisposable {
         }
         if (!create) return default;
 
-        string candidate = partName;
-        for (int index = 2; Package.PartExists(candidate); index++) {
-            candidate = partName.Substring(0, partName.Length - 4)
-                + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
-        }
+        string candidate = Package.FreePartName(partName.Substring(0, partName.Length - ".xml".Length), ".xml");
         OfficeXmlTree created = Package.CreateXmlPart(candidate, contentType, namespaceId, rootName);
         Package.AddRelationship(null, relationshipType, candidate.Substring(1));
         MarkChanged();
@@ -227,11 +223,7 @@ internal sealed class WordPackageModel : IDisposable {
         string? part = WordOwnedSave.RelatedParts(this, relationship).FirstOrDefault();
         if (part != null) return Package.GetXml(part);
         if (!create) return null;
-        string fileName = name + ".xml";
-        for (int index = 2; Package.PartExists("/word/" + fileName); index++) {
-            fileName = name + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
-        }
-        string partName = "/word/" + fileName;
+        string partName = Package.FreePartName("/word/" + name, ".xml");
         OfficeXmlTree tree = Package.CreateXmlPart(partName,
             WordPackageView.WordprocessingMlContentType(name),
             OfficeXmlNamespaces.WordprocessingML, name);

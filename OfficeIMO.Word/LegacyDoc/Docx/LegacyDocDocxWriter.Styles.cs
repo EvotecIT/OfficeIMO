@@ -229,7 +229,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             if (_numbering != null) return _numbering;
             OfficeXmlTree tree = _package.CreateXmlPart(NumberingPartName, WordPackageView.NumberingContentType, W, "numbering");
             tree.DeclareNamespace(tree.Root, "w", OfficeXmlNamespaces.KnownUri(W)!);
-            _package.AddRelationship(MainPartName, WordPackageView.NumberingRelationshipType, NumberingPartName, id: NextRelationshipId());
+            _package.AddRelationship(MainPartName, WordPackageView.NumberingRelationshipType, NumberingPartName, id: OfficeOpcEditablePackage.RandomRelationshipId());
             return _numbering = tree;
         }
 
@@ -349,8 +349,5 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             Append(numbering, numberingInstance, Element(numbering, "abstractNumId", Text(nextAbstractId)));
             Append(numbering, numbering.Root, numberingInstance);
         }
-
-        /// <summary>A relationship id in the form the Open XML SDK generates for parts and hyperlinks it adds.</summary>
-        private static string NextRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
     }
 }

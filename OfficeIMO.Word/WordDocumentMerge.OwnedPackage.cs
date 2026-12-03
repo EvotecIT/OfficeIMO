@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
@@ -58,10 +57,10 @@ internal sealed partial class WordDocumentMerge {
                 if (link.Part != null && string.Equals(link.Part, copy, StringComparison.OrdinalIgnoreCase)) return link.Id;
             }
             return destination.AddRelationship(destinationPart, source.Type, RelationshipTarget(destinationPart, copy),
-                id: NewRelationshipId());
+                id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
         if (source.External || source.Type == WordPackageView.HyperlinkRelationshipType) {
-            return destination.AddRelationship(destinationPart, source.Type, source.Target, external: source.External, id: NewRelationshipId());
+            return destination.AddRelationship(destinationPart, source.Type, source.Target, external: source.External, id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
         return relationshipId;
     }
@@ -71,8 +70,6 @@ internal sealed partial class WordDocumentMerge {
         string folder = sourcePart.Substring(0, sourcePart.LastIndexOf('/') + 1);
         return part.StartsWith(folder, StringComparison.Ordinal) ? part.Substring(folder.Length) : part;
     }
-
-    private static string NewRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
 
     /// <summary>Copies a source part and everything it relates to, keeping its relationship ids; each part is copied once.</summary>
     private string OwnedClonePart(string sourcePart) {
@@ -140,11 +137,7 @@ internal sealed partial class WordDocumentMerge {
         if (dot < slash) dot = partName.Length;
         string stem = partName.Substring(0, dot).TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
         if (stem.Length <= slash + 1) stem = partName.Substring(0, dot);
-        string extension = partName.Substring(dot);
-        for (int index = 1; ; index++) {
-            string candidate = stem + index.ToString(CultureInfo.InvariantCulture) + extension;
-            if (!package.PartExists(candidate)) return candidate;
-        }
+        return package.NumberedPartName(stem, partName.Substring(dot));
     }
 
 
@@ -189,7 +182,7 @@ internal sealed partial class WordDocumentMerge {
                 tree.Append(tree.Root, tree.CreateElement(W, "p"));
                 string mainPart = _destinationView.PartName;
                 string id = package.AddRelationship(mainPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + name,
-                    RelationshipTarget(mainPart, part), id: NewRelationshipId());
+                    RelationshipTarget(mainPart, part), id: OfficeOpcEditablePackage.RandomRelationshipId());
                 OfficeXmlNode reference = firstSourceSection.CreateElement(W, referenceName);
                 reference.SetAttribute(W, "type", type);
                 reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);

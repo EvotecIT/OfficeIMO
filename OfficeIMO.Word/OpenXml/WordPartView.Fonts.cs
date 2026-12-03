@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word.OpenXml;
@@ -12,10 +11,10 @@ internal sealed partial class WordPartView {
 
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         string folder = PartName.Substring(0, PartName.LastIndexOf('/') + 1);
-        string name = AvailableFontPartName(package, folder + "fontTable", ".xml");
+        string name = package.FreePartName(folder + "fontTable", ".xml");
         package.CreateXmlPart(name, FontTableContentType, WordXml.W, "fonts");
         Added(package.AddRelationship(PartName, WordPackageView.FontTableRelationshipType, name,
-            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16)));
+            id: OfficeOpcEditablePackage.RandomRelationshipId()));
         Package.Document?._ownedModel?.MarkChanged();
         return Package.OwnedPart(name);
     }
@@ -24,18 +23,11 @@ internal sealed partial class WordPartView {
         const string contentType = "application/x-font-ttf";
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         string folder = PartName.Substring(0, PartName.LastIndexOf('/') + 1);
-        string name = AvailableFontPartName(package, folder + "fonts/font", ".ttf");
+        string name = package.FreePartName(folder + "fonts/font", ".ttf");
         package.AddDefaultContentType("ttf", contentType);
         package.CreateBinaryPart(name, package.GetContentType(name) == contentType ? null : contentType, content);
         Package.Document?._ownedModel?.MarkChanged();
         return Added(package.AddRelationship(PartName, FontRelationshipType, name,
-            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16)));
-    }
-
-    private static string AvailableFontPartName(OfficeOpcEditablePackage package, string prefix, string extension) {
-        string partName = prefix + extension;
-        for (int index = 2; package.PartExists(partName); index++)
-            partName = prefix + index.ToString(CultureInfo.InvariantCulture) + extension;
-        return partName;
+            id: OfficeOpcEditablePackage.RandomRelationshipId()));
     }
 }

@@ -221,7 +221,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             OfficeXmlTree tree = target.Tree;
             int hyperlink;
             if (hyperlinkTarget.Uri != null && Uri.TryCreate(hyperlinkTarget.Uri, UriKind.Absolute, out Uri? uri)) {
-                string id = _package.AddRelationship(target.Part.Name, WordPackageView.HyperlinkRelationshipType, uri.OriginalString, external: true, id: NextRelationshipId());
+                string id = _package.AddRelationship(target.Part.Name, WordPackageView.HyperlinkRelationshipType, uri.OriginalString, external: true, id: OfficeOpcEditablePackage.RandomRelationshipId());
                 hyperlink = Element(tree, "hyperlink");
                 tree.SetAttribute(hyperlink, OfficeXmlNamespaces.Relationships, "id", id);
                 Set(tree, hyperlink, "history", "true");

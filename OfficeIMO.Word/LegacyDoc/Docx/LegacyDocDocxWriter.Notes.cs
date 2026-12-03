@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             tree.DeclareNamespace(tree.Root, "w14", Word2010Namespace);
             tree.DeclareNamespace(tree.Root, "mc", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.MarkupCompatibility)!);
             tree.SetAttribute(tree.Root, OfficeXmlNamespaces.MarkupCompatibility, "Ignorable", "w14");
-            _package.AddRelationship(MainPartName, WordPackageView.CommentsRelationshipType, name, id: NextRelationshipId());
+            _package.AddRelationship(MainPartName, WordPackageView.CommentsRelationshipType, name, id: OfficeOpcEditablePackage.RandomRelationshipId());
             return _comments = new LegacyDocDocxPart(name, tree);
         }
 
@@ -167,7 +167,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             const string name = "/word/commentsExtended.xml";
             OfficeXmlTree tree = _package.CreateXmlPart(name, CommentsExtendedContentType, _package.Namespaces.GetId(Word2012Namespace, out _), "commentsEx");
             tree.DeclareNamespace(tree.Root, "w15", Word2012Namespace);
-            _package.AddRelationship(MainPartName, WordPackageView.CommentsExtendedRelationshipType, name, id: NextRelationshipId());
+            _package.AddRelationship(MainPartName, WordPackageView.CommentsExtendedRelationshipType, name, id: OfficeOpcEditablePackage.RandomRelationshipId());
             return _commentsExtended = tree;
         }
 
@@ -202,11 +202,11 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
 
             if (characteristics.Width <= 0 || characteristics.Height <= 0) throw new InvalidDataException("The stream does not contain a supported image payload.");
             string contentType = OfficeImageInfo.GetMimeType(characteristics.Type);
-            string partName = NextImagePartName(ImageExtension(contentType));
+            string partName = _package.FreePartName("/media/image", ImageExtension(contentType));
             // Image parts are typed by their extension, as the SDK adds them.
             _package.AddDefaultContentType(partName.Substring(partName.LastIndexOf('.') + 1), contentType);
             _package.CreateBinaryPart(partName, contentType: null, picture.ImageBytes);
-            string relationshipId = _package.AddRelationship(part.Name, WordPackageView.ImageRelationshipType, partName, id: NextRelationshipId());
+            string relationshipId = _package.AddRelationship(part.Name, WordPackageView.ImageRelationshipType, partName, id: OfficeOpcEditablePackage.RandomRelationshipId());
             long width = (long)Math.Round(picture.WidthPixels * 9525.0);
             long height = (long)Math.Round(picture.HeightPixels * 9525.0);
             uint documentPropertiesId = ++_lastDrawingId;
@@ -237,15 +237,6 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 + "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"" + Text(width) + "\" cy=\"" + Text(height) + "\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>"
                 + "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing>";
             return ImportXml(part.Tree, xml);
-        }
-
-        private string NextImagePartName(string extension) {
-            string first = "/media/image" + extension;
-            if (!_package.PartExists(first)) return first;
-            for (int index = 2; ; index++) {
-                string name = "/media/image" + Text(index) + extension;
-                if (!_package.PartExists(name)) return name;
-            }
         }
 
         private static string ImageExtension(string contentType) => contentType switch {

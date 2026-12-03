@@ -33,7 +33,7 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
     /// </summary>
     internal static (string RelationshipId, WordOwnedChartPart Part) Create(WordDocument document, WordPartView owner) {
         OfficeOpcEditablePackage package = owner.Package.OwnedPackage;
-        string partName = NextPartName(package, "/word/charts/chart", ".xml");
+        string partName = package.NumberedPartName("/word/charts/chart", ".xml");
         OfficeXmlTree tree = package.CreateXmlPart(partName, OfficeOpcContentTypes.Chart, OfficeXmlNamespaces.Chart, "chartSpace");
         DeclareChartNamespaces(new OfficeXmlNode(tree, tree.Root));
         string id = package.AddRelationship(owner.PartName, OfficeOpcRelationshipTypes.Chart, partName);
@@ -57,7 +57,7 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
     /// <summary>Adds an empty embedded package of <paramref name="contentType"/> to the chart part and returns its relationship id.</summary>
     internal string AddEmbeddedPackage(string contentType, string extension) {
         OfficeOpcEditablePackage package = _part.Package.OwnedPackage;
-        string partName = NextPartName(package, "/word/embeddings/Microsoft_Excel_Worksheet", extension);
+        string partName = package.NumberedPartName("/word/embeddings/Microsoft_Excel_Worksheet", extension);
         package.CreateBinaryPart(partName, contentType, Array.Empty<byte>());
         string id = package.AddRelationship(PartName, OfficeOpcRelationshipTypes.Package, partName);
         MarkEdited();
@@ -76,13 +76,6 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
         space.DeclareNamespace("c", "http://schemas.openxmlformats.org/drawingml/2006/chart");
         space.DeclareNamespace("a", "http://schemas.openxmlformats.org/drawingml/2006/main");
         space.DeclareNamespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
-    }
-
-    private static string NextPartName(OfficeOpcEditablePackage package, string stem, string extension) {
-        for (int index = 1; ; index++) {
-            string partName = stem + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
-            if (!package.PartExists(partName)) return partName;
-        }
     }
 
     public OfficeXmlNode ChartSpace => _part.RootNamed(OfficeXmlNamespaces.Chart, "chartSpace");

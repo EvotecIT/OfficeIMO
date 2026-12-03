@@ -83,7 +83,7 @@ internal static class WordOwnedCoreProperties {
         OfficeXmlTree tree = model.Package.GetXml(name);
         if (model.Package.GetContentType(name) != contentType) model.Package.SetOverride(name, contentType);
         model.Package.AddRelationship(null, OfficeOpcPackage.CorePropertiesRelationshipType, name,
-            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            id: OfficeOpcEditablePackage.RandomRelationshipId());
         return new OfficeXmlNode(tree, tree.Root);
     }
 

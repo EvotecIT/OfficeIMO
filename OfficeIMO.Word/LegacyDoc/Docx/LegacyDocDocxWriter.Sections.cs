@@ -341,10 +341,10 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 if (partName != null) return new LegacyDocDocxPart(partName, _package.GetXml(partName));
             }
 
-            string name = NextPartName(isHeader ? "/word/header" : "/word/footer", ".xml");
+            string name = _package.NumberedPartName(isHeader ? "/word/header" : "/word/footer", ".xml");
             OfficeXmlTree part = _package.CreateXmlPart(name, isHeader ? WordPackageView.HeaderContentType : WordPackageView.FooterContentType, W, isHeader ? "hdr" : "ftr");
             DeclareWordNamespaces(part);
-            string relationshipId = _package.AddRelationship(MainPartName, (isHeader ? WordPackageView.HeaderRelationshipType : WordPackageView.FooterRelationshipType), name, id: NextRelationshipId());
+            string relationshipId = _package.AddRelationship(MainPartName, (isHeader ? WordPackageView.HeaderRelationshipType : WordPackageView.FooterRelationshipType), name, id: OfficeOpcEditablePackage.RandomRelationshipId());
             int created = Element(tree, referenceName);
             Set(tree, created, "type", typeName);
             tree.SetAttribute(created, OfficeXmlNamespaces.Relationships, "id", relationshipId);

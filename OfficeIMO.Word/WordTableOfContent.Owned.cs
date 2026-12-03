@@ -62,13 +62,11 @@ public partial class WordTableOfContent {
         } else {
             if (!create || _document.IsDisposed) return default;
             const string contentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.glossary+xml";
-            string partName = "/word/glossary/document.xml";
-            for (int index = 2; model.Package.PartExists(partName); index++)
-                partName = "/word/glossary/document" + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
+            string partName = model.Package.FreePartName("/word/glossary/document", ".xml");
             _ = model.Package.GetRelationships(model.MainPartName);
             tree = model.Package.CreateXmlPart(partName, contentType, TocNamespace, "glossaryDocument");
             model.Package.AddRelationship(model.MainPartName, relationshipType, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, partName),
-                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                id: OfficeOpcEditablePackage.RandomRelationshipId());
             model.MarkChanged();
         }
         return new OfficeXmlNode(tree, tree.Root);
