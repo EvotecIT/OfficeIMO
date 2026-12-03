@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
 
                 var errors = document.ValidateDocument();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 

@@ -47,7 +47,7 @@ namespace OfficeIMO.Tests {
                 // Validation should pass
                 var validation = doc.ValidateDocument();
                 var chartErrors = validation.Where(v => v.Description.Contains("chart")).ToList();
-                Assert.True(chartErrors.Count == 0, Word.FormatValidationErrors(chartErrors));
+                Assert.True(chartErrors.Count == 0, FormatValidationErrors(chartErrors));
             }
         }
 
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
 
                 var validation = doc.ValidateDocument();
                 var chartErrors = validation.Where(v => v.Description.Contains("chart")).ToList();
-                Assert.True(chartErrors.Count == 0, Word.FormatValidationErrors(chartErrors));
+                Assert.True(chartErrors.Count == 0, FormatValidationErrors(chartErrors));
             }
         }
 

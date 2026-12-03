@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text.RegularExpressions;
 using OfficeIMO.Word;
 using Xunit;
@@ -40,7 +39,7 @@ public partial class Word {
             bytes = document.ToBytes();
         }
 
-        string xml = ReadDocumentPart(bytes);
+        string xml = PackageEntries.ReadText(bytes, "word/document.xml");
         Assert.Equal(1, Regex.Matches(xml, "<w:pageBreakBefore").Count);
         Assert.Equal(2, Regex.Matches(xml, "<w:sectPr").Count);
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
@@ -56,11 +55,5 @@ public partial class Word {
             $"<w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>{words[1]}</w:t></w:r>" +
             "<w:r><w:fldChar w:fldCharType=\"end\"/></w:r>" +
             $"<w:r><w:t xml:space=\"preserve\"> {words[2]}</w:t></w:r></w:p>";
-    }
-
-    private static string ReadDocumentPart(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        using var reader = new StreamReader(archive.GetEntry("word/document.xml")!.Open());
-        return reader.ReadToEnd();
     }
 }

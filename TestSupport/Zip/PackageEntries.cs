@@ -134,6 +134,17 @@ internal static class PackageEntries {
     internal static void Rewrite(string path, string name, Func<string, string> change) =>
         Modify(path, archive => Rewrite(archive, name, change));
 
+    /// <summary>
+    /// Passes each entry's name and text to <paramref name="change"/> and replaces the entries it returns new text for;
+    /// entries it returns null for stay as they are.
+    /// </summary>
+    internal static byte[] RewriteAll(byte[] package, Func<string, string, string?> change) =>
+        Modify(package, archive => {
+            foreach (string name in Names(archive)) {
+                if (change(name, ReadText(archive, name)) is { } replacement) Replace(archive, name, replacement);
+            }
+        });
+
     /// <summary>Replaces an existing XML entry after <paramref name="change"/> edits its root element.</summary>
     internal static void RewriteXml(ZipArchive archive, string name, Action<XElement> change, LoadOptions options = LoadOptions.None) {
         XDocument document = ReadXml(archive, name, options);

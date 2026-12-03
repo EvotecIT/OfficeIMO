@@ -1,9 +1,9 @@
-using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using Xunit;
+using static OfficeIMO.Tests.WordTestPackages;
 
 namespace OfficeIMO.Tests;
 
@@ -537,31 +537,10 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         return path;
     }
 
-    private static List<string> ReadChartParts(string path) {
-        using ZipArchive archive = ZipFile.OpenRead(path);
-        return archive.Entries.Where(entry => Regex.IsMatch(entry.FullName, "charts/chart\\d+\\.xml$", RegexOptions.None, TimeSpan.FromSeconds(5)))
-            .Select(entry => {
-                using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
-                return reader.ReadToEnd();
-            }).ToList();
-    }
+    private static List<string> ReadChartParts(string path) =>
+        PackageEntries.Names(path).Where(name => Regex.IsMatch(name, "charts/chart\\d+\\.xml$", RegexOptions.None, TimeSpan.FromSeconds(5)))
+            .Select(name => PackageEntries.ReadText(path, name)).ToList();
 
     private static void RewriteChartPart(string path, Func<string, string> rewrite) =>
         RewritePart(path, name => Regex.IsMatch(name, "charts/chart\\d+\\.xml$", RegexOptions.None, TimeSpan.FromSeconds(5)), rewrite);
-
-    private static void RewritePart(string path, string partName, Func<string, string> rewrite) =>
-        RewritePart(path, name => name == partName, rewrite);
-
-    private static void RewritePart(string path, Func<string, bool> match, Func<string, string> rewrite) {
-        using ZipArchive archive = ZipFile.Open(path, ZipArchiveMode.Update);
-        ZipArchiveEntry entry = archive.Entries.Single(candidate => match(candidate.FullName));
-        string name = entry.FullName;
-        string xml;
-        using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) xml = reader.ReadToEnd();
-        string updated = rewrite(xml);
-        Assert.NotEqual(xml, updated);
-        entry.Delete();
-        using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-        writer.Write(updated);
-    }
 }

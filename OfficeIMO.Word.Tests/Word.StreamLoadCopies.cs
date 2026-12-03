@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -96,7 +95,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ReadWriteLoad_SavesEditsAndKeepsUntouchedPartsIntact() {
             byte[] original = LargePartPackages.WithLargePart(CreateStreamLoadDocument("Before"), "word", 256 * 1024);
-            byte[] largePart = ReadStreamLoadEntry(original, StreamLoadLargePart);
+            byte[] largePart = PackageEntries.ReadBytes(original, StreamLoadLargePart);
             using var source = new MemoryStream(original, writable: false);
             using WordDocument document = WordDocument.Load(source);
             Assert.Single(document.Paragraphs).SetText("After");
@@ -105,18 +104,10 @@ namespace OfficeIMO.Tests {
             document.Save(saved);
             byte[] savedBytes = saved.ToArray();
 
-            Assert.Equal(largePart, ReadStreamLoadEntry(savedBytes, StreamLoadLargePart));
+            Assert.Equal(largePart, PackageEntries.ReadBytes(savedBytes, StreamLoadLargePart));
             using WordDocument reloaded = WordDocument.Load(new MemoryStream(savedBytes),
                 new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
             Assert.Equal("After", Assert.Single(reloaded.Paragraphs).Text);
-        }
-
-        private static byte[] ReadStreamLoadEntry(byte[] package, string name) {
-            using var archive = new ZipArchive(new MemoryStream(package, writable: false), ZipArchiveMode.Read);
-            using Stream entry = archive.GetEntry(name)!.Open();
-            using var copy = new MemoryStream();
-            entry.CopyTo(copy);
-            return copy.ToArray();
         }
 
 #if NET

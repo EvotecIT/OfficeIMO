@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
                 var validation = document.ValidateDocument();
                 var chartErrors = validation.Where(v => v.Description.Contains("chart")).ToList();
                 Assert.True(chartErrors.Count == 0,
-                    Word.FormatValidationErrors(chartErrors));
+                    FormatValidationErrors(chartErrors));
             }
         }
 
@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
                 var valid = document.ValidateDocument();
                 var chartErrors = valid.Where(v => v.Description.Contains("chart")).ToList();
                 Assert.True(chartErrors.Count == 0,
-                    Word.FormatValidationErrors(chartErrors));
+                    FormatValidationErrors(chartErrors));
             }
         }
 
@@ -256,7 +256,7 @@ namespace OfficeIMO.Tests {
                 var validation = document.ValidateDocument();
                 var chartErrors = validation.Where(v => v.Description.Contains("chart")).ToList();
                 Assert.True(chartErrors.Count == 0,
-                    Word.FormatValidationErrors(chartErrors));
+                    FormatValidationErrors(chartErrors));
 
                 // Verify the document can be saved again (full round-trip test)
                 document.Save();
@@ -312,7 +312,7 @@ namespace OfficeIMO.Tests {
                 var validation = document.ValidateDocument();
                 var chartErrors = validation.Where(v => v.Description.Contains("chart") || v.Description.Contains("legend")).ToList();
                 Assert.True(chartErrors.Count == 0,
-                    Word.FormatValidationErrors(chartErrors));
+                    FormatValidationErrors(chartErrors));
             }
         }
 
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
                 var validation = document.ValidateDocument();
                 var chartErrors = validation.Where(v => v.Description.Contains("chart") || v.Description.Contains("legend")).ToList();
                 Assert.True(chartErrors.Count == 0,
-                    Word.FormatValidationErrors(chartErrors));
+                    FormatValidationErrors(chartErrors));
             }
         }
 
@@ -395,7 +395,7 @@ namespace OfficeIMO.Tests {
                 var validation = document.ValidateDocument();
                 var chartErrors = validation.Where(v => v.Description.Contains("chart")).ToList();
                 Assert.True(chartErrors.Count == 0,
-                    Word.FormatValidationErrors(chartErrors));
+                    FormatValidationErrors(chartErrors));
             }
         }
         [Fact]
@@ -429,7 +429,7 @@ namespace OfficeIMO.Tests {
                 var validation = document.ValidateDocument();
                 var chartErrors = validation.Where(v => v.Description.Contains("chart")).ToList();
                 Assert.True(chartErrors.Count == 0,
-                    Word.FormatValidationErrors(chartErrors));
+                    FormatValidationErrors(chartErrors));
             }
         }
     }

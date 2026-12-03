@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Word;
 using Xunit;
@@ -50,7 +49,7 @@ public partial class Word {
         }
         // Word declares and ignores more extension namespaces on its comments part than OfficeIMO creates.
         XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
-        sourceBytes = EditZipXml(sourceBytes, "word/comments.xml", root => {
+        sourceBytes = PackageEntries.RewriteXml(sourceBytes, "word/comments.xml", root => {
             root.SetAttributeValue(XNamespace.Xmlns + "w15", "http://schemas.microsoft.com/office/word/2012/wordml");
             root.SetAttributeValue(mc + "Ignorable", "w14 w15");
         });
@@ -58,28 +57,7 @@ public partial class Word {
 
         destination.AppendDocument(source);
 
-        XElement comments = ReadZipXml(destination.ToBytes(), "word/comments.xml");
+        XElement comments = PackageEntries.ReadXml(destination.ToBytes(), "word/comments.xml").Root!;
         Assert.Contains("w15", ((string?)comments.Attribute(mc + "Ignorable") ?? string.Empty).Split(' '));
-    }
-
-    private static byte[] EditZipXml(byte[] package, string entryName, Action<XElement> edit) {
-        var stream = new MemoryStream();
-        stream.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName)!;
-            XDocument xml;
-            using (Stream read = entry.Open()) xml = XDocument.Load(read);
-            edit(xml.Root!);
-            entry.Delete();
-            using Stream write = archive.CreateEntry(entryName).Open();
-            xml.Save(write);
-        }
-        return stream.ToArray();
-    }
-
-    private static XElement ReadZipXml(byte[] package, string entryName) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        using Stream read = archive.GetEntry(entryName)!.Open();
-        return XDocument.Load(read).Root!;
     }
 }
