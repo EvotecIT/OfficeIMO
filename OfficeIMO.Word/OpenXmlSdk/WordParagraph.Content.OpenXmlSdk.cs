@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using MathParagraph = DocumentFormat.OpenXml.Math.Paragraph;
 using OfficeMath = DocumentFormat.OpenXml.Math.OfficeMath;
@@ -174,6 +175,22 @@ namespace OfficeIMO.Word {
         /// <param name="newRun">Create a new run inside the paragraph.</param>
         public WordParagraph(WordDocument? document = null, bool newParagraph = true, bool newRun = true) {
             this._document = document!;
+
+            if (newParagraph && document?._ownedModel is { } model) {
+                // A paragraph for a document on OfficeIMO's own package starts as a detached element of its tree.
+                OfficeXmlTree tree = model.Document;
+                int paragraph = tree.CreateElement(W, "p");
+                tree.Append(paragraph, tree.CreateElement(W, "pPr"));
+                int run = NoNode;
+                if (newRun) tree.Append(paragraph, run = tree.CreateElement(W, "r"));
+                _ownedTree = tree;
+                _ownedParagraphNode = paragraph;
+                _ownedRunNode = run;
+                _ownedBookmarkNode = NoNode;
+                model.ParagraphsHandedOut = true;
+                InvalidateParent();
+                return;
+            }
 
             if (newParagraph) {
                 this._paragraph = new Paragraph();
