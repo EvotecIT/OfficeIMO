@@ -23,12 +23,10 @@ namespace OfficeIMO.Word.Pdf {
                 operation.CancellationToken.ThrowIfCancellationRequested();
             }
             // Rendering reads a snapshot so callers keep their editable Word story handles.
-            WordDocument? snapshot = document.IsSdkDeferred ? document.CreateWritableSnapshot() : null;
-            if (snapshot != null) {
-                operation.ConversionSource = document;
-                snapshot.FilePath = document.FilePath;
-                document = snapshot;
-            }
+            WordDocument snapshot = document.CreateWritableSnapshot();
+            operation.ConversionSource = document;
+            snapshot.FilePath = document.FilePath;
+            document = snapshot;
             try {
                 PdfCore.PdfDocument pdf;
                 using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
