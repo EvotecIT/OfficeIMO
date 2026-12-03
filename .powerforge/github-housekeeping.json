@@ -3,11 +3,7 @@
   "repository": "EvotecIT/OfficeIMO",
   "tokenEnvName": "GITHUB_TOKEN",
   "artifacts": {
-    "enabled": true,
-    "includeNames": ["*"],
-    "keepLatestPerName": 3,
-    "maxAgeDays": 3,
-    "maxDelete": 800
+    "enabled": false
   },
   "caches": {
     "enabled": true,
