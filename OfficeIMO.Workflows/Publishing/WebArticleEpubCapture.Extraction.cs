@@ -168,6 +168,7 @@ public static partial class WebArticleEpubCapture {
         }
         var anchors = new Dictionary<string, string>(StringComparer.Ordinal);
         var destinationIds = new Dictionary<IElement, string>();
+        var tableHeaders = new Dictionary<string, (IElement Header, IElement Table, string Id)>(StringComparer.Ordinal);
         bool keepContainer = KeepSelectedContainer(content);
         if (content.GetAttribute("id") is string containerId && containerId.Length > 0) {
             string destination = keepContainer ? chapterId + "-content" : chapterId;
@@ -182,6 +183,8 @@ public static partial class WebArticleEpubCapture {
             string id = chapterId + "-anchor-" + anchors.Count.ToString(CultureInfo.InvariantCulture);
             anchors.Add(original, id);
             destinationIds.Add(element, id);
+            if (element.LocalName == "th" && element.Closest("table") is IElement table)
+                tableHeaders.Add(original, (element, table, id));
         }
         IEnumerable<IElement> elements = content.QuerySelectorAll("*");
         if (keepContainer) elements = new[] { content }.Concat(elements);
@@ -217,6 +220,7 @@ public static partial class WebArticleEpubCapture {
                 uri = ResolveArticleLink(element.GetAttribute("href"), baseUrl, responseUrl, article.Metadata.CanonicalUrl, anchors);
             }
             // Keep the semantic HTML and the limited attributes with reflowable meaning.
+            bool isCell = element.LocalName is "td" or "th";
             foreach (IAttr attribute in element.Attributes.ToArray()) {
                 string name = attribute.Name;
                 if (name is "lang" or "xml:lang" && Epub.EpubLanguageTag.IsWellFormed(attribute.Value)) continue;
@@ -230,13 +234,33 @@ public static partial class WebArticleEpubCapture {
                 }
                 if ((element.LocalName == "ol" && name == "start" ||
                     element.LocalName == "li" && element.ParentElement?.LocalName == "ol" && name == "value") &&
-                    int.TryParse(attribute.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int number)) {
+                    HtmlIntegerSemantics.TryParseInteger(attribute.Value, out int number)) {
                     element.SetAttribute(name, number.ToString(CultureInfo.InvariantCulture));
                     continue;
                 }
-                if (element.LocalName is "td" or "th" && name is "rowspan" or "colspan" &&
-                    int.TryParse(attribute.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int span) &&
-                    (span > 0 || name == "rowspan" && span == 0)) continue;
+                if ((isCell && (name is "rowspan" or "colspan") || (element.LocalName is "col" or "colgroup") && name == "span") &&
+                    HtmlIntegerSemantics.TryParseNonNegativeInteger(attribute.Value, out int span) &&
+                    (span > 0 || name == "rowspan")) {
+                    element.SetAttribute(name, span.ToString(CultureInfo.InvariantCulture));
+                    continue;
+                }
+                if (element.LocalName == "th" && name == "scope") {
+                    string scope = attribute.Value.Trim().ToLowerInvariant();
+                    if (scope is "row" or "col" or "rowgroup" or "colgroup") {
+                        element.SetAttribute(name, scope);
+                        continue;
+                    }
+                }
+                if (isCell && name == "headers") {
+                    string headers = ResolveTableHeaders(element, attribute.Value, tableHeaders);
+                    if (headers.Length > 0) {
+                        remainingReferences -= headers.Length;
+                        if (remainingReferences < 0)
+                            throw new InvalidDataException("Resolved article references exceed the collection character limit.");
+                        element.SetAttribute(name, headers);
+                        continue;
+                    }
+                }
                 element.RemoveAttribute(name);
             }
             if (uri != null) {
@@ -249,6 +273,21 @@ public static partial class WebArticleEpubCapture {
             if (element.LocalName == "img") element.SetAttribute("alt", alt ?? string.Empty);
         }
         return remainingReferences;
+    }
+
+    private static string ResolveTableHeaders(IElement cell, string value,
+        IReadOnlyDictionary<string, (IElement Header, IElement Table, string Id)> tableHeaders) {
+        IElement? table = cell.Closest("table");
+        if (table == null) return string.Empty;
+        if (value.Length > MaximumUrlCharacters)
+            throw new InvalidDataException("A table header relationship exceeds the article reference character limit.");
+        var ids = new List<string>();
+        foreach (string original in value.Split(new[] { ' ', '\t', '\r', '\n', '\f' }, StringSplitOptions.RemoveEmptyEntries)) {
+            if (tableHeaders.TryGetValue(original, out var header) && ReferenceEquals(header.Table, table) &&
+                !ReferenceEquals(header.Header, cell))
+                ids.Add(header.Id);
+        }
+        return string.Join(" ", ids.Distinct(StringComparer.Ordinal));
     }
 
     private static string? ResolveArticleLink(string? href, Uri baseUrl, Uri responseUrl, Uri canonicalUrl,

@@ -109,7 +109,7 @@ public sealed class WebArticleEpubTests {
         const string html = """
             <html dir="ltr"><body dir=" RTL "><article>
             <h1>قواعد السباق</h1><p>تشمل قواعد السباق التعليمات التالية لجميع المتسابقين.</p>
-            <ol start=" 5 " reversed><li>First instruction</li><li value="-2">An explicit number</li></ol>
+            <ol start=" 5 items" reversed><li>First instruction</li><li value="-2 reset">An explicit number</li></ol>
             <ol start="five"><li value="two">Invalid numbering falls back to default</li></ol>
             <p dir="LTR">The official name is Coast Run.</p>
             </article></body></html>
@@ -276,9 +276,9 @@ public sealed class WebArticleEpubTests {
     public async Task ArticleTableKeepsZeroRowspanForTheRestOfItsRowGroup() {
         const string html = """
             <article><p>The survey report groups observations by station.</p>
-            <table><tbody><tr><th rowspan="0">North station</th><td colspan="0">Rainfall</td></tr>
+            <table><tbody><tr><th rowspan=" 0">North station</th><td colspan=" 0">Rainfall</td></tr>
             <tr><td>Wind direction</td></tr></tbody>
-            <tbody><tr><td rowspan="2">South station</td><td>Temperature</td></tr>
+            <tbody><tr><td rowspan=" +2 ">South station</td><td>Temperature</td></tr>
             <tr><td>Humidity</td></tr></tbody></table></article>
             """;
         var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
@@ -289,6 +289,36 @@ public sealed class WebArticleEpubTests {
         XElement[] cells = chapter.Descendants(xhtml + "td").ToArray();
         Assert.Null(cells.Single(cell => cell.Value == "Rainfall").Attribute("colspan"));
         Assert.Equal("2", (string?)cells.Single(cell => cell.Value == "South station").Attribute("rowspan"));
+    }
+
+    [Fact]
+    public async Task ArticleTableKeepsScopedAndExplicitHeaderAssociations() {
+        const string html = """
+            <article><p>The survey groups recorded rainfall by station and quarter.</p>
+            <table><colgroup><col></colgroup><colgroup span=" +2 columns"></colgroup>
+            <thead><tr><th>Station</th><th id="quarter" scope="COLGROUP" colspan="2">First quarter</th></tr></thead>
+            <tbody><tr><th id="station" scope="row">North station</th>
+            <td headers="quarter station missing outside">April rainfall</td>
+            <td>May rainfall</td></tr></tbody></table>
+            <table><tbody><tr><th id="outside" scope="invalid">Other table</th></tr></tbody></table>
+            </article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        result.Report.ThrowIfLoss();
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        var headers = chapter.Descendants(xhtml + "th").ToDictionary(cell => cell.Value);
+        Assert.Equal("colgroup", (string?)headers["First quarter"].Attribute("scope"));
+        Assert.Equal("row", (string?)headers["North station"].Attribute("scope"));
+        Assert.Null(headers["Other table"].Attribute("scope"));
+        Assert.Equal("2", (string?)chapter.Descendants(xhtml + "colgroup").Last().Attribute("span"));
+        string groupId = (string)headers["First quarter"].Attribute("id")!;
+        string stationId = (string)headers["North station"].Attribute("id")!;
+        Assert.NotEqual("quarter", groupId);
+        Assert.NotEqual("station", stationId);
+        XElement april = Assert.Single(chapter.Descendants(xhtml + "td"), cell => cell.Value == "April rainfall");
+        Assert.Equal(groupId + " " + stationId, (string?)april.Attribute("headers"));
     }
 
     [Fact]
