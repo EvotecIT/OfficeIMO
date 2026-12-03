@@ -38,8 +38,8 @@ public sealed class WordWithoutSdkTests {
         byte[] saved = document.ToBytes();
 
         XNamespace extension = "urn:officeimo:extension";
-        XElement before = Assert.Single(ReadPart(source, "word/document.xml").Descendants(Wn + "r"));
-        XElement after = Assert.Single(ReadPart(saved, "word/document.xml").Descendants(Wn + "r"));
+        XElement before = Assert.Single(PackageEntries.ReadXml(source, "word/document.xml").Descendants(Wn + "r"));
+        XElement after = Assert.Single(PackageEntries.ReadXml(saved, "word/document.xml").Descendants(Wn + "r"));
         Assert.True(XNode.DeepEquals(before.Element(extension + "extLst"), after.Elements().Last()));
         Assert.True(XNode.DeepEquals(before.Element(Mc + "AlternateContent"), after.Element(Mc + "AlternateContent")));
     }
@@ -66,8 +66,8 @@ public sealed class WordWithoutSdkTests {
         byte[] saved = document.ToBytes();
 
         XNamespace extension = "urn:officeimo:extension";
-        XElement original = Assert.Single(ReadPart(source, "word/document.xml").Descendants(Wn + "p"));
-        XElement edited = Assert.Single(ReadPart(saved, "word/document.xml").Descendants(Wn + "p"));
+        XElement original = Assert.Single(PackageEntries.ReadXml(source, "word/document.xml").Descendants(Wn + "p"));
+        XElement edited = Assert.Single(PackageEntries.ReadXml(saved, "word/document.xml").Descendants(Wn + "p"));
         Assert.True(XNode.DeepEquals(original.Descendants(Mc + "Choice").Single(), edited.Descendants(Mc + "Choice").Single()));
         Assert.True(XNode.DeepEquals(original.Element(extension + "extLst"), edited.Elements().Last()));
         Assert.Equal("New", edited.Descendants(Mc + "Fallback").Single().Descendants(Wn + "t").Single().Value);
@@ -104,8 +104,8 @@ public sealed class WordWithoutSdkTests {
         byte[] saved = document.ToBytes();
 
         XNamespace extension = extensions;
-        XElement[] original = ReadPart(source, "word/document.xml").Descendants(Wn + "pPr").ToArray();
-        XElement[] edited = ReadPart(saved, "word/document.xml").Descendants(Wn + "pPr").ToArray();
+        XElement[] original = PackageEntries.ReadXml(source, "word/document.xml").Descendants(Wn + "pPr").ToArray();
+        XElement[] edited = PackageEntries.ReadXml(saved, "word/document.xml").Descendants(Wn + "pPr").ToArray();
         Assert.Equal(Wn + "pBdr", edited[0].Elements().First().Name);
         Assert.Equal(extension + "extLst", edited[0].Elements().Last().Name);
         Assert.True(XNode.DeepEquals(original[0].Element(extension + "extLst"), edited[0].Element(extension + "extLst")));
@@ -146,8 +146,8 @@ public sealed class WordWithoutSdkTests {
         byte[] saved = document.ToBytes();
 
         XNamespace extension = "urn:officeimo:extension";
-        XElement original = ReadPart(source, "word/document.xml").Descendants(Wn + "p").First();
-        XElement edited = ReadPart(saved, "word/document.xml").Descendants(Wn + "p").First();
+        XElement original = PackageEntries.ReadXml(source, "word/document.xml").Descendants(Wn + "p").First();
+        XElement edited = PackageEntries.ReadXml(saved, "word/document.xml").Descendants(Wn + "p").First();
         Assert.True(XNode.DeepEquals(original.Element(extension + "extLst"), edited.Elements().Last()));
         Assert.Equal("false", (string?)edited.Element(Wn + "pPr")!.Element(Wn + "keepNext")!.Attribute(Wn + "val"));
         Assert.Equal(" visible", edited.Element(Wn + "ins")!.Descendants(Wn + "t").Single().Value);
@@ -233,7 +233,7 @@ public sealed class WordWithoutSdkTests {
         byte[] saved = document.ToBytes();
 
         XNamespace extension = "urn:officeimo:extension";
-        XElement paragraph = ReadPart(saved, "word/document.xml").Descendants(Wn + "p").First();
+        XElement paragraph = PackageEntries.ReadXml(saved, "word/document.xml").Descendants(Wn + "p").First();
         Assert.Empty(paragraph.Elements(Wn + "commentRangeStart"));
         XElement preserved = Assert.Single(paragraph.Elements(extension + "extLst"));
         Assert.Equal("1", (string?)Assert.Single(preserved.Elements(Wn + "commentRangeStart")).Attribute(Wn + "id"));
@@ -285,7 +285,7 @@ public sealed class WordWithoutSdkTests {
         }
         byte[] saved = EditAndSave(source, Edit);
         Assert.Equal(new[] { "berschrift1", "berschrift1", "Standard" },
-            ReadPart(saved, "word/document.xml").Descendants(Wn + "pStyle").Select(style => (string?)style.Attribute(Wn + "val")));
+            PackageEntries.ReadXml(saved, "word/document.xml").Descendants(Wn + "pStyle").Select(style => (string?)style.Attribute(Wn + "val")));
     }
 
     [Fact]
@@ -334,7 +334,7 @@ public sealed class WordWithoutSdkTests {
         document.AddParagraph("Added");
         byte[] saved = document.ToBytes();
         XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-        XElement cell = Assert.Single(ReadPart(saved, "word/footnotes.xml").Descendants(w + "tc"));
+        XElement cell = Assert.Single(PackageEntries.ReadXml(saved, "word/footnotes.xml").Descendants(w + "tc"));
         Assert.Single(cell.Elements(w + "p"));
     }
 
@@ -348,7 +348,7 @@ public sealed class WordWithoutSdkTests {
             documentRelationships: "<Relationship Id=\"rNumbering\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/>");
         byte[] saved = EditAndSave(source, document => document.AddParagraph("Added"));
         Assert.Equal(new[] { "abstractNum", "num", "numIdMacAtCleanup" },
-            ReadPart(saved, "word/numbering.xml").Root!.Elements().Select(element => element.Name.LocalName));
+            PackageEntries.ReadXml(saved, "word/numbering.xml").Root!.Elements().Select(element => element.Name.LocalName));
     }
 
     [Fact]
@@ -356,7 +356,7 @@ public sealed class WordWithoutSdkTests {
         const string external = "<Relationship Id=\"rLink\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink\" Target=\"/word/guide.pdf\" TargetMode=\"External\"/>";
         byte[] source = CreatePackage(BodyXml("<w:p><w:r><w:t>Text</w:t></w:r></w:p>"), documentRelationships: external);
         void Edit(WordDocument document) => document.AddParagraph("Added");
-        XElement link = ReadPart(EditAndSave(source, Edit), "word/_rels/document.xml.rels").Root!.Elements()
+        XElement link = PackageEntries.ReadXml(EditAndSave(source, Edit), "word/_rels/document.xml.rels").Root!.Elements()
             .Single(relationship => (string?)relationship.Attribute("Id") == "rLink");
         Assert.Equal("/word/guide.pdf", (string?)link.Attribute("Target"));
     }
@@ -414,7 +414,7 @@ public sealed class WordWithoutSdkTests {
             extraParts: new Dictionary<string, string> { ["docProps/custom.xml"] = custom },
             extraContentTypes: "<Override PartName=\"/docProps/custom.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.custom-properties+xml\"/>");
         byte[] saved = EditAndSave(source, document => document.AddParagraph("Added"));
-        XElement property = Assert.Single(ReadPart(saved, "docProps/custom.xml").Root!.Elements());
+        XElement property = Assert.Single(PackageEntries.ReadXml(saved, "docProps/custom.xml").Root!.Elements());
         Assert.Equal("Ratio", (string?)property.Attribute("name"));
         Assert.Equal("1.5", property.Value);
     }
@@ -438,9 +438,9 @@ public sealed class WordWithoutSdkTests {
 
         byte[] package = stream.ToArray();
         XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
-        XElement scheme = ReadPart(package, "word/theme/theme1.xml").Root!.Element(a + "themeElements")!.Element(a + "clrScheme")!;
+        XElement scheme = PackageEntries.ReadXml(package, "word/theme/theme1.xml").Root!.Element(a + "themeElements")!.Element(a + "clrScheme")!;
         string ThemeValue(string name) => (string)scheme.Element(a + name)!.Element(a + "srgbClr")!.Attribute("val")!;
-        XElement body = ReadPart(package, "word/document.xml").Root!.Element(Wn + "body")!;
+        XElement body = PackageEntries.ReadXml(package, "word/document.xml").Root!.Element(Wn + "body")!;
         XElement[] paragraphs = body.Elements(Wn + "p").ToArray();
 
         // The colour element is replaced, and its value caches the theme's colour ahead of the selection.
@@ -464,7 +464,7 @@ public sealed class WordWithoutSdkTests {
         using var saved = new MemoryStream();
         document.Save(saved);
 
-        XElement paragraphElement = ReadPart(saved.ToArray(), "word/document.xml").Descendants(Wn + "p").Single();
+        XElement paragraphElement = PackageEntries.ReadXml(saved.ToArray(), "word/document.xml").Descendants(Wn + "p").Single();
         XElement customXml = paragraphElement.Element(Wn + "customXml")!;
         Assert.Equal("kept", (string?)customXml.Attribute(Wn + "element"));
         Assert.Equal("inside", customXml.Value);
@@ -476,21 +476,6 @@ public sealed class WordWithoutSdkTests {
         using var output = new MemoryStream();
         document.Save(output);
         return output.ToArray();
-    }
-
-    private static Dictionary<string, byte[]> ReadParts(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        return archive.Entries.ToDictionary(entry => entry.FullName, entry => {
-            using Stream stream = entry.Open();
-            using var buffer = new MemoryStream();
-            stream.CopyTo(buffer);
-            return buffer.ToArray();
-        }, StringComparer.Ordinal);
-    }
-
-    private static XDocument ReadPart(byte[] package, string name) {
-        using var stream = new MemoryStream(ReadParts(package)[name]);
-        return XDocument.Load(stream);
     }
 
     private static string BodyXml(string body) =>

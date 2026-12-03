@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Tracked Changes"));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Field", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -559,7 +559,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(change.PreviousRunProperties!.Elements<Bold>());
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -602,7 +602,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(body.Descendants<InsertedRun>(), run => run.InnerText == "Status: Approved" && run.Author?.Value == "OfficeIMO Tests");
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -641,7 +641,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(redline.Paragraphs, paragraph => paragraph.Text.Contains("Keep after.", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -693,7 +693,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText.Contains("Classification", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -743,7 +743,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Final");
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -795,7 +795,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Escalation");
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -843,7 +843,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(body.Descendants<Table>());
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -897,7 +897,7 @@ namespace OfficeIMO.Tests {
             Assert.NotEmpty(body.Descendants<EndnoteReference>());
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -939,7 +939,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Compliance");
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -981,7 +981,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(WordPartXml.Body(redline).Descendants<InsertedRun>(), run => run.InnerText == "Escalation");
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1024,7 +1024,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(body.Descendants<Table>());
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1074,7 +1074,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1123,7 +1123,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1173,7 +1173,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1228,7 +1228,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1281,7 +1281,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1336,7 +1336,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1391,7 +1391,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1445,7 +1445,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1492,7 +1492,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(stableParagraph.Descendants<SdtRun>(), control => control.InnerText == "Stable value");
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1576,7 +1576,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1696,7 +1696,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1847,7 +1847,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1895,7 +1895,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1944,7 +1944,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -1998,7 +1998,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2047,7 +2047,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(redline.Paragraphs, paragraph => paragraph.Text.Contains("Word Comparison Redline", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2095,7 +2095,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(row.Elements<TableCell>().ElementAt(2).InnerText, "Owner", StringComparison.Ordinal);
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2166,7 +2166,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(row.Elements<TableCell>().ElementAt(2).InnerText, "Owner", StringComparison.Ordinal);
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2216,7 +2216,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("Retention", body.Descendants<Table>().First().Elements<TableRow>().ElementAt(2).InnerText, StringComparison.Ordinal);
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2266,7 +2266,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("Retention", body.Descendants<Table>().First().Elements<TableRow>().ElementAt(2).InnerText, StringComparison.Ordinal);
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2344,7 +2344,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(insertedTable.Descendants<DeletedRun>(), run => run.InnerText.Contains("Escalation", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2397,7 +2397,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(deletedTable.Descendants<InsertedRun>(), run => run.InnerText.Contains("Legacy", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2450,7 +2450,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(body.Elements<Table>().Skip(1), table => table.InnerText.Contains("Escalation", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2508,7 +2508,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(body.Elements<Table>().Skip(1), table => table.InnerText.Contains("Compliance", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -2561,7 +2561,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(body.Elements<Table>().Skip(1), table => table.InnerText.Contains("Legacy", StringComparison.Ordinal));
 
             var errors = redline.ValidateDocument();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]

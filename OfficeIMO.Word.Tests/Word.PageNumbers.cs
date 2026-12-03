@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(document.ParagraphsFields);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(NumberFormatValues.LowerRoman, format.Value);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Load(filePath)) {
                     var errors = document.ValidateDocument();
                     errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue").ToList();
-                    Assert.True(errors.Count == 0, $"Style {style} errors: {Word.FormatValidationErrors(errors)}");
+                    Assert.True(errors.Count == 0, $"Style {style} errors: {FormatValidationErrors(errors)}");
                 }
             }
         }
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("custom", text);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(" of ", text);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
       
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, start.Value);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(footer.Fields, f => f.FieldType == WordFieldType.Page && f.FieldFormat.Contains(WordFieldFormat.UpperRoman));
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains($"\\@ \"{format}\"", xml);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
     }

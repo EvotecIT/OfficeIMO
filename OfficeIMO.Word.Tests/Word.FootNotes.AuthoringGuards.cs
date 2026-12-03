@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
@@ -63,15 +62,6 @@ public partial class Word {
         Assert.Empty(loaded.ValidateDocument());
     }
 
-    private static SortedDictionary<string, byte[]> ReadFootnoteGuardPackageParts(byte[] bytes) {
-        using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
-        var parts = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
-        foreach (ZipArchiveEntry entry in archive.Entries) {
-            using Stream source = entry.Open();
-            using var content = new MemoryStream();
-            source.CopyTo(content);
-            parts.Add(entry.FullName, content.ToArray());
-        }
-        return parts;
-    }
+    private static SortedDictionary<string, byte[]> ReadFootnoteGuardPackageParts(byte[] bytes) =>
+        new(PackageEntries.ReadAll(bytes), StringComparer.Ordinal);
 }

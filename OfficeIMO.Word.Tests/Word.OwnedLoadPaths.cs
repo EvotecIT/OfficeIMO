@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Xml;
 using OfficeIMO.Core.Internal;
@@ -18,7 +17,7 @@ public sealed partial class WordOwnedLoadPaths {
 
     [Fact]
     public void StrictDocumentsLoadOwnedAndSaveInTheirTransitionalForm() {
-        byte[] strict = EditParts(Create("Strict"), (name, xml) => name switch {
+        byte[] strict = PackageEntries.RewriteAll(Create("Strict"), (name, xml) => name switch {
             "word/document.xml" => xml
                 .Replace("<w:body>", "<w:body><w:p><w:pPr><w:ind w:left=\"720\" w:right=\"360\"/></w:pPr><w:r><w:t>Indented</w:t></w:r></w:p>")
                 .Replace("<w:document ", "<w:document w:conformance=\"strict\" ")
@@ -36,12 +35,12 @@ public sealed partial class WordOwnedLoadPaths {
             saved = document.ToBytes();
         }
 
-        string body = ReadPart(saved, "word/document.xml");
-        Assert.DoesNotContain("purl.oclc.org", body + ReadPart(saved, "word/styles.xml") + ReadPart(saved, "_rels/.rels"));
+        string body = PackageEntries.ReadText(saved, "word/document.xml");
+        Assert.DoesNotContain("purl.oclc.org", body + PackageEntries.ReadText(saved, "word/styles.xml") + PackageEntries.ReadText(saved, "_rels/.rels"));
         Assert.DoesNotContain("conformance", body);
         Assert.Contains("w:start=\"720\"", body);
         Assert.Contains("w:end=\"360\"", body);
-        string[] packageRelationshipTypes = RelationshipTypes(ReadPart(saved, "_rels/.rels"));
+        string[] packageRelationshipTypes = RelationshipTypes(PackageEntries.ReadText(saved, "_rels/.rels"));
         Assert.Equal(TransitionalOfficeDocument, packageRelationshipTypes.Last());
         using WordDocument reloaded = LoadOwned(saved);
         Assert.Equal(new[] { "Indented", "Strict", "Added" }, reloaded.Paragraphs.Select(paragraph => paragraph.Text));
@@ -51,7 +50,7 @@ public sealed partial class WordOwnedLoadPaths {
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2010, "choice", true)]
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2013, "fallback", false)]
     public void MarkupCompatibilityProcessingLoadsOwnedAndSavesTheProcessedMarkup(OfficeOpenXmlFileFormatVersion target, string branch, bool keepsW14) {
-        byte[] source = EditParts(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
+        byte[] source = PackageEntries.RewriteAll(Create("Plain"), (name, xml) => name != "word/document.xml" ? null : xml
             .Replace("<w:body>", "<w:body><w:p w14:paraId=\"0A0B0C0D\" w15:extra=\"1\"><w:r><mc:AlternateContent><mc:Choice Requires=\"w14\"><w:t>choice</w:t></mc:Choice><mc:Fallback><w:t>fallback</w:t></mc:Fallback></mc:AlternateContent></w:r></w:p>"));
         var options = new WordLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings {
@@ -67,7 +66,7 @@ public sealed partial class WordOwnedLoadPaths {
             saved = document.ToBytes();
         }
 
-        string body = ReadPart(saved, "word/document.xml");
+        string body = PackageEntries.ReadText(saved, "word/document.xml");
         Assert.DoesNotContain("AlternateContent", body);
         Assert.Contains("<w:t>" + branch + "</w:t>", body);
         // Each namespace is understood by its own Office version only, as the SDK path processed it.
@@ -134,11 +133,32 @@ public sealed partial class WordOwnedLoadPaths {
             saved = document.ToBytes(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures });
         }
 
-        Assert.False(HasPart(saved, "_xmlsignatures/origin.sigs"));
-        Assert.True(HasPart(saved, "_xmlsignatures/origin2.sigs"));
-        Assert.Contains("Id=\"rO2\"", ReadPart(saved, "_rels/.rels"));
+        Assert.False(PackageEntries.Exists(saved, "_xmlsignatures/origin.sigs"));
+        Assert.True(PackageEntries.Exists(saved, "_xmlsignatures/origin2.sigs"));
+        Assert.Contains("Id=\"rO2\"", PackageEntries.ReadText(saved, "_rels/.rels"));
         using WordDocument reloaded = LoadOwned(saved);
         Assert.Equal(new[] { "Signed", "Added" }, reloaded.Paragraphs.Select(paragraph => paragraph.Text));
+    }
+
+    [Fact]
+    public void RemovingTheFirstSignatureChainKeepsTheSavePolicyForTheChainThatRemains() {
+        byte[] signed = AddParts(Create("Signed"),
+            packageRelationships: $"<Relationship Id=\"rO1\" Type=\"{OriginRelationship}\" Target=\"_xmlsignatures/origin.sigs\"/><Relationship Id=\"rO2\" Type=\"{OriginRelationship}\" Target=\"_xmlsignatures/origin2.sigs\"/>",
+            contentTypes: $"<Default Extension=\"sigs\" ContentType=\"{OriginContentType}\"/><Override PartName=\"/_xmlsignatures/sig2.xml\" ContentType=\"{SignatureContentType}\"/>",
+            parts: new() {
+                ["_xmlsignatures/origin.sigs"] = "",
+                ["_xmlsignatures/origin2.sigs"] = "",
+                ["_xmlsignatures/_rels/origin2.sigs.rels"] = Relationships($"<Relationship Id=\"rS2\" Type=\"{SignatureRelationship}\" Target=\"sig2.xml\"/>"),
+                ["_xmlsignatures/sig2.xml"] = "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"/>"
+            });
+
+        using WordDocument document = LoadOwned(signed);
+        document.AddParagraph("Added");
+        byte[] saved = document.ToBytes(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures });
+        Assert.True(PackageEntries.Exists(saved, "_xmlsignatures/sig2.xml"));
+
+        document.AddParagraph("Edited again");
+        Assert.Throws<WordSignatureSavePolicyException>(() => document.ToBytes());
     }
 
     [Theory]
@@ -176,7 +196,7 @@ public sealed partial class WordOwnedLoadPaths {
             document.AddParagraph("Added");
             saved = document.ToBytes();
         }
-        Assert.Contains(company, ReadPart(saved, "docProps/app.xml"));
+        Assert.Contains(company, PackageEntries.ReadText(saved, "docProps/app.xml"));
         using WordDocument reloaded = LoadOwned(saved);
         Assert.Equal(new[] { "Plain", "Added" }, reloaded.Paragraphs.Select(paragraph => paragraph.Text));
     }
@@ -188,11 +208,11 @@ public sealed partial class WordOwnedLoadPaths {
         byte[] source = Create("Plain", header: true);
 
         // The main part, its settings, headers and footers are read as the document loads.
-        byte[] header = EditParts(source, (name, xml) => name.StartsWith("word/header", StringComparison.Ordinal) ? Pad(xml) : null);
+        byte[] header = PackageEntries.RewriteAll(source, (name, xml) => name.StartsWith("word/header", StringComparison.Ordinal) ? Pad(xml) : null);
         Assert.Throws<XmlException>(() => WordDocument.Load(new MemoryStream(header), limited));
 
         // Styles are read in pieces, so an oversized style part loads and saves as before.
-        byte[] styles = EditParts(source, (name, xml) => name == "word/styles.xml" ? Pad(xml) : null);
+        byte[] styles = PackageEntries.RewriteAll(source, (name, xml) => name == "word/styles.xml" ? Pad(xml) : null);
         byte[] saved;
         using (WordDocument document = LoadOwned(styles, limited)) {
             document.AddParagraph("Added");
@@ -231,38 +251,15 @@ public sealed partial class WordOwnedLoadPaths {
         return stream.ToArray();
     }
 
-    private static byte[] EditParts(byte[] package, Func<string, string, string?> edit) {
-        using var stream = new MemoryStream();
-        stream.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-            foreach (ZipArchiveEntry entry in archive.Entries.ToArray()) {
-                string xml;
-                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-                if (edit(entry.FullName, xml) is not { } replacement) continue;
-                using Stream output = entry.Open();
-                output.SetLength(0);
-                using var writer = new StreamWriter(output, new UTF8Encoding(false));
-                writer.Write(replacement);
-            }
-        }
-        return stream.ToArray();
-    }
-
     private static byte[] AddParts(byte[] package, Dictionary<string, string> parts, string contentTypes, string packageRelationships = "") {
-        byte[] edited = EditParts(package, (name, xml) => name switch {
+        byte[] edited = PackageEntries.RewriteAll(package, (name, xml) => name switch {
             "[Content_Types].xml" => xml.Replace("</Types>", contentTypes + "</Types>"),
             "_rels/.rels" => xml.Replace("</Relationships>", packageRelationships + "</Relationships>"),
             _ => null
         });
-        using var stream = new MemoryStream();
-        stream.Write(edited, 0, edited.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-            foreach (KeyValuePair<string, string> part in parts) {
-                using var writer = new StreamWriter(archive.CreateEntry(part.Key).Open(), new UTF8Encoding(false));
-                writer.Write(part.Value);
-            }
-        }
-        return stream.ToArray();
+        return PackageEntries.Modify(edited, archive => {
+            foreach (KeyValuePair<string, string> part in parts) PackageEntries.Add(archive, part.Key, part.Value);
+        });
     }
 
     private static byte[] WithApplicationProperties(byte[] package, string content) => AddParts(package,
@@ -272,17 +269,6 @@ public sealed partial class WordOwnedLoadPaths {
 
     private static string Relationships(string content) =>
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" + content + "</Relationships>";
-
-    private static string ReadPart(byte[] package, string name) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        using var reader = new StreamReader(archive.GetEntry(name)!.Open());
-        return reader.ReadToEnd();
-    }
-
-    private static bool HasPart(byte[] package, string name) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        return archive.GetEntry(name) != null;
-    }
 
     private static string[] RelationshipTypes(string relationships) =>
         System.Xml.Linq.XDocument.Parse(relationships).Root!.Elements().Select(element => (string)element.Attribute("Type")!).ToArray();

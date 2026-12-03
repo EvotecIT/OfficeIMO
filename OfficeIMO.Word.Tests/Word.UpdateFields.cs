@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(document.Settings.UpdateFieldsOnOpen);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
                 var errors = document.ValidateDocument();
                 errors = errors.Where(e => e.Id != "Sem_UniqueAttributeValue" && e.Id != "Sch_UnexpectedElementContentExpectingComplex").ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
 

@@ -90,12 +90,12 @@ using (PowerPointDocument deck = PowerPointDocument.Create("deck.pptx")) {
 using X509Certificate2 certificate = CreateTestCertificate("CN=Contoso Signing Test");
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
 
-ExcelDocument.SignPackageSignature("budget.xlsx", security, certificate);
+ExcelDocument.SignPackage("budget.xlsx", security, certificate);
 PowerPointDocument.SignPackage("deck.pptx", security, certificate);
 
 // Check that the content is intact without deciding whether the signer is trusted.
 var options = new OfficePackageSignatureValidationOptions { ValidateCertificateTrust = false };
-OfficePackageSignatureValidationReport excel = ExcelDocument.ValidatePackageSignatures("budget.xlsx", security, options);
+OfficePackageSignatureValidationReport excel = ExcelDocument.ValidateSignatures("budget.xlsx", security, options);
 OfficePackageSignatureValidationReport powerPoint = PowerPointDocument.ValidateSignatures("deck.pptx", security, options);
 Console.WriteLine($"budget.xlsx: {excel.IsCryptographicallyValid}, deck.pptx: {powerPoint.IsCryptographicallyValid}");
 
@@ -107,7 +107,7 @@ static X509Certificate2 CreateTestCertificate(string subject) {
 }
 ```
 
-`TrySignPackage` and `TrySignPackageSignature` return a result with `Succeeded` and `Details` instead of throwing.
+`TrySignPackage` returns a result with `Succeeded` and `Details` instead of throwing.
 
 ## Sign and verify an OpenDocument file
 

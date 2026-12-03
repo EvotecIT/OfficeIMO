@@ -76,8 +76,22 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Loads <paramref name="sourceBytes"/>, a Word package, on OfficeIMO's own package.</summary>
-        private static WordDocument LoadOwned(byte[] sourceBytes, WordLoadOptions options, string? filePath, Stream? originalStream) {
-            WordPackageModel model = WordPackageModel.Open(sourceBytes, options.OpenSettings?.MaxCharactersInPart ?? 0, options.OpenSettings);
+        private static WordDocument LoadOwned(byte[] sourceBytes, WordLoadOptions options, string? filePath, Stream? originalStream) =>
+            LoadOwned(WordPackageModel.Open(sourceBytes, options.OpenSettings?.MaxCharactersInPart ?? 0, options.OpenSettings),
+                options, filePath, originalStream,
+                // A package converted with its original source keeps that source readable.
+                OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(sourceBytes) ? sourceBytes : null);
+
+        /// <summary>
+        /// Loads a Word package read over <paramref name="packageStream"/>, a seekable view the document takes and
+        /// disposes. Parts are read from the view as they are used, so the package is never copied as a whole.
+        /// </summary>
+        private static WordDocument LoadOwned(Stream packageStream, WordLoadOptions options) =>
+            LoadOwned(WordPackageModel.Open(packageStream, options.OpenSettings?.MaxCharactersInPart ?? 0, options.OpenSettings),
+                options, filePath: null, originalStream: null, originalPackageBytes: null);
+
+        private static WordDocument LoadOwned(WordPackageModel model, WordLoadOptions options, string? filePath, Stream? originalStream,
+            byte[]? originalPackageBytes) {
             bool readOnly = options.AccessMode == DocumentAccessMode.ReadOnly;
             var document = new WordDocument {
                 FilePath = filePath,
@@ -85,8 +99,7 @@ namespace OfficeIMO.Word {
                 _persistenceMode = options.PersistenceMode,
                 _ownedModel = model,
                 _loadState = new WordLoadState(readOnly, options.OpenSettings),
-                // A package converted with its original source keeps that source readable.
-                _openXmlOriginalPackageBytes = OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(sourceBytes) ? sourceBytes : null,
+                _openXmlOriginalPackageBytes = originalPackageBytes,
             };
             try {
                 if (options.OverrideStyles && !readOnly) document.ApplyOwnedLoadStyleOverrides(model);
@@ -170,7 +183,7 @@ namespace OfficeIMO.Word {
             if (!model.IsChanged) {
                 bytes = model.SourceBytes;
             } else {
-                using var buffer = new MemoryStream(model.SourceBytes.Length + 4096);
+                using var buffer = new MemoryStream(model.SaveCapacity);
                 model.Save(buffer);
                 bytes = buffer.ToArray();
                 model.LastSavedBytes = bytes;

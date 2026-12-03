@@ -165,7 +165,7 @@ public sealed class OfficeProtectionCapabilityCatalog {
             S(), S(), NS(), N(), P(), N(), "EmailSmime.Decrypt", "Protected MSG/TNEF content can be inspected and decrypted after parsing; outbound encryption creates RFC 5322/MIME bytes, not MSG or TNEF containers.",
             Boundary(OfficeProtectionOperation.Create, "Outbound encryption intentionally creates RFC 5322/MIME rather than MSG or TNEF containers.")),
         Row("opc-package-signature", "DOCX/DOCM/XLSX/XLSM/PPTX/PPTM/Visio", "format package + optional provider", OfficeProtectionKind.DigitalSignature,
-            S(), N(), S(), S(), B(), S(), "Word/PowerPoint/Visio: InspectSignatures / SignPackage / ValidateSignatures; Excel: InspectPackageSignatures / SignPackageSignature / ValidatePackageSignatures", "Changed signed packages require explicit invalidation handling."),
+            S(), N(), S(), S(), B(), S(), "Word/Excel/PowerPoint/Visio: InspectSignatures / SignPackage / ValidateSignatures", "Changed signed packages require explicit invalidation handling."),
         Row("vba-signature", "DOCM/XLSM/XLSB/PPTM families", "format package + optional provider", OfficeProtectionKind.DigitalSignature,
             S(), N(), S(), S(), B(), S(), "InspectVbaSignatures / SignVbaProject", "Managed legacy, agile, and V3 VBA signature profiles are corpus-bound."),
         Row("odf-package-signature", "ODT/ODS/ODP", "OfficeIMO.OpenDocument + optional provider", OfficeProtectionKind.DigitalSignature,
