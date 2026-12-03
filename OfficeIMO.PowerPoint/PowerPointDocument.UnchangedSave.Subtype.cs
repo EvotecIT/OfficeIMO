@@ -57,7 +57,7 @@ namespace OfficeIMO.PowerPoint {
         private static bool HasRelationshipText(OfficeXmlNode parent) {
             OfficeXmlTree tree = parent.Tree!;
             for (int child = tree.FirstChildOf(parent.Node); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {
-                if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Text && !string.IsNullOrWhiteSpace(tree.GetInnerText(child))) return true;
+                if (tree.KindOf(child) == OfficeXmlTreeNodeKind.Text && !string.IsNullOrWhiteSpace(tree.GetText(child))) return true;
             }
             return false;
         }
