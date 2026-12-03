@@ -170,9 +170,12 @@ internal sealed partial class PdfWorkspace : IDisposable {
         byte[] bytes = source.Bytes;
         string sourceIdentityKey = source.Identity;
         PdfLoadOptions readOptions = StudioPdfSecurityPolicy.CreateLoadOptions(password);
-        (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) analysis = await Task.Run(
-            () => Analyze(bytes, readOptions),
-            cancellationToken).ConfigureAwait(false);
+        (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) analysis;
+        try {
+            analysis = await Task.Run(() => Analyze(bytes, readOptions), cancellationToken).ConfigureAwait(false);
+        } catch (PdfReadLimitException exception) when (StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
+            throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
+        }
         PdfWorkspaceRecoveryStore store = recoveryStore ?? new PdfWorkspaceRecoveryStore();
         string baseFingerprint = PdfWorkspaceRecoveryStore.Fingerprint(bytes);
         return new PdfWorkspace(

@@ -26,6 +26,27 @@ public sealed class PdfReadLimitException : IOException {
             "PDF content nesting exceeded the available call stack at depth " +
             depth.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".") { IsCallStackExhaustion = true };
 
+    /// <summary>The input is larger than <see cref="PdfReadLimits.MaxInputBytes"/>; the message names the setting that raises it.</summary>
+    internal static PdfReadLimitException InputTooLarge(long limit, long actual) =>
+        new(
+            PdfReadLimitKind.InputBytes,
+            limit,
+            actual,
+            (actual > limit + 1L
+                ? "The PDF is " + FormatCount(actual) + " bytes, above the " + FormatCount(limit) + "-byte input limit."
+                : "The PDF is larger than the " + FormatCount(limit) + "-byte input limit.") +
+            " Raise PdfReadLimits.MaxInputBytes to read larger files.");
+
+    /// <summary>The page tree holds more pages than <see cref="PdfReadLimits.MaxPages"/>; the message names the setting that raises it.</summary>
+    internal static PdfReadLimitException TooManyPages(long limit, long actual) =>
+        new(
+            PdfReadLimitKind.Pages,
+            limit,
+            actual,
+            "The PDF has more than " + FormatCount(limit) + " pages, the page limit. Raise PdfReadLimits.MaxPages to read longer documents.");
+
+    private static string FormatCount(long value) => value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+
     internal static PdfReadLimitException Create(PdfReadLimitKind kind, long limit, long actual) =>
         new(
             kind,

@@ -2443,7 +2443,7 @@
     <value>Popraw wybrane zakresy stron źródłowych.</value>
   </data>
   <data name="Organizer.ImportPageLimit" xml:space="preserve">
-    <value>Wynikowy PDF nie może przekroczyć 1 000 stron. Wybierz mniej stron do importu.</value>
+    <value>Wynikowy PDF nie może przekroczyć 100 000 stron. Wybierz mniej stron do importu.</value>
   </data>
   <data name="Organizer.ImportEarlier" xml:space="preserve">
     <value>Przesuń źródło wcześniej</value>
@@ -6313,6 +6313,12 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
   </data>
   <data name="Errors.DiskFull" xml:space="preserve">
     <value>Brak wystarczającej ilości wolnego miejsca na dysku. Zwolnij miejsce lub wybierz inny dysk i spróbuj ponownie.</value>
+  </data>
+  <data name="Errors.DocumentTooLarge" xml:space="preserve">
+    <value>Ten dokument jest większy niż {0:N0} MB, czyli największy plik, jaki otwiera OfficeIMO Studio.</value>
+  </data>
+  <data name="Errors.TooManyPages" xml:space="preserve">
+    <value>Ten PDF ma więcej niż {0:N0} stron, czyli najwięcej, ile otwiera OfficeIMO Studio.</value>
   </data>
   <data name="Commands.Watermark.Title" xml:space="preserve">
     <value>Dodaj znak wodny</value>

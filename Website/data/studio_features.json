@@ -37,7 +37,7 @@
         {
           "id": "open",
           "title": "Open PDFs",
-          "detail": "Including password-protected documents",
+          "detail": "Including password-protected documents, up to 512 MB and 100,000 pages",
           "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" },
           "notes": {
             "windows": "Documents open in tabs, with side-by-side panes.",

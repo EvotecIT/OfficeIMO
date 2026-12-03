@@ -327,7 +327,7 @@ Describe 'General existing-page visual stamping' {
 
         { Add-OfficePdfStamp -Path $target -OverlayPath $source -OutputPath $output `
                 -OverlayLoadOptions $sourceReadOptions -ErrorAction Stop } |
-            Should -Throw '*InputBytes*maximum 1*'
+            Should -Throw '*1-byte input limit*PdfReadLimits.MaxInputBytes*'
         Test-Path -LiteralPath $output | Should -BeFalse
     }
 }

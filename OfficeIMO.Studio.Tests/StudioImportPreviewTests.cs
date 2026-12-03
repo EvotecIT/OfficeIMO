@@ -16,8 +16,9 @@ namespace OfficeIMO.Studio.Tests;
 public sealed class StudioImportPreviewTests {
     [Fact]
     public void ImportPreviewRejectsResultBeyondReaderPageLimit() {
-        var preparation = new PdfImportPreparation(null!, 0, 999, [new PdfImportSource("source.pdf", [], null, 2)]);
-        var preview = new PageImportPreviewViewModel(preparation, 1000, new StudioLocalizer(CultureInfo.InvariantCulture));
+        const int limit = PdfImportPreparation.MaximumImportedPages;
+        var preparation = new PdfImportPreparation(null!, 0, limit - 1, [new PdfImportSource("source.pdf", [], null, 2)]);
+        var preview = new PageImportPreviewViewModel(preparation, limit, new StudioLocalizer(CultureInfo.InvariantCulture));
 
         Assert.False(preview.CanApply);
         Assert.NotNull(preview.ErrorMessage);
@@ -27,7 +28,7 @@ public sealed class StudioImportPreviewTests {
     }
 
     [Fact]
-    public async Task ImportSourceUsesTheStudioPdfReadPolicyDuringPreparationAndSelection() {
+    public async Task ImportSourceLongerThanAThousandPagesIsPreparedAndSelected() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-studio-import-limit-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         try {
@@ -40,9 +41,10 @@ public sealed class StudioImportPreviewTests {
             byte[] bytes = await File.ReadAllBytesAsync(source);
             using var workspace = await PdfWorkspace.OpenAsync(target, CancellationToken.None);
 
-            await Assert.ThrowsAsync<PdfReadLimitException>(() => workspace.PrepareImportAsync([source], CancellationToken.None));
+            PdfImportPreparation? preparation = await workspace.PrepareImportAsync([source], CancellationToken.None);
+            Assert.Equal(1001, Assert.Single(preparation!.Sources).PageCount);
             var captured = new PdfImportSource("source.pdf", bytes, null, 1001);
-            Assert.Throws<PdfReadLimitException>(() => captured.Select([1]));
+            Assert.Equal(1, captured.Select([1001]).Inspect().PageCount);
             Assert.Single(workspace.Pages);
         } finally {
             Directory.Delete(root, recursive: true);

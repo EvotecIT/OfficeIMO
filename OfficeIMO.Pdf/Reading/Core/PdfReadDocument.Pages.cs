@@ -193,7 +193,7 @@ internal sealed partial class PdfReadDocument {
                 else if (IsLikelyPage(d) || IsLeafPageByParent(d)) {
                     int on = k is PdfReference pageReference ? pageReference.ObjectNumber : FindObjectNumberFor(d, cancellationToken);
                     if (on > 0 && set.Add(on) && set.Count > _options.Limits.MaxPages) {
-                        throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, _options.Limits.MaxPages, set.Count);
+                        throw PdfReadLimitException.TooManyPages(_options.Limits.MaxPages, set.Count);
                     }
                 }
             }
@@ -203,7 +203,7 @@ internal sealed partial class PdfReadDocument {
 
     private void AddPageWithinBudget(List<PdfReadPage> pages, PdfReadPage page) {
         if (pages.Count >= _options.Limits.MaxPages) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.Pages, _options.Limits.MaxPages, pages.Count + 1L);
+            throw PdfReadLimitException.TooManyPages(_options.Limits.MaxPages, pages.Count + 1L);
         }
 
         pages.Add(page);
