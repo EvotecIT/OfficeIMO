@@ -99,10 +99,6 @@ namespace OfficeIMO.Word {
 
             internal string PartUri { get; }
         }
-
-        internal sealed partial class FieldInfoCandidate {
-            internal OpenXmlElement SourceElement => (OpenXmlElement)_source.SdkElement!;
-        }
     }
 
     internal static partial class WordFormatCatalog {

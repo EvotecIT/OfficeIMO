@@ -192,9 +192,11 @@ public partial class Word {
         using var fixture = WordDocument.Create();
         fixture.AddParagraph("Source").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
             OfficeLength.Pixels(24), OfficeLength.Pixels(24));
-        var blip = Assert.Single(fixture._wordprocessingDocument.MainDocumentPart!.Document.Descendants<A.Blip>());
-        blip.Append(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--picture comment-->"));
-        blip.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?picture keep?>"));
+        WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(fixture, Assert.Single(fixture.Images).ImageDrawingNode, drawing => {
+            var blip = Assert.Single(drawing.Descendants<A.Blip>());
+            blip.Append(new OpenXmlMiscNode(XmlNodeType.Comment, "<!--picture comment-->"));
+            blip.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?picture keep?>"));
+        });
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         using var other = otherDocument ? WordDocument.Create() : null;

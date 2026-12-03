@@ -198,12 +198,6 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("{{#each Items}}");
                 WordParagraph repeated = document.AddParagraph("{{Name}}");
-                byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(
-                    new OfficeIMO.Drawing.OfficeRasterImage(1, 1, OfficeIMO.OfficeColor.White));
-                using (var image = new MemoryStream(png, writable: false)) {
-                    repeated.AddImage(image, "marker.png", OfficeIMO.OfficeLength.Pixels(8), OfficeIMO.OfficeLength.Pixels(8));
-                }
-                // The bookmark wraps the text run only; the image run follows it.
                 repeated.Edit(paragraphXml => {
                     paragraphXml.ParagraphId = "00000001";
                     paragraphXml.TextId = "00000002";
@@ -211,8 +205,13 @@ namespace OfficeIMO.Tests {
                     ParagraphProperties? paragraphProperties = paragraphXml.GetFirstChild<ParagraphProperties>();
                     if (paragraphProperties != null) paragraphXml.InsertAfter(bookmarkStart, paragraphProperties);
                     else paragraphXml.PrependChild(bookmarkStart);
-                    paragraphXml.Elements<Run>().First(run => run.Elements<Text>().Any()).InsertAfterSelf(new BookmarkEnd { Id = "5" });
+                    paragraphXml.Append(new BookmarkEnd { Id = "5" });
                 });
+                byte[] png = OfficeIMO.Drawing.OfficePngWriter.Encode(
+                    new OfficeIMO.Drawing.OfficeRasterImage(1, 1, OfficeIMO.OfficeColor.White));
+                using (var image = new MemoryStream(png, writable: false)) {
+                    repeated.AddImage(image, "marker.png", OfficeIMO.OfficeLength.Pixels(8), OfficeIMO.OfficeLength.Pixels(8));
+                }
                 document.AddParagraph("{{/each Items}}");
                 WordParagraph externalLink = document.AddParagraph("Jump to ");
                 externalLink.Edit(paragraphXml => paragraphXml.Append(new Hyperlink(
