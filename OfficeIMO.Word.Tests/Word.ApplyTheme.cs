@@ -19,18 +19,20 @@ public partial class Word {
         byte[] source = CreateAuthoredThemeSource(inheritedDefaultHeader);
         using var input = new MemoryStream(source, writable: false);
         using WordDocument document = WordDocument.Load(input);
-        WordPartView before = WordPackageXml.Main(document);
-        Document beforeDocument = WordPartXml.Document(document);
-        string sourceStyles = WordPartXml.Styles(document).OuterXml;
+        _ = document.Sections.Count; // the document normalizes the body when it first reads its sections
+        using var current = new MemoryStream(document.CurrentPackageBytes(), writable: false);
+        using WordprocessingDocument currentPackage = WordprocessingDocument.Open(current, false);
+        Document beforeDocument = currentPackage.MainDocumentPart!.Document;
+        string sourceStyles = currentPackage.MainDocumentPart!.StyleDefinitionsPart!.Styles!.OuterXml;
         string sourceBackground = beforeDocument.DocumentBackground!.OuterXml;
         string[] text = beforeDocument.Descendants<Text>().Select(item => item.Text).ToArray();
         string section = beforeDocument.Body!.GetFirstChild<SectionProperties>()!.OuterXml;
         string[] geometry = beforeDocument.Descendants<Table>().Select(ThemeTableGeometry).ToArray();
         string drawing = beforeDocument.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Single().OuterXml;
         string[] fieldCodes = beforeDocument.Descendants<SimpleField>().Select(field => field.Instruction!.Value!).ToArray();
-        string[] external = before.Relationships.Where(relationship => relationship.Type == WordPackageView.HyperlinkRelationshipType)
-            .Select(relationship => relationship.Id + "=" + relationship.TargetUri).ToArray();
-        byte[][] pictures = before.Parts(WordPackageView.ImageRelationshipType).Select(part => part.ReadBytes()).ToArray();
+        MainDocumentPart beforeMain = currentPackage.MainDocumentPart!;
+        string[] external = beforeMain.HyperlinkRelationships.Select(relationship => relationship.Id + "=" + relationship.Uri).ToArray();
+        byte[][] pictures = beforeMain.ImageParts.Select(part => { using Stream stream = part.GetStream(); using var bytes = new MemoryStream(); stream.CopyTo(bytes); return bytes.ToArray(); }).ToArray();
         OfficeTheme theme = dark ? OfficeTheme.Dark : ThemeForWordProof();
         if (apply) Assert.Same(document, document.ApplyTheme(theme));
 

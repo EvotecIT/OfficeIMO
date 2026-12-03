@@ -191,7 +191,7 @@ internal static class WordPartXml {
         edit(copy);
 
         OfficeXmlTree tree = root.Tree!;
-        byte[] markup = Encoding.UTF8.GetBytes(KeepIndentationNames(original, copy.OuterXml));
+        byte[] markup = Encoding.UTF8.GetBytes(KeepTableLooks(original, parse(original).OuterXml, KeepIndentationNames(original, copy.OuterXml)));
         OfficeXmlTree parsed = OfficeXmlTree.Parse(markup, markup.Length, tree.Namespaces);
         var edited = new OfficeXmlNode(parsed, parsed.Root);
         DeclareNamespaces(edited, root);
@@ -211,6 +211,24 @@ internal static class WordPartXml {
         if (IndentationTag.Matches(original).Cast<Match>().Any(tag => IndentationSide.IsMatch(tag.Value))) return edited;
         return IndentationTag.Replace(edited, tag => IndentationSide.Replace(tag.Value,
             side => "w:" + (side.Groups[1].Value == "start" ? "left" : "right") + side.Groups[2].Value + "="));
+    }
+
+    private static readonly Regex TableLookTag = new("<w:tblLook\\b[^>]*>", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The SDK copy turns expanded table look attributes (<c>w:firstRow</c> and the rest) into a packed <c>w:val</c>
+    /// that means something else, since expanded attributes default the flags they leave out to on. Puts the original
+    /// table looks the edit left as they were.
+    /// </summary>
+    private static string KeepTableLooks(string original, string unedited, string edited) {
+        List<string> looks = TableLookTag.Matches(original).Cast<Match>().Select(tag => tag.Value).ToList();
+        List<string> parsed = TableLookTag.Matches(unedited).Cast<Match>().Select(tag => tag.Value).ToList();
+        if (looks.Count == 0 || parsed.Count != looks.Count || TableLookTag.Matches(edited).Count != looks.Count) return edited;
+        int index = 0;
+        return TableLookTag.Replace(edited, tag => {
+            int current = index++;
+            return tag.Value == parsed[current] ? looks[current] : tag.Value;
+        });
     }
 
     /// <summary>
