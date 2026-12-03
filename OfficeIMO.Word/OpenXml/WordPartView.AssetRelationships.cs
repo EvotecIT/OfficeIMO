@@ -16,14 +16,12 @@ internal sealed partial class WordPartView {
             }
         } else {
             string extension = Path.GetExtension(source.PartName);
-            target = "/media/image" + extension;
-            for (int suffix = 2; package.PartExists(target); suffix++)
-                target = "/media/image" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
+            target = package.FreePartName("/media/image", extension);
             using Stream sourceContent = source.OpenRead();
             package.CreateBinaryPart(target, contentType, OfficeStreamReader.ReadRemainingBytes(sourceContent));
         }
         string id = package.AddRelationship(PartName, WordPackageView.ImageRelationshipType, target,
-            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            id: OfficeOpcEditablePackage.RandomRelationshipId());
         Package.Document?._ownedModel?.MarkChanged();
         return Added(id);
     }

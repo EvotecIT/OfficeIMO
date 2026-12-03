@@ -29,7 +29,6 @@ internal static class WordOwnedSave {
         return output.ToArray();
     }
 
-    private const string NumberingRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "numbering";
 
     internal static IEnumerable<string> RelatedParts(WordPackageModel model, params string[] types) =>
         RelatedParts(model, model.MainPartName, types);
@@ -118,7 +117,7 @@ internal static class WordOwnedSave {
     /// those, Word keeps them.
     /// </summary>
     private static void OrderNumbering(WordPackageModel model) {
-        string? part = RelatedParts(model, NumberingRelationshipType).FirstOrDefault();
+        string? part = RelatedParts(model, WordPackageView.NumberingRelationshipType).FirstOrDefault();
         if (part == null) return;
         OfficeXmlTree numbering = model.Package.GetXml(part);
         int root = numbering.Root;

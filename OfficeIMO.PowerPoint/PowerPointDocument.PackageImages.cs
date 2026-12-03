@@ -102,7 +102,7 @@ namespace OfficeIMO.PowerPoint {
             }
             string relationshipId = package.AddRelationship(slidePart, ImageRelationshipType,
                 (rootedTarget || _rootedAuthoringTargets) ? partName : OfficeOpcPartNames.GetRelativeTarget(slidePart, partName),
-                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                id: OfficeOpcEditablePackage.RandomRelationshipId());
             _pendingRelationships = null;
             return relationshipId;
         }

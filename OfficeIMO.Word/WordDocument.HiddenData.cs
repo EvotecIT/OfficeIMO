@@ -6,7 +6,6 @@ namespace OfficeIMO.Word;
 
 public partial class WordDocument {
     private const string BibliographyNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/bibliography";
-    private const string HyperlinkRelationshipType = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink";
 
     /// <summary>Finds metadata, personal information and hidden data, the way Office's Document Inspector does, without changing the document.</summary>
     public OfficeHiddenDataReport InspectHiddenData() => CollectHiddenData(null);

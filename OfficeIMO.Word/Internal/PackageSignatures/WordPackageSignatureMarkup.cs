@@ -4,13 +4,6 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word;
 
 internal static class WordPackageSignatureMarkup {
-    internal const string OriginRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
-    internal const string SignatureContentType = "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
-    internal const string OriginContentType = "application/vnd.openxmlformats-package.digital-signature-origin";
-    private const string CertificateContentType = "application/vnd.openxmlformats-package.digital-signature-certificate";
-    internal const string SignatureRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/signature";
-    private const string CertificateRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/certificate";
-    private const string ApplicationRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
     private const int RelationshipsNamespace = OfficeXmlNamespaces.PackageRelationships;
 
     /// <param name="package">The package to remove signature markup from.</param>
@@ -25,7 +18,7 @@ internal static class WordPackageSignatureMarkup {
         if (changed) applicationSignature.RemoveKeepingLeadingMarkup();
         foreach (OfficeXmlNode relationship in GetRelationships(package, null).ToArray()) {
             string? type = relationship.Attribute("Type");
-            if (type == OriginRelationshipType && EnqueueTarget(null, relationship, OriginContentType)) {
+            if (type == OfficeOpcRelationshipTypes.DigitalSignatureOrigin && EnqueueTarget(null, relationship, OfficeOpcContentTypes.DigitalSignatureOrigin)) {
                 relationship.Remove();
                 changed = true;
                 if (firstOriginOnly) break;
@@ -36,8 +29,8 @@ internal static class WordPackageSignatureMarkup {
             string owner = pending.Pop();
             foreach (OfficeXmlNode relationship in GetRelationships(package, owner)) {
                 switch (relationship.Attribute("Type")) {
-                    case SignatureRelationshipType: EnqueueTarget(owner, relationship, SignatureContentType); break;
-                    case CertificateRelationshipType: EnqueueTarget(owner, relationship, CertificateContentType); break;
+                    case OfficeOpcRelationshipTypes.DigitalSignature: EnqueueTarget(owner, relationship, OfficeOpcContentTypes.DigitalSignatureXmlSignature); break;
+                    case OfficeOpcRelationshipTypes.DigitalSignatureCertificate: EnqueueTarget(owner, relationship, OfficeOpcContentTypes.DigitalSignatureCertificate); break;
                 }
             }
         }
@@ -89,7 +82,7 @@ internal static class WordPackageSignatureMarkup {
     internal static OfficeXmlNode FindApplicationSignature(OfficeOpcEditablePackage package, Action<Stream>? validate = null) {
         foreach (OfficeXmlNode relationship in GetRelationships(package, null)) {
             if (relationship.Attribute("Type") is not string type ||
-                OfficeXmlNamespaces.NormalizeRelationshipType(type) != ApplicationRelationshipType ||
+                OfficeXmlNamespaces.NormalizeRelationshipType(type) != OfficeOpcRelationshipTypes.ExtendedProperties ||
                 ResolveTarget(null, relationship) is not { } name || !package.PartExists(name)) continue;
             if (validate != null) {
                 using OfficePooledBytes content = package.ReadPart(name);

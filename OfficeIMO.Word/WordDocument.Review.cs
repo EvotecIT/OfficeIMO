@@ -49,7 +49,7 @@ namespace OfficeIMO.Word {
             }
 
             List<OfficeXmlNode> commentElements = commentsRoot.ModelChildren("comment").ToList();
-            OfficeXmlNode extended = mainPart.FirstPart(WordComment.ExtendedRelationship)?.Root ?? default;
+            OfficeXmlNode extended = mainPart.FirstPart(WordPackageView.CommentsExtendedRelationshipType)?.Root ?? default;
             IReadOnlyList<OfficeXmlNode> commentExElements = extended.Is(WordXml.W15, "commentsEx")
                 ? extended.Elements().Where(child => child.Is(WordXml.W15, "commentEx")).ToArray() : Array.Empty<OfficeXmlNode>();
             var commentExByParagraphId = WordComment.IndexCommentExByParagraphId(commentExElements);

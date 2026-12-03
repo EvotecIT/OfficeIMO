@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Write {
     /// <summary>The WordprocessingML readings the native DOC writer shares with the rest of the Word engine.</summary>
@@ -119,7 +120,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         internal static LegacyDocRelationship? FindHyperlinkRelationship(LegacyDocPart owner, string? id) {
             if (string.IsNullOrEmpty(id)) return null;
             LegacyDocRelationship? relationship = owner.FindRelationship(id);
-            return relationship != null && string.Equals(relationship.Type, LegacyDocSourcePackage.HyperlinkRelationshipType, StringComparison.Ordinal)
+            return relationship != null && string.Equals(relationship.Type, WordPackageView.HyperlinkRelationshipType, StringComparison.Ordinal)
                 ? relationship
                 : null;
         }

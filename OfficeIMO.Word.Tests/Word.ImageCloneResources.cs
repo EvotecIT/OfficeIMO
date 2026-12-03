@@ -201,6 +201,6 @@ public sealed class WordImageCloneResourcesTests {
         WordPartRelationship relationship = owner.Relationships.Single(item => item.Id == id);
         Assert.Equal(WordPackageView.HyperlinkRelationshipType, relationship.Type);
         Assert.True(relationship.IsExternal);
-        return relationship.TargetUri?.ToString() ?? relationship.Target!;
+        return relationship.Target!;
     }
 }

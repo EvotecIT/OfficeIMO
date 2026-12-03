@@ -782,7 +782,7 @@ internal static partial class WordConverterNodes {
 
     /// <summary>Whether the package holds a digital signature origin part.</summary>
     internal static bool HasDigitalSignatureOriginPart(this WordDocument document) => OwnedModelOf(document) != null
-        ? WordPackageView.For(document).OwnedPackage.GetRelatedPartName(null, WordPackageModel.DigitalSignatureOriginRelationshipType) is { } origin &&
+        ? WordPackageView.For(document).OwnedPackage.GetRelatedPartName(null, OfficeOpcRelationshipTypes.DigitalSignatureOrigin) is { } origin &&
             WordPackageView.For(document).OwnedPackage.PartExists(origin)
         : default;
 

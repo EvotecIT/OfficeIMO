@@ -13,6 +13,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Word;
 using Xunit;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -1255,7 +1256,7 @@ namespace OfficeIMO.Tests {
                     if (entry.FullName == "[Content_Types].xml") {
                         XDocument catalog = XDocument.Load(input);
                         catalog.Root!.Elements().Single(element =>
-                                (string?)element.Attribute("ContentType") == WordPackageSignatureMarkup.SignatureContentType)
+                                (string?)element.Attribute("ContentType") == OfficeOpcContentTypes.DigitalSignatureXmlSignature)
                             .SetAttributeValue("ContentType", "application/xml");
                         catalog.Save(output);
                     } else {

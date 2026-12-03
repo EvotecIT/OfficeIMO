@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -38,16 +37,10 @@ internal sealed partial class WordPartView {
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         bool persisted = kind == WordDiagramPartKind.PersistLayout;
         string prefix = (persisted ? "/diagrams/" : "/graphics/") + file;
-        int index = 1;
-        string target;
-        do {
-            string suffix = persisted && index == 1 ? string.Empty : index.ToString(CultureInfo.InvariantCulture);
-            target = prefix + suffix + ".xml";
-            index++;
-        } while (package.PartExists(target));
+        string target = persisted ? package.FreePartName(prefix, ".xml") : package.NumberedPartName(prefix, ".xml");
         package.CreateBinaryPart(target, contentType, content);
         string id = package.AddRelationship(PartName, DiagramRelationship(kind), target,
-            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            id: OfficeOpcEditablePackage.RandomRelationshipId());
         return Added(id);
     }
 

@@ -3,6 +3,7 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using OfficeIMO.Drawing;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Write {
     internal static partial class LegacyDocWriter {
@@ -111,7 +112,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     $"Native DOC saving cannot resolve inline picture relationship '{relationshipId}'.", new ArgumentOutOfRangeException("id"));
             }
 
-            if (!string.Equals(relationship.Type, LegacyDocSourcePackage.ImageRelationshipType, StringComparison.Ordinal)) {
+            if (!string.Equals(relationship.Type, WordPackageView.ImageRelationshipType, StringComparison.Ordinal)) {
                 throw new NotSupportedException(
                     $"Native DOC saving cannot resolve inline picture relationship '{relationshipId}'.");
             }

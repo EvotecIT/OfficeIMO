@@ -391,7 +391,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         private string NewRelationshipId(string? sourcePart) {
             while (true) {
-                string id = "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
+                string id = OfficeOpcEditablePackage.RandomRelationshipId();
                 // The package keeps its id index current as relationships are added, so this does not reread the list.
                 if (!_package.HasRelationshipId(sourcePart, id)) return id;
             }

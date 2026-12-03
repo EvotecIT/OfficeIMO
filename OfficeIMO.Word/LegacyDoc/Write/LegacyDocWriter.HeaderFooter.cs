@@ -1,6 +1,7 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Text;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Write {
     internal static partial class LegacyDocWriter {
@@ -151,7 +152,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 throw new NotSupportedException($"Native DOC saving cannot write a {kind} reference that points to a missing part.");
             }
 
-            string expectedType = header ? LegacyDocSourcePackage.HeaderRelationshipType : LegacyDocSourcePackage.FooterRelationshipType;
+            string expectedType = header ? WordPackageView.HeaderRelationshipType : WordPackageView.FooterRelationshipType;
             if (string.Equals(relationship.Type, expectedType, StringComparison.Ordinal)) {
                 return source.Part(partName);
             }

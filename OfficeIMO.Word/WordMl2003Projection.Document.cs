@@ -158,8 +158,8 @@ internal sealed partial class WordMl2003Projection {
             values[child.Name.LocalName] = child.Value;
         }
         if (values.Count == 0) return;
-        _package.AddRelationship(null, CorePropertiesRelationshipType, CorePropertiesPart);
-        OfficeXmlTree core = _package.CreateXmlPart(CorePropertiesPart, CorePropertiesContentType, OfficeXmlNamespaces.CoreProperties, "coreProperties");
+        _package.AddRelationship(null, OfficeOpcRelationshipTypes.CoreProperties, CorePropertiesPart);
+        OfficeXmlTree core = _package.CreateXmlPart(CorePropertiesPart, OfficeOpcContentTypes.CoreProperties, OfficeXmlNamespaces.CoreProperties, "coreProperties");
         Add("Title", "title", OfficeXmlNamespaces.DublinCore);
         Add("Subject", "subject", OfficeXmlNamespaces.DublinCore);
         Add("Keywords", "keywords", OfficeXmlNamespaces.CoreProperties);

@@ -5,11 +5,7 @@ using OfficeIMO.Word.LegacyDoc.Model;
 namespace OfficeIMO.Word.LegacyDoc.Docx {
     internal sealed partial class LegacyDocDocxWriter {
         private const string CorePropertiesPartName = "/docProps/core.xml";
-        private const string CorePropertiesContentType = "application/vnd.openxmlformats-package.core-properties+xml";
-        private const string CorePropertiesRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
         private const string ApplicationPropertiesPartName = "/docProps/app.xml";
-        private const string ApplicationPropertiesContentType = "application/vnd.openxmlformats-officedocument.extended-properties+xml";
-        private const string ApplicationPropertiesRelationshipType = RelationshipTypePrefix + "extended-properties";
         private const string XmlSchemaInstanceNamespace = "http://www.w3.org/2001/XMLSchema-instance";
 
         /// <summary>
@@ -48,7 +44,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             AddDate(OfficeXmlNamespaces.CoreProperties, "lastPrinted", properties.LastPrinted, typed: false);
             if (values.Count == 0) return;
 
-            OfficeXmlTree tree = _package.CreateXmlPart(CorePropertiesPartName, CorePropertiesContentType, OfficeXmlNamespaces.CoreProperties, "coreProperties");
+            OfficeXmlTree tree = _package.CreateXmlPart(CorePropertiesPartName, OfficeOpcContentTypes.CoreProperties, OfficeXmlNamespaces.CoreProperties, "coreProperties");
             tree.DeclareNamespace(tree.Root, "cp", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.CoreProperties)!);
             tree.DeclareNamespace(tree.Root, "dc", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.DublinCore)!);
             tree.DeclareNamespace(tree.Root, "dcterms", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.DublinCoreTerms)!);
@@ -61,11 +57,11 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 tree.Append(tree.Root, element);
             }
 
-            _package.AddRelationship(null, CorePropertiesRelationshipType, CorePropertiesPartName, id: NextRelationshipId());
+            _package.AddRelationship(null, OfficeOpcRelationshipTypes.CoreProperties, CorePropertiesPartName, id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
 
         private void AddApplicationProperties(LegacyDocDocumentProperties properties) {
-            OfficeXmlTree tree = _package.CreateXmlPart(ApplicationPropertiesPartName, ApplicationPropertiesContentType, OfficeXmlNamespaces.ExtendedProperties, "Properties");
+            OfficeXmlTree tree = _package.CreateXmlPart(ApplicationPropertiesPartName, OfficeOpcContentTypes.ExtendedProperties, OfficeXmlNamespaces.ExtendedProperties, "Properties");
             tree.DeclareNamespace(tree.Root, string.Empty, OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.ExtendedProperties)!);
             void Add(string name, string? value) {
                 if (value == null) return;
@@ -76,7 +72,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
 
             Add("Company", properties.Company);
             Add("Manager", properties.Manager);
-            _package.AddRelationship(null, ApplicationPropertiesRelationshipType, ApplicationPropertiesPartName, id: NextRelationshipId());
+            _package.AddRelationship(null, OfficeOpcRelationshipTypes.ExtendedProperties, ApplicationPropertiesPartName, id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
     }
 }

@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -50,7 +49,7 @@ namespace OfficeIMO.Excel {
             }
 
             bool hasDrawing = drawing != null;
-            drawing ??= FindUnusedObjectPartName(package, "/xl/drawings/vmldrawing", ".vml");
+            drawing ??= package.FreePartName("/xl/drawings/vmldrawing", ".vml", firstNumber: 1);
             XDocument vml;
             if (hasDrawing && package.TryGetBinaryLength(drawing, out long partLength) && partLength <= MaxVmlXmlPartBytes) {
                 using OfficePooledBytes content = package.ReadPart(drawing);
@@ -68,8 +67,8 @@ namespace OfficeIMO.Excel {
             }
 
             (string imageContentType, string imageExtension) = ToImagePartContentType(contentType);
-            string image = FindUnusedObjectPartName(package, "/xl/media/image", imageExtension.StartsWith(".", StringComparison.Ordinal)
-                ? imageExtension : "." + imageExtension);
+            string image = package.FreePartName("/xl/media/image", imageExtension.StartsWith(".", StringComparison.Ordinal)
+                ? imageExtension : "." + imageExtension, firstNumber: 1);
             package.CreateBinaryPart(image, imageContentType, (byte[])bytes.Clone());
             string imageRelationship = package.AddRelationship(drawing,
                 "http://schemas.openxmlformats.org/officeDocument/2006/relationships/image",
@@ -79,16 +78,6 @@ namespace OfficeIMO.Excel {
             vml.Save(output, SaveOptions.DisableFormatting);
             byte[] payload = output.ToArray();
             package.ReplacePart(drawing, payload, payload.Length);
-        }
-
-        private static string FindUnusedObjectPartName(OfficeOpcEditablePackage package, string prefix, string extension) {
-            string original = prefix + extension;
-            if (!package.PartExists(original)) return original;
-            for (int number = 1; number < int.MaxValue; number++) {
-                string name = prefix + number.ToString(CultureInfo.InvariantCulture) + extension;
-                if (!package.PartExists(name)) return name;
-            }
-            throw new InvalidDataException("No part name is available for the worksheet object.");
         }
 
         private static void CleanupOwnedHeaderFooterPicture(OfficeOpcEditablePackage package, ExcelDeferredSheet sheet, OfficeXmlNode worksheet) {

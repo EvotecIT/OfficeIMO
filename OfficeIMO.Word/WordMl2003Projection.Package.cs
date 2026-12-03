@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -11,8 +12,6 @@ internal sealed partial class WordMl2003Projection {
     private const string MainPart = "/word/document.xml";
     private const string WordPartContentTypePrefix = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
     private const string CorePropertiesPart = "/docProps/core.xml";
-    private const string CorePropertiesContentType = "application/vnd.openxmlformats-package.core-properties+xml";
-    private const string CorePropertiesRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties";
     private readonly OfficeOpcEditablePackage _package;
     private Story _story;
     private int _headerCount;
@@ -90,6 +89,6 @@ internal sealed partial class WordMl2003Projection {
         string path = "/media/image" + (count == 1 ? "" : count.ToString(CultureInfo.InvariantCulture)) + "." + extension;
         _package.CreateBinaryPart(path, contentType, bytes);
         string target = "../media/" + path.Substring("/media/".Length);
-        return _package.AddRelationship(_story.PartName, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "image", target);
+        return _package.AddRelationship(_story.PartName, WordPackageView.ImageRelationshipType, target);
     }
 }

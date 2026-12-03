@@ -25,8 +25,6 @@ namespace OfficeIMO.Word {
         internal const string AgileRelationshipCompatibility = "http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignatureAgile";
         internal const string V3Relationship = "http://schemas.microsoft.com/office/2020/07/relationships/vbaProjectSignatureV3";
 
-        private const string ProjectRelationshipType = "http://schemas.microsoft.com/office/2006/relationships/vbaProject";
-        private const string ProjectContentType = "application/vnd.ms-office.vbaProject";
         private const string LegacyContentType = "application/vnd.ms-office.vbaProjectSignature";
         private const string AgileContentType = "application/vnd.ms-office.vbaProjectSignatureAgile";
         private const string V3ContentType = "application/vnd.ms-office.vbaProjectSignatureV3";
@@ -96,10 +94,9 @@ namespace OfficeIMO.Word {
                 if (package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType) is { } mainPart) {
                     package.RequireContentType(mainPart,
                         WordPackageModel.DocumentMainContentType,
-                        "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml",
-                        "application/vnd.ms-word.document.macroEnabled.main+xml",
-                        "application/vnd.ms-word.template.macroEnabledTemplate.main+xml");
-                    discoveredVbaUri = package.GetRelatedPartName(mainPart, ProjectRelationshipType);
+                        WordFormatCatalog.TemplateContentType, WordFormatCatalog.MacroDocumentContentType,
+                        WordFormatCatalog.MacroTemplateContentType);
+                    discoveredVbaUri = package.GetRelatedPartName(mainPart, OfficeOpcRelationshipTypes.VbaProject);
                 }
                 if (discoveredVbaUri == null) {
                     findings.Add(Finding("macro-project-not-present", WordSignatureValidationState.NotPresent,
@@ -113,7 +110,7 @@ namespace OfficeIMO.Word {
                     return PartialOrEmpty(fullPath, macroEnabled, discoveredVbaUri, null, null, findings);
                 }
 
-                package.RequireContentType(discoveredVbaUri, ProjectContentType);
+                package.RequireContentType(discoveredVbaUri, OfficeOpcContentTypes.VbaProject);
                 long projectLength = GetBoundedPartLength(package, discoveredVbaUri, options.MaxMacroProjectBytes);
                 using (SHA256 hash = SHA256.Create())
                 using (var hashingStream = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write)) {

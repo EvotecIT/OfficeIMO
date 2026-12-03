@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Text;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Write {
     internal static partial class LegacyDocWriter {
@@ -279,7 +280,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static void ThrowIfUnsupportedDocumentParts(LegacyDocSourcePackage source) {
             ThrowIfUnsupportedReviewMarkup(source);
 
-            if (source.ReachesRelationshipType(type => type == LegacyDocSourcePackage.RelationshipTypePrefix + "chart")) {
+            if (source.ReachesRelationshipType(type => type == OfficeOpcRelationshipTypes.Chart)) {
                 throw new NotSupportedException("Native DOC saving currently supports text only. Charts are not supported yet.");
             }
 
@@ -290,12 +291,12 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 throw new NotSupportedException("Native DOC saving currently supports text only. SmartArt diagrams are not supported yet.");
             }
 
-            if (source.ReachesRelationshipType(type => type == LegacyDocSourcePackage.RelationshipTypePrefix + "oleObject"
-                    || type == LegacyDocSourcePackage.RelationshipTypePrefix + "package")) {
+            if (source.ReachesRelationshipType(type => type == OfficeOpcRelationshipTypes.OleObject
+                    || type == OfficeOpcRelationshipTypes.Package)) {
                 throw new NotSupportedException("Native DOC saving currently supports text only. Embedded objects and packages are not supported yet.");
             }
 
-            if (source.MainPart(LegacyDocSourcePackage.VbaProjectRelationshipType) != null) {
+            if (source.MainPart(OfficeOpcRelationshipTypes.VbaProject) != null) {
                 throw new NotSupportedException("Native DOC saving currently does not support macro or VBA projects. Remove macros or save as DOCM/DOCX before saving as DOC.");
             }
         }
@@ -308,7 +309,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 throw new NotSupportedException("Native DOC saving currently supports tracked insertions and deletions, but not tracked move markup. Accept or reject tracked moves, or save as DOCX before saving as DOC.");
             }
 
-            LegacyDocElement commentsEx = source.Root(source.MainPart(LegacyDocSourcePackage.CommentsExRelationshipType));
+            LegacyDocElement commentsEx = source.Root(source.MainPart(WordPackageView.CommentsExtendedRelationshipType));
             if (commentsEx.Is(Word2012Namespace, "commentsEx")) {
                 foreach (LegacyDocElement comment in commentsEx.Elements()) {
                     if (!comment.Is(Word2012Namespace, "commentEx")) continue;
@@ -321,8 +322,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 }
             }
 
-            if (source.MainPart(LegacyDocSourcePackage.CommentsIdsRelationshipType) != null
-                || source.MainPart(LegacyDocSourcePackage.PeopleRelationshipType) != null
+            if (source.MainPart(WordPackageView.CommentsIdsRelationshipType) != null
+                || source.MainPart(WordPackageView.PeopleRelationshipType) != null
                 || source.MainRelatedParts().Any(part => IsUnsupportedModernCommentMetadataPart(source, part.PartName))) {
                 throw new NotSupportedException(
                     "Native DOC saving currently does not support modern comment identity, people, or extensible metadata. "

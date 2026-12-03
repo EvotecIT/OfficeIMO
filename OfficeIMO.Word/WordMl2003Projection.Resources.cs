@@ -1,5 +1,6 @@
 using System.Xml.Linq;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -52,7 +53,7 @@ internal sealed partial class WordMl2003Projection {
                 string key = _story.PartName + "|" + destination;
                 if (!_hyperlinkRelationships.TryGetValue(key, out string? id)) {
                     ReserveRelationship(_story.PartName);
-                    id = _package.AddRelationship(_story.PartName, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "hyperlink",
+                    id = _package.AddRelationship(_story.PartName, WordPackageView.HyperlinkRelationshipType,
                         uri.OriginalString, external: true);
                     _hyperlinkRelationships.Add(key, id);
                 }
