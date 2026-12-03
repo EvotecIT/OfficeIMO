@@ -102,7 +102,7 @@ Import-Module PSWriteOffice -Force
 
         $psWriteOfficeAssembly.IsDefault | Should -BeFalse
         $officeImoAssembly.IsDefault | Should -BeFalse
-        $moduleOpenXmlAssembly.IsDefault | Should -BeFalse
+        $moduleOpenXmlAssembly | Should -BeNullOrEmpty -Because 'the module no longer loads the Open XML SDK'
         $defaultOpenXmlAssembly.IsDefault | Should -BeTrue
     }
 }
