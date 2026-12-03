@@ -34,9 +34,8 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageToc.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            // On the owned package AddTableOfContent lands before a cover block added through raw markup, so this stays on the SDK.
-            _ = document._wordprocessingDocument;
-            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle")));
+            WordPartXml.EditBody(document, body => body.InsertBefore(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle"),
+                body.GetFirstChild<SectionProperties>()));
             document.AddTableOfContent();
             document.AddPageBreak();
             document.AddParagraph("Native heading after cover").SetStyle(WordParagraphStyles.Heading1);
