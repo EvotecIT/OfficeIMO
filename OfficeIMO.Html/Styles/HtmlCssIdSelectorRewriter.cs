@@ -14,14 +14,15 @@ internal static class HtmlCssIdSelectorRewriter {
     }, StringComparer.OrdinalIgnoreCase);
     internal static string Rewrite(string css, IReadOnlyDictionary<string, string> map, CancellationToken token,
         Func<string, string, string, string?, HtmlCssAttributeSelectorEdit>? rewriteRelationship = null,
-        long maximumOutputCharacters = int.MaxValue) {
+        long maximumOutputCharacters = int.MaxValue, ISet<string>? introducedIdentifiers = null) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumOutputCharacters);
         maximumOutputCharacters = Math.Min(maximumOutputCharacters, int.MaxValue);
         if (css.Length > maximumOutputCharacters) throw OutputLimit();
         var edits = new List<(int Start, int Length, string Value)>();
         long stagedCharacters = 0;
         long outputCharacters = css.Length;
-        var introducedIds = new HashSet<string>(map.Where(pair => pair.Key != pair.Value).Select(pair => pair.Value), StringComparer.Ordinal);
+        var introducedIds = introducedIdentifiers ??
+            new HashSet<string>(map.Where(pair => pair.Key != pair.Value).Select(pair => pair.Value), StringComparer.Ordinal);
         var blocks = HtmlCssRuleBlockScanner.Scan(css, new HtmlCssProcessingBudget(null));
         Rules(0, css.Length, 0, false);
         if (outputCharacters > maximumOutputCharacters) throw OutputLimit();

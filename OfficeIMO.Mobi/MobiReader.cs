@@ -32,8 +32,10 @@ public static partial class MobiReader {
             selected = new MobiHeader(database, boundary, cancellationToken);
             if (!selected.IsKf8) throw new InvalidDataException("The dual-format Kindle book does not contain its declared KF8 section.");
         }
-        byte[] text = PalmDocText.Read(database, selected, cancellationToken);
-        return new Projection(database, first, selected, sourceName, cancellationToken).Create(text);
+        var flows = Kf8Content.ReadFlowTable(database, selected);
+        var last = flows[flows.Length - 1];
+        byte[] text = PalmDocText.Read(database, selected, last.Start + last.Length, cancellationToken);
+        return new Projection(database, first, selected, sourceName, cancellationToken).Create(text, flows);
     }
 
     internal static bool Probe(Stream source, string? name, long maximumInputBytes, CancellationToken token) {
@@ -57,7 +59,7 @@ public static partial class MobiReader {
         private readonly Dictionary<int, EpubManifestItem> _images = new();
         private readonly HashSet<int> _usedImages = new();
 
-        internal OfficeConversionResult<EpubPublication> Create(byte[] text) {
+        internal OfficeConversionResult<EpubPublication> Create(byte[] text, (int Start, int Length)[] flows) {
             if (selected.HeaderTitleInvalidEncoding || first.HeaderTitleInvalidEncoding)
                 ReportMetadataEncodingLoss("header title");
             if (selected.HeaderTitleInvalidRange || first.HeaderTitleInvalidRange)
@@ -81,8 +83,8 @@ public static partial class MobiReader {
                     Warn("PALMDOC_BOOKMARKS_OMITTED", "PalmDOC records following the text are outside this reader profile.");
             } else {
                 ApplyMetadata(book, identifier);
-                AddImages(book);
-                AddMarkup(book, text);
+                AddResources(book);
+                AddMarkup(book, text, flows);
             }
             return new OfficeConversionResult<EpubPublication>(book, new OfficeConversionReport(sourceName, "EPUB", diagnostics: _diagnostics));
         }
@@ -172,11 +174,10 @@ public static partial class MobiReader {
                 book.PageProgressionDirection = progression;
             else if (progression != null)
                 Warn("MOBI_PAGE_PROGRESSION_OMITTED", "The Kindle page progression direction is not recognized.", "EXTH 527");
-            if (TextMetadata(122).Any(value => value.Equals("true", StringComparison.OrdinalIgnoreCase)))
-                Warn("MOBI_FIXED_LAYOUT_OMITTED", "The Kindle book was imported as reflowable content. Fixed-layout positioning was omitted.");
+            ApplyLayoutMetadata(book);
         }
 
-        private void AddImages(EpubPublication book) {
+        private void AddResources(EpubPublication book) {
             int end = selected.Record != 0 ? selected.Record - 1 : database.Count;
             int? declaredCount = (selected.Record == 0 ? selected : first).Integer(125);
             if (declaredCount == 0) return;
@@ -199,8 +200,12 @@ public static partial class MobiReader {
             if (count > 2_000) throw new InvalidDataException("The Kindle resource count exceeds 2,000.");
             for (int i = 0; i < count; i++) {
                 token.ThrowIfCancellationRequested();
-                if (!TryReadRasterRecord(start.Value + i, out byte[] bytes, out OfficeImageInfo image)) continue;
-                AddRasterResource(book, i + 1, bytes, image);
+                int recordNumber = start.Value + i;
+                ReadOnlySpan<byte> record = database.Record(recordNumber);
+                if (selected.IsKf8 && PalmDatabase.HasSignature(record, "FONT"))
+                    AddFont(book, i + 1, record);
+                else if (TryReadRasterRecord(recordNumber, out byte[] bytes, out OfficeImageInfo image))
+                    AddRasterResource(book, i + 1, bytes, image);
             }
         }
 

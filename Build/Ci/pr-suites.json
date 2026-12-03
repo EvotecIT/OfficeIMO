@@ -450,6 +450,10 @@
       "project": "OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj"
     },
     {
+      "name": "Mobi",
+      "project": "OfficeIMO.Mobi.Tests/OfficeIMO.Mobi.Tests.csproj"
+    },
+    {
       "name": "Xps",
       "project": "OfficeIMO.Xps.Tests/OfficeIMO.Xps.Tests.csproj"
     },

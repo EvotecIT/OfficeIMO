@@ -816,12 +816,16 @@ public static partial class OfficeConversionCapabilityCatalog {
                 "Retains supported inline emphasis, decoration and script. Custom FictionBook stylesheets produce a conversion warning.");
         }
         if (source == "Mobipocket and Kindle") {
+            if (target == "EPUB") {
+                return (OfficeConversionTextFormattingKind.SyntaxSubset,
+                    "Preserves semantic chapter markup, supported KF8 stylesheets and inline styling, and embedded TrueType and OpenType fonts within size limits. Oversized fonts are reported as omissions.");
+            }
             if (target == "PDF") {
                 return (OfficeConversionTextFormattingKind.FixedLayoutAppearance,
-                    "Renders supported inline styling as fixed-layout PDF text. Separate Kindle styling and font flows produce a conversion warning.");
+                    "Renders supported chapter styling and local fonts. Unsupported resources and layout approximations are reported.");
             }
             return (OfficeConversionTextFormattingKind.SyntaxSubset,
-                "Retains supported inline emphasis, decoration and script. Separate Kindle styling and font flows are omitted with a conversion warning.");
+                "Retains supported inline emphasis, decoration and script. The static output reports omitted Kindle styling.");
         }
         if (string.Equals(target, "SVG", StringComparison.Ordinal)) {
             return (OfficeConversionTextFormattingKind.VectorAppearance,

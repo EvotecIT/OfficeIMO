@@ -30,6 +30,26 @@ public sealed partial class OfficeWorkflowRunnerTests {
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ImportedEbookKeepsAnEncodedLinkToTheChapterRoot(bool markdownAnchors) {
+        EpubPublication publication = EpubPublication.Create("A book", "en");
+        publication.AddChapter("body", "EPUB/body.xhtml", "Body", "<p><a href='#part%2520one'>Start</a></p>");
+        XDocument chapter = publication.GetContentXml("body");
+        chapter.Root!.SetAttributeValue("id", "part%20one");
+        publication.SetContentXml("body", chapter);
+        EpubDocument book = EpubImportedPublication.Open(publication, CancellationToken.None);
+        using var output = new MemoryStream();
+
+        EpubImportedPublication.WriteHtml(book, output, new List<OfficeDiagnostic>(), CancellationToken.None, markdownAnchors);
+
+        HtmlConversionDocument html = HtmlConversionDocument.Parse(Encoding.UTF8.GetString(output.ToArray()));
+        var link = Assert.Single(html.Document.QuerySelectorAll("p a"));
+        Assert.Equal("#chapter-1-part%2520one", link.GetAttribute("href"));
+        Assert.Single(html.Document.QuerySelectorAll("[id='chapter-1-part%20one']"));
+    }
+
+    [Theory]
     [InlineData(" -2 ", true)]
     [InlineData("   2       ", false)]
     public void ImportedMarkdownDiagnosesListStartsByValue(string start, bool expectedLoss) {

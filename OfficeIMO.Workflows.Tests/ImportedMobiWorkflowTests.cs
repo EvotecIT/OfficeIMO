@@ -32,7 +32,7 @@ public sealed class ImportedMobiWorkflowTests {
 
     [Fact]
     public async Task StrictPdfRenderKeepsImportFindingsAndLeavesTheDestinationIntact() {
-        string source = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.azw3");
+        string source = Path.Combine(AppContext.BaseDirectory, "Fixtures", "harbour.mobi");
         using var directory = new TemporaryOutputDirectory();
         string output = Path.Combine(directory.Path, "book.pdf");
         await File.WriteAllTextAsync(output, "Existing destination");
@@ -44,7 +44,7 @@ public sealed class ImportedMobiWorkflowTests {
                 RouteId = "ebook-mobi-pdf", Html = html, FileConflictPolicy = OfficePublicationPolicy.Replace
             }));
 
-        Assert.Contains(error.Report.Diagnostics, item => item.Code == "MOBI_FLOWS_OMITTED");
+        Assert.Contains(error.Report.Diagnostics, item => item.Code == "MOBI_MARKUP_APPROXIMATED" && item.Location == "mbp:pagebreak");
         Assert.Contains(error.Report.Diagnostics, item => item.Format != "OfficeIMO.Mobi" && item.LossKind != OfficeConversionLossKind.None);
         Assert.Equal("Existing destination", await File.ReadAllTextAsync(output));
     }

@@ -67,7 +67,8 @@ public static partial class OfficeWorkflow {
                     diagnostics.Add(new OfficeDiagnostic("EBOOK_PAGE_PROGRESSION_OMITTED", OfficeDiagnosticSeverity.Warning,
                         "The target does not carry the ebook's page progression direction.", null, "OfficeIMO.Epub",
                         OfficeConversionLossKind.Omission));
-                EpubDocument book = EpubImportedPublication.Open(imported.Value, cancellationToken);
+                EpubDocument book = EpubImportedPublication.Open(imported.Value, cancellationToken,
+                    includePresentationResources: target == "pdf" && EpubPdfExport.AllowsPackageResources(options.Html));
                 if (target == "pdf") {
                     OfficeConversionReport pdf;
                     try {

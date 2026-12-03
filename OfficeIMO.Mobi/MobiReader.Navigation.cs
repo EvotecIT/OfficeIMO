@@ -102,7 +102,7 @@ public static partial class MobiReader {
             MarkupPart part = parts[target.Part];
             if (target.Offset < 0 || target.Offset > part.Length) return false;
             href = part.File;
-            if (part.AnchorAt(target.Offset) is { } anchor) href += "#" + anchor;
+            if (part.AnchorAt(target.Offset) is { } anchor) href += "#" + Uri.EscapeDataString(anchor);
             return true;
         }
 

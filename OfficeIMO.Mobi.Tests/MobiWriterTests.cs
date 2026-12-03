@@ -78,7 +78,9 @@ public sealed class MobiWriterTests {
         XNamespace html = "http://www.w3.org/1999/xhtml";
         var first = XDocument.Parse(imported.Chapters[0].Html!);
         XElement link = Assert.Single(first.Descendants(html + "a"));
-        Assert.Equal(Path.GetFileName(target.Target) + "#" + target.Fragment, (string?)link.Attribute("href"));
+        var linkTarget = EpubReference.Resolve(imported.Chapters[0].Path, null, (string)link.Attribute("href")!);
+        Assert.Equal(target.Target, linkTarget.ContainerPath);
+        Assert.Equal(target.Fragment, linkTarget.Fragment);
         var second = XDocument.Parse(imported.Chapters[1].Html!);
         XElement anchor = Assert.Single(second.Descendants(), node => (string?)node.Attribute("id") == target.Fragment);
         Assert.Equal("Dernière écluse", anchor.Value);
@@ -344,11 +346,12 @@ public sealed class MobiWriterTests {
         var report = MobiWriter.WriteAzw3(source, azw3);
         Assert.Contains(report.Diagnostics, item => item.Code == "AZW3_IMAGE_OMITTED");
 
-        // Inspect the written KF8 artifact before the reader projects it to EPUB and drops CSS.
+        // Inspect the written KF8 artifact before the reader omits explicitly hidden markup.
         var database = new PalmDatabase(azw3.ToArray(), CancellationToken.None);
         var header = new MobiHeader(database, 0, CancellationToken.None);
-        byte[] text = PalmDocText.Read(database, header, CancellationToken.None);
-        var content = new Kf8Content(database, header, text, CancellationToken.None);
+        var flows = Kf8Content.ReadFlowTable(database, header);
+        byte[] text = PalmDocText.Read(database, header, header.Length, CancellationToken.None);
+        var content = new Kf8Content(database, header, text, flows, CancellationToken.None);
         XNamespace html = "http://www.w3.org/1999/xhtml";
         var spans = XDocument.Parse(Encoding.UTF8.GetString(Assert.Single(content.Parts)))
             .Descendants(html + "span").ToDictionary(element => element.Attribute("id")!.Value);

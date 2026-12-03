@@ -4,32 +4,43 @@ using static OfficeIMO.Mobi.PalmDatabase;
 namespace OfficeIMO.Mobi;
 
 internal sealed class Kf8Content {
+    private readonly byte[] _text;
+    private readonly (int Start, int Length)[] _flows;
     private readonly (int Part, int Insertion)[] _positions;
     private readonly (int Start, int End)[] _partRanges;
 
-    internal Kf8Content(PalmDatabase database, MobiHeader header, byte[] raw, CancellationToken token) {
-        int markUpEnd = raw.Length;
-        if (header.FlowIndex is { } flowRecord) {
-            ReadOnlySpan<byte> flow = database.Record(header.Record + flowRecord);
-            if (!HasSignature(flow, "FDST"))
-                throw new InvalidDataException("The Kindle FDST flow record is malformed.");
-            int tableOffset = Number(flow, 4);
-            int count = Number(flow, 8);
-            if (count != header.FlowCount || count is < 1 or > 256 ||
-                tableOffset < 12 || tableOffset > flow.Length || count > (flow.Length - tableOffset) / 8)
-                throw new InvalidDataException("The Kindle FDST flow count or table bounds are invalid.");
-            markUpEnd = Number(flow, tableOffset + 4);
-            int previous = 0;
-            for (int i = 0; i < count; i++) {
-                int entry = tableOffset + i * 8;
-                int start = Number(flow, entry), end = Number(flow, entry + 4);
-                if (start != previous || end < start || end > raw.Length)
-                    throw new InvalidDataException("Kindle flow ranges must be ordered and contained in the decompressed text.");
-                previous = end;
-            }
-            if (previous != raw.Length) throw new InvalidDataException("Kindle FDST flows do not cover the decompressed text.");
-            HasSeparateFlows = count > 1;
+    /// <summary>Reads FDST boundaries before decoding so each producer's text-length convention can be checked.</summary>
+    internal static (int Start, int Length)[] ReadFlowTable(PalmDatabase database, MobiHeader header) {
+        int maximum = Math.Min(MobiHeader.MaximumExpandedText, header.TextRecords * header.RecordSize);
+        if (header.FlowIndex is not { } flowRecord) return new (int, int)[] { (0, header.Length) };
+        ReadOnlySpan<byte> flow = database.Record(header.Record + flowRecord);
+        if (!HasSignature(flow, "FDST"))
+            throw new InvalidDataException("The Kindle FDST flow record is malformed.");
+        int tableOffset = Number(flow, 4);
+        int count = Number(flow, 8);
+        if (count != header.FlowCount || count is < 1 or > 256 ||
+            tableOffset < 12 || tableOffset > flow.Length || count > (flow.Length - tableOffset) / 8)
+            throw new InvalidDataException("The Kindle FDST flow count or table bounds are invalid.");
+        var flows = new (int Start, int Length)[count];
+        int previous = 0;
+        for (int i = 0; i < count; i++) {
+            int entry = tableOffset + i * 8;
+            int start = Number(flow, entry), end = Number(flow, entry + 4);
+            if (start != previous || end < start || end > maximum)
+                throw new InvalidDataException("Kindle flow ranges must be ordered and contained in the decompressed text.");
+            flows[i] = (start, end - start);
+            previous = end;
         }
+        // KindleGen declares the size of the first flow. Other writers include all flows.
+        if (header.Length != flows[0].Length && header.Length != previous)
+            throw new InvalidDataException("Kindle FDST ranges do not match the declared main or total text size.");
+        return flows;
+    }
+
+    internal Kf8Content(PalmDatabase database, MobiHeader header, byte[] raw,
+        (int Start, int Length)[] flows, CancellationToken token) {
+        _text = raw;
+        _flows = flows;
 
         if (header.SkeletonIndex is not { } skeletonRecord || header.FragmentIndex is not { } fragmentRecord)
             throw new NotSupportedException("The Kindle Format 8 book does not provide supported skeleton and fragment indexes.");
@@ -40,7 +51,7 @@ internal sealed class Kf8Content {
         _positions = new (int, int)[fragments.Count];
         Parts = new byte[skeletons.Count][];
         _partRanges = new (int, int)[skeletons.Count];
-        ReadOnlySpan<byte> markup = raw.AsSpan(0, markUpEnd);
+        ReadOnlySpan<byte> markup = Flow(0);
         int fragment = 0;
         int previousEnd = 0;
         for (int i = 0; i < skeletons.Count; i++) {
@@ -87,7 +98,12 @@ internal sealed class Kf8Content {
     }
 
     internal byte[][] Parts { get; }
-    internal bool HasSeparateFlows { get; }
+    internal int FlowCount => _flows.Length;
+
+    internal ReadOnlySpan<byte> Flow(int index) {
+        var (start, length) = _flows[index];
+        return _text.AsSpan(start, length);
+    }
 
     internal int? ResolveAbsolutePart(int offset) {
         int start = 0, end = _partRanges.Length - 1;

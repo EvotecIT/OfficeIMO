@@ -1,0 +1,9 @@
+@font-face {
+  font-family: "OfficeIMO Baseline Sans";
+  src: url("OfficeIMOBaselineSans-Regular.ttf") format("truetype");
+}
+body { margin: 0; }
+.page { position: relative; width: 640px; height: 480px; }
+#heading { color: #233447; }
+.caption { font-family: "OfficeIMO Baseline Sans", sans-serif; font-size: 24px; }
+.chart { position: absolute; top: 210px; left: 36px; width: 240px; height: 120px; }

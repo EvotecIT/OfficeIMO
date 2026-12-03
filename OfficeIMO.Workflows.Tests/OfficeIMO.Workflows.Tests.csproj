@@ -36,6 +36,7 @@
     <None Include="../OfficeIMO.Drawing.Tests/TestAssets/RobotoFlex.ttf" Link="Fixtures/RobotoFlex.ttf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Publisher.Tests/Fixtures/*.pub" Link="Fixtures/Publisher/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Mobi.Tests/Fixtures/harbour.azw3" Link="Fixtures/harbour.azw3" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../OfficeIMO.Mobi.Tests/Fixtures/harbour.mobi" Link="Fixtures/harbour.mobi" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.5.1" />

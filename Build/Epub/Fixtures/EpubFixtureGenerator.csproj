@@ -18,7 +18,10 @@
     <EmbeddedResource Include="../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/OFL-*.txt" LogicalName="OfficeIMO.Epub.Fixtures.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../Website/Apps/OfficeIMO.Web.Converter/Assets/Fonts/font-pack.json" LogicalName="OfficeIMO.Epub.Fixtures.font-pack.json" />
     <EmbeddedResource Include="Assets/narration.mp3" LogicalName="OfficeIMO.Epub.Fixtures.narration.mp3" />
+    <None Include="../../../OfficeIMO.Mobi.Tests/Fixtures/paper-observatory-huff.mobi" Link="Kindle/paper-observatory-huff.mobi" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../OfficeIMO.Mobi.Tests/Fixtures/paper-observatory-calibre.azw3" Link="Kindle/paper-observatory-calibre.azw3" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../../OfficeIMO.Epub/OfficeIMO.Epub.csproj" />
+    <ProjectReference Include="../../../OfficeIMO.Mobi/OfficeIMO.Mobi.csproj" />
     <ProjectReference Include="../../../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
     <ProjectReference Include="../../../OfficeIMO.Bibliography/OfficeIMO.Bibliography.csproj" />
   </ItemGroup>

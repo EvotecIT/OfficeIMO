@@ -32,6 +32,49 @@ public sealed class MobiReaderTests {
         Assert.Contains(book.Resources, item => item.Id == "image-3" && item.Data?.Length > 0);
     }
 
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, "width=640, height=480")]
+    public void OriginalResolutionSetsChapterAndCoverViewportsOnlyForFixedLayout(bool fixedLayout, string? expectedViewport) {
+        const string fixture = "harbour-empty-style.azw3";
+        byte[] bytes = Fixture(fixture);
+        int header = RecordOffset(bytes, 0);
+        // Reuse two optional EXTH fields without moving any record or text offsets.
+        ReplaceExthText(108, 122, fixedLayout ? "true" : "false");
+        ReplaceExthText(106, 126, "640x480");
+        ReadOnlySpan<byte> original = "<!--<style/>--><style>   </style><style type=\"text/css\" />"u8;
+        int offset = bytes.AsSpan().IndexOf(original);
+        Assert.True(offset >= 0);
+        Span<byte> sourceHead = bytes.AsSpan(offset, original.Length);
+        sourceHead.Fill((byte)' ');
+        "<meta name=\"viewport\" content=\"width=320,height=240\" />"u8.CopyTo(sourceHead);
+
+        using var source = new MemoryStream(bytes, writable: false);
+        EpubDocument book = ReadPublication(source, fixture);
+
+        Assert.Equal(fixedLayout, book.IsFixedLayout);
+        Assert.Single(book.Chapters, chapter => chapter.Path == "EPUB/cover.xhtml");
+        Assert.Single(book.Chapters, chapter => chapter.Text.Contains("A small independent ebook"));
+        XNamespace xhtml = "http://www.w3.org/1999/xhtml";
+        var viewports = book.Chapters.Select(chapter => {
+            XElement page = XElement.Parse(chapter.Html!);
+            return page.Descendants(xhtml + "meta")
+                .Where(meta => (string?)meta.Attribute("name") == "viewport")
+                .Select(meta => (string?)meta.Attribute("content"))
+                .SingleOrDefault();
+        });
+        Assert.Equal(Enumerable.Repeat(expectedViewport, book.Chapters.Count), viewports);
+
+        void ReplaceExthText(int originalId, int id, string value) {
+            int entry = FindExthItem(bytes, header, originalId);
+            int size = BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(entry + 4));
+            BinaryPrimitives.WriteInt32BigEndian(bytes.AsSpan(entry), id);
+            Span<byte> payload = bytes.AsSpan(entry + 8, size - 8);
+            payload.Fill((byte)' ');
+            Encoding.ASCII.GetBytes(value).AsSpan().CopyTo(payload);
+        }
+    }
+
     [Fact]
     public void EmptyKindleXhtmlElementsKeepTextAndLinksAtTheirOriginalPositions() {
         const string fixture = "harbour-empty-style.azw3";

@@ -4,23 +4,25 @@
 | --- | --- |
 | PalmDOC | A Palm `TEXt/REAd` record database. Reads literal Windows-1252 text and preserves line boundaries. Additional bookmark records are reported as omitted. |
 | MOBI and AZW | Unencrypted `BOOK/MOBI` versions 1 through 7 with UTF-8 or Windows-1252 text, EXTH metadata, raster resources, embedded index navigation and `filepos` links. |
-| AZW3 / KF8 | Unencrypted standalone or dual-format KF8 with skeleton, fragment and navigation indexes, inline raster images and Kindle position links. Dual-format imports resolve raster images from the shared legacy records. Separate CSS, SVG and font flows and fixed-layout positioning are reported as lost. |
-| Compression | Stored records and PalmDOC compression. The import refuses HUFF/CDIC compression with a `NotSupportedException`. |
+| AZW3 / KF8 | Unencrypted standalone and dual-format KF8 with skeleton, fragment and navigation indexes, Kindle position links, linked CSS, static SVG flows and inline SVG, raster images, and embedded TrueType and OpenType fonts. Dual-format imports use the shared resource records. FONT records can be stored, zlib-compressed or XOR-obfuscated. |
+| Compression | Stored records, PalmDOC compression, and Mobipocket HUFF/CDIC compression (type 17480). |
 | DRM | Encrypted MOBI and Kindle inputs are refused before extracting text, including an encrypted section of a dual-format book. |
-| Import output | Reflowable EPUB with metadata, embedded raster cover, contents and declared page progression. PDF, standalone HTML and Markdown use the shared publication projection and report destination losses, including left-to-right or right-to-left page progression. |
+| Import output | EPUB 3 with metadata, an embedded raster cover, contents and declared page progression. KF8 fixed-layout metadata maps to EPUB rendition layout, XHTML viewport dimensions and orientation. PDF, standalone HTML and Markdown use the shared publication projection and report destination-specific losses. |
 
 The reader admits at most 64 MiB of input, 16,384 Palm database records,
 16 MiB of decompressed text and 4,096 bytes per decompressed text record.
 PalmDOC text whose XML escapes would exceed the 64 MiB XHTML entry limit
 is rejected with an explicit chapter-size diagnostic.
 The parser also bounds EXTH items, index records and labels, Kindle
-fragments, and HTML nesting. Image loads are restricted to records in the
-source publication. With no first-image pointer, a standalone KF8 import can
+fragments, CSS and markup nesting. HUFF/CDIC phrase expansion is bounded and
+rejects cyclic dictionaries. Embedded fonts are limited to 8 MiB each and
+32 MiB total. CSS and SVG resolve local Kindle resources. Active SVG, remote
+assets, unsupported CSS and unresolved flows are reported as omissions. With no first-image pointer, a standalone KF8 import can
 recover a unique contiguous raster range matching its declared resource count.
 The conversion reports that inference. External links are kept where supported. Absolute-only
 Kindle navigation opens the identified chapter and reports the approximation.
 The reader reports source text positions it can only place at a nearby anchor.
-Explicitly hidden markup is omitted with a conversion diagnostic. EPUB retains its link targets as empty anchors.
+Explicitly hidden markup is omitted with a conversion diagnostic. EPUB retains its link targets as empty anchors. Kindle panel view, pop-ups and device-specific pagination remain outside the import profile.
 
 ## AZW3 export
 
@@ -46,13 +48,14 @@ chapters, 255 stylesheet flows and 2,000 resource records. The EPUB stream
 overload also applies the EPUB reader's chapter and resource budgets and rejects
 chapter extraction truncated by those budgets.
 `MobiReader` reopens the emitted book's text, metadata, cover and navigation.
-Its separate-flow import limitation still applies to exported styles and fonts.
 
 MOBI 1–7 writing, KFX, dictionaries and DRM remain outside the support
 profile. The binary writer follows the
 [Mobipocket format description](https://wiki.mobileread.com/wiki/MOBI) and
 [PalmDOC format description](https://wiki.mobileread.com/wiki/PalmDOC).
-The independently generated reader fixtures use Calibre.
+The reader also follows the [KF8 format description](https://wiki.mobileread.com/wiki/KF8).
+[Independent KindleGen and Calibre fixtures](../OfficeIMO.Mobi.Tests/Fixtures/README.md)
+verify text, stylesheets, SVG, font bytes, and fixed-layout metadata in EPUB.
 
 ### Optional interop check
 

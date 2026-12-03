@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
+  <title>Two stars</title>
+  <rect width="240" height="120" fill="#233447"/>
+  <circle cx="60" cy="50" r="8" fill="#fff"/>
+  <circle cx="168" cy="76" r="12" fill="#fff"/>
+</svg>
