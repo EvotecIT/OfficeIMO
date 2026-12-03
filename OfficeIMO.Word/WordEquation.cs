@@ -347,8 +347,10 @@ namespace OfficeIMO.Word {
 
         private static IEnumerable<OfficeXmlNode> EnumerateVisibleInlineContent(OfficeXmlNode container, int depth) {
             if (depth >= MaximumInlineDepth) yield break;
+            // A view that shows revisions, such as a markup PDF export, also finds equations inside deletions.
+            bool includeDeleted = WordOwnedParagraphs.IncludesDeletedRevisions;
             foreach (OfficeXmlNode child in container.SelectedChildren()) {
-                if ((child.NamespaceId == W && child.LocalName is "del" or "moveFrom")) continue;
+                if (!includeDeleted && child.NamespaceId == W && child.LocalName is "del" or "moveFrom") continue;
                 if ((child.NamespaceId == W && child.LocalName is "r" or "fldSimple") || IsMath(child)) {
                     yield return child;
                 } else {

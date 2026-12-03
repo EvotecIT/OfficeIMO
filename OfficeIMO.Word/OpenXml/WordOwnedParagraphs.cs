@@ -201,9 +201,16 @@ internal static class WordOwnedParagraphs {
         }
     }
 
-    private static bool HasDeletedRevisionContent(OfficeXmlNode paragraph) {
-        foreach (OfficeXmlNode child in paragraph.Children()) {
-            if (child.NamespaceId == W && child.LocalName is "del" or "moveFrom") return true;
+    /// <summary>
+    /// Whether the paragraph's inline content holds a deletion, looking through the wrappers that paragraph
+    /// projection enters without a handle of their own (<c>w:ins</c>, <c>w:moveTo</c> and <c>w:customXml</c>).
+    /// </summary>
+    private static bool HasDeletedRevisionContent(OfficeXmlNode container, int depth = 0) {
+        if (depth >= 128) return false;
+        foreach (OfficeXmlNode child in container.SelectedChildren()) {
+            if (child.NamespaceId != W) continue;
+            if (child.LocalName is "del" or "moveFrom") return true;
+            if (child.LocalName is "ins" or "moveTo" or "customXml" && HasDeletedRevisionContent(child, depth + 1)) return true;
         }
         return false;
     }

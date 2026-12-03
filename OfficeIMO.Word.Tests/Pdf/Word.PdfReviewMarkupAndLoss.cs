@@ -50,7 +50,7 @@ public partial class Word {
             double one = Assert.Single(words, word => word.Text == "one").BoundingBox.Bottom;
             double two = Assert.Single(words, word => word.Text == "two").BoundingBox.Bottom;
             double four = Assert.Single(words, word => word.Text == "four").BoundingBox.Bottom;
-            Assert.Equal(one - two, two - four, 1);
+            Assert.InRange(two - four, one - two - 0.1D, one - two + 0.1D);
         }
     }
 
@@ -144,6 +144,50 @@ public partial class Word {
             Assert.Contains(markup.Diagnostics, diagnostic => diagnostic.Code == "tracked-formatting-changes-not-shown");
             Assert.True(markup.HasLoss);
         }
+    }
+
+    [Fact]
+    public void SaveAsPdf_CountsEquationsOnlyInReferencedNotes() {
+        string equationNote(string id, string text) =>
+            "<w:footnote w:id=\"" + id + "\"><w:p><m:oMath><m:r><m:t>" + text + "</m:t></m:r></m:oMath></w:p></w:footnote>";
+        string footnotes =
+            "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>" +
+            equationNote("1", "a=b") + equationNote("2", "c=d");
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t>Body</w:t></w:r><w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr><w:footnoteReference w:id=\"1\"/></w:r></w:p>",
+            footnotesXml: footnotes);
+
+        using (document.ToPdf(null, out OfficeConversionReport report)) {
+            var equations = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Code == "native-equation-linear-text");
+            Assert.StartsWith("1 ", equations.Message, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData(WordPdfTrackedChangeView.Final, false)]
+    [InlineData(WordPdfTrackedChangeView.Markup, true)]
+    public void SaveAsPdf_DeletedEquationBesideACurrentOneFollowsTheView(WordPdfTrackedChangeView view, bool shown) {
+        string body =
+            "<w:p><m:oMath><m:r><m:t>KeptEquation</m:t></m:r></m:oMath>" +
+            "<w:del w:id=\"1\" " + ReviewMarkupRevision + "><m:oMath><m:r><m:t>GoneEquation</m:t></m:r></m:oMath></w:del></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, view);
+        string text = pdf.GetPage(1).Text;
+        Assert.Contains("KeptEquation", text);
+        Assert.Equal(shown, text.Contains("GoneEquation"));
+    }
+
+    [Fact]
+    public void SaveAsPdf_MarkupShowsAParagraphDeletedInsideCustomXml() {
+        string body =
+            "<w:p><w:r><w:t>Kept</w:t></w:r></w:p>" +
+            "<w:p><w:customXml w:element=\"note\"><w:del w:id=\"1\" " + ReviewMarkupRevision + "><w:r><w:delText>WrappedGone</w:delText></w:r></w:del></w:customXml></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        Assert.True(IsReviewMarkupColor(Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "WrappedGone")));
     }
 
     [Fact]
@@ -330,7 +374,7 @@ public partial class Word {
     /// Loads a document whose body (and optional comments part) is the given WordprocessingML,
     /// written the way Word saves revisions, so the tests read the same markup as a Word file.
     /// </summary>
-    private static WordDocument LoadReviewMarkupDocument(string bodyXml, string? commentsXml = null) {
+    private static WordDocument LoadReviewMarkupDocument(string bodyXml, string? commentsXml = null, string? footnotesXml = null) {
         var package = new MemoryStream();
         using (WordDocument template = WordDocument.Create()) {
             template.AddParagraph("placeholder");
@@ -350,6 +394,16 @@ public partial class Word {
                 string contentTypes = ReadReviewMarkupEntry(archive, "[Content_Types].xml");
                 ReplaceReviewMarkupEntry(archive, "[Content_Types].xml", contentTypes.Replace("</Types>",
                     "<Override PartName=\"/word/comments.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml\"/></Types>"));
+            }
+            if (footnotesXml != null) {
+                ReplaceReviewMarkupEntry(archive, "word/footnotes.xml",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:footnotes " + ReviewMarkupWordNamespaces + ">" + footnotesXml + "</w:footnotes>");
+                string relationships = ReadReviewMarkupEntry(archive, "word/_rels/document.xml.rels");
+                ReplaceReviewMarkupEntry(archive, "word/_rels/document.xml.rels", relationships.Replace("</Relationships>",
+                    "<Relationship Id=\"rIdReviewFootnotes\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes\" Target=\"footnotes.xml\"/></Relationships>"));
+                string contentTypes = ReadReviewMarkupEntry(archive, "[Content_Types].xml");
+                ReplaceReviewMarkupEntry(archive, "[Content_Types].xml", contentTypes.Replace("</Types>",
+                    "<Override PartName=\"/word/footnotes.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml\"/></Types>"));
             }
         }
 

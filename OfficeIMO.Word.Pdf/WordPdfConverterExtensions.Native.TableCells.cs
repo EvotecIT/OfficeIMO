@@ -564,8 +564,10 @@ namespace OfficeIMO.Word.Pdf {
                         result.AddRange(controlRuns);
                         continue;
                     }
+                    List<PdfCore.PdfTextRun>? objectsAfterText = null;
                     if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
-                        result.AddRange(inlineObjects);
+                        if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
+                        else result.AddRange(inlineObjects);
                         if (string.IsNullOrEmpty(run.Text)) continue;
                     }
                     if (run.IsImage && run.Image != null) {
@@ -585,6 +587,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (!TryAddNativeNoteCellRun(result, run, footnoteNumbersById, tableStyleDefaults,
                         nativeDefaults, nativeFontMap, tabStops, ref tabIndex, emittedNoteTokens))
                         AddNativeCellRun(result, run, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
+                    if (objectsAfterText != null) result.AddRange(objectsAfterText);
                 }
 
                 string? supplementalText = GetNativeSupplementalTextAfterRuns(content, runs);

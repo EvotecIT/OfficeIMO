@@ -65,7 +65,10 @@ document.SaveAsPdf("final.pdf", new WordPdfExportOptions {
 ```
 
 The conversion report includes `tracked-revisions-projected` only when Final
-omits revisions from a document that has tracked changes.
+omits revisions from a document that has tracked changes, with the number of
+insertions, deletions and formatting changes. The Markup view draws tracked
+formatting changes with their new formatting and reports them as
+`tracked-formatting-changes-not-shown`.
 
 Comments are not drawn in either view; the report includes `comments-omitted`
 with the number of comments. Equations are written as linear text, such as

@@ -624,31 +624,6 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_OfficeIMOEngine_Draws_Vml_CoverPage_Arcs_And_Quadrants_As_Cubic_Curves() {
-        string docPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlArcPath.docx");
-        string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlArcPath.pdf");
-
-        using (WordDocument document = WordDocument.Create(docPath)) {
-            WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlockWithChildren(
-                CreateNativeVmlArcPathCoverDrawingParagraph())));
-            document.AddParagraph("After VML arc cover");
-
-            document.Save();
-            document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                IncludePageNumbers = false
-            });
-        }
-
-        string pageContent = ReadPdfPageContent(File.ReadAllBytes(pdfPath));
-        // The clockwise arc from the left edge to the right edge passes through the top centre as a curve end point.
-        Assert.Contains("72 684 m", pageContent, StringComparison.Ordinal);
-        Assert.Contains("132 720 c", pageContent, StringComparison.Ordinal);
-        Assert.Contains("192 684 c", pageContent, StringComparison.Ordinal);
-        // The quadrant from the right edge to the bottom centre is one more curve.
-        Assert.Contains("132 648 c", pageContent, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void SaveAsPdf_OfficeIMOEngine_Honors_Vml_CoverPage_Position_Alignment() {
         string docPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlPositionAlignment.docx");
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeCoverPageVmlPositionAlignment.pdf");
@@ -2463,19 +2438,6 @@ public partial class Word {
         shape.SetAttribute(new OpenXmlAttribute("adj", string.Empty, "10800"));
 
         return new Paragraph(new Run(new Picture(shapeType, shape)));
-    }
-
-    private static Paragraph CreateNativeVmlArcPathCoverDrawingParagraph() {
-        var shape = new V.Shape {
-            Id = "NativeCoverArcPath",
-            Style = "position:absolute;left:72;top:72;width:120;height:72",
-            FillColor = "#4472c4",
-            Stroked = false
-        };
-        shape.SetAttribute(new OpenXmlAttribute("coordsize", string.Empty, "100,100"));
-        shape.SetAttribute(new OpenXmlAttribute("path", string.Empty, "m0,50 wa0,0,100,100,0,50,100,50 qy50,100 x e"));
-
-        return new Paragraph(new Run(new Picture(shape)));
     }
 
     private static Paragraph CreateNativeVmlAlignedCoverDrawingParagraph() {

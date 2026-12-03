@@ -189,7 +189,8 @@ namespace OfficeIMO.Word.Pdf {
             bool runningStory = nativeDefaults.RunningContentContext != null;
             // Inline charts and shapes in a paragraph with text flow with that text in source order.
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options,
-                supported: !hasEquationContent && !runningStory && runs.Any(run => IsNativeVisibleTextRun(run, paragraph)));
+                supported: !hasEquationContent && !runningStory &&
+                runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text)));
             if (currentChartRun?.Chart is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
             // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
             List<WordShape> blockShapes = runs.SelectMany(run => run.EnumerateShapes())
@@ -782,8 +783,10 @@ namespace OfficeIMO.Word.Pdf {
                         builder.AddRuns(controlRuns);
                         continue;
                     }
+                    List<PdfCore.PdfTextRun>? objectsAfterText = null;
                     if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
-                        builder.AddRuns(inlineObjects);
+                        if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
+                        else builder.AddRuns(inlineObjects);
                         if (string.IsNullOrEmpty(run.Text)) continue;
                     }
                     if (run.IsImage && run.Image != null) {
@@ -807,6 +810,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (!TryAddNativeNoteRun(builder, run, paragraph, footnoteNumbersById,
                         tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap, emittedNoteTokens))
                         AddNativeRun(builder, run, paragraph, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);
+                    if (objectsAfterText != null) builder.AddRuns(objectsAfterText);
                 }
 
                 string? supplementalText = GetNativeSupplementalTextAfterRuns(content, runs);

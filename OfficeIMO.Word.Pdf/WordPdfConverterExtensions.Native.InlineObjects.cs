@@ -62,5 +62,14 @@ namespace OfficeIMO.Word.Pdf {
                     objects.Add(inline);
             return objects.Count > 0;
         }
+
+        /// <summary>Whether a run that holds both text and a drawing has its text first.</summary>
+        private static bool IsNativeRunTextBeforeDrawing(WordParagraph run) {
+            foreach (OfficeXmlNode child in run.RunNode().Elements()) {
+                if (child.IsW("t")) return true;
+                if (child.IsW("drawing") || child.IsW("pict") || child.IsW("object") || child.LocalName == "AlternateContent") return false;
+            }
+            return false;
+        }
     }
 }

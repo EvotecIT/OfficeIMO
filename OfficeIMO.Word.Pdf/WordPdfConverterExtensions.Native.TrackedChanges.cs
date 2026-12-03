@@ -151,18 +151,31 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static IEnumerable<OfficeXmlNode> EnumerateNativeRevisionRoots(WordDocument document) {
-            if (document.BodyNode() is { Exists: true } body) yield return body;
+            var roots = new List<OfficeXmlNode>();
+            if (document.BodyNode() is { Exists: true } body) roots.Add(body);
             // Only the headers and footers a section shows; a retained first-page or even-page
             // story is not rendered unless its section setting turns it on.
             var stories = new HashSet<OfficeXmlNode>();
             foreach (WordSection section in document.Sections) {
                 foreach (WordHeaderFooter story in EnumerateNativeActiveRunningStories(section)) {
                     OfficeXmlNode root = story.Node();
-                    if (root.Exists && stories.Add(root)) yield return root;
+                    if (root.Exists && stories.Add(root)) roots.Add(root);
                 }
             }
-            if (document.FootnotesNode() is { Exists: true } footnotes) yield return footnotes;
-            if (document.EndnotesNode() is { Exists: true } endnotes) yield return endnotes;
+            // Only notes a rendered story refers to are drawn; separators and unreferenced notes are not.
+            var footnoteIds = new HashSet<string>(StringComparer.Ordinal);
+            var endnoteIds = new HashSet<string>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode root in roots) {
+                foreach (OfficeXmlNode reference in root.Descendants(WordXml.W, "footnoteReference"))
+                    if (reference.WAttr("id") is { } id) footnoteIds.Add(id);
+                foreach (OfficeXmlNode reference in root.Descendants(WordXml.W, "endnoteReference"))
+                    if (reference.WAttr("id") is { } id) endnoteIds.Add(id);
+            }
+            foreach (OfficeXmlNode root in roots) yield return root;
+            foreach (OfficeXmlNode note in document.FootnotesNode().WElements("footnote"))
+                if (note.WAttr("id") is { } id && footnoteIds.Contains(id)) yield return note;
+            foreach (OfficeXmlNode note in document.EndnotesNode().WElements("endnote"))
+                if (note.WAttr("id") is { } id && endnoteIds.Contains(id)) yield return note;
         }
     }
 }

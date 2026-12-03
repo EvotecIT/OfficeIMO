@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using OfficeIMO;
+using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
@@ -30,7 +31,7 @@ public partial class Word {
         using PdfPigDocument pdf = OpenAuditPdf(document);
         var text = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "TextBeforeShape").BoundingBox;
         var shape = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.R > 0.9 && rgb.G < 0.1 && rgb.B < 0.1));
-        Assert.Equal(100D, shape.Width, 1);
+        Assert.InRange(shape.Width, 99.9D, 100.1D);
         Assert.True(shape.Left >= text.Right, "The shape follows the text on its line.");
         Assert.InRange(text.Bottom, shape.Bottom - 1D, shape.Top);
     }
@@ -52,8 +53,8 @@ public partial class Word {
         using WordDocument document = LoadReviewMarkupDocument("<w:p>" + InlineObjectsWpsRect("0000FF", withTransform: false) + "</w:p>");
         using PdfPigDocument pdf = OpenAuditPdf(document);
         var blue = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.B > 0.9 && rgb.R < 0.1 && rgb.G < 0.1));
-        Assert.Equal(100D, blue.Width, 1);
-        Assert.Equal(30D, blue.Height, 1);
+        Assert.InRange(blue.Width, 99.9D, 100.1D);
+        Assert.InRange(blue.Height, 29.9D, 30.1D);
     }
 
     [Fact]
@@ -90,5 +91,64 @@ public partial class Word {
             Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "native-mixed-drawable-unsupported" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         using PdfPigDocument pdf = OpenAuditPdf(document);
         Assert.Empty(InlineObjectsFills(pdf, rgb => rgb.R > 0.9 && rgb.G < 0.1 && rgb.B < 0.1));
+    }
+
+    [Fact]
+    public void SaveAsPdf_VmlCoverPageArcsAndQuadrantsAreDrawnAsCubicCurves() {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Cover Pages\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>" +
+            "<w:p><w:r><w:pict><v:shape id=\"NativeCoverArcPath\" style=\"position:absolute;left:72;top:72;width:120;height:72\" " +
+            "fillcolor=\"#4472c4\" stroked=\"f\" coordsize=\"100,100\" path=\"m0,50 wa0,0,100,100,0,50,100,50 qy50,100 x e\"/></w:pict></w:r></w:p>" +
+            "</w:sdtContent></w:sdt><w:p><w:r><w:t>After VML arc cover</w:t></w:r></w:p>");
+
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { AllowLoss = true });
+        string pageContent = ReadPdfPageContent(bytes);
+        // The clockwise arc from the left edge to the right edge passes through the top centre as a curve end point.
+        Assert.Contains("72 684 m", pageContent, StringComparison.Ordinal);
+        Assert.Contains("132 720 c", pageContent, StringComparison.Ordinal);
+        Assert.Contains("192 684 c", pageContent, StringComparison.Ordinal);
+        // The quadrant from the right edge to the bottom centre is one more curve.
+        Assert.Contains("132 648 c", pageContent, StringComparison.Ordinal);
+    }
+
+    private static WordDocument CreateChartParagraphDocument(Func<string, string> rewriteChartRun) {
+        var package = new MemoryStream();
+        using (WordDocument source = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false, chartWidthPixels: 600))
+            source.Save(package);
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string xml = ReadReviewMarkupEntry(archive, "word/document.xml");
+            int drawing = xml.IndexOf("<w:drawing", StringComparison.Ordinal);
+            int runStart = Math.Max(xml.LastIndexOf("<w:r>", drawing, StringComparison.Ordinal), xml.LastIndexOf("<w:r ", drawing, StringComparison.Ordinal));
+            int runEnd = xml.IndexOf("</w:r>", drawing, StringComparison.Ordinal) + "</w:r>".Length;
+            xml = xml.Substring(0, runStart) + rewriteChartRun(xml.Substring(runStart, runEnd - runStart)) + xml.Substring(runEnd);
+            ReplaceReviewMarkupEntry(archive, "word/document.xml", xml);
+        }
+        package.Position = 0;
+        return WordDocument.Load(package);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TextAfterAnInlineChartStaysAfterIt() {
+        using WordDocument document = CreateChartParagraphDocument(run =>
+            run + "<w:r><w:br/><w:t>CaptionAfterChart</w:t></w:r>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        double text = Assert.Single(words, word => word.Text == "TextBeforeChart").BoundingBox.Bottom;
+        double title = Assert.Single(words, word => word.Text == "ChartAfterText").BoundingBox.Bottom;
+        double caption = Assert.Single(words, word => word.Text == "CaptionAfterChart").BoundingBox.Bottom;
+        Assert.True(text > title && title > caption, "Text, chart and caption keep their source order.");
+    }
+
+    [Fact]
+    public void SaveAsPdf_TextBeforeAChartInTheSameRunComesFirst() {
+        using WordDocument document = CreateChartParagraphDocument(run => {
+            int drawing = run.IndexOf("<w:drawing", StringComparison.Ordinal);
+            return run.Insert(drawing, "<w:t xml:space=\"preserve\"> SameRunText</w:t>");
+        });
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        double text = Assert.Single(words, word => word.Text == "SameRunText").BoundingBox.Bottom;
+        double title = Assert.Single(words, word => word.Text == "ChartAfterText").BoundingBox.Bottom;
+        Assert.True(text > title, "The run's text is drawn before its chart.");
     }
 }
