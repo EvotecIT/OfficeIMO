@@ -230,7 +230,7 @@ Accept wildcard characters: False
 ```
 
 ### -EpubReaderProfile
-Reader profile for EPUB output. Kobo requires a .kepub.epub filename when an output path is supplied.
+Reader profile for EPUB output. Kobo output uses the .kepub.epub suffix: an OutputPath with another name is rejected, and generated output names use that suffix.
 
 ```yaml
 Type: EpubReaderProfile
