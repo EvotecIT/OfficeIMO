@@ -357,8 +357,8 @@ public static partial class WebArticleEpubCapture {
             return allowed;
         Uri? absolute = ResolveWebUri(baseUrl, allowed);
         if (absolute == null) return null;
-        if (absolute.Fragment.Length != 0 && (allowed.StartsWith("#", StringComparison.Ordinal) ||
-            Uri.Compare(absolute, responseUrl, UriComponents.HttpRequestUrl, UriFormat.UriEscaped, StringComparison.Ordinal) == 0)) {
+        if (absolute.Fragment.Length != 0 &&
+            Uri.Compare(absolute, responseUrl, UriComponents.HttpRequestUrl, UriFormat.UriEscaped, StringComparison.Ordinal) == 0) {
             string fragment = Uri.UnescapeDataString(absolute.Fragment.Substring(1));
             if (anchors.TryGetValue(fragment, out string? destination)) return "#" + destination;
             return new UriBuilder(canonicalUrl) { Fragment = absolute.Fragment }.Uri.AbsoluteUri;

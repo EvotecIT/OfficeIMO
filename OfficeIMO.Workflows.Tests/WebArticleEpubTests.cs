@@ -172,6 +172,26 @@ public sealed class WebArticleEpubTests {
         Assert.Equal("#" + (string?)station.Attribute("id"), (string?)links["Station link"].Attribute("href"));
     }
 
+    [Fact]
+    public async Task RemapsFragmentsOnlyWhenTheyResolveToTheCapturedArticle() {
+        const string html = """
+            <base href="/manual/">
+            <article><h1>Field notes</h1><p id="note">The field observations describe the north ridge.</p>
+            <p><a href="#note">Manual note</a> <a href="#appendix">Manual appendix</a>
+            <a href="/field-notes#note">Article note</a></p></article>
+            """;
+        var result = await WebArticleEpubCapture.CaptureAsync(new[] { ArticleSnapshot(html) });
+        using EpubPublication publication = result.Publication;
+        XDocument chapter = publication.GetContentXml(publication.Spine.Single().ManifestId);
+        XNamespace xhtml = chapter.Root!.Name.Namespace;
+        var links = chapter.Descendants(xhtml + "a").ToDictionary(link => link.Value);
+        XElement note = Assert.Single(chapter.Descendants(xhtml + "p"), p => p.Value.StartsWith("The field observations", StringComparison.Ordinal));
+        string id = Assert.IsType<XAttribute>(note.Attribute("id")).Value;
+        Assert.Equal(WebArticleEpubFixture.Origin + "/manual/#note", (string?)links["Manual note"].Attribute("href"));
+        Assert.Equal(WebArticleEpubFixture.Origin + "/manual/#appendix", (string?)links["Manual appendix"].Attribute("href"));
+        Assert.Equal("#" + id, (string?)links["Article note"].Attribute("href"));
+    }
+
     [Theory]
     [InlineData(1200, "/landing", false)]
     [InlineData(8200, "/landing", false)]
