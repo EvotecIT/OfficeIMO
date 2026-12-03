@@ -316,29 +316,8 @@ public sealed class WordConversionFieldVisibilityTests {
 }
 
 internal static class WordTestDrawingMarkup {
-    internal static WordDrawing SdkTextBoxDrawing(this WordTextBox box) =>
-        (WordDrawing)box.DrawingNode.SdkElement!;
-
-    internal static WordDrawing SdkShapeDrawing(this WordShape shape) =>
-        (WordDrawing)shape.ShapeDrawingNode.SdkElement!;
-
-    internal static Run SdkShapeRun(this WordShape shape) =>
-        (Run)shape.ShapeRunNode.SdkElement!;
-
-    internal static DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition SdkHorizontalPosition(this WordImage image) =>
-        (DocumentFormat.OpenXml.Drawing.Wordprocessing.HorizontalPosition)image.PositionNode(horizontal: true, required: true).SdkElement!;
-
     internal static DocumentFormat.OpenXml.Wordprocessing.Drawing SdkDrawing(this WordImage image) {
         _ = image.Paragraph._paragraph;
         return (DocumentFormat.OpenXml.Wordprocessing.Drawing)image.ImageDrawingNode.SdkElement!;
     }
-
-    internal static TextBoxContent SdkTextBoxContent(this WordTextBox box) =>
-        (TextBoxContent)box.BoxContentNode.SdkElement!;
-
-    internal static DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor SdkTextBoxAnchor(this WordTextBox box) =>
-        (DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor)box.AnchorNode.SdkElement!;
-
-    internal static DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties SdkTextBoxShape(this WordTextBox box) =>
-        (DocumentFormat.OpenXml.Office2010.Word.DrawingShape.ShapeProperties)box.ShapePropertiesNode.SdkElement!;
 }
