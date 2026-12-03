@@ -2,10 +2,11 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Inert compound-directory evidence from a report candidate.</summary>
 public sealed class CrystalReportContainer {
-    internal CrystalReportContainer(string sha256, CrystalContainerStream[] streams) {
+    internal CrystalReportContainer(string sha256, CrystalContainerStream[] streams, CrystalDefinitionEnvelope? definitionEnvelope) {
         Sha256 = sha256;
         Streams = Array.AsReadOnly(streams);
         HasReportDirectory = HasRootStream("Contents") && (HasRootStream("ReportInfo") || HasRootStream("QESession"));
+        DefinitionEnvelope = definitionEnvelope;
     }
 
     /// <summary>Gets the SHA-256 digest of the bytes inspected.</summary>
@@ -16,6 +17,9 @@ public sealed class CrystalReportContainer {
 
     /// <summary>Indicates that familiar Crystal root streams are present. This is a directory heuristic.</summary>
     public bool HasReportDirectory { get; }
+
+    /// <summary>Gets the recognized root definition header, if present and readable.</summary>
+    public CrystalDefinitionEnvelope? DefinitionEnvelope { get; }
 
     private bool HasRootStream(string name) =>
         Streams.Any(stream => string.Equals(stream.Path, name, StringComparison.OrdinalIgnoreCase));

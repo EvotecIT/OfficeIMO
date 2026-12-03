@@ -1,12 +1,13 @@
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
 
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Provides inert inspection of native Crystal report candidates.</summary>
 public static class CrystalReportImport {
     /// <summary>Inspects the compound container of a Crystal report candidate.</summary>
-    /// <remarks>This operation reads directory metadata without decoding the report definition or saved data.</remarks>
+    /// <remarks>This operation reads directory metadata and the plaintext definition header.</remarks>
     public static CrystalReportContainer InspectContainer(string path, OfficeLegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default) {
         using var source = File.OpenRead(path);
@@ -28,13 +29,33 @@ public static class CrystalReportImport {
 
             var streams = entries.Where(entry => entry.IsStream && !entry.IsFallback)
                 .Select(entry => new CrystalContainerStream(entry.Path, checked((long)entry.Size))).ToArray();
+            var contents = streams.FirstOrDefault(entry => string.Equals(entry.Path, "Contents", StringComparison.OrdinalIgnoreCase));
+            CrystalDefinitionEnvelope? envelope = contents is null ? null : ReadDefinitionEnvelope(container, contents, settings, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             using var sha256 = SHA256.Create();
             string digest = BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
-            return new CrystalReportContainer(digest, streams);
+            return new CrystalReportContainer(digest, streams, envelope);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
             throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName,
                 exception.MaximumValue, exception);
+        }
+    }
+
+    private static CrystalDefinitionEnvelope? ReadDefinitionEnvelope(Stream container, CrystalContainerStream contents,
+        OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        container.Position = 0;
+        var options = new OfficeCompoundReadOptions(maxDirectoryEntries: settings.MaxCompoundStreams,
+            maxStreamBytes: settings.MaxInputBytes, maxTotalStreamBytes: settings.MaxInputBytes, preserveResourceLimits: true);
+        if (!OfficeCompoundFileReader.TryOpenStream(container, options,
+                (path, _) => string.Equals(path, contents.Path, StringComparison.OrdinalIgnoreCase),
+                leaveOpen: true, cancellationToken, out Stream? stream, out _, CrystalDefinitionEnvelope.MaximumPrefixLength)) {
+            return null;
+        }
+
+        using (stream) {
+            byte[] prefix = new byte[checked((int)stream!.Length)];
+            stream.ReadExactly(prefix);
+            return CrystalDefinitionEnvelope.Read(prefix, contents.Length);
         }
     }
 }
