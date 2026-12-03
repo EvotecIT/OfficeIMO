@@ -121,9 +121,9 @@ internal static class WordOwnedParagraphs {
         foreach (OfficeXmlNode child in paragraphNode.SelectedChildren()) AppendInline(child, depth: 0);
         if (fieldRuns != null)
             WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, paragraphNode, fieldRuns, fieldRunPositions!, list);
-        // A paragraph whose content is all tracked deletions still exists until the revision is
-        // accepted; keep its handle so consumers that show revisions can reach the deleted runs.
-        if (list.Count == projectedStart && HasDeletedRevisionContent(paragraphNode))
+        // A paragraph whose content is all tracked deletions projects no run. Views that show
+        // revisions still need its handle to reach the deleted runs.
+        if (list.Count == projectedStart && DeletedRevisionParagraphsScope.Value && HasDeletedRevisionContent(paragraphNode))
             list.Add(WordParagraph.CreateOwned(document, tree, paragraph));
 
         void AppendInline(OfficeXmlNode element, int depth) {
@@ -170,6 +170,31 @@ internal static class WordOwnedParagraphs {
                     list.Add(WordParagraph.CreateOwnedField(document, paragraphNode, element, runs: null));
                     break;
             }
+        }
+    }
+
+    private static readonly AsyncLocal<bool> DeletedRevisionParagraphsScope = new();
+
+    /// <summary>
+    /// While the returned scope is open, a paragraph that holds only tracked deletions projects one
+    /// paragraph handle instead of none, so a converter showing revision markup can draw it.
+    /// </summary>
+    internal static IDisposable IncludeDeletedRevisionParagraphs() {
+        bool previous = DeletedRevisionParagraphsScope.Value;
+        DeletedRevisionParagraphsScope.Value = true;
+        return new DeletedRevisionParagraphsRestore(previous);
+    }
+
+    private sealed class DeletedRevisionParagraphsRestore : IDisposable {
+        private readonly bool _previous;
+        private bool _disposed;
+
+        internal DeletedRevisionParagraphsRestore(bool previous) => _previous = previous;
+
+        public void Dispose() {
+            if (_disposed) return;
+            _disposed = true;
+            DeletedRevisionParagraphsScope.Value = _previous;
         }
     }
 

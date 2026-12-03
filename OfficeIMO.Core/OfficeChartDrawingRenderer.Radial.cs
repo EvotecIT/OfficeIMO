@@ -436,10 +436,12 @@ public static partial class OfficeChartDrawingRenderer {
     /// of the circle, so large pie and doughnut slices keep a smooth edge.
     /// </summary>
     internal static int GetRadialArcSegmentCount(double radius, double sweep) {
-        if (!(radius > RadialArcChordTolerance) || !(sweep > 0D) || double.IsInfinity(radius) || double.IsInfinity(sweep)) return 2;
+        if (!(radius > RadialArcChordTolerance) || !(sweep > 0D) || double.IsInfinity(radius) || double.IsInfinity(sweep)) return 4;
         double maximumStep = 2D * Math.Acos(1D - RadialArcChordTolerance / radius);
-        double segments = Math.Ceiling(sweep / maximumStep);
-        return (int)Math.Max(2D, Math.Min(MaximumRadialArcSegments, segments));
+        // A multiple of four keeps vertices on the axis extremes of a full ring, as the
+        // earlier 36-segment circle did, so the shape bounds match the circle.
+        double segments = Math.Ceiling(Math.Ceiling(sweep / maximumStep) / 4D) * 4D;
+        return (int)Math.Max(4D, Math.Min(MaximumRadialArcSegments, segments));
     }
 
     private static void AddPieSlice(OfficeDrawing drawing, double centerX, double centerY, double radius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle = null) {

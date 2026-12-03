@@ -15,18 +15,26 @@ namespace OfficeIMO.Word.Pdf {
         private static IDisposable UseNativeTrackedChangeView(WordPdfTrackedChangeView view) {
             WordPdfTrackedChangeView? previous = NativeTrackedChangeViewScope.Value;
             NativeTrackedChangeViewScope.Value = view;
-            return new NativeTrackedChangeViewRestore(previous);
+            // Paragraphs deleted as a whole exist only in the markup view, where they are struck through.
+            IDisposable? deletedParagraphs = view == WordPdfTrackedChangeView.Markup
+                ? global::OfficeIMO.Word.OpenXml.WordOwnedParagraphs.IncludeDeletedRevisionParagraphs() : null;
+            return new NativeTrackedChangeViewRestore(previous, deletedParagraphs);
         }
 
         private sealed class NativeTrackedChangeViewRestore : IDisposable {
             private readonly WordPdfTrackedChangeView? _previous;
+            private readonly IDisposable? _deletedParagraphs;
             private bool _disposed;
 
-            internal NativeTrackedChangeViewRestore(WordPdfTrackedChangeView? previous) => _previous = previous;
+            internal NativeTrackedChangeViewRestore(WordPdfTrackedChangeView? previous, IDisposable? deletedParagraphs) {
+                _previous = previous;
+                _deletedParagraphs = deletedParagraphs;
+            }
 
             public void Dispose() {
                 if (_disposed) return;
                 _disposed = true;
+                _deletedParagraphs?.Dispose();
                 NativeTrackedChangeViewScope.Value = _previous;
             }
         }

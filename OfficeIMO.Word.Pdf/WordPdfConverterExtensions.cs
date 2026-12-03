@@ -31,9 +31,10 @@ namespace OfficeIMO.Word.Pdf {
             }
             try {
                 PdfCore.PdfDocument pdf;
+                // The revision view decides which paragraphs Word projects, so it opens before any story snapshot.
+                using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.TrackedChanges);
                 using IDisposable runPaintScope = WordRunFormatting.BeginConversionScope(cancellationToken);
                 using IDisposable storyScope = WordHeaderFooterResolutionSnapshot.Begin(document, cancellationToken);
-                using IDisposable trackedChangeScope = UseNativeTrackedChangeView(operation.TrackedChanges);
                 ReportNativeTrackedChanges(document, operation);
                 ReportNativeContentFidelity(document, operation);
                 using (WordComplexFieldRunVisibility.BeginConversionScope())
