@@ -129,6 +129,14 @@ public partial class WordSection {
 
     internal static WordSection AddOwnedSection(WordDocument document, WordPackageModel model, string breakToken) {
         List<WordSection> sections = document.Sections;
+        if (sections.Count == 0) {
+            // Removing the last section leaves the body without section properties; the new section becomes them.
+            WordOwnedSave.EnsureBodySectionProperties(model);
+            var only = new WordSection(document, new OfficeXmlNode(model.Document, model.Body).Child(SectionNamespace, "sectPr"));
+            sections.Add(only);
+            only.SetBreakType(breakToken);
+            return only;
+        }
         WordSection preceding = sections[sections.Count - 1];
         OfficeXmlNode final = preceding.EditSectionNode();
         OfficeXmlNode body = new OfficeXmlNode(model.Document, model.Body);
