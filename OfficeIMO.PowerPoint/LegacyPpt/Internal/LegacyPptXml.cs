@@ -24,35 +24,15 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         internal const string A14Uri = "http://schemas.microsoft.com/office/drawing/2010/main";
 
         /// <summary>An <c>xsd:boolean</c> attribute: <c>true</c>/<c>1</c> or <c>false</c>/<c>0</c>; null when absent or invalid.</summary>
-        internal static bool? Bool(this OfficeXmlNode element, string localName) => ParseBoolean(element.Attribute(localName));
+        internal static bool? Bool(this OfficeXmlNode element, string localName) => OfficeXmlViewValues.ParseBoolean(element.Attribute(localName));
 
         internal static bool Bool(this OfficeXmlNode element, string localName, bool defaultValue) => element.Bool(localName) ?? defaultValue;
 
-        // xsd:boolean and the integer types collapse whitespace, so surrounding XML whitespace is not part of the value.
-        private static readonly char[] XmlWhitespace = { ' ', '\t', '\r', '\n' };
+        internal static int? Int(this OfficeXmlNode element, string localName) => OfficeXmlViewValues.ParseInt32(element.Attribute(localName));
 
-        private static string? Collapse(string? value) => value?.Trim(XmlWhitespace);
+        internal static uint? UInt(this OfficeXmlNode element, string localName) => OfficeXmlViewValues.ParseUInt32(element.Attribute(localName));
 
-        internal static bool? ParseBoolean(string? value) => Collapse(value) switch {
-            "true" or "1" => true,
-            "false" or "0" => false,
-            _ => null
-        };
-
-        internal static int? Int(this OfficeXmlNode element, string localName) => ParseInt32(element.Attribute(localName));
-
-        internal static uint? UInt(this OfficeXmlNode element, string localName) => ParseUInt32(element.Attribute(localName));
-
-        internal static long? Long(this OfficeXmlNode element, string localName) => ParseInt64(element.Attribute(localName));
-
-        internal static int? ParseInt32(string? value) =>
-            Collapse(value) is string text && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int parsed) ? parsed : null;
-
-        internal static uint? ParseUInt32(string? value) =>
-            Collapse(value) is string text && uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out uint parsed) ? parsed : null;
-
-        internal static long? ParseInt64(string? value) =>
-            Collapse(value) is string text && long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long parsed) ? parsed : null;
+        internal static long? Long(this OfficeXmlNode element, string localName) => OfficeXmlViewValues.ParseInt64(element.Attribute(localName));
 
         internal static string Format(long value) => value.ToString(CultureInfo.InvariantCulture);
 
@@ -236,7 +216,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 int colon = token.IndexOf(':');
                 string prefix = colon < 0 ? token : token.Substring(0, colon);
                 if (resolved.Length > 0) resolved.Append(' ');
-                resolved.Append('{').Append(LookupNamespace(tree, node, prefix) ?? prefix).Append('}');
+                resolved.Append('{').Append(tree.LookupNamespace(node, prefix) ?? prefix).Append('}');
                 if (colon >= 0) resolved.Append(token, colon + 1, token.Length - colon - 1);
                 EnsureCanonicalLength(resolved.Length, maximumCharacters);
             }
@@ -264,18 +244,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                 }
             }
             return false;
-        }
-
-        private static string? LookupNamespace(OfficeXmlTree tree, int node, string prefix) {
-            for (int current = node; current != OfficeXmlTree.NoNode; current = tree.ParentOf(current)) {
-                if (tree.KindOf(current) != OfficeXmlTreeNodeKind.Element) continue;
-                int count = tree.AttributeCountOf(current);
-                for (int index = 0; index < count; index++) {
-                    tree.GetAttributeAt(current, index, out int namespaceId, out string localName, out string uri);
-                    if (namespaceId == OfficeXmlNamespaces.Xmlns && string.Equals(localName, prefix, StringComparison.Ordinal)) return uri;
-                }
-            }
-            return null;
         }
 
         private static void AppendNamespace(StringBuilder builder, OfficeXmlTree tree, int namespaceId) {

@@ -4,6 +4,7 @@ using OfficeIMO.PowerPoint.LegacyPpt;
 using OfficeIMO.PowerPoint.LegacyPpt.Diagnostics;
 using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Drawing.Binary;
 using DocumentFormat.OpenXml.Packaging;
 using Xunit;
@@ -92,11 +93,11 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void ScalarAttributes_IgnoreSurroundingXmlWhitespace() {
-            Assert.False(LegacyPptXml.ParseBoolean(" false\n"));
-            Assert.Equal(42, LegacyPptXml.ParseInt32("\t42 "));
-            Assert.Equal(7U, LegacyPptXml.ParseUInt32(" 7"));
-            Assert.Equal(-5L, LegacyPptXml.ParseInt64("-5 "));
-            Assert.Null(LegacyPptXml.ParseInt32("4 2"));
+            Assert.False(OfficeXmlViewValues.ParseBoolean(" false\n"));
+            Assert.Equal(42, OfficeXmlViewValues.ParseInt32("\t42 "));
+            Assert.Equal(7U, OfficeXmlViewValues.ParseUInt32(" 7"));
+            Assert.Equal(-5L, OfficeXmlViewValues.ParseInt64("-5 "));
+            Assert.Null(OfficeXmlViewValues.ParseInt32("4 2"));
         }
 
         [Theory]
