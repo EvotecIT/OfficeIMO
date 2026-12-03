@@ -118,7 +118,8 @@ public static partial class OfficeSvgDrawingReader {
                     clipPath = OfficeClipPath.RoundedRectangle(shape.Width, shape.Height, shape.CornerRadius);
                     return true;
                 case OfficeShapeKind.Ellipse:
-                    clipPath = OfficeClipPath.Path(CreateEllipseClipCommands(shape.Width, shape.Height));
+                    clipPath = OfficeClipPath.Path(OfficeShapePresets.CreateEllipsePath(shape.Width / 2D, shape.Height / 2D,
+                        shape.Width / 2D, shape.Height / 2D, clockwise: true));
                     return true;
                 case OfficeShapeKind.Polygon:
                     if (shape.Points.Count < 3) return false;
@@ -142,19 +143,6 @@ public static partial class OfficeSvgDrawingReader {
         }
     }
 
-    private static IEnumerable<OfficePathCommand> CreateEllipseClipCommands(double width, double height) {
-        const int Segments = 72;
-        double centerX = width / 2D;
-        double centerY = height / 2D;
-        for (int index = 0; index < Segments; index++) {
-            double angle = Math.PI * 2D * index / Segments;
-            var point = new OfficePoint(
-                centerX + (Math.Cos(angle) * centerX),
-                centerY + (Math.Sin(angle) * centerY));
-            yield return index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point);
-        }
-        yield return OfficePathCommand.Close();
-    }
 
     private static bool TryResolveSvgPatternGeometry(
         XElement pattern,

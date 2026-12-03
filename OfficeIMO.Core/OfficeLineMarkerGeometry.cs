@@ -17,7 +17,7 @@ internal static class OfficeLineMarkerGeometry {
         return startOutward.X != 0 || startOutward.Y != 0;
     }
 
-    internal static IReadOnlyList<OfficePoint> CreateContour(OfficeLineMarker? marker, OfficePoint tip, OfficePoint lineDirection) {
+    private static IReadOnlyList<OfficePoint> CreatePolygonContour(OfficeLineMarker? marker, OfficePoint tip, OfficePoint lineDirection) {
         if (marker == null || marker.Kind == OfficeLineMarkerKind.None) {
             return Array.Empty<OfficePoint>();
         }
@@ -48,7 +48,8 @@ internal static class OfficeLineMarkerGeometry {
                     new OfficePoint(center.X - (px * halfWidth), center.Y - (py * halfWidth))
                 };
             case OfficeLineMarkerKind.Oval:
-                return CreateOvalContour(tip, ux, uy, px, py, markerLength, halfWidth);
+                // Ovals are curves; see CreateContourCommands.
+                return Array.Empty<OfficePoint>();
             case OfficeLineMarkerKind.Stealth:
                 OfficePoint inset = new OfficePoint(tip.X - (ux * markerLength * 0.62D), tip.Y - (uy * markerLength * 0.62D));
                 return new[] {
@@ -69,21 +70,42 @@ internal static class OfficeLineMarkerGeometry {
         }
     }
 
-    private static IReadOnlyList<OfficePoint> CreateOvalContour(OfficePoint tip, double ux, double uy, double px, double py, double markerLength, double halfWidth) {
-        const int Segments = 24;
-        var points = new List<OfficePoint>(Segments);
+    /// <summary>
+    /// Creates the marker outline as path commands. Straight-sided markers are polygons; an oval marker is an ellipse
+    /// drawn with cubic Béziers. Every marker except the open arrow ends with a close command.
+    /// </summary>
+    internal static IReadOnlyList<OfficePathCommand> CreateContourCommands(OfficeLineMarker? marker, OfficePoint tip, OfficePoint lineDirection) {
+        if (marker?.Kind == OfficeLineMarkerKind.Oval) {
+            double length = Math.Sqrt((lineDirection.X * lineDirection.X) + (lineDirection.Y * lineDirection.Y));
+            if (length <= 0D || double.IsNaN(length) || double.IsInfinity(length)) return Array.Empty<OfficePathCommand>();
+            double ux = lineDirection.X / length, uy = lineDirection.Y / length;
+            return CreateOvalCommands(tip, ux, uy, -uy, ux, marker.Length, marker.Width / 2D);
+        }
+
+        IReadOnlyList<OfficePoint> points = CreatePolygonContour(marker, tip, lineDirection);
+        if (points.Count < 3) return Array.Empty<OfficePathCommand>();
+        var commands = new List<OfficePathCommand>(points.Count + 1) { OfficePathCommand.MoveTo(points[0]) };
+        for (int i = 1; i < points.Count; i++) commands.Add(OfficePathCommand.LineTo(points[i]));
+        if (marker!.Kind != OfficeLineMarkerKind.Arrow) commands.Add(OfficePathCommand.Close());
+        return commands;
+    }
+
+    // The oval is the image of a unit circle under the marker frame, so the circle's quarter cubics map exactly.
+    private static IReadOnlyList<OfficePathCommand> CreateOvalCommands(OfficePoint tip, double ux, double uy, double px, double py, double markerLength, double halfWidth) {
+        const double k = 0.5522847498307936D;
         double centerX = tip.X - (ux * markerLength / 2D);
         double centerY = tip.Y - (uy * markerLength / 2D);
         double radiusX = markerLength / 2D;
-        for (int i = 0; i < Segments; i++) {
-            double angle = (Math.PI * 2D * i) / Segments;
-            double along = Math.Cos(angle) * radiusX;
-            double across = Math.Sin(angle) * halfWidth;
-            points.Add(new OfficePoint(
-                centerX + (ux * along) + (px * across),
-                centerY + (uy * along) + (py * across)));
-        }
-
-        return points;
+        OfficePoint Map(double along, double across) => new OfficePoint(
+            centerX + (ux * along * radiusX) + (px * across * halfWidth),
+            centerY + (uy * along * radiusX) + (py * across * halfWidth));
+        return new[] {
+            OfficePathCommand.MoveTo(Map(1D, 0D)),
+            OfficePathCommand.CubicBezierTo(Map(1D, k), Map(k, 1D), Map(0D, 1D)),
+            OfficePathCommand.CubicBezierTo(Map(-k, 1D), Map(-1D, k), Map(-1D, 0D)),
+            OfficePathCommand.CubicBezierTo(Map(-1D, -k), Map(-k, -1D), Map(0D, -1D)),
+            OfficePathCommand.CubicBezierTo(Map(k, -1D), Map(1D, -k), Map(1D, 0D)),
+            OfficePathCommand.Close()
+        };
     }
 }

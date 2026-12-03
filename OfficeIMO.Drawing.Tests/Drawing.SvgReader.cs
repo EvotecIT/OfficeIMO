@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.TestAssets;
 using Xunit;
@@ -529,6 +530,24 @@ public class DrawingSvgReaderTests {
             .Count(index => raster.GetPixel(index % raster.Width, index / raster.Width).A > 0);
         Assert.True(paintedStrokePixels > 40, $"Expected a visible patterned stroke, found {paintedStrokePixels} painted pixels.");
         Assert.Contains("<clipPath", OfficeDrawingSvgExporter.ToSvg(drawing), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("<ellipse cx='20' cy='10' rx='16' ry='8' fill='url(#stripe)'/>")]
+    [InlineData("<path d='M4 10 L36 10' fill='none' stroke='url(#stripe)' stroke-width='6' stroke-linecap='round'/>")]
+    public void SvgReaderClipsPatternsToCurvedEllipsesAndRoundCaps(string element) {
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 20'>"
+            + "<defs><pattern id='stripe' patternUnits='userSpaceOnUse' width='4' height='4'>"
+            + "<rect width='2' height='4' fill='red'/><rect x='2' width='2' height='4' fill='blue'/>"
+            + "</pattern></defs>" + element + "</svg>";
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        XNamespace ns = "http://www.w3.org/2000/svg";
+        XElement exported = XElement.Parse(OfficeDrawingSvgExporter.ToSvg(drawing!));
+        // The pattern clip follows the curve with cubic segments instead of a fixed polygon.
+        Assert.Contains(exported.Descendants(ns + "clipPath").Descendants(ns + "path"),
+            path => ((string?)path.Attribute("d"))?.Contains('C') == true);
     }
 
     [Fact]
