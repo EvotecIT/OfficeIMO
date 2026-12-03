@@ -329,6 +329,13 @@ public sealed class OfficeDocumentBlock {
     public int? ListIndex { get; set; }
 
     /// <summary>
+    /// Identity of the list a list item belongs to: the same for every item of one list and different for adjacent
+    /// lists. A nested list has its own identity. Null means the adapter cannot tell lists apart, so consumers group
+    /// consecutive list items by level only.
+    /// </summary>
+    public string? ListId { get; set; }
+
+    /// <summary>
     /// Source location for this block.
     /// </summary>
     public ReaderLocation Location {

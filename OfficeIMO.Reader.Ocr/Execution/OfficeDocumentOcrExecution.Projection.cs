@@ -13,7 +13,7 @@ public static partial class OfficeDocumentOcrExecutionExtensions {
             cancellationToken.ThrowIfCancellationRequested();
             string id = ProjectId(documentId, block.Id);
             blocks.Add(new OfficeDocumentBlock {
-                Id = id, Kind = block.Kind, Text = block.Text, Level = block.Level, Marker = block.Marker,
+                Id = id, Kind = block.Kind, Text = block.Text, Level = block.Level, Marker = block.Marker, ListIndex = block.ListIndex, ListId = block.ListId,
                 Recognition = block.Recognition, Region = block.Region, Location = ProjectLocation(block.Location, before.Source?.Path, originalVirtualPath, documentPath, ProjectId(documentId, block.Location.BlockAnchor ?? block.Id))
             });
         }

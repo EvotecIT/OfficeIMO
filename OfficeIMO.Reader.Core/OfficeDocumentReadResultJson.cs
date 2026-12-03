@@ -431,6 +431,7 @@ public static partial class OfficeDocumentReadResultJson {
             level = block.Level,
             marker = block.Marker,
             listIndex = block.ListIndex,
+            listId = block.ListId,
             location = ProjectLocation(block.Location),
             recognition = block.Recognition,
             region = ProjectRegion(block.Region)

@@ -104,6 +104,8 @@ internal sealed partial class PublisherReadProjection {
                 blocks.Add(tableBlock);
             }
         }
+        // Labelled paragraphs that follow each other form one list; any other paragraph ends it.
+        var lists = new ReaderListIdentitySequence(anchor + "-");
         for (int index = 0; index < story.Paragraphs.Count; index++) {
             _token.ThrowIfCancellationRequested();
             OfficeRichTextParagraph paragraph = story.Paragraphs[index];
@@ -118,10 +120,12 @@ internal sealed partial class PublisherReadProjection {
             ReaderLocation blockLocation = Location("publisher-story-paragraph", anchor, index);
             blockLocation.LogicalOrder = tableBlock?.Location.LogicalOrder ?? _blocks.Count;
             blockLocation.Page = tableBlock?.Location.Page;
+            if (marker == null) lists.Break();
             if (tableBlock == null) {
                 Item();
                 _blocks.Add(new OfficeDocumentBlock {
                     Id = id, Kind = marker == null ? "paragraph" : "list-item", Text = text, Marker = marker,
+                    ListId = marker == null ? null : lists.Next(null),
                     Location = blockLocation
                 });
             }

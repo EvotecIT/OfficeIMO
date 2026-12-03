@@ -35,7 +35,7 @@ internal static partial class OfficeDocumentModelTraversal {
             yield return (location != null && !ReferenceEquals(location, block.Location)) || !ReferenceEquals(region, block.Region)
                 ? new OfficeDocumentBlock { Id = block.Id, Kind = block.Kind, Text = block.Text, Level = block.Level,
                     ChunkProjection = block.ChunkProjection,
-                    Marker = block.Marker, ListIndex = block.ListIndex, Recognition = block.Recognition, Region = region, Location = location ?? block.Location }
+                    Marker = block.Marker, ListIndex = block.ListIndex, ListId = block.ListId, Recognition = block.Recognition, Region = region, Location = location ?? block.Location }
                 : block;
         }
     }

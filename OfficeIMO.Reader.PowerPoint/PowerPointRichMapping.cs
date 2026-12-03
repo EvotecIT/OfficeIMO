@@ -176,6 +176,8 @@ internal static partial class PowerPointRichMapping {
         }
 
         var numberingState = new Dictionary<int, int>();
+        // A text body holds its own lists; a paragraph that is not a list item ends the list before it.
+        var lists = new ReaderListIdentitySequence(shapeLocation.BlockAnchor + "-");
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
             PowerPointParagraphContent paragraph = paragraphs[paragraphIndex];
             bool isList = paragraph.BulletCharacter != null || paragraph.IsNumbered;
@@ -205,6 +207,9 @@ internal static partial class PowerPointRichMapping {
                 }
             }
             string kind = isTitle ? "heading" : isList ? "list-item" : "paragraph";
+            string? listId = null;
+            if (isTitle || !isList) lists.Break();
+            else listId = lists.Next(level);
             ReaderLocation location = BuildPowerPointLocation(
                 shapeLocation.Path,
                 shapeLocation.Slide!.Value,
@@ -217,6 +222,7 @@ internal static partial class PowerPointRichMapping {
                 Text = paragraph.Text,
                 Level = isTitle ? 1 : paragraph.Level,
                 Marker = marker,
+                ListId = listId,
                 Location = location,
                 Region = region
             });

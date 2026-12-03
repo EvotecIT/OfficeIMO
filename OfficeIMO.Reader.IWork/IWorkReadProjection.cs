@@ -14,6 +14,9 @@ internal sealed partial class IWorkReadProjection {
     private readonly IWorkProjectionBudget _projectionBudget;
     private readonly List<ReaderChunk> _chunks = new();
     private readonly List<OfficeDocumentBlock> _blocks = new();
+    private readonly ReaderListIdentitySequence _lists = new("iwork-");
+    // The list item a following item continues; any other block or a new text container ends the list.
+    private OfficeDocumentBlock? _lastListBlock;
     private readonly List<ReaderTable> _tables = new();
     private readonly List<OfficeDocumentAsset> _assets = new();
     private readonly List<OfficeDocumentLink> _links = new();
@@ -190,6 +193,7 @@ internal sealed partial class IWorkReadProjection {
 
     private void AddRichContent(OfficeDocumentPage page, IWorkTextContent content,
         string sourceKind, OfficeDocumentRegion? region = null) {
+        _lastListBlock = null;
         foreach (IWorkTextParagraph paragraph in content.Paragraphs) {
             AddParagraph(page, paragraph, sourceKind, region);
         }
@@ -231,6 +235,11 @@ internal sealed partial class IWorkReadProjection {
         string sourceKind, OfficeDocumentRegion? region = null) {
         string text = ParagraphText(paragraph, _cancellationToken);
         ReportParagraphDetails(page, paragraph);
+        string? listId = null;
+        if (paragraph.ListLevel >= 0) {
+            if (_blocks.Count == 0 || !ReferenceEquals(_blocks[_blocks.Count - 1], _lastListBlock)) _lists.Break();
+            listId = _lists.Next(paragraph.ListLevel, restart: paragraph.ListStartNumber.HasValue);
+        }
         // Blank lines alone leave ordered items in one CommonMark list, whose
         // later markers are ignored. A comment ends it before an explicit restart.
         string listBoundary = paragraph.ListStartNumber.HasValue && _blocks.Count > 0
@@ -240,6 +249,7 @@ internal sealed partial class IWorkReadProjection {
                 string.Empty, paragraph.ListLevel >= 0 ? listBoundary + RichTextMarkdown(paragraph, _cancellationToken) : "\n",
                 paragraph.ListLevel >= 0 ? paragraph.ListLevel + 1 : null,
                 ReaderListLabel(paragraph), sourceKind: sourceKind, region: region);
+            MarkListItem(listId);
             return;
         }
         bool heading = paragraph.ListLevel < 0 && sourceKind == "title";
@@ -253,7 +263,14 @@ internal sealed partial class IWorkReadProjection {
                 (offset == 0 ? listBoundary : string.Empty) + (heading && offset == 0 ? "# " : string.Empty)
                 + RichTextMarkdown(paragraph, offset, length, _cancellationToken),
             sourceKind: sourceKind, region: region);
+        MarkListItem(listId);
         AddRunLinks(page, paragraph.Runs, blockLocation);
+    }
+
+    private void MarkListItem(string? listId) {
+        if (listId == null) return;
+        _lastListBlock = _blocks[_blocks.Count - 1];
+        _lastListBlock.ListId = listId;
     }
 
     private void ReportParagraphDetails(OfficeDocumentPage page, IWorkTextParagraph paragraph) {

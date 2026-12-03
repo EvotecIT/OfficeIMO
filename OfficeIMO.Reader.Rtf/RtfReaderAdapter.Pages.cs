@@ -200,6 +200,8 @@ internal static partial class RtfReaderAdapter {
             Text = text,
             Level = source.Level,
             Marker = source.Marker,
+            ListIndex = source.ListIndex,
+            ListId = source.ListId,
             Location = new ReaderLocation {
                 Path = source.Location.Path,
                 SourceBlockIndex = source.Location.SourceBlockIndex,

@@ -362,6 +362,18 @@ public sealed class ExtractionFixtureTests {
     }
 
     [Fact]
+    public async Task HtmlAdjacentListsStaySeparate() {
+        const string html = "<html><body><ul><li>a</li><li>b</li></ul><ul><li>c</li></ul></body></html>";
+
+        ExtractionDocument extracted = await ExtractAsync(System.Text.Encoding.UTF8.GetBytes(html), "lists.html");
+
+        ExtractionDocumentSection[] lists = Assert.Single(extracted.Sections).Elements.OfType<ExtractionDocumentSection>().ToArray();
+        Assert.Equal(2, lists.Length);
+        Assert.Equal(new[] { "- a", "- b" }, lists[0].Elements.Select(Text).ToArray());
+        Assert.Equal(new[] { "- c" }, lists[1].Elements.Select(Text).ToArray());
+    }
+
+    [Fact]
     public async Task HtmlLinksAreAttachedToTheirText() {
         const string html = "<html><body><p>See the <a href=\"https://example.test/pricing\">pricing page</a> for details.</p></body></html>";
 

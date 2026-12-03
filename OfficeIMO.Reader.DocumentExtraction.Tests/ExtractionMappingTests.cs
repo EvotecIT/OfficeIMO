@@ -106,6 +106,33 @@ public sealed class ExtractionMappingTests {
     }
 
     [Fact]
+    public void ListIdentitySeparatesAdjacentListsAndReturnsToTheOuterList() {
+        OfficeDocumentBlock Item(string text, int level, string listId) {
+            OfficeDocumentBlock block = Block("list-item", text, level);
+            block.Marker = "-";
+            block.ListId = listId;
+            return block;
+        }
+        OfficeDocumentReadResult result = Result(ReaderInputKind.Html,
+            Item("a", 1, "outer"),
+            Item("a1", 2, "first-nested"),
+            Item("a2", 2, "second-nested"),
+            Item("b", 1, "outer"),
+            Item("c", 1, "next"));
+
+        ExtractionDocument document = result.ToExtractionDocument("doc");
+
+        ExtractionDocumentSection[] lists = Assert.Single(document.Sections).Elements.Cast<ExtractionDocumentSection>().ToArray();
+        Assert.Equal(2, lists.Length);
+        Assert.Equal("- a", Text(lists[0].Elements[0]));
+        Assert.Equal("- a1", Text(Assert.Single(Assert.IsType<ExtractionDocumentSection>(lists[0].Elements[1]).Elements)));
+        Assert.Equal("- a2", Text(Assert.Single(Assert.IsType<ExtractionDocumentSection>(lists[0].Elements[2]).Elements)));
+        Assert.Equal("- b", Text(lists[0].Elements[3]));
+        Assert.Equal(4, lists[0].Elements.Count);
+        Assert.Equal("- c", Text(Assert.Single(lists[1].Elements)));
+    }
+
+    [Fact]
     public void ListMarkersAreAddedUnlessTheTextAlreadyStartsWithThem() {
         OfficeDocumentBlock numbered = Block("list-item", "1.5 liters", level: 0);
         numbered.Marker = "1.";

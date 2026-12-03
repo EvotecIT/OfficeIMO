@@ -28,7 +28,7 @@ internal sealed partial class ExtractionDocumentMapper {
     private readonly HashSet<string> _tableAnchors = new(StringComparer.Ordinal);
     private readonly HashSet<ReaderTable> _duplicateTables = new();
     private readonly Dictionary<OfficeDocumentBlock, OfficeDocumentAsset> _imagesForBlocks = new();
-    private readonly List<(int Level, ExtractionDocumentSection Section)> _lists = new();
+    private readonly List<(int Level, ExtractionDocumentSection Section, string? ListId)> _lists = new();
     private readonly Dictionary<(string Path, int SourceBlock), List<OfficeDocumentLink>> _linksByBlock = new();
     private readonly HashSet<OfficeDocumentLink> _attachedLinks = new();
     private readonly HashSet<string> _blockAnchors = new(StringComparer.Ordinal);
@@ -259,7 +259,7 @@ internal sealed partial class ExtractionDocumentMapper {
             if (block.Level is int listLevel) AddProperty(payload, OfficeIMOExtractionPropertyNames.ListLevel, listLevel);
             if (!string.IsNullOrEmpty(block.Marker)) AddProperty(payload, OfficeIMOExtractionPropertyNames.ListMarker, block.Marker);
             if (block.ListIndex is int listIndex) AddProperty(payload, OfficeIMOExtractionPropertyNames.ListIndex, listIndex);
-            ListSection(block.Level).Elements.Add(element);
+            ListSection(block.Level, block.ListId).Elements.Add(element);
             return;
         }
 
@@ -272,27 +272,48 @@ internal sealed partial class ExtractionDocumentMapper {
 
     /// <summary>
     /// Consecutive list items form one list section inside the current section. A deeper level opens a child section
-    /// after the items before it, so the nesting is visible to consumers that only know sections.
+    /// after the items before it, so the nesting is visible to consumers that only know sections. When the reader
+    /// identifies lists, an item of another list at the same level starts a new list section instead of joining the
+    /// open one; items without an identity are grouped by level only.
     /// </summary>
-    private ExtractionDocumentSection ListSection(int? level) {
-        if (_lists.Count == 0) {
-            var list = new ExtractionDocumentSection(null);
-            CurrentSection().Elements.Add(list);
-            // Readers count list levels from zero or one; the first item of a list sets the level of the list itself.
-            _lists.Add((level ?? 0, list));
+    private ExtractionDocumentSection ListSection(int? level, string? listId) {
+        if (listId != null) {
+            // An item of an open list returns to it and closes the lists nested below it.
+            for (int index = _lists.Count - 1; index >= 0; index--) {
+                if (!string.Equals(_lists[index].ListId, listId, StringComparison.Ordinal)) continue;
+                _lists.RemoveRange(index + 1, _lists.Count - index - 1);
+                return _lists[index].Section;
+            }
         }
-        int itemLevel = level ?? _lists[_lists.Count - 1].Level;
-        // Each open section remembers the level that opened it: a shallower item closes the deeper sections, an item
-        // at the same level stays a sibling, and a deeper one opens a single child however many levels it skips. The
-        // list itself is rebased when an item is shallower than the list's first one.
-        while (_lists.Count > 1 && _lists[_lists.Count - 1].Level > itemLevel) _lists.RemoveAt(_lists.Count - 1);
-        if (_lists.Count == 1 && itemLevel < _lists[0].Level) _lists[0] = (itemLevel, _lists[0].Section);
-        if (itemLevel > _lists[_lists.Count - 1].Level) {
-            var child = new ExtractionDocumentSection(null);
-            _lists[_lists.Count - 1].Section.Elements.Add(child);
-            _lists.Add((itemLevel, child));
+        if (_lists.Count > 0) {
+            int itemLevel = level ?? _lists[_lists.Count - 1].Level;
+            // Each open section remembers the level that opened it: a shallower item closes the deeper sections, an
+            // item at the same level stays a sibling, and a deeper one opens a single child however many levels it
+            // skips. The list itself is rebased when an item is shallower than the list's first one.
+            while (_lists.Count > 1 && _lists[_lists.Count - 1].Level > itemLevel) _lists.RemoveAt(_lists.Count - 1);
+            (int Level, ExtractionDocumentSection Section, string? ListId) open = _lists[_lists.Count - 1];
+            if (listId != null && open.ListId != null && itemLevel <= open.Level) {
+                // Another list where an identified one is open: the open list ends here.
+                _lists.RemoveAt(_lists.Count - 1);
+                if (_lists.Count > 0) return OpenNestedList(itemLevel, listId);
+            } else {
+                if (_lists.Count == 1 && itemLevel < open.Level) _lists[0] = (itemLevel, open.Section, open.ListId);
+                if (itemLevel > open.Level) return OpenNestedList(itemLevel, listId);
+                return open.Section;
+            }
         }
-        return _lists[_lists.Count - 1].Section;
+        var list = new ExtractionDocumentSection(null);
+        CurrentSection().Elements.Add(list);
+        // Readers count list levels from zero or one; the first item of a list sets the level of the list itself.
+        _lists.Add((level ?? 0, list, listId));
+        return list;
+    }
+
+    private ExtractionDocumentSection OpenNestedList(int level, string? listId) {
+        var child = new ExtractionDocumentSection(null);
+        _lists[_lists.Count - 1].Section.Elements.Add(child);
+        _lists.Add((level, child, listId));
+        return child;
     }
 
     /// <summary>
