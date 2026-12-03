@@ -573,6 +573,7 @@ internal sealed partial class WordPartView {
 
     internal string AddImagePart(string contentType, Stream content) {
         if (SdkPart != null) return Added(WordPackageView.SdkAddImagePart(SdkPart, contentType, content));
+        ThrowIfReadOnly();
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         using var bytes = new MemoryStream();
         content.CopyTo(bytes);
@@ -586,6 +587,7 @@ internal sealed partial class WordPartView {
     /// <summary>Adds an embedded package holding <paramref name="content"/> and returns its relationship id.</summary>
     internal string AddEmbeddedPackagePart(string contentType, byte[] content) {
         if (SdkPart != null) return Added(WordPackageView.SdkAddEmbeddedPackagePart(SdkPart, contentType, content));
+        ThrowIfReadOnly();
         OfficeOpcEditablePackage package = Package.OwnedPackage;
         string prefix = PartName.Substring(0, PartName.LastIndexOf('/') + 1) + "embeddings/package";
         string target = prefix + ".bin";
@@ -600,6 +602,11 @@ internal sealed partial class WordPartView {
         edit.Commit();
         Package.Document?._ownedModel?.MarkChanged();
         return Added(id);
+    }
+
+    // A read-only package rejects new parts before anything is added, as the SDK package does.
+    private void ThrowIfReadOnly() {
+        if (Package.Document?.IsOwnedReadOnly == true) throw new IOException("Cannot modify readonly container");
     }
 
     internal static string CreateOwnedImagePart(OfficeOpcEditablePackage package, string contentType, byte[] bytes) {
