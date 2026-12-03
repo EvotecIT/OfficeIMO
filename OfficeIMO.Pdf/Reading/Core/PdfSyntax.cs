@@ -80,7 +80,7 @@ internal static partial class PdfSyntax {
 
         var repairDiagnostics = new List<PdfRepairDiagnostic>();
         if (text.Length > limits.MaxInputBytes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.InputBytes, limits.MaxInputBytes, text.Length);
+            throw PdfReadLimitException.InputTooLarge(limits.MaxInputBytes, text.Length);
         }
 
         var parseTimer = System.Diagnostics.Stopwatch.StartNew();

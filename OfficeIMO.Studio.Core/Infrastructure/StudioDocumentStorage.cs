@@ -60,7 +60,12 @@ internal class StudioDocumentStorage : IDisposable {
         token.ThrowIfCancellationRequested();
         string? localPath = OfficeStorageIdentity.GetLocalPath(location);
         string identity = OpenedIdentity(location, stream);
-        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, token, maximumBytes).ConfigureAwait(false);
+        byte[] bytes;
+        try {
+            bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, token, maximumBytes).ConfigureAwait(false);
+        } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception) && maximumBytes == MaximumDocumentBytes) {
+            throw StudioDocumentLimitException.TooLarge(maximumBytes, exception);
+        }
         token.ThrowIfCancellationRequested();
         if (localPath is not null && OfficePathIdentity.GetPhysicalIdentityKey(localPath) != identity) {
             throw new IOException("The document changed while it was being opened. Select it again to read the current file.");

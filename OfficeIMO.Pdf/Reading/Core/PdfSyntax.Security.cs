@@ -46,7 +46,7 @@ internal static partial class PdfSyntax {
         PdfReadLimits limits = options?.Limits ?? new PdfReadLimits();
         limits.Validate();
         if (pdf.Length > limits.MaxInputBytes) {
-            throw PdfReadLimitException.Create(PdfReadLimitKind.InputBytes, limits.MaxInputBytes, pdf.Length);
+            throw PdfReadLimitException.InputTooLarge(limits.MaxInputBytes, pdf.Length);
         }
 
         // The raw marker phase scans bytes directly. Latin-1 maps every byte to the code unit with the same value,

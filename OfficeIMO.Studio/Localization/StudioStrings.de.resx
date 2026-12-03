@@ -2443,7 +2443,7 @@
     <value>Korrigieren Sie die ausgewählten Quellseitenbereiche.</value>
   </data>
   <data name="Organizer.ImportPageLimit" xml:space="preserve">
-    <value>Die resultierende PDF darf 1.000 Seiten nicht überschreiten. Wählen Sie weniger Seiten für den Import.</value>
+    <value>Die resultierende PDF darf 100.000 Seiten nicht überschreiten. Wählen Sie weniger Seiten für den Import.</value>
   </data>
   <data name="Organizer.ImportEarlier" xml:space="preserve">
     <value>Quelle nach vorne verschieben</value>
@@ -6313,6 +6313,12 @@ Behobene Defekte: {7:N0} · Nur erkannt: {8:N0}</value>
   </data>
   <data name="Errors.DiskFull" xml:space="preserve">
     <value>Es ist nicht genügend freier Speicherplatz vorhanden. Geben Sie Speicherplatz frei oder wählen Sie ein anderes Laufwerk und versuchen Sie es erneut.</value>
+  </data>
+  <data name="Errors.DocumentTooLarge" xml:space="preserve">
+    <value>Dieses Dokument ist größer als {0:N0} MB, die maximale Dateigröße, die OfficeIMO Studio öffnet.</value>
+  </data>
+  <data name="Errors.TooManyPages" xml:space="preserve">
+    <value>Diese PDF hat mehr als {0:N0} Seiten, die maximale Seitenzahl, die OfficeIMO Studio öffnet.</value>
   </data>
   <data name="Commands.Watermark.Title" xml:space="preserve">
     <value>Wasserzeichen hinzufügen</value>

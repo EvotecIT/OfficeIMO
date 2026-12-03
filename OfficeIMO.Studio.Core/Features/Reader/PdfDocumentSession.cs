@@ -152,13 +152,25 @@ internal sealed class PdfDocumentSession {
 
         cancellationToken.ThrowIfCancellationRequested();
         var file = new FileInfo(fullPath);
-        PdfDocument document = await PdfDocument
-            .LoadAsync(fullPath, StudioPdfSecurityPolicy.CreateLoadOptions(), cancellationToken)
-            .ConfigureAwait(false);
-
-        PdfDocumentViewInfo documentInfo = await Task
-            .Run(() => document.InspectForViewing(cancellationToken: cancellationToken), cancellationToken)
-            .ConfigureAwait(false);
+        PdfDocument document;
+        PdfDocumentViewInfo documentInfo;
+        try {
+            document = await PdfDocument
+                .LoadAsync(fullPath, StudioPdfSecurityPolicy.CreateLoadOptions(), cancellationToken)
+                .ConfigureAwait(false);
+        } catch (PdfReadLimitException exception) when (StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
+            throw StudioPdfSecurityPolicy.DescribeOpenLimit(exception);
+        }
+        try {
+            documentInfo = await Task
+                .Run(() => document.InspectForViewing(cancellationToken: cancellationToken), cancellationToken)
+                .ConfigureAwait(false);
+        } catch (Exception exception) {
+            document.Dispose();
+            if (exception is PdfReadLimitException limit && StudioPdfSecurityPolicy.IsOpenLimit(limit))
+                throw StudioPdfSecurityPolicy.DescribeOpenLimit(limit);
+            throw;
+        }
         cancellationToken.ThrowIfCancellationRequested();
         return new PdfDocumentSession(fullPath, file.Name, file.Length, document, documentInfo);
     }

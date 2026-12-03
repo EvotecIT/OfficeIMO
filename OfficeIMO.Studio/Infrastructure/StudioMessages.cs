@@ -11,12 +11,17 @@ internal static class StudioMessages {
     /// </summary>
     internal static string Describe(Exception error) {
         ArgumentNullException.ThrowIfNull(error);
+        if (error is StudioDocumentLimitException limit) return DescribeLimit(limit);
         if (DescribeSystemFailure(error) is { } system) return system;
         string message = error.Message;
         if (error is ArgumentException { ParamName: { Length: > 0 } parameter })
             message = message.Replace(" (Parameter '" + parameter + "')", string.Empty, StringComparison.Ordinal);
         return message.Trim();
     }
+
+    private static string DescribeLimit(StudioDocumentLimitException limit) => limit.Limit == StudioDocumentLimit.Size
+        ? Localization.StudioLocalization.Current.Format("Errors.DocumentTooLarge", limit.MaximumMegabytes)
+        : Localization.StudioLocalization.Current.Format("Errors.TooManyPages", limit.Maximum);
 
     private static string? DescribeSystemFailure(Exception error) {
         // Providers and engines raise these types with specific, readable text; only the runtime's generic
