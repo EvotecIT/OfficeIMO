@@ -1,0 +1,178 @@
+using System.Globalization;
+
+namespace OfficeIMO.Word.Pdf;
+
+public static partial class WordPdfConverterExtensions {
+    private const string NativeCheckedBoxGlyph = "☒";
+    private const string NativeUncheckedBoxGlyph = "☐";
+
+    /// <summary>
+    /// The text Word draws for a legacy FORMCHECKBOX or FORMDROPDOWN field, whose state lives in
+    /// <c>w:ffData</c> instead of a field result; or <see langword="null"/> when the field stores a
+    /// result or its state cannot be shown.
+    /// </summary>
+    private static string? GetNativeLegacyFormFieldText(OfficeXmlNode fieldBegin) {
+        if (!fieldBegin.IsW("fldChar") || fieldBegin.WAttr("fldCharType") != "begin") return null;
+        OfficeXmlNode data = fieldBegin.WChild("ffData");
+        if (data.IsNone || HasNativeFieldSeparator(fieldBegin)) return null;
+
+        OfficeXmlNode checkBox = data.WChild("checkBox");
+        if (checkBox.Exists) {
+            OfficeXmlNode state = checkBox.WChild("checked");
+            if (state.IsNone) state = checkBox.WChild("default");
+            return state.OnOff() == true ? NativeCheckedBoxGlyph : NativeUncheckedBoxGlyph;
+        }
+
+        OfficeXmlNode list = data.WChild("ddList");
+        if (list.IsNone) return null;
+        List<string> entries = list.WElements("listEntry").Select(entry => entry.WAttr("val") ?? string.Empty).ToList();
+        int selected = WordXml.ParseInt32(list.WChild("result").WAttr("val")) ??
+            WordXml.ParseInt32(list.WChild("default").WAttr("val")) ?? 0;
+        return selected >= 0 && selected < entries.Count && entries[selected].Length > 0 ? entries[selected] : null;
+    }
+
+    /// <summary>
+    /// Text the PDF draws that the source holds only as markup (mapped symbols and legacy form
+    /// field states), so font fallback can cover its characters.
+    /// </summary>
+    private static string GetNativeGeneratedInlineText(WordDocument document) {
+        var text = new System.Text.StringBuilder();
+        foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
+            foreach (OfficeXmlNode element in root.DescendantElements()) {
+                if (element.IsW("sym")) {
+                    if (TryMapNativeSymbol(element, out string symbol)) text.Append(symbol);
+                } else if (element.IsW("fldChar") && GetNativeLegacyFormFieldText(element) is string state) {
+                    text.Append(state);
+                }
+            }
+        }
+        return text.ToString();
+    }
+
+    private static bool IsNativeRenderedLegacyFormField(OfficeXmlNode fieldBegin) =>
+        GetNativeLegacyFormFieldText(fieldBegin) != null;
+
+    private static bool HasNativeFieldSeparator(OfficeXmlNode fieldBegin) {
+        OfficeXmlNode paragraph = fieldBegin.Ancestor(WordXml.W, "p");
+        if (paragraph.IsNone) return false;
+        bool started = false;
+        int depth = 0;
+        foreach (OfficeXmlNode marker in paragraph.ModelDescendants("fldChar")) {
+            if (!started) {
+                started = marker == fieldBegin;
+                continue;
+            }
+            switch (marker.WAttr("fldCharType")) {
+                case "begin":
+                    depth++;
+                    break;
+                case "separate" when depth == 0:
+                    return true;
+                case "end" when depth == 0:
+                    return false;
+                case "end":
+                    depth--;
+                    break;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Adds the drawn state of a legacy check box or drop-down field that starts in
+    /// <paramref name="run"/>, formatted like the run that holds its field code.
+    /// </summary>
+    private static void AddNativeLegacyFormFieldRun(List<WordParagraph> runs, WordParagraph paragraph,
+        OfficeXmlNode run, OfficeXmlNode hyperlink) {
+        foreach (OfficeXmlNode fieldBegin in run.WElements("fldChar")) {
+            if (GetNativeLegacyFormFieldText(fieldBegin) is not string text) continue;
+            OfficeXmlNode paragraphNode = paragraph.Node();
+            OfficeXmlNode resolvedRun = paragraphNode.CreateElement(WordXml.W, "r");
+            OfficeXmlNode properties = run.WChild("rPr");
+            if (properties.Exists) resolvedRun.Append(properties.Clone());
+            resolvedRun.Append(CreateNativeTextElement(resolvedRun, text));
+            runs.Add(paragraph._document.RunView(paragraphNode, run, hyperlink, resolvedRun));
+        }
+    }
+
+    private static OfficeXmlNode CreateNativeTextElement(OfficeXmlNode context, string text) {
+        OfficeXmlNode element = context.CreateElement(WordXml.W, "t");
+        element.SetInnerText(text);
+        element.SetAttribute(WordXml.Xml, "space", "preserve");
+        return element;
+    }
+
+    /// <summary>
+    /// Replaces each <c>w:sym</c> of the run with the Unicode character it stands for. A symbol
+    /// without a known character is left out here and reported by the content diagnostics.
+    /// </summary>
+    private static WordParagraph ProjectNativeSymbolRun(WordParagraph source) {
+        if (!source.RunNode().HasDescendant(WordXml.W, "sym")) return source;
+        List<OfficeXmlNode> content = source.EffectiveRunContentNodes().Where(child => !child.IsW("rPr")).ToList();
+        if (!content.Any(child => child.IsW("sym"))) return source;
+        var projected = new List<OfficeXmlNode>(content.Count);
+        foreach (OfficeXmlNode child in content) {
+            if (!child.IsW("sym")) {
+                projected.Add(child);
+            } else if (TryMapNativeSymbol(child, out string text)) {
+                projected.Add(CreateNativeTextElement(source.Node(), text));
+            }
+        }
+        return CreateNativeRunContentView(source, projected);
+    }
+
+    /// <summary>
+    /// Maps a <c>w:sym</c> to Unicode: Symbol-font codes through the Symbol encoding, and plain
+    /// Unicode characters of other text fonts as written. Private-use codes and symbol fonts such
+    /// as Wingdings have no standard character.
+    /// </summary>
+    private static bool TryMapNativeSymbol(OfficeXmlNode symbol, out string text) {
+        text = string.Empty;
+        if (!int.TryParse(symbol.WAttr("char"), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int code)) return false;
+        string font = (symbol.WAttr("font") ?? string.Empty).Trim();
+        if (string.Equals(font, "Symbol", StringComparison.OrdinalIgnoreCase)) {
+            int value = code >= 0xF000 && code <= 0xF0FF ? code - 0xF000 : code;
+            if (value < 0x20 || value > 0xFF) return false;
+            text = OfficeIMO.Pdf.PdfSymbolicFontEncoding.Decode("SymbolEncoding", new[] { (byte)value }, 8);
+            return text.Length > 0;
+        }
+        if (IsNativeSymbolEncodedFont(font) || code < 0x20 || code > 0xFFFF ||
+            code >= 0xD800 && code <= 0xDFFF || code >= 0xE000 && code <= 0xF8FF) return false;
+        text = ((char)code).ToString();
+        return true;
+    }
+
+    private static bool IsNativeSymbolEncodedFont(string font) =>
+        font.StartsWith("Wingdings", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Webdings", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Zapf", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Marlett", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("MT Extra", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Monotype Sorts", StringComparison.OrdinalIgnoreCase) ||
+        font.StartsWith("Bookshelf Symbol", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Adds the base text of the ruby in <paramref name="run"/>. The ruby annotation above it is not
+    /// drawn; the content diagnostics report it.
+    /// </summary>
+    private static void AddNativeRubyBaseRuns(List<WordParagraph> runs, WordParagraph paragraph,
+        OfficeXmlNode run, OfficeXmlNode hyperlink) {
+        OfficeXmlNode paragraphNode = paragraph.Node();
+        WordParagraph view = paragraph._document.RunView(paragraphNode, run, hyperlink);
+        var pending = new List<OfficeXmlNode>();
+        foreach (OfficeXmlNode child in run.Elements()) {
+            if (child.IsW("rPr")) continue;
+            if (!child.IsW("ruby")) {
+                pending.Add(child);
+                continue;
+            }
+            if (pending.Count > 0) {
+                AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending.ToArray()));
+                pending.Clear();
+            }
+            foreach (OfficeXmlNode baseRun in child.WChild("rubyBase").WElements("r"))
+                AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, baseRun, hyperlink));
+        }
+        if (pending.Count > 0) AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending));
+    }
+}

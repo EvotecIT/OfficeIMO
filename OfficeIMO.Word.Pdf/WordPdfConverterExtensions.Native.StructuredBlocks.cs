@@ -284,16 +284,16 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void ApplyNativeSectionWatermark(PdfCore.PdfPageBuilder page, WordSection section, WordPdfExportOptions? options) {
             if (HasNativeHeaderSpecificWatermarks(section)) {
-                WordWatermark? defaultWatermark = section.ResolveDefaultHeader()?.Watermarks.FirstOrDefault(IsNativeRenderableWatermark);
+                WordWatermark? defaultWatermark = ResolveNativeHeaderWatermark(section.ResolveDefaultHeader());
                 NativeAppliedWatermark defaultApplied = ApplyNativeWatermark(page.Watermark, page.ImageWatermark, defaultWatermark, options, "default header watermark");
                 if (section.PageSetup.DifferentFirstPage) {
-                    WordWatermark? firstWatermark = section.ResolveFirstHeader()?.Watermarks.FirstOrDefault(IsNativeRenderableWatermark);
+                    WordWatermark? firstWatermark = ResolveNativeHeaderWatermark(section.ResolveFirstHeader());
                     NativeAppliedWatermark firstApplied = ApplyNativeWatermark(page.FirstPageWatermark, page.FirstPageImageWatermark, firstWatermark, options, "first header watermark");
                     SuppressMissingFirstPageWatermark(page, defaultApplied, firstApplied);
                 }
 
                 if (section.DocumentOddEvenSettingEnabled) {
-                    WordWatermark? evenWatermark = section.ResolveEvenHeader()?.Watermarks.FirstOrDefault(IsNativeRenderableWatermark);
+                    WordWatermark? evenWatermark = ResolveNativeHeaderWatermark(section.ResolveEvenHeader());
                     NativeAppliedWatermark evenApplied = ApplyNativeWatermark(page.EvenPagesWatermark, page.EvenPagesImageWatermark, evenWatermark, options, "even header watermark");
                     SuppressMissingEvenPagesWatermark(page, defaultApplied, evenApplied);
                 }
@@ -301,7 +301,7 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            WordWatermark? watermark = section.ResolveDefaultHeader()?.Watermarks.FirstOrDefault(IsNativeRenderableWatermark);
+            WordWatermark? watermark = ResolveNativeHeaderWatermark(section.ResolveDefaultHeader());
             _ = ApplyNativeWatermark(page.Watermark, page.ImageWatermark, watermark, options, "default header watermark");
         }
 
@@ -445,7 +445,20 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool HasNativeWatermark(WordHeaderFooter? headerFooter) =>
-            headerFooter?.Watermarks.Any(IsNativeRenderableWatermark) == true;
+            ResolveNativeHeaderWatermark(headerFooter) != null;
+
+        // Word also writes a text watermark as a plain header paragraph without its
+        // building-block wrapper; it still paints behind the page like the wrapped form.
+        private static WordWatermark? ResolveNativeHeaderWatermark(WordHeaderFooter? headerFooter) {
+            if (headerFooter == null) return null;
+            WordWatermark? watermark = headerFooter.Watermarks.FirstOrDefault(IsNativeRenderableWatermark);
+            if (watermark != null) return watermark;
+            foreach (OfficeXmlNode block in headerFooter.StoryRoot.SelectedChildren()) {
+                WordWatermark? paragraphWatermark = WordWatermark.FromParagraph(headerFooter.Document, block);
+                if (paragraphWatermark != null && IsNativeRenderableWatermark(paragraphWatermark)) return paragraphWatermark;
+            }
+            return null;
+        }
 
         private static bool IsNativeRenderableWatermark(WordWatermark mark) =>
             !string.IsNullOrWhiteSpace(mark.Text) || mark.HasImage;
