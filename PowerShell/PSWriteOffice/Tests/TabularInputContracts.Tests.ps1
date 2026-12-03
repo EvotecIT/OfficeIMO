@@ -84,6 +84,44 @@ Describe 'Shared tabular input contracts' {
         $result[0].Tags | Should -Be 'One, Two, Three'
     }
 
+    It 'enforces fixed-schema writer limits and counts header cells in the selected columns' {
+        $rows = @(
+            [pscustomobject]@{ Name = 'Alpha'; Quantity = 10; InternalId = 'a' }
+            [pscustomobject]@{ Name = 'Beta'; Quantity = 20; InternalId = 'b' }
+        )
+        $rowLimitPath = Join-Path $TestDrive 'Report-RowLimit.xlsx'
+        $cellLimitPath = Join-Path $TestDrive 'Report-CellLimit.xlsx'
+        $outputPath = Join-Path $TestDrive 'Report-WithinWriterLimits.xlsx'
+
+        {
+            New-OfficeExcel -Path $rowLimitPath {
+                Add-OfficeExcelReportSheet -Name 'Report' {
+                    Add-OfficeExcelReportTable -InputObject $rows -Property Name, Quantity -MaxRows 1
+                }
+            }
+        } | Should -Throw '*requires 2 data rows*MaxRows*'
+
+        {
+            New-OfficeExcel -Path $cellLimitPath {
+                Add-OfficeExcelReportSheet -Name 'Report' {
+                    Add-OfficeExcelReportTable -InputObject $rows -Property Name, Quantity -MaxCells 5
+                }
+            }
+        } | Should -Throw '*requires 6 cells*MaxCells*'
+
+        New-OfficeExcel -Path $outputPath {
+            Add-OfficeExcelReportSheet -Name 'Report' {
+                Add-OfficeExcelReportTable -InputObject $rows -Property Name, Quantity -MaxRows 2 -MaxCells 6
+            }
+        }
+
+        $result = @(Import-OfficeExcel -Path $outputPath -Sheet 'Report')
+        $result | Should -HaveCount 2
+        $result[0].PSObject.Properties.Name | Should -Be @('Name', 'Quantity')
+        $result.Name | Should -Be @('Alpha', 'Beta')
+        $result.Quantity | Should -Be @(10, 20)
+    }
+
     It 'counts container nesting consistently regardless of the scalar leaf type' {
         $leafValues = @('Deep', 42, $true, [datetime]'2026-08-12T00:00:00Z')
         foreach ($leafValue in $leafValues) {

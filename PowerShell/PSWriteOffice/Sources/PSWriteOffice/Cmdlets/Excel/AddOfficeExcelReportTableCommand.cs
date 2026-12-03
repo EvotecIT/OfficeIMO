@@ -73,6 +73,16 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
     [OfficeOptionsTransformation(typeof(OfficeObjectFlattenOptions))]
     public OfficeObjectFlattenOptions? FlattenOptions { get; set; }
 
+    /// <summary>Maximum number of data rows the writer may write after input projection. The writer default applies when omitted.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    [ValidateRange(1, int.MaxValue)]
+    public int? MaxRows { get; set; }
+
+    /// <summary>Maximum number of cells the writer may write across the selected columns, including the header row. The writer default applies when omitted.</summary>
+    [Parameter(ParameterSetName = "Default")]
+    [ValidateRange(1L, long.MaxValue)]
+    public long? MaxCells { get; set; }
+
     /// <summary>Emphasizes the first table column; explicit false removes the emphasis.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter ShowFirstColumn { get; set; }
@@ -117,6 +127,12 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
         var created = context.RequireComposer().AddTable(data, Title, configure: options => {
             options.Columns = NormalizePropertyList(Property) ?? sourceColumns;
             options.ExcludeProperties = NormalizePropertyList(ExcludeProperty) ?? Array.Empty<string>();
+            if (MaxRows is int maxRows) {
+                options.MaxRows = maxRows;
+            }
+            if (MaxCells is long maxCells) {
+                options.MaxCells = maxCells;
+            }
         }, style: TableStyle, autoFilter: !NoAutoFilter, freezeHeaderRow: !NoFreeze, visuals: options => {
             options.AutoFormatDynamicCollections = !NoAutoFormatDynamicCollections;
             options.ShowFirstColumn = ShowFirstColumn;
