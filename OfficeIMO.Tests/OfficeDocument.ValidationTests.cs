@@ -137,6 +137,21 @@ public sealed class OfficeDocumentValidationTests {
     }
 
     [Fact]
+    public void PowerPointSchemaDoesNotClaimCompleteCoverageForACleanPresentation() {
+        using PowerPointDocument presentation = PowerPointDocument.Create();
+        presentation.AddSlide().AddTextBox("Valid presentation");
+
+        Assert.True(OfficeDocument.Validate(presentation, new[] { OfficeDocumentCheck.Structure }).IsValid);
+        var schema = OfficeDocument.Validate(presentation, new[] { OfficeDocumentCheck.Schema });
+        Assert.False(schema.IsValid);
+        var incomplete = Assert.Single(schema.Diagnostics);
+        Assert.Equal("Validation.IncompleteSchema", incomplete.Code);
+        Assert.Equal("Schema", incomplete.Location);
+        Assert.Equal(nameof(PowerPointDocument), incomplete.Format);
+        Assert.Equal(OfficeConversionLossKind.Unassessed, incomplete.LossKind);
+    }
+
+    [Fact]
     public void BorrowedWordChecksUseTheLiveModelAndUnavailableChecksExplainTheirScope() {
         using var document = WordDocument.Create();
         document.AddParagraph("Unsaved content");
