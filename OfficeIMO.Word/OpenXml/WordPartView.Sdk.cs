@@ -356,7 +356,4 @@ internal sealed partial class WordPackageView {
     internal static OfficeXmlNode ElementOf(WordTableRow row) => row.RowNode;
 
     internal static OfficeXmlNode ElementOf(WordTableCell cell) => cell.CellNode;
-
-    /// <summary>The body of the SDK package.</summary>
-    internal static OfficeXmlNode SdkBody(WordDocument document) => OfficeXmlNode.FromSdk(document._wordprocessingDocument.MainDocumentPart!.Document!.Body!);
 }

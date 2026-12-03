@@ -24,7 +24,8 @@ namespace OfficeIMO.Word {
                 WordTable tgtTable = target.Tables[i];
                 OfficeXmlNode clonedTable = WordPackageView.ElementOf(tgtTable).Clone();
                 MarkParagraphsAsInserted(clonedTable);
-                WordPackageView.SdkBody(result).Append(clonedTable);
+                if (result._ownedModel is { } model) WordOwnedEdits.PrepareBodyEdit(model);
+                result.InsertAuthoredBodyBlock(WordInlineCollections.Body(result), clonedTable);
             }
         }
 

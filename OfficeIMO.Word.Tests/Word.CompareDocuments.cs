@@ -96,6 +96,30 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void CompareMarksATableOnlyTheTargetHasAsInsertedBeforeTheFinalSection() {
+            string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_table_insert.docx");
+            using (WordDocument doc = WordDocument.Create(sourcePath)) {
+                doc.AddParagraph("Intro");
+                doc.Save();
+            }
+
+            string targetPath = Path.Combine(_directoryWithFiles, "compare_target_table_insert.docx");
+            using (WordDocument doc = WordDocument.Create(targetPath)) {
+                doc.AddParagraph("Intro");
+                doc.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].SetText("Added cell");
+                doc.Save();
+            }
+
+            using WordDocument result = WordDocumentComparer.Compare(sourcePath, targetPath);
+            Body body = WordPartXml.Body(result);
+            Table table = Assert.Single(body.Elements<Table>());
+            Assert.Contains(table.Descendants<InsertedRun>(), run => run.InnerText == "Added cell");
+            Assert.IsType<SectionProperties>(body.LastChild);
+            Assert.Empty(result.OpenXmlSdkFallbacks);
+            AssertNoTempArtifact(result);
+        }
+
+        [Fact]
         public void CompareDetectsDeletedTableRow() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_row_delete.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
