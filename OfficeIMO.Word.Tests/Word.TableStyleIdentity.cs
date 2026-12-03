@@ -16,13 +16,12 @@ public sealed class WordTableStyleIdentityTests {
     public void CaseDistinctNormalTableStyleRetainsItsInheritedShading() {
         using MemoryStream input = CreateCaseDistinctNormalTableDocument();
         using WordDocument document = WordDocument.Load(input);
-        string before = document.MainDocumentPartRoot.Document.OuterXml;
-
         WordTable table = Assert.Single(document.Tables);
+        string before = WordPartXml.Document(document).OuterXml;
         Assert.Null(table.Style);
         Assert.Equal("FF0000", WordRunFormatting.ResolveTableShading(table).WAttr("fill"));
 
-        Assert.Equal(before, document.MainDocumentPartRoot.Document.OuterXml);
+        Assert.Equal(before, WordPartXml.Document(document).OuterXml);
     }
 
     [Fact]
