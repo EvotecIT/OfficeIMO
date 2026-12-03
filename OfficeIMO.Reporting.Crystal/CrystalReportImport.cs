@@ -1,3 +1,5 @@
+using System.Data;
+using System.Globalization;
 using System.Security.Cryptography;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Internal;
@@ -42,7 +44,30 @@ public static class CrystalReportImport {
     }
 
     internal static byte[] ReadDefinitionPayload(Stream source, byte[]? formatKey,
-        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) {
+        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
+            using Stream definition = OpenRootStream(compound, "Contents");
+            int inspectedRecords = 0;
+            return CrystalDefinitionPayload.Read(definition, settings, formatKey, cancellationToken, ref inspectedRecords);
+        });
+
+    internal static DataTable ReadSavedData(Stream source, byte[] formatKey,
+        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
+        ReadFromCompound(source, limits, "crystal-saved-data", cancellationToken, (compound, settings) => {
+            using Stream contents = OpenRootStream(compound, "Contents");
+            int inspectedRecords = 0;
+            byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
+            using Stream manager = OpenRootStream(compound, "DataSourceManager", indexed: true);
+            byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords, schema: 0x0701,
+                remainingBytes: settings.MaxResourceBytes - definition.Length);
+            var catalog = CrystalSavedIndexCatalog.Read(definition, metadata, settings, cancellationToken);
+            string indexName = "SavedRecordsStream " + catalog.StreamId.ToString(CultureInfo.InvariantCulture) + "l";
+            using Stream rows = OpenRootStream(compound, indexName);
+            return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, definition.Length + metadata.Length, cancellationToken);
+        });
+
+    private static TResult ReadFromCompound<TResult>(Stream source, OfficeLegacyImportLimits? limits, string resource,
+        CancellationToken cancellationToken, Func<OfficeCompoundFileReader.ReadSession, OfficeLegacyImportLimits, TResult> read) {
         OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
         byte[] bytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
         using var container = new MemoryStream(bytes, writable: false);
@@ -50,16 +75,22 @@ public static class CrystalReportImport {
             using var compound = new OfficeCompoundFileReader.ReadSession(container, CompoundOptions(settings),
                 leaveOpen: true, cancellationToken);
             if (compound.HasInvalidDirectoryTree) throw new InvalidDataException("The Crystal report directory tree is invalid.");
-            var contents = compound.Entries.SingleOrDefault(entry => entry.IsStream && !entry.IsFallback
-                && string.Equals(entry.Path, "Contents", StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidDataException("The Crystal report has no root Contents stream.");
-            using Stream definition = compound.OpenStream(contents.Path);
-            return CrystalDefinitionPayload.Read(definition, settings, formatKey, cancellationToken);
+            return read(compound, settings);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
             throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
         } catch (OfficeDecompressionSizeLimitException exception) {
-            throw new OfficeInspectionResourceLimitException("crystal-report-definition", nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
+            throw new OfficeInspectionResourceLimitException(resource, nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
         }
+    }
+
+    private static Stream OpenRootStream(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false) {
+        var matches = compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback && entry.Path.IndexOf('/') < 0
+            && (indexed ? entry.Path.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase)
+                : string.Equals(entry.Path, name, StringComparison.OrdinalIgnoreCase))).Take(2).ToArray();
+        if (matches.Length != 1) {
+            throw new InvalidDataException($"The Crystal report must have one root {name} stream.");
+        }
+        return compound.OpenStream(matches[0].Path);
     }
 
     private static CrystalDefinitionEnvelope? ReadDefinitionEnvelope(Stream container, CrystalContainerStream contents,

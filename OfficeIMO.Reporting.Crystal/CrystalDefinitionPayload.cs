@@ -9,13 +9,13 @@ internal static class CrystalDefinitionPayload {
     private const int BlockLength = 16;
 
     internal static byte[] Read(Stream source, OfficeLegacyImportLimits limits, byte[]? formatKey,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, ref int inspectedRecords, ushort schema = 0x0700, int? remainingBytes = null) {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] prefix = new byte[(int)Math.Min(source.Length, CrystalDefinitionEnvelope.MaximumPrefixLength)];
         source.ReadExactly(prefix);
         var envelope = CrystalDefinitionEnvelope.Read(prefix, source.Length)
             ?? throw new InvalidDataException("The Crystal definition header is missing or malformed.");
-        if (envelope.Schema != 0x0700 || envelope.WireVersion != 1) {
+        if (envelope.Schema != schema || envelope.WireVersion != 1) {
             throw new NotSupportedException("The Crystal definition stream profile is not supported.");
         }
 
@@ -30,15 +30,24 @@ internal static class CrystalDefinitionPayload {
             Decrypt(bytes, formatKey!, iv, cancellationToken);
         }
 
-        byte[] logical = OfficeZlibCodec.Decompress(bytes, limits.MaxResourceBytes, cancellationToken: cancellationToken);
-        ValidateRecords(logical, limits.MaxRecords, cancellationToken);
+        byte[] logical = OfficeZlibCodec.Decompress(bytes, remainingBytes ?? limits.MaxResourceBytes, cancellationToken: cancellationToken);
+        ValidateRecords(logical, limits.MaxRecords, cancellationToken, ref inspectedRecords);
         return logical;
     }
 
-    private static void ValidateRecords(byte[] logical, int maximumRecords, CancellationToken cancellationToken) {
+    internal static byte[] InflateBatch(byte[] bytes, byte[] formatKey, byte[] initializationVector,
+        int logicalLength, CancellationToken cancellationToken) {
+        if (formatKey.Length != BlockLength) {
+            throw new NotSupportedException("Reading Crystal saved data requires a 16-byte format key.");
+        }
+        Decrypt(bytes, formatKey, initializationVector, cancellationToken);
+        return OfficeZlibCodec.Decompress(bytes, logicalLength, expectedOutputBytes: logicalLength,
+            cancellationToken: cancellationToken);
+    }
+
+    private static void ValidateRecords(byte[] logical, int maximumRecords, CancellationToken cancellationToken, ref int records) {
         if (logical.Length == 0) throw new InvalidDataException("The Crystal definition has no records.");
         int offset = 0;
-        int records = 0;
         while (offset < logical.Length) {
             cancellationToken.ThrowIfCancellationRequested();
             if (records == maximumRecords) {

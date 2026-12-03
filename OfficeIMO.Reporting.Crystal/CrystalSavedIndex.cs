@@ -1,0 +1,155 @@
+using System.Data;
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Internal;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>Decodes the packed inline records into the typed table used for report data binding.</summary>
+internal static class CrystalSavedIndex {
+    private const int RowsPerBatch = 1000;
+    private static readonly UnicodeEncoding StrictUtf16 = new(bigEndian: false, byteOrderMark: false, throwOnInvalidBytes: true);
+
+    internal static DataTable Read(Stream stream, CrystalSavedIndexCatalog catalog, byte[] formatKey,
+        OfficeLegacyImportLimits limits, int bytesAlreadyDecoded, CancellationToken cancellationToken) {
+        var lastBatch = catalog.Batches[catalog.Batches.Count - 1];
+        if (stream.Length != (long)lastBatch.Offset + lastBatch.Length) {
+            throw new InvalidDataException("The Crystal saved index has a different length from its batch directory.");
+        }
+
+        var table = new DataTable("SavedRecords") { Locale = CultureInfo.InvariantCulture, MinimumCapacity = catalog.RecordCount };
+        try {
+            foreach (var field in catalog.Fields) table.Columns.Add(field.Name, ColumnType(field.Type));
+            int remainingBytes = limits.MaxResourceBytes - bytesAlreadyDecoded;
+            int remainingCharacters = limits.MaxTextCharacters - catalog.Fields.Sum(field => field.Name.Length);
+            for (int batchOrdinal = 0; batchOrdinal < catalog.Batches.Count; batchOrdinal++) {
+                cancellationToken.ThrowIfCancellationRequested();
+                var batch = catalog.Batches[batchOrdinal];
+                int headerLength = 18 + 2 * batch.Rows;
+                long logicalLength = headerLength + (long)batch.Rows * batch.Width;
+                if (logicalLength > remainingBytes) {
+                    throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxResourceBytes), limits.MaxResourceBytes);
+                }
+
+                var iv = new byte[16];
+                WriteInt32(iv, 0, RowsPerBatch);
+                WriteInt32(iv, 4, batch.Rows);
+                WriteInt32(iv, 8, catalog.RecordWidth);
+                WriteInt32(iv, 12, batchOrdinal);
+                var compressed = new byte[batch.Length];
+                stream.ReadExactly(compressed);
+                byte[] logical = CrystalDefinitionPayload.InflateBatch(compressed, formatKey, iv, (int)logicalLength, cancellationToken);
+                remainingBytes -= logical.Length;
+                if (OfficeLegacyImportBuffer.ReadUInt16(logical, 0) != 2 || ReadInt32(logical, 2) != batch.Rows
+                    || ReadInt32(logical, 6) != catalog.RecordWidth || ReadInt32(logical, 10) != RowsPerBatch) {
+                    throw new InvalidDataException("The Crystal saved index batch header disagrees with its directory.");
+                }
+                var layout = GetLayout(catalog, batch);
+                for (int row = 0; row < batch.Rows; row++) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int start = headerLength + row * batch.Width;
+                    if (logical[start] != (1 << layout.Length) - 1) {
+                        throw new NotSupportedException("The Crystal saved record has an unqualified field-presence bitmap.");
+                    }
+                    var values = new object[layout.Length];
+                    for (int column = 0; column < layout.Length; column++) {
+                        var slot = layout[column];
+                        values[column] = ReadValue(logical, start + slot.Offset, slot, ref remainingCharacters, limits.MaxTextCharacters);
+                    }
+                    table.Rows.Add(values);
+                }
+            }
+            return table;
+        } catch {
+            table.Dispose();
+            throw;
+        }
+    }
+
+    private static (CrystalSavedFieldType Type, int Offset, int Width)[] GetLayout(CrystalSavedIndexCatalog catalog, CrystalSavedIndexCatalog.Batch batch) {
+        var layout = new (CrystalSavedFieldType, int, int)[catalog.Fields.Count];
+        int priorEnd = 1;
+        int compactedBytes = 0;
+        int triple = 0;
+        for (int i = 0; i < layout.Length; i++) {
+            var field = catalog.Fields[i];
+            int start = field.Offset - compactedBytes;
+            int end;
+            if (field.Type == CrystalSavedFieldType.String) {
+                int uncompressedBoundary = batch.Columns[triple];
+                end = batch.Columns[triple + 2];
+                triple += 3;
+                if (uncompressedBoundary < end || uncompressedBoundary > catalog.RecordWidth - compactedBytes
+                    || (end - start) % 2 != 0) {
+                    throw new InvalidDataException("A Crystal saved string has invalid packed boundaries.");
+                }
+                compactedBytes += uncompressedBoundary - end;
+            } else {
+                end = start + (field.Type == CrystalSavedFieldType.Int32 ? 4 : 8);
+            }
+            if (start < priorEnd || end <= start || end > batch.Width) {
+                throw new InvalidDataException("A packed Crystal field overlaps another field or exceeds its row.");
+            }
+            layout[i] = (field.Type, start, end - start);
+            priorEnd = end;
+        }
+        if (catalog.RecordWidth - compactedBytes != batch.Width) {
+            throw new InvalidDataException("The compacted Crystal field widths disagree with the saved batch stride.");
+        }
+        return layout;
+    }
+
+    private static Type ColumnType(CrystalSavedFieldType valueType) => valueType switch {
+        CrystalSavedFieldType.Int32 => typeof(int),
+        CrystalSavedFieldType.Number => typeof(double),
+        CrystalSavedFieldType.Currency => typeof(decimal),
+        CrystalSavedFieldType.String => typeof(string),
+        CrystalSavedFieldType.DateTime => typeof(DateTime),
+        _ => throw new NotSupportedException($"Crystal saved field type {(int)valueType} is unsupported.")
+    };
+
+    private static object ReadValue(byte[] bytes, int offset, (CrystalSavedFieldType Type, int Offset, int Width) slot,
+        ref int remainingCharacters, int characterLimit) {
+        switch (slot.Type) {
+            case CrystalSavedFieldType.Int32:
+                return ReadInt32(bytes, offset);
+            case CrystalSavedFieldType.Number:
+            case CrystalSavedFieldType.Currency:
+                long bits = unchecked((uint)ReadInt32(bytes, offset) | ((long)ReadInt32(bytes, offset + 4) << 32));
+                double scaled = BitConverter.Int64BitsToDouble(bits);
+                if (double.IsNaN(scaled) || double.IsInfinity(scaled)) {
+                    throw new InvalidDataException("A Crystal saved number must be finite.");
+                }
+                if (slot.Type == CrystalSavedFieldType.Number) return scaled / 100;
+                const double Int64UpperBound = 9223372036854775808d;
+                if (scaled < long.MinValue || scaled >= Int64UpperBound || scaled != Math.Truncate(scaled)) {
+                    throw new NotSupportedException("The Crystal saved currency is outside the qualified integral-cents profile.");
+                }
+                return (long)scaled / 100m;
+            case CrystalSavedFieldType.DateTime:
+                int julianDay = ReadInt32(bytes, offset);
+                const int firstManagedDay = 1721426;
+                long days = (long)julianDay - firstManagedDay;
+                if (days < 0 || days > DateTime.MaxValue.Ticks / TimeSpan.TicksPerDay
+                    || ReadInt32(bytes, offset + 4) != 0) {
+                    throw new NotSupportedException("The Crystal saved date is outside the qualified date-only value profile.");
+                }
+                return new DateTime(days * TimeSpan.TicksPerDay);
+            default:
+                int length = 0;
+                while (length < slot.Width && (bytes[offset + length] != 0 || bytes[offset + length + 1] != 0)) length += 2;
+                int characters = length / 2;
+                if (characters > remainingCharacters) {
+                    throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxTextCharacters), characterLimit);
+                }
+                remainingCharacters -= characters;
+                return StrictUtf16.GetString(bytes, offset, length);
+        }
+    }
+
+    private static int ReadInt32(byte[] bytes, int offset) => OfficeLegacyImportBuffer.ReadInt32(bytes, offset);
+
+    private static void WriteInt32(byte[] bytes, int offset, int value) {
+        for (int i = 0; i < 4; i++) bytes[offset + i] = (byte)(value >> (i * 8));
+    }
+}

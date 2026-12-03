@@ -1,0 +1,91 @@
+using System.Text;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>Reads masked fields and nested records within one bounded record payload.</summary>
+internal sealed class CrystalRecordReader {
+    private readonly byte[] _bytes;
+    private readonly int _end;
+    private readonly byte _mask;
+    private int _position;
+
+    internal CrystalRecordReader(byte[] bytes) : this(bytes, 0, bytes.Length, 0) { }
+
+    private CrystalRecordReader(byte[] bytes, int position, int end, byte mask) {
+        _bytes = bytes;
+        _position = position;
+        _end = end;
+        _mask = mask;
+    }
+
+    internal int Remaining => _end - _position;
+
+    internal CrystalRecordReader ReadRecord(out ushort type, out ushort? schema) {
+        if (!CrystalRecordFrame.TryRead(_bytes, _position, Remaining, _mask, out var frame)) {
+            throw new InvalidDataException("A Crystal record is truncated or malformed.");
+        }
+        int start = _position + frame.HeaderLength;
+        _position += (int)frame.Length;
+        type = frame.Type;
+        schema = frame.Schema;
+        return new CrystalRecordReader(_bytes, start, _position, frame.Mask);
+    }
+
+    internal CrystalRecordReader ReadRecord(ushort expectedType, ushort expectedSchema) {
+        var result = ReadRecord(out ushort type, out ushort? schema);
+        if (type != expectedType || schema != expectedSchema) {
+            throw new NotSupportedException($"Expected Crystal record {expectedType:x4} with schema {expectedSchema:x4}.");
+        }
+        return result;
+    }
+
+    internal void Skip(int count) {
+        EnsureAvailable(count);
+        _position += count;
+    }
+
+    internal int ReadInt32() {
+        uint value = ReadUnsigned(4);
+        if (value > int.MaxValue) throw new InvalidDataException("A Crystal record integer exceeds the supported range.");
+        return (int)value;
+    }
+    internal int ReadUInt16() => (int)ReadUnsigned(2);
+
+    internal int ReadNarrow() {
+        int first = (int)ReadUnsigned(1);
+        return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | (int)ReadUnsigned(1);
+    }
+
+    internal string ReadName(int characterLimit, ref int remainingCharacters) {
+        int count = ReadInt32();
+        if (count < 1) throw new InvalidDataException("A Crystal field name is missing its terminator.");
+        EnsureAvailable(count);
+        if (count - 1 > remainingCharacters) {
+            throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(OfficeLegacyImportLimits.MaxTextCharacters), characterLimit);
+        }
+        remainingCharacters -= count - 1;
+        var name = new StringBuilder(count - 1);
+        for (int i = 1; i < count; i++) {
+            int character = _bytes[_position++] ^ _mask;
+            if (character < 0x20 || character > 0x7e) {
+                throw new NotSupportedException("The Crystal field name is outside the qualified ASCII name profile.");
+            }
+            name.Append((char)character);
+        }
+        if (ReadUnsigned(1) != 0) throw new InvalidDataException("A Crystal field name is missing its terminator.");
+        return name.ToString();
+    }
+
+    private uint ReadUnsigned(int width) {
+        EnsureAvailable(width);
+        uint value = 0;
+        for (int i = 0; i < width; i++) {
+            value = (value << 8) | (uint)(_bytes[_position++] ^ _mask);
+        }
+        return value;
+    }
+
+    private void EnsureAvailable(int count) {
+        if (count < 0 || count > Remaining) throw new InvalidDataException("A Crystal record field exceeds its payload bounds.");
+    }
+}
