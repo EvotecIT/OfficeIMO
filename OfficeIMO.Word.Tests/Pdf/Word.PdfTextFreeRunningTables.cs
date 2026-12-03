@@ -18,14 +18,14 @@ public partial class Word {
         WordTable table = story.AddTable(1, 2, WordTableStyle.TableGrid);
         if (image) table.Rows[0].Cells[0].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
         document.AddParagraph("BODY");
-        string before = string.Concat(story.ChildElements.Select(element => element.OuterXml));
+        string before = string.Concat(RunningStoryXml(story).ChildElements.Select(element => element.OuterXml));
         byte[] bytes = document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Single(pdf.GetPages());
         Assert.Contains("BODY", pdf.GetPage(1).Text);
         Assert.Equal(image ? 1 : 0, pdf.GetPage(1).GetImages().Count());
         Assert.Contains(" RG", PdfOperatorSearchText.From(bytes));
-        Assert.Equal(before, string.Concat(story.ChildElements.Select(element => element.OuterXml)));
+        Assert.Equal(before, string.Concat(RunningStoryXml(story).ChildElements.Select(element => element.OuterXml)));
     }
 
     [Theory]
@@ -49,7 +49,7 @@ public partial class Word {
         WordParagraph second = document.AddParagraph("SECOND");
         SetInheritedRunningControlStyle(second);
         second.Edit(p => p.ParagraphProperties!.AddChild(new W.PageBreakBefore(), true));
-        string before = string.Concat(story.ChildElements.Select(element => element.OuterXml));
+        string before = string.Concat(RunningStoryXml(story).ChildElements.Select(element => element.OuterXml));
         WordPdfExportOptions options = EmptyRunningOptions();
         options.IncludePageNumbers = true;
         options.PageNumberFormat = "NUMBER {page}/{pages}";
@@ -62,6 +62,6 @@ public partial class Word {
                 Assert.Contains($"NUMBER {page}/2", pdf.GetPage(page).Text);
             else Assert.DoesNotContain("NUMBER", pdf.GetPage(page).Text);
         }
-        Assert.Equal(before, string.Concat(story.ChildElements.Select(element => element.OuterXml)));
+        Assert.Equal(before, string.Concat(RunningStoryXml(story).ChildElements.Select(element => element.OuterXml)));
     }
 }

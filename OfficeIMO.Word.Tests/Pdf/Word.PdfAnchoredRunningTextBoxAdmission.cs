@@ -16,13 +16,14 @@ public partial class Word {
     public void SaveAsPdf_BackgroundRunningTextBoxOverBodyKeepsAnchoredPaint() {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
-        DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.ChildElements
-            .SelectMany(child => child.Descendants<DW.Anchor>()).Single();
-        anchor.BehindDoc = true;
-        anchor.VerticalPosition!.PositionOffset!.Text = "914400";
-        Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
-        shape.RemoveAllChildren<A.NoFill>();
-        shape.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFF00" }), true);
+        document.Sections[1].PageSetup.FirstPageHeader.Edit(document, header => {
+            DW.Anchor anchor = header.Descendants<DW.Anchor>().Single();
+            anchor.BehindDoc = true;
+            anchor.VerticalPosition!.PositionOffset!.Text = "914400";
+            Wps.ShapeProperties shape = anchor.Descendants<Wps.ShapeProperties>().Single();
+            shape.RemoveAllChildren<A.NoFill>();
+            shape.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFF00" }), true);
+        });
         string[] before = AnchoredRunningStoryXml(document);
         var result = document.ConvertToPdfWithEvidence(EmptyRunningOptions());
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
@@ -41,11 +42,10 @@ public partial class Word {
         using WordDocument document = CreateAnchoredRunningTextBoxControl(includeTextBox: true);
         using WordDocument control = CreateAnchoredRunningTextBoxControl(includeTextBox: false);
         WordTextBox textBox = document.Sections[1].PageSetup.FirstPageHeader.TextBoxes.Single();
-        DW.Anchor anchor = document.Sections[1].PageSetup.FirstPageHeader.ChildElements
-            .SelectMany(child => child.Descendants<DW.Anchor>()).Single();
-        anchor.RemoveAllChildren<W14.RelativeHeight>();
+        WordHeader header = document.Sections[1].PageSetup.FirstPageHeader;
+        header.Edit(document, headerXml => headerXml.Descendants<DW.Anchor>().Single().RemoveAllChildren<W14.RelativeHeight>());
         textBox.Height = OfficeLength.Emus(571500L); // Authored 45pt frame, not 20% of the margin height.
-        anchor.Descendants<A.Transform2D>().Single().Extents!.Cy = 571500L;
+        header.Edit(document, headerXml => headerXml.Descendants<DW.Anchor>().Single().Descendants<A.Transform2D>().Single().Extents!.Cy = 571500L);
         WordParagraph inner = textBox.Paragraphs.Single();
         inner.Edit(p => { foreach (W.Break lineBreak in p.Descendants<W.Break>().ToArray()) lineBreak.Remove(); });
         inner.Text = "small";

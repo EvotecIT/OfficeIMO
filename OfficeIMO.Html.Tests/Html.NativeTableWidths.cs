@@ -121,21 +121,21 @@ public class HtmlNativeTableWidths {
         WordHeaderFooter story = footer ? first.PageSetup.Footer : first.PageSetup.Header;
         if (percent == 100 && !inherited) {
             using WordDocument foreign = WordDocument.Create();
-            string before = (story._header as DocumentFormat.OpenXml.OpenXmlElement ?? story._footer!).OuterXml;
+            string before = StoryXml(word, story);
             if (footer) {
                 Assert.Throws<ArgumentException>(() => first.PageSetup.Footer.AddHtml(html, section: foreign.Sections[0]));
                 WordFooter unrelatedStory = last.PageSetup.FirstPageFooter;
-                string unrelatedBefore = unrelatedStory._footer!.OuterXml;
+                string unrelatedBefore = StoryXml(word, unrelatedStory);
                 await Assert.ThrowsAsync<ArgumentException>(() => unrelatedStory.AddHtmlAsync(html, section: first));
-                Assert.Equal(unrelatedBefore, unrelatedStory._footer.OuterXml);
+                Assert.Equal(unrelatedBefore, StoryXml(word, unrelatedStory));
             } else {
                 await Assert.ThrowsAsync<ArgumentException>(() => first.PageSetup.Header.AddHtmlAsync(html, section: foreign.Sections[0]));
                 WordHeader unrelatedStory = last.PageSetup.FirstPageHeader;
-                string unrelatedBefore = unrelatedStory._header!.OuterXml;
+                string unrelatedBefore = StoryXml(word, unrelatedStory);
                 Assert.Throws<ArgumentException>(() => unrelatedStory.AddHtml(html, section: first));
-                Assert.Equal(unrelatedBefore, unrelatedStory._header.OuterXml);
+                Assert.Equal(unrelatedBefore, StoryXml(word, unrelatedStory));
             }
-            Assert.Equal(before, (story._header as DocumentFormat.OpenXml.OpenXmlElement ?? story._footer!).OuterXml);
+            Assert.Equal(before, StoryXml(word, story));
         }
         var created = footer
             ? await first.PageSetup.Footer.AddHtmlAsync(html, section: last)
@@ -184,4 +184,12 @@ public class HtmlNativeTableWidths {
         Assert.Equal(9000, Assert.Single(reopened.Tables).GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum());
     }
 
+    /// <summary>The story part's root markup, read from a copy of the package so the document stays as it is.</summary>
+    private static string StoryXml(WordDocument document, WordHeaderFooter story) {
+        string partName = story.StoryPartName ?? throw new InvalidOperationException("The story has no part.");
+        using var package = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(document.CurrentPackageBytes()), false);
+        DocumentFormat.OpenXml.Packaging.OpenXmlPart part = package.MainDocumentPart!.Parts.Select(pair => pair.OpenXmlPart)
+            .Single(candidate => candidate.Uri.OriginalString.TrimStart('/') == partName.TrimStart('/'));
+        return part.RootElement!.OuterXml;
+    }
 }

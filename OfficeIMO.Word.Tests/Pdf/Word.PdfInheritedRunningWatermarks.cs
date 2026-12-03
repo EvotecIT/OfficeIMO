@@ -21,7 +21,7 @@ public partial class Word {
             settings.AddChild(new W.EvenAndOddHeaders(), true);
         });
         WordHeader story = document.Sections[0].PageSetup.Header;
-        foreach (var child in story.ChildElements.ToArray()) child.Remove();
+        ClearRunningStory(story);
         story.AddWatermark(image ? WordWatermarkStyle.Image : WordWatermarkStyle.Text,
             image ? Path.Combine(_directoryWithImages, "Kulek.jpg") : "DEFAULTMARK");
         if (start > 0) WordPartXml.EditSectionProperties(document.Sections[1], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));
@@ -46,7 +46,7 @@ public partial class Word {
     public void SaveAsPdf_InheritedEvenRunningWatermarkUsesDisplayedNumber(bool image, int start) {
         using WordDocument document = CreateInheritedRunningStoryControl(false, "even", "next");
         WordHeader story = document.Sections[0].PageSetup.EvenPageHeader;
-        foreach (var child in story.ChildElements.ToArray()) child.Remove();
+        ClearRunningStory(story);
         story.AddWatermark(image ? WordWatermarkStyle.Image : WordWatermarkStyle.Text,
             image ? Path.Combine(_directoryWithImages, "Kulek.jpg") : "EVENMARK");
         if (start > 0) WordPartXml.EditSectionProperties(document.Sections[1], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));

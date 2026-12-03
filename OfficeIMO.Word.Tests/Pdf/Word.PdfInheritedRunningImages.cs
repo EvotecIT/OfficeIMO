@@ -21,7 +21,7 @@ public partial class Word {
         WordHeaderFooter story = footer
             ? kind == "first" ? first.PageSetup.FirstPageFooter : kind == "even" ? first.PageSetup.EvenPageFooter : first.PageSetup.Footer
             : kind == "first" ? first.PageSetup.FirstPageHeader : kind == "even" ? first.PageSetup.EvenPageHeader : first.PageSetup.Header;
-        foreach (var child in story.ChildElements.ToArray()) child.Remove();
+        ClearRunningStory(story);
         WordTable table = CreateRunningStoryTable(story, "MARK", 48, WordTextDirection.LeftToRightTopToBottom);
         table.Rows[0].Cells[0].Paragraphs[0].AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

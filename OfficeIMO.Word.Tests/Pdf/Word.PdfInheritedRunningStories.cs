@@ -116,7 +116,7 @@ public partial class Word {
         WordHeaderFooter[] headers = { source.PageSetup.Header, source.PageSetup.FirstPageHeader, source.PageSetup.EvenPageHeader };
         WordHeaderFooter[] footers = { source.PageSetup.Footer, source.PageSetup.FirstPageFooter, source.PageSetup.EvenPageFooter };
         foreach (WordHeaderFooter story in headers.Concat(footers))
-            foreach (var child in story.ChildElements.ToArray()) child.Remove();
+            ClearRunningStory(story);
         source.Sections[0].PageSetup.DifferentFirstPage = kind == "first";
         source.Sections[0].PageSetup.DifferentOddAndEvenPages = kind == "even";
         int slot = Array.IndexOf(new[] { "default", "first", "even" }, kind);
@@ -133,7 +133,7 @@ public partial class Word {
                 ? kind == "first" ? later.PageSetup.GetFooter(WordHeaderFooterType.First) : kind == "even" ? later.PageSetup.GetFooter(WordHeaderFooterType.Even) : later.PageSetup.GetFooter(WordHeaderFooterType.Default)
                 : kind == "first" ? later.PageSetup.GetHeader(WordHeaderFooterType.First) : kind == "even" ? later.PageSetup.GetHeader(WordHeaderFooterType.Even) : later.PageSetup.GetHeader(WordHeaderFooterType.Default);
             Assert.NotNull(blank);
-            foreach (var child in blank!.ChildElements.ToArray()) child.Remove();
+            ClearRunningStory(blank!);
             blank.AddParagraph();
         }
         WordParagraph body = source.AddParagraph("S2A"); SetInheritedRunningControlStyle(body);
