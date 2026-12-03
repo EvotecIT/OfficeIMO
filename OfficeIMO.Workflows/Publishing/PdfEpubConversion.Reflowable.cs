@@ -117,9 +117,12 @@ internal static partial class PdfEpubConversion {
         string? existing = first.GetAttribute("id");
         if (existing == null) first.SetAttribute("id", id);
         else {
+            // Keep the page target at the start of the block, ahead of its text.
             var alias = document.CreateElement("span");
             alias.SetAttribute("id", id);
+            HtmlNode[] content = first.ChildNodes.ToArray();
             first.AppendChild(alias);
+            foreach (HtmlNode child in content) first.AppendChild(child);
         }
         section.RemoveAttribute("id");
     }

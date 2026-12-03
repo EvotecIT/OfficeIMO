@@ -44,8 +44,10 @@ internal static partial class PdfEpubConversion {
                 if (running.Contains(text) && !body.Contains(text)) block.Remove();
             }
 
-            var byText = pages[index].Children.Where(IsPlainParagraph).GroupBy(block => block.TextContent.Trim(), StringComparer.Ordinal)
-                .Where(group => group.Count() == 1).ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
+            // Text must identify one block among all projections, including emphasized ones, before a plain block is edited.
+            var byText = pages[index].Children.GroupBy(block => block.TextContent.Trim(), StringComparer.Ordinal)
+                .Where(group => group.Count() == 1 && IsPlainParagraph(group.Single()))
+                .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
             var mapping = paragraphs[index] = new Dictionary<PdfLogicalParagraph, HtmlElement>();
             foreach (PdfLogicalParagraph paragraph in page.Paragraphs) {
                 if (!byText.TryGetValue(paragraph.Text.Trim(), out HtmlElement? block)) continue;
@@ -77,11 +79,14 @@ internal static partial class PdfEpubConversion {
                 !ReferenceEquals(start, pages[index].Children.FirstOrDefault())) continue;
 
             string before = end.TextContent.TrimEnd(), after = start.TextContent.TrimStart();
-            if (TryJoinWord(before, after, words, out string left, out string right, out string joined) &&
-                after.Length > right.Length) {
-                end.TextContent = before.Substring(0, before.Length - left.Length) + joined;
-                start.TextContent = after.Substring(right.Length).TrimStart();
-            }
+            if (!TryJoinWord(before, after, words, out string left, out string right, out string joined)) continue;
+            // Punctuation attached to the continued word moves with it; keep the split if nothing readable would remain.
+            int attached = right.Length;
+            while (attached < after.Length && !char.IsWhiteSpace(after[attached])) attached++;
+            string rest = after.Substring(attached).TrimStart();
+            if (!ContainsReadableText(rest)) continue;
+            end.TextContent = before.Substring(0, before.Length - left.Length) + joined + after.Substring(right.Length, attached - right.Length);
+            start.TextContent = rest;
         }
 
         for (int index = 0; index < pages.Length; index++) {
@@ -112,14 +117,18 @@ internal static partial class PdfEpubConversion {
     }
 
     private static void LinkFootnotes(HtmlDocument document, HtmlElement page, PdfLogicalPage logical, int occurrence) {
-        var notes = FindFootnoteCandidates(page, logical)
+        HtmlElement[] candidates = FindFootnoteCandidates(page, logical).ToArray();
+        var notes = candidates
             .Select(note => (Note: note, Label: NoteLabel.Match(note.TextContent)))
             .Where(item => item.Label.Success)
             .GroupBy(item => item.Label.Groups[1].Success ? item.Label.Groups[1].Value : item.Label.Groups[2].Value);
-        var bodyParagraphs = page.QuerySelectorAll("p").Where(paragraph => paragraph.Closest("aside") == null).ToArray();
+        // References come from body text, including table cells, and never from a note candidate itself.
+        var noteBlocks = new HashSet<HtmlElement>(candidates);
+        var bodyBlocks = page.QuerySelectorAll("p, td, th").Where(block => block.Closest("aside") == null &&
+            !WithinAny(block, noteBlocks)).ToArray();
         foreach (var group in notes) {
             if (group.Count() != 1) continue;
-            var matches = bodyParagraphs.SelectMany(paragraph => paragraph.ChildNodes.Where(node => node.Kind == HtmlNodeKind.Text))
+            var matches = bodyBlocks.SelectMany(block => block.ChildNodes.Where(node => node.Kind == HtmlNodeKind.Text))
                 .SelectMany(node => SuperscriptNumber.Matches(node.TextContent).Cast<Match>()
                     .Where(match => SuperscriptDigits(match.Value) == group.Key).Select(match => (Node: node, Match: match)))
                 .Take(2).ToArray();
@@ -162,6 +171,12 @@ internal static partial class PdfEpubConversion {
         }
         return page.Children.Where(element => element.ClassList.Contains("pdf-footnote", StringComparer.Ordinal) ||
             IsPlainParagraph(element) && candidates.Contains(element.TextContent.Trim()));
+    }
+
+    private static bool WithinAny(HtmlElement element, HashSet<HtmlElement> containers) {
+        for (HtmlElement? current = element; current != null; current = current.ParentElement)
+            if (containers.Contains(current)) return true;
+        return false;
     }
 
     private static HtmlElement AsFootnote(HtmlDocument document, HtmlElement source) {
