@@ -204,7 +204,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Security;
 
 static OfficePackageSignatureValidationReport ValidateUpload(Stream upload) =>
-    ExcelDocument.ValidatePackageSignatures(upload, OfficeSecurityProvider.Default);
+    ExcelDocument.ValidateSignatures(upload, OfficeSecurityProvider.Default);
 ```
 
 The stream stays open on success and failure. Seekable streams are read from the
@@ -2158,9 +2158,9 @@ Use workflow preflight when an application needs to decide whether a workbook is
 using OfficeIMO.Security;
 
 IOfficeSecurityProvider security = OfficeSecurityProvider.Default;
-ExcelDocument.SignPackageSignature("report.xlsx", security, signingCertificate);
+ExcelDocument.SignPackage("report.xlsx", security, signingCertificate);
 OfficePackageSignatureValidationReport validation =
-    ExcelDocument.ValidatePackageSignatures("report.xlsx", security);
+    ExcelDocument.ValidateSignatures("report.xlsx", security);
 ```
 
 `OfficeDocument.Inspect(path, options).VbaSignatures`, `ValidateVbaSignatures(...)`, and `SignVbaProject(...)` use the managed bounded VBA core shared with Word and PowerPoint. It creates and validates legacy, agile, and V3 carriers in `.xlsm`, `.xltm`, `.xlam`, and `.xlsb` on every supported platform through an explicit `IOfficeSecurityProvider`. A registered Microsoft Office SIP is an optional Windows differential check, not a signing dependency. Sign the VBA project before applying an OPC package signature.
