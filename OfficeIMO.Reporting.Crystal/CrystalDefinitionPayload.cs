@@ -1,0 +1,79 @@
+using System.Security.Cryptography;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Internal;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>Decodes the Contents payload for the observed definition stream profile.</summary>
+internal static class CrystalDefinitionPayload {
+    private const int BlockLength = 16;
+
+    internal static byte[] Read(Stream source, OfficeLegacyImportLimits limits, byte[]? formatKey,
+        CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        byte[] prefix = new byte[(int)Math.Min(source.Length, CrystalDefinitionEnvelope.MaximumPrefixLength)];
+        source.ReadExactly(prefix);
+        var envelope = CrystalDefinitionEnvelope.Read(prefix, source.Length)
+            ?? throw new InvalidDataException("The Crystal definition header is missing or malformed.");
+        if (envelope.Schema != 0x0700 || envelope.WireVersion != 1) {
+            throw new NotSupportedException("The Crystal definition stream profile is not supported.");
+        }
+
+        if (envelope.IsEncrypted && formatKey?.Length != BlockLength) {
+            throw new NotSupportedException("Reading this Crystal definition requires a 16-byte format key.");
+        }
+
+        source.Position = envelope.PayloadOffset;
+        byte[] bytes = new byte[checked((int)(source.Length - source.Position))];
+        source.ReadExactly(bytes);
+        if (envelope.InitializationVector is { } iv) {
+            Decrypt(bytes, formatKey!, iv, cancellationToken);
+        }
+
+        byte[] logical = OfficeZlibCodec.Decompress(bytes, limits.MaxResourceBytes, cancellationToken: cancellationToken);
+        ValidateRecords(logical, limits.MaxRecords, cancellationToken);
+        return logical;
+    }
+
+    private static void ValidateRecords(byte[] logical, int maximumRecords, CancellationToken cancellationToken) {
+        if (logical.Length == 0) throw new InvalidDataException("The Crystal definition has no records.");
+        int offset = 0;
+        int records = 0;
+        while (offset < logical.Length) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (records == maximumRecords) {
+                throw new OfficeInspectionResourceLimitException("crystal-report-definition", nameof(OfficeLegacyImportLimits.MaxRecords), maximumRecords);
+            }
+            if (!CrystalRecordFrame.TryRead(logical, offset, logical.Length - offset, 0, out var frame)) {
+                throw new InvalidDataException("The Crystal definition contains a truncated or malformed record.");
+            }
+            offset += (int)frame.Length;
+            records++;
+        }
+    }
+
+    // The stream uses full-block ciphertext feedback. Reverse the four bytes of
+    // each word before and after the standard AES block operation.
+    private static void Decrypt(byte[] bytes, byte[] formatKey, byte[] iv, CancellationToken cancellationToken) {
+        using var aes = Aes.Create();
+        aes.Mode = CipherMode.ECB;
+        aes.Padding = PaddingMode.None;
+        using var blockCipher = aes.CreateEncryptor(formatKey, null);
+        var feedback = new byte[BlockLength];
+        var keystream = new byte[BlockLength];
+        for (int i = 0; i < BlockLength; i++) feedback[i ^ 3] = iv[i];
+
+        int offset = 0;
+        while (offset < bytes.Length) {
+            cancellationToken.ThrowIfCancellationRequested();
+            blockCipher.TransformBlock(feedback, 0, BlockLength, keystream, 0);
+            int count = Math.Min(bytes.Length - offset, BlockLength);
+            for (int i = 0; i < count; i++) {
+                byte ciphertext = bytes[offset + i];
+                feedback[i ^ 3] = ciphertext;
+                bytes[offset + i] = (byte)(ciphertext ^ keystream[i ^ 3]);
+            }
+            offset += count;
+        }
+    }
+}

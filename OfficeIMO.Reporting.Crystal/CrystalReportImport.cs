@@ -41,12 +41,31 @@ public static class CrystalReportImport {
         }
     }
 
+    internal static byte[] ReadDefinitionPayload(Stream source, byte[]? formatKey,
+        OfficeLegacyImportLimits? limits = null, CancellationToken cancellationToken = default) {
+        OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
+        byte[] bytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
+        using var container = new MemoryStream(bytes, writable: false);
+        try {
+            using var compound = new OfficeCompoundFileReader.ReadSession(container, CompoundOptions(settings),
+                leaveOpen: true, cancellationToken);
+            if (compound.HasInvalidDirectoryTree) throw new InvalidDataException("The Crystal report directory tree is invalid.");
+            var contents = compound.Entries.SingleOrDefault(entry => entry.IsStream && !entry.IsFallback
+                && string.Equals(entry.Path, "Contents", StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidDataException("The Crystal report has no root Contents stream.");
+            using Stream definition = compound.OpenStream(contents.Path);
+            return CrystalDefinitionPayload.Read(definition, settings, formatKey, cancellationToken);
+        } catch (OfficeCompoundStreamLimitExceededException exception) {
+            throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName, exception.MaximumValue, exception);
+        } catch (OfficeDecompressionSizeLimitException exception) {
+            throw new OfficeInspectionResourceLimitException("crystal-report-definition", nameof(settings.MaxResourceBytes), settings.MaxResourceBytes, exception);
+        }
+    }
+
     private static CrystalDefinitionEnvelope? ReadDefinitionEnvelope(Stream container, CrystalContainerStream contents,
         OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
         container.Position = 0;
-        var options = new OfficeCompoundReadOptions(maxDirectoryEntries: settings.MaxCompoundStreams,
-            maxStreamBytes: settings.MaxInputBytes, maxTotalStreamBytes: settings.MaxInputBytes, preserveResourceLimits: true);
-        if (!OfficeCompoundFileReader.TryOpenStream(container, options,
+        if (!OfficeCompoundFileReader.TryOpenStream(container, CompoundOptions(settings),
                 (path, _) => string.Equals(path, contents.Path, StringComparison.OrdinalIgnoreCase),
                 leaveOpen: true, cancellationToken, out Stream? stream, out _, CrystalDefinitionEnvelope.MaximumPrefixLength)) {
             return null;
@@ -58,4 +77,8 @@ public static class CrystalReportImport {
             return CrystalDefinitionEnvelope.Read(prefix, contents.Length);
         }
     }
+
+    private static OfficeCompoundReadOptions CompoundOptions(OfficeLegacyImportLimits settings) => new(
+        maxDirectoryEntries: settings.MaxCompoundStreams, maxStreamCount: settings.MaxCompoundStreams,
+        maxStreamBytes: settings.MaxInputBytes, maxTotalStreamBytes: settings.MaxInputBytes, preserveResourceLimits: true);
 }
