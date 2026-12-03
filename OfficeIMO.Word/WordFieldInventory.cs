@@ -311,6 +311,9 @@ namespace OfficeIMO.Word {
 
             internal WordFieldInfo Info { get; }
             internal bool HasStoredResult { get; }
+
+            /// <summary>The element the field was read from.</summary>
+            internal OfficeXmlNode Source => _source;
         }
 
         private sealed class ComplexFieldBuilder {
