@@ -86,6 +86,26 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void RenderNativeParagraph(INativePdfFlow pdf, WordParagraph paragraph, (int Level, string Marker)? marker, Func<WordParagraph, (int Level, string Marker)?> getMarker, IReadOnlyList<int> footnoteNumbers, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, WordParagraph? nextParagraph) {
+            RenderNativeParagraphContent(pdf, paragraph, marker, getMarker, footnoteNumbers, footnoteNumbersById, options,
+                headingDestinations, nativeDefaults, nativeFontMap, nextParagraph, out NativeTrailingCharts trailingCharts);
+            // An inline chart that follows text in the same paragraph wraps below that text, as in Word.
+            RenderNativeRunCharts(pdf, trailingCharts.Drawings, trailingCharts.Align, 2D, trailingCharts.SpacingAfter, null);
+        }
+
+        private readonly struct NativeTrailingCharts {
+            internal NativeTrailingCharts(IReadOnlyList<OfficeDrawing> drawings, global::OfficeIMO.OfficeAlignment align, double spacingAfter) {
+                Drawings = drawings;
+                Align = align;
+                SpacingAfter = spacingAfter;
+            }
+
+            internal IReadOnlyList<OfficeDrawing> Drawings { get; }
+            internal global::OfficeIMO.OfficeAlignment Align { get; }
+            internal double SpacingAfter { get; }
+        }
+
+        private static void RenderNativeParagraphContent(INativePdfFlow pdf, WordParagraph paragraph, (int Level, string Marker)? marker, Func<WordParagraph, (int Level, string Marker)?> getMarker, IReadOnlyList<int> footnoteNumbers, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, WordParagraph? nextParagraph, out NativeTrailingCharts trailingCharts) {
+            trailingCharts = new NativeTrailingCharts(Array.Empty<OfficeDrawing>(), default, 0D);
             if (paragraph == null) {
                 return;
             }
@@ -170,9 +190,20 @@ namespace OfficeIMO.Word.Pdf {
             NativeObjectParagraphSpacing? objectSpacing = objectOnly
                 ? new NativeObjectParagraphSpacing(pdf, style, MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap))
                 : null;
+            bool currentChartFollowsText = currentChartRun != null && IsNativeRunAfterVisibleText(runs, currentChartRun, paragraph);
             OfficeDrawing? directChartDrawing = PrepareNativeChart(currentChartRun?.Chart, options, "body paragraph chart");
-            List<OfficeDrawing> runChartDrawings = PrepareNativeRunCharts(runs, options, currentChartRun);
-            bool renderedChart = directChartDrawing != null || runChartDrawings.Count > 0;
+            List<OfficeDrawing> runChartDrawings = PrepareNativeRunCharts(runs, options, currentChartRun, paragraph,
+                out List<OfficeDrawing> followingChartDrawings);
+            if (directChartDrawing != null && currentChartFollowsText) {
+                followingChartDrawings.Insert(0, directChartDrawing);
+                directChartDrawing = null;
+            }
+            if (followingChartDrawings.Count > 0) {
+                // The charts take the paragraph's spacing after, since they end the paragraph.
+                trailingCharts = new NativeTrailingCharts(followingChartDrawings, objectAlign, style.SpacingAfter?.ToPoints() ?? 0D);
+                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
+            }
+            bool renderedChart = directChartDrawing != null || runChartDrawings.Count > 0 || followingChartDrawings.Count > 0;
             if (directChartDrawing != null) {
                 RenderNativeFlowObject(pdf, objectSpacing, flow => flow.Drawing(directChartDrawing, objectAlign,
                     spacingBefore: objectOnly ? 0D : 2D,
@@ -837,9 +868,13 @@ namespace OfficeIMO.Word.Pdf {
             return renderedFlowObject;
         }
 
-        private static List<OfficeDrawing> PrepareNativeRunCharts(IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, WordParagraph? currentChartRun) {
+        private static List<OfficeDrawing> PrepareNativeRunCharts(IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options,
+            WordParagraph? currentChartRun, WordParagraph paragraph, out List<OfficeDrawing> followingText) {
             var drawings = new List<OfficeDrawing>();
+            followingText = new List<OfficeDrawing>();
+            bool afterText = false;
             foreach (WordParagraph run in runs) {
+                if (!afterText && IsNativeVisibleTextRun(run, paragraph)) afterText = true;
                 // Only the selected view has already been dispatched. Other views
                 // can share its source run while owning different drawings.
                 if (ReferenceEquals(run, currentChartRun)) {
@@ -848,11 +883,22 @@ namespace OfficeIMO.Word.Pdf {
 
                 OfficeDrawing? drawing = PrepareNativeChart(run.Chart, options, "body paragraph chart run");
                 if (drawing != null) {
-                    drawings.Add(drawing);
+                    (afterText ? followingText : drawings).Add(drawing);
                 }
             }
             return drawings;
         }
+
+        private static bool IsNativeRunAfterVisibleText(IReadOnlyList<WordParagraph> runs, WordParagraph target, WordParagraph paragraph) {
+            foreach (WordParagraph run in runs) {
+                if (ReferenceEquals(run, target)) return false;
+                if (IsNativeVisibleTextRun(run, paragraph)) return true;
+            }
+            return false;
+        }
+
+        private static bool IsNativeVisibleTextRun(WordParagraph run, WordParagraph paragraph) =>
+            run.Chart == null && IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text);
 
         private static void RenderNativeRunCharts(INativePdfFlow pdf, IReadOnlyList<OfficeDrawing> drawings, global::OfficeIMO.OfficeAlignment align, double spacingBefore, double spacingAfter, NativeObjectParagraphSpacing? paragraphSpacing) {
             for (int index = 0; index < drawings.Count; index++) {

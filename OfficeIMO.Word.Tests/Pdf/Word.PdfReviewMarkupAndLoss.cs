@@ -1,0 +1,215 @@
+using System.IO.Compression;
+using System.Text;
+using OfficeIMO;
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+public partial class Word {
+    private const string ReviewMarkupWordNamespaces =
+        "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" " +
+        "xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" " +
+        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
+
+    private const string ReviewMarkupRevision = "w:author=\"Reviewer\" w:date=\"2026-12-03T21:09:00Z\"";
+
+    private const string ReviewMarkupQuadraticFormula =
+        "<m:oMath><m:r><m:t>x=</m:t></m:r><m:f><m:num><m:r><m:t>-b</m:t></m:r></m:num><m:den><m:r><m:t>2a</m:t></m:r></m:den></m:f></m:oMath>";
+
+    [Fact]
+    public void SaveAsPdf_MarkupShowsParagraphDeletedAsAWholeAndFinalLeavesNoLine() {
+        string body =
+            "<w:p><w:r><w:t>Paragraph one stays.</w:t></w:r></w:p>" +
+            "<w:p><w:r><w:t>Paragraph two stays.</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:rPr><w:del w:id=\"3\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr>" +
+            "<w:del w:id=\"4\" " + ReviewMarkupRevision + "><w:r><w:delText>Paragraph three is deleted.</w:delText></w:r></w:del></w:p>" +
+            "<w:p><w:r><w:t>Paragraph four stays.</w:t></w:r></w:p>";
+
+        using (WordDocument markup = LoadReviewMarkupDocument(body)) {
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(markup, WordPdfTrackedChangeView.Markup);
+            var words = pdf.GetPage(1).GetWords().ToList();
+            var three = Assert.Single(words, word => word.Text == "three");
+            Assert.True(IsReviewMarkupColor(three), "The deleted paragraph is drawn in the revision colour.");
+            double two = Assert.Single(words, word => word.Text == "two").BoundingBox.Bottom;
+            double four = Assert.Single(words, word => word.Text == "four").BoundingBox.Bottom;
+            Assert.True(two > three.BoundingBox.Bottom && three.BoundingBox.Bottom > four);
+        }
+
+        using (WordDocument final = LoadReviewMarkupDocument(body)) {
+            using PdfPigDocument pdf = OpenReviewMarkupPdf(final, WordPdfTrackedChangeView.Final);
+            var words = pdf.GetPage(1).GetWords().ToList();
+            Assert.DoesNotContain(words, word => word.Text == "three");
+            double one = Assert.Single(words, word => word.Text == "one").BoundingBox.Bottom;
+            double two = Assert.Single(words, word => word.Text == "two").BoundingBox.Bottom;
+            double four = Assert.Single(words, word => word.Text == "four").BoundingBox.Bottom;
+            Assert.Equal(one - two, two - four, 1);
+        }
+    }
+
+    [Fact]
+    public void SaveAsPdf_MarkupShowsDeletedTableRowText() {
+        static string Cell(string text, bool deleted) => deleted
+            ? "<w:tc><w:p><w:pPr><w:rPr><w:del w:id=\"20\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr>" +
+              "<w:del w:id=\"21\" " + ReviewMarkupRevision + "><w:r><w:delText>" + text + "</w:delText></w:r></w:del></w:p></w:tc>"
+            : "<w:tc><w:p><w:r><w:t>" + text + "</w:t></w:r></w:p></w:tc>";
+        string body =
+            "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"3000\"/></w:tblGrid>" +
+            "<w:tr>" + Cell("Alpha", false) + Cell("1", false) + "</w:tr>" +
+            "<w:tr><w:trPr><w:del w:id=\"19\" " + ReviewMarkupRevision + "/></w:trPr>" + Cell("Beta", true) + Cell("2", true) + "</w:tr>" +
+            "<w:tr>" + Cell("Gamma", false) + Cell("3", false) + "</w:tr>" +
+            "</w:tbl><w:p/>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        var beta = Assert.Single(words, word => word.Text == "Beta");
+        Assert.True(IsReviewMarkupColor(beta));
+        Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "2")));
+        Assert.False(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "Gamma")));
+    }
+
+    [Fact]
+    public void SaveAsPdf_MarkupKeepsRevisionsInParagraphWithEquation() {
+        string body =
+            "<w:p><w:ins w:id=\"1\" " + ReviewMarkupRevision + "><w:r><w:t xml:space=\"preserve\">Inserted text: </w:t></w:r></w:ins>" +
+            ReviewMarkupQuadraticFormula +
+            "<w:del w:id=\"2\" " + ReviewMarkupRevision + "><w:r><w:delText xml:space=\"preserve\"> removed</w:delText></w:r></w:del></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfTrackedChangeView.Markup);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "Inserted")));
+        Assert.True(IsReviewMarkupColor(Assert.Single(words, word => word.Text == "removed")));
+        Assert.False(IsReviewMarkupColor(Assert.Single(words, word => word.Text.StartsWith("x=", StringComparison.Ordinal))));
+    }
+
+    [Theory]
+    [InlineData(WordPdfTrackedChangeView.Final)]
+    [InlineData(WordPdfTrackedChangeView.Markup)]
+    public void SaveAsPdf_ReportsCommentsThatThePdfLeavesOut(WordPdfTrackedChangeView view) {
+        string body =
+            "<w:p><w:commentRangeStart w:id=\"0\"/><w:r><w:t>Commented words.</w:t></w:r><w:commentRangeEnd w:id=\"0\"/>" +
+            "<w:r><w:commentReference w:id=\"0\"/></w:r><w:r><w:commentReference w:id=\"1\"/></w:r></w:p>";
+        string comments = "<w:comments " + ReviewMarkupWordNamespaces + ">" +
+            "<w:comment w:id=\"0\" " + ReviewMarkupRevision + "><w:p><w:r><w:t>First comment</w:t></w:r></w:p></w:comment>" +
+            "<w:comment w:id=\"1\" " + ReviewMarkupRevision + "><w:p><w:r><w:t>A reply</w:t></w:r></w:p></w:comment>" +
+            "</w:comments>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body, comments);
+        using (document.ToPdf(new WordPdfExportOptions { TrackedChanges = view }, out OfficeConversionReport report)) {
+            OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
+            Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
+            Assert.StartsWith("2 comment(s)", diagnostic.Message, StringComparison.Ordinal);
+            Assert.True(report.HasLoss);
+        }
+    }
+
+    [Fact]
+    public void SaveAsPdf_ReportsEquationsWrittenAsLinearText() {
+        string body =
+            "<w:p><w:r><w:t xml:space=\"preserve\">Inline: </w:t></w:r>" + ReviewMarkupQuadraticFormula + "</w:p>" +
+            "<w:p><m:oMathPara>" + ReviewMarkupQuadraticFormula + "</m:oMathPara></w:p>";
+
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using (document.ToPdf(null, out OfficeConversionReport report)) {
+            OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "native-equation-linear-text");
+            Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
+            Assert.StartsWith("2 equation(s)", diagnostic.Message, StringComparison.Ordinal);
+            Assert.True(report.HasLoss);
+        }
+
+        using WordDocument plain = LoadReviewMarkupDocument("<w:p><w:r><w:t>No equations.</w:t></w:r></w:p>");
+        using (plain.ToPdf(null, out OfficeConversionReport plainReport)) {
+            Assert.DoesNotContain(plainReport.Diagnostics, item => item.Code is "native-equation-linear-text" or "comments-omitted");
+        }
+    }
+
+    [Fact]
+    public void SaveAsPdf_InlineChartAfterTextIsDrawnBelowThatText() {
+        var package = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            source.AddParagraph("TextBeforeChart");
+            WordChart chart = source.AddChart("ChartAfterText", false, OfficeLength.Pixels(360), OfficeLength.Pixels(180));
+            chart.AddPie("Passed", 4);
+            chart.AddPie("Failed", 2);
+            source.AddParagraph("ParagraphAfterChart");
+            source.Save(package);
+        }
+        // Word writes the chart as a run at the end of the text's own paragraph.
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string xml = ReadReviewMarkupEntry(archive, "word/document.xml");
+            int textEnd = xml.IndexOf("</w:p>", xml.IndexOf("TextBeforeChart", StringComparison.Ordinal), StringComparison.Ordinal);
+            int chartParagraph = xml.IndexOf("<w:p", textEnd + 1, StringComparison.Ordinal);
+            int chartRun = xml.IndexOf("<w:r>", chartParagraph, StringComparison.Ordinal);
+            if (chartRun < 0) chartRun = xml.IndexOf("<w:r ", chartParagraph, StringComparison.Ordinal);
+            ReplaceReviewMarkupEntry(archive, "word/document.xml", xml.Remove(textEnd, chartRun - textEnd));
+        }
+        package.Position = 0;
+        using WordDocument document = WordDocument.Load(package);
+        Assert.Contains(document.Paragraphs, item => item.Chart != null &&
+            document.Paragraphs.Any(other => other.Node() == item.Node() && other.Text == "TextBeforeChart"));
+
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        double text = Assert.Single(words, word => word.Text == "TextBeforeChart").BoundingBox.Bottom;
+        double title = Assert.Single(words, word => word.Text == "ChartAfterText").BoundingBox.Bottom;
+        double after = Assert.Single(words, word => word.Text == "ParagraphAfterChart").BoundingBox.Bottom;
+        Assert.True(text > title, "The paragraph text comes before the chart that follows it.");
+        Assert.True(title > after);
+    }
+
+    private static PdfPigDocument OpenReviewMarkupPdf(WordDocument document, WordPdfTrackedChangeView view) =>
+        PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { TrackedChanges = view })
+            .ToBytes(new PdfSaveOptions { AllowLoss = true }));
+
+    private static bool IsReviewMarkupColor(UglyToad.PdfPig.Content.Word word) {
+        var (r, g, b) = word.Letters[0].Color.ToRGBValues();
+        return r > 0.6 && g < 0.2 && b < 0.2;
+    }
+
+    /// <summary>
+    /// Loads a document whose body (and optional comments part) is the given WordprocessingML,
+    /// written the way Word saves revisions, so the tests read the same markup as a Word file.
+    /// </summary>
+    private static WordDocument LoadReviewMarkupDocument(string bodyXml, string? commentsXml = null) {
+        var package = new MemoryStream();
+        using (WordDocument template = WordDocument.Create()) {
+            template.AddParagraph("placeholder");
+            template.Save(package);
+        }
+
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            ReplaceReviewMarkupEntry(archive, "word/document.xml",
+                "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document " + ReviewMarkupWordNamespaces + "><w:body>" +
+                bodyXml + "<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
+            if (commentsXml != null) {
+                ReplaceReviewMarkupEntry(archive, "word/comments.xml",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + commentsXml);
+                string relationships = ReadReviewMarkupEntry(archive, "word/_rels/document.xml.rels");
+                ReplaceReviewMarkupEntry(archive, "word/_rels/document.xml.rels", relationships.Replace("</Relationships>",
+                    "<Relationship Id=\"rIdReviewComments\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments\" Target=\"comments.xml\"/></Relationships>"));
+                string contentTypes = ReadReviewMarkupEntry(archive, "[Content_Types].xml");
+                ReplaceReviewMarkupEntry(archive, "[Content_Types].xml", contentTypes.Replace("</Types>",
+                    "<Override PartName=\"/word/comments.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml\"/></Types>"));
+            }
+        }
+
+        package.Position = 0;
+        return WordDocument.Load(package);
+    }
+
+    private static string ReadReviewMarkupEntry(ZipArchive archive, string name) {
+        using var reader = new StreamReader(archive.GetEntry(name)!.Open(), Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+
+    private static void ReplaceReviewMarkupEntry(ZipArchive archive, string name, string content) {
+        archive.GetEntry(name)?.Delete();
+        using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+        writer.Write(content);
+    }
+}

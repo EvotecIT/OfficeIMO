@@ -126,7 +126,7 @@ public static partial class OfficeChartDrawingRenderer {
                 var points = new List<OfficePoint> {
                     new OfficePoint(sliceCenterX, sliceCenterY)
                 };
-                int segments = Math.Max(2, (int)Math.Ceiling(sweep / (Math.PI / 18D)));
+                int segments = GetRadialArcSegmentCount(radius, sweep);
                 for (int segment = 0; segment <= segments; segment++) {
                     double angle = start + sweep * segment / segments;
                     points.Add(new OfficePoint(
@@ -426,11 +426,27 @@ public static partial class OfficeChartDrawingRenderer {
         return maximum;
     }
 
+    // Largest distance, in points, between a slice edge chord and the true arc. Below a
+    // fiftieth of a point the straight segments cannot be seen on screen or in print.
+    private const double RadialArcChordTolerance = 0.02D;
+    private const int MaximumRadialArcSegments = 2048;
+
+    /// <summary>
+    /// Number of straight segments that keep a polygonal arc within <see cref="RadialArcChordTolerance"/>
+    /// of the circle, so large pie and doughnut slices keep a smooth edge.
+    /// </summary>
+    internal static int GetRadialArcSegmentCount(double radius, double sweep) {
+        if (!(radius > RadialArcChordTolerance) || !(sweep > 0D) || double.IsInfinity(radius) || double.IsInfinity(sweep)) return 2;
+        double maximumStep = 2D * Math.Acos(1D - RadialArcChordTolerance / radius);
+        double segments = Math.Ceiling(sweep / maximumStep);
+        return (int)Math.Max(2D, Math.Min(MaximumRadialArcSegments, segments));
+    }
+
     private static void AddPieSlice(OfficeDrawing drawing, double centerX, double centerY, double radius, double start, double sweep, OfficeColor color, OfficeChartPointStyle? pointStyle = null) {
         var points = new List<OfficePoint> {
             new OfficePoint(centerX, centerY)
         };
-        int segments = Math.Max(2, (int)Math.Ceiling(sweep / (Math.PI / 18D)));
+        int segments = GetRadialArcSegmentCount(radius, sweep);
         for (int segment = 0; segment <= segments; segment++) {
             double angle = start + sweep * segment / segments;
             points.Add(new OfficePoint(
@@ -447,7 +463,7 @@ public static partial class OfficeChartDrawingRenderer {
             return;
         }
 
-        int segments = Math.Max(2, (int)Math.Ceiling(sweep / (Math.PI / 18D)));
+        int segments = GetRadialArcSegmentCount(outerRadius, sweep);
         var points = new List<OfficePoint>((segments + 1) * 2);
         for (int segment = 0; segment <= segments; segment++) {
             double angle = start + sweep * segment / segments;
