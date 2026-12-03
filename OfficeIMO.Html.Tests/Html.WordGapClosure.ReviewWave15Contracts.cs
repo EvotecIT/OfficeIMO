@@ -18,12 +18,12 @@ public partial class HtmlWordGapClosure {
         WordParagraph before = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "before");
         WordParagraph image = Assert.Single(
             document.Paragraphs,
-            paragraph => paragraph._paragraph.Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
+            paragraph => WordPackageFixture.Xml(paragraph).Descendants<DocumentFormat.OpenXml.Wordprocessing.Drawing>().Any());
         WordParagraph after = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "after");
 
-        Assert.NotSame(before._paragraph, image._paragraph);
-        Assert.NotSame(image._paragraph, after._paragraph);
-        Assert.NotSame(before._paragraph, after._paragraph);
+        Assert.NotEqual(before.ParagraphNode, image.ParagraphNode);
+        Assert.NotEqual(image.ParagraphNode, after.ParagraphNode);
+        Assert.NotEqual(before.ParagraphNode, after.ParagraphNode);
     }
 
     [Fact]

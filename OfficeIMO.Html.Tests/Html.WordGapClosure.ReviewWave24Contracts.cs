@@ -65,15 +65,16 @@ public partial class HtmlWordGapClosure {
 
     [Fact]
     public void WordToHtml_ExactMarkedTextShadingBesideAnEquationIsAppliedToTheMarkElement() {
-        using WordDocument document = WordDocument.Create();
-        WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.Append(
-            new Run(
-                new RunProperties(
-                    new RunStyle { Val = "HtmlMarkedText" },
-                    new Shading { Val = ShadingPatternValues.Clear, Fill = "FF0000" }),
-                new Text("Text")),
-            new M.OfficeMath(new M.Run(new M.Text("x"))));
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph();
+        using WordDocument document = WordPackageFixture.Edit(source, package =>
+            WordPackageFixture.Body(package).Elements<Paragraph>().Last().Append(
+                new Run(
+                    new RunProperties(
+                        new RunStyle { Val = "HtmlMarkedText" },
+                        new Shading { Val = ShadingPatternValues.Clear, Fill = "FF0000" }),
+                    new Text("Text")),
+                new M.OfficeMath(new M.Run(new M.Text("x")))));
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true });
 

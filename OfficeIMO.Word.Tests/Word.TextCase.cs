@@ -1,5 +1,7 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using M = DocumentFormat.OpenXml.Math;
 using W = DocumentFormat.OpenXml.Wordprocessing;
@@ -95,25 +97,22 @@ public partial class Word {
         }
 
         WordParagraph hyperlinkOwner = document.AddParagraph();
-        var hyperlink = new W.Hyperlink(Bold("MIXED "), Italic("LINK"));
-        hyperlinkOwner._paragraph.Append(hyperlink);
-        new WordParagraph(document, hyperlinkOwner._paragraph, hyperlink)
+        hyperlinkOwner.Edit(p => p.Append(new W.Hyperlink(Bold("MIXED "), Italic("LINK"))));
+        WordParagraph.WrapHyperlink(document, hyperlinkOwner.ParagraphNode, hyperlinkOwner.ParagraphNode.Child(WordXml.W, "hyperlink"))
             .TransformTextCase(OfficeTextCase.Lowercase);
-        AssertRuns(hyperlink.Elements<W.Run>(), "mixed ", "link");
+        AssertRuns(hyperlinkOwner.Xml().Elements<W.Hyperlink>().Single().Elements<W.Run>(), "mixed ", "link");
 
         WordParagraph fieldOwner = document.AddParagraph();
-        var field = new W.SimpleField(Bold("FIELD "), Italic("VALUE")) { Instruction = " AUTHOR " };
-        fieldOwner._paragraph.Append(field);
-        new WordParagraph(document, fieldOwner._paragraph, field)
+        fieldOwner.Edit(p => p.Append(new W.SimpleField(Bold("FIELD "), Italic("VALUE")) { Instruction = " AUTHOR " }));
+        WordParagraph.WrapField(document, fieldOwner.ParagraphNode, fieldOwner.ParagraphNode.Child(WordXml.W, "fldSimple"), runs: null)
             .TransformTextCase(OfficeTextCase.Lowercase);
-        AssertRuns(field.Elements<W.Run>(), "field ", "value");
+        AssertRuns(fieldOwner.Xml().Elements<W.SimpleField>().Single().Elements<W.Run>(), "field ", "value");
 
         WordParagraph controlOwner = document.AddParagraph();
-        var control = new W.SdtRun(new W.SdtProperties(), new W.SdtContentRun(Bold("CONTROL "), Italic("VALUE")));
-        controlOwner._paragraph.Append(control);
-        new WordParagraph(document, controlOwner._paragraph, control)
+        controlOwner.Edit(p => p.Append(new W.SdtRun(new W.SdtProperties(), new W.SdtContentRun(Bold("CONTROL "), Italic("VALUE")))));
+        WordParagraph.WrapContentControl(document, controlOwner.ParagraphNode, controlOwner.ParagraphNode.Child(WordXml.W, "sdt"))
             .TransformTextCase(OfficeTextCase.Lowercase);
-        AssertRuns(control.Descendants<W.Run>(), "control ", "value");
+        AssertRuns(controlOwner.Xml().Elements<W.SdtRun>().Single().Descendants<W.Run>(), "control ", "value");
 
         WordParagraph complexOwner = document.AddParagraph();
         var complexRuns = new List<W.Run> {
@@ -124,10 +123,21 @@ public partial class Word {
             Italic("VALUE"),
             new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })
         };
-        complexOwner._paragraph.Append(complexRuns);
-        new WordParagraph(document, complexOwner._paragraph, complexRuns)
+        complexOwner.Edit(p => p.Append(complexRuns));
+        WordParagraph.WrapField(document, complexOwner.ParagraphNode, default, TrailingRuns(complexOwner, complexRuns.Count))
             .TransformTextCase(OfficeTextCase.Lowercase);
+        complexRuns = TrailingRunsXml(complexOwner, complexRuns.Count);
         AssertRuns(complexRuns.Skip(3).Take(2), "complex ", "value");
         Assert.Equal(" AUTHOR ", complexRuns[1].InnerText);
+    }
+
+    private static List<OfficeXmlNode> TrailingRuns(WordParagraph paragraph, int count) {
+        List<OfficeXmlNode> runs = paragraph.ParagraphNode.Children(WordXml.W, "r").ToList();
+        return runs.Skip(runs.Count - count).ToList();
+    }
+
+    private static List<W.Run> TrailingRunsXml(WordParagraph paragraph, int count) {
+        List<W.Run> runs = paragraph.Xml().Elements<W.Run>().ToList();
+        return runs.Skip(runs.Count - count).ToList();
     }
 }

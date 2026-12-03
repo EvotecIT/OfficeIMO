@@ -3,7 +3,9 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using DocumentFormat.OpenXml.Bibliography;
+using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 
 namespace OfficeIMO.Tests {
@@ -481,7 +483,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "FieldTextNestedComplexFieldResult.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                var paragraph = document.AddParagraph()._paragraph;
+                WordParagraph paragraph = document.AddParagraph();
                 var runs = new List<Run> {
                     new Run(new FieldChar { FieldCharType = FieldCharValues.Begin }),
                     new Run(new FieldCode(" QUOTE ") { Space = SpaceProcessingModeValues.Preserve }),
@@ -495,9 +497,11 @@ namespace OfficeIMO.Tests {
                     new Run(new Text(" outer end") { Space = SpaceProcessingModeValues.Preserve }),
                     new Run(new FieldChar { FieldCharType = FieldCharValues.End })
                 };
-                paragraph.Append(runs);
+                paragraph.Edit(p => p.Append(runs));
+                List<OfficeXmlNode> runNodes = paragraph.ParagraphNode.Children(WordXml.W, "r").ToList();
 
-                var fieldParagraph = new WordParagraph(document, paragraph, runs);
+                var fieldParagraph = WordParagraph.WrapField(document, paragraph.ParagraphNode, default,
+                    runNodes.Skip(runNodes.Count - runs.Count).ToList());
                 fieldParagraph.Text = "Merged";
                 document.Save();
             }

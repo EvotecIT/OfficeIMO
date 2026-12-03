@@ -26,14 +26,14 @@ public partial class HtmlWordGapClosure {
 
     [Fact]
     public void WordToHtml_CharacterStyleHighlightTakesPrecedenceOverRunShading() {
-        using WordDocument document = WordDocument.Create();
-        document._wordprocessingDocument.MainDocumentPart!.StyleDefinitionsPart!.Styles!.Append(
+        using WordDocument source = WordDocument.Create();
+        using WordDocument document = WordPackageFixture.Edit(source, package => WordPackageFixture.Styles(package).Append(
             new Style(
                 new StyleName { Val = "Styled highlight" },
                 new StyleRunProperties(new Highlight { Val = HighlightColorValues.Yellow })) {
                 Type = StyleValues.Character,
                 StyleId = "StyledHighlight"
-            });
+            }));
         WordParagraph run = document.AddParagraph("Layered");
         run.SetCharacterStyleId("StyledHighlight");
         run.BackgroundColor = OfficeColor.Parse("FF0000");

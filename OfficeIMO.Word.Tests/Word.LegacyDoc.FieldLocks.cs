@@ -95,9 +95,11 @@ public partial class Word {
     [InlineData(true)]
     public void LegacyDoc_FieldLocks_SurviveNativeModernAndNativeResaveAcrossStories(bool complex) {
         using WordDocument source = WordDocument.Create();
-        foreach (W.Paragraph paragraph in CreateFieldFormattingStories(source)) {
-            AppendLockedDateCache(paragraph, complex, locked: true, "FIRST", "SECOND");
-            AppendLockedDateCache(paragraph, complex, locked: false, "OPEN", "CACHE");
+        foreach (WordParagraph paragraph in CreateFieldFormattingStoryParagraphs(source)) {
+            paragraph.Edit(paragraphXml => {
+                AppendLockedDateCache(paragraphXml, complex, locked: true, "FIRST", "SECOND");
+                AppendLockedDateCache(paragraphXml, complex, locked: false, "OPEN", "CACHE");
+            });
         }
         string first = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
         string second = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");

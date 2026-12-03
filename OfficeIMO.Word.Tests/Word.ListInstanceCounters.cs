@@ -123,23 +123,6 @@ public partial class Word {
         Assert.Empty(document.ValidateDocument());
     }
 
-    // Word.ListRestartRules still edits the live numbering part through this overload.
-    private static WordDocument CreateListInstanceCounterControl(out WordParagraph[] items, out Numbering numbering, out NumberingInstance second, int count = 4) {
-        WordDocument document = WordDocument.Create();
-        WordList list = document.AddList(WordListStyle.Numbered);
-        list.Numbering.Levels[0].StartNumberingValue = 12;
-        foreach (int index in Enumerable.Range(0, count)) list.AddItem("ITEM-" + (char)('A' + index));
-        numbering = document._wordprocessingDocument.MainDocumentPart!.NumberingDefinitionsPart!.Numbering!;
-        NumberingInstance first = numbering.Elements<NumberingInstance>().Single();
-        first.RemoveAllChildren<LevelOverride>();
-        second = (NumberingInstance)first.CloneNode(true);
-        second.NumberID = 2;
-        numbering.Append(second);
-        items = document.Paragraphs.Where(item => item.Text.StartsWith("ITEM-", StringComparison.Ordinal)).ToArray();
-        foreach (WordParagraph item in items.Skip(2)) item._paragraph.ParagraphProperties!.NumberingProperties!.NumberingId!.Val = 2;
-        return document;
-    }
-
     private static WordDocument CreateListInstanceCounterControl(out WordParagraph[] items, int count = 4) {
         WordDocument document = WordDocument.Create();
         WordList list = document.AddList(WordListStyle.Numbered);

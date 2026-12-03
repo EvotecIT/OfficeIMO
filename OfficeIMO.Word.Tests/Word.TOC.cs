@@ -1,6 +1,7 @@
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using Color = OfficeIMO.OfficeColor;
 
@@ -31,9 +32,11 @@ namespace OfficeIMO.Tests {
             Assert.True(loaded.IsSdkDeferred);
 #endif
 
-            var glossary = loaded._wordprocessingDocument.MainDocumentPart!.GlossaryDocumentPart!.GlossaryDocument!;
-            Text placeholder = Assert.Single(glossary.Descendants<Text>(), text => text.Text == "No headings");
-            placeholder.Text = "Updated through Open XML";
+            WordPartView glossaryPart = Assert.Single(WordPackageXml.Parts(loaded, WordPackageXml.GlossaryRelationshipType));
+            WordPartXml.EditPart(loaded, glossaryPart, xml => new DocumentFormat.OpenXml.Wordprocessing.GlossaryDocument(xml), glossary => {
+                Text placeholder = Assert.Single(glossary.Descendants<Text>(), text => text.Text == "No headings");
+                placeholder.Text = "Updated through Open XML";
+            });
             loaded.Dispose();
             Assert.Equal("Updated through Open XML", stored.TextNoContent);
 

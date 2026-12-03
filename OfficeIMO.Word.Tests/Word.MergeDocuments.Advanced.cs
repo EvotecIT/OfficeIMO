@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
 
             destination.AppendDocument(source);
             destination.AddParagraph("Between appends");
-            AssertTerminalExtensions(destination.BodyRoot, "Source extension", "Destination extension");
+            AssertTerminalExtensions(WordPartXml.Body(destination), "Source extension", "Destination extension");
 
             using WordDocument next = WordDocument.Create();
             next.AddParagraph("Next source");
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             AddExtension(next, "Next source second extension");
             destination.AppendDocument(next);
             string[] expected = { "Next source first extension", "Next source second extension", "Source extension", "Destination extension" };
-            AssertTerminalExtensions(destination.BodyRoot, expected);
+            AssertTerminalExtensions(WordPartXml.Body(destination), expected);
             using var bytes = new MemoryStream(destination.ToBytes());
             using WordprocessingDocument saved = WordprocessingDocument.Open(bytes, false);
             AssertTerminalExtensions(saved.MainDocumentPart!.Document.Body!, expected);
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
             static void AddExtension(WordDocument document, string text) {
                 var markup = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:merge-trivia");
                 markup.Append(new Paragraph(new Run(new Text(text))));
-                document.BodyRoot.Append(markup);
+                WordPartXml.EditBody(document, body => body.Append(markup));
             }
         }
 

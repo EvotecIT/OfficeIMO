@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
 
             const int ExpectedControlCount = 7; // 1 SDT + checkbox + date picker + dropdown + combo + picture + repeating section
 
-            var ids = document._document
+            var ids = WordPartXml.Document(document)
                 .Descendants<SdtId>()
                 .Select(id => id.Val?.Value)
                 .Where(val => val.HasValue)
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
 
                     document.Save();
 
-                    initialMaxId = document._document
+                    initialMaxId = WordPartXml.Document(document)
                         .Descendants<SdtId>()
                         .Select(id => id.Val?.Value ?? 0)
                         .DefaultIfEmpty(0)
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
 
                     document.Save();
 
-                    var allIds = document._document
+                    var allIds = WordPartXml.Document(document)
                         .Descendants<SdtId>()
                         .Select(id => id.Val?.Value ?? 0)
                         .Where(id => id > 0)

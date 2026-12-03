@@ -28,14 +28,15 @@ public class WordHtmlTablePaintTests {
         Assert.Contains("border-spacing:0", style);
         Assert.Equal(before, SourceXml(document));
 
-        table._table.TableProperties!.TableCellSpacing = new TableCellSpacing { Type = TableWidthUnitValues.Dxa, Width = "100" };
-        before = SourceXml(document);
-        var spaced = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        using WordDocument spacedDocument = EditTableProperties(document, properties =>
+            properties.TableCellSpacing = new TableCellSpacing { Type = TableWidthUnitValues.Dxa, Width = "100" });
+        before = SourceXml(spacedDocument);
+        var spaced = new HtmlParser().ParseDocument(spacedDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
         string spacedStyle = spaced.QuerySelector("table")!.GetAttribute("style")!;
         Assert.Contains("border-collapse:separate", spacedStyle);
         Assert.Contains("border-spacing:5pt", spacedStyle);
         Assert.Equal(2, spaced.QuerySelectorAll("thead th[scope=col]").Length);
-        Assert.Equal(before, SourceXml(document));
+        Assert.Equal(before, SourceXml(spacedDocument));
     }
 
     [Theory]
@@ -43,21 +44,24 @@ public class WordHtmlTablePaintTests {
     [InlineData(true)]
     public void InheritedTableBackdropStaysSeparateFromCellNoFill(bool includeCss) {
         var theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(accent1: OfficeColor.Parse("#123456")));
-        using var document = WordDocument.Create(new WordCreateOptions { Theme = theme });
-        var table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-        table.Rows[0].Cells[0].Paragraphs[0].Text = "Backdrop";
-        table._table.TableProperties!.TableCellSpacing = new TableCellSpacing { Type = TableWidthUnitValues.Dxa, Width = "100" };
-        document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(
-            new Style(new StyleTableProperties(new Shading {
-                Val = ShadingPatternValues.Clear, Fill = "FF0000", ThemeFill = ThemeColorValues.Accent1
-            })) { Type = StyleValues.Table, StyleId = "BackdropBase" },
-            new Style(new BasedOn { Val = "BackdropBase" }, new StyleTableCellProperties(new Shading {
-                Val = ShadingPatternValues.Clear, Fill = "CC3300"
-            })) { Type = StyleValues.Table, StyleId = "BackdropChild" });
-        table.SetStyleId("BackdropChild");
-        table.Rows[0].Cells[0].SdkCell().TableCellProperties!.Shading = new Shading {
-            Val = ShadingPatternValues.Nil, Fill = "0000FF"
-        };
+        using var source = WordDocument.Create(new WordCreateOptions { Theme = theme });
+        source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].Text = "Backdrop";
+        using WordDocument styled = WordPackageFixture.Edit(source, package => {
+            WordPackageFixture.Body(package).Elements<Table>().Single().GetFirstChild<TableProperties>()!.TableCellSpacing =
+                new TableCellSpacing { Type = TableWidthUnitValues.Dxa, Width = "100" };
+            WordPackageFixture.Styles(package).Append(
+                new Style(new StyleTableProperties(new Shading {
+                    Val = ShadingPatternValues.Clear, Fill = "FF0000", ThemeFill = ThemeColorValues.Accent1
+                })) { Type = StyleValues.Table, StyleId = "BackdropBase" },
+                new Style(new BasedOn { Val = "BackdropBase" }, new StyleTableCellProperties(new Shading {
+                    Val = ShadingPatternValues.Clear, Fill = "CC3300"
+                })) { Type = StyleValues.Table, StyleId = "BackdropChild" });
+        });
+        styled.Tables[0].SetStyleId("BackdropChild");
+        using WordDocument document = WordPackageFixture.Edit(styled, package =>
+            WordPackageFixture.Body(package).Descendants<TableCell>().Single().TableCellProperties!.Shading = new Shading {
+                Val = ShadingPatternValues.Nil, Fill = "0000FF"
+            });
         Assert.Empty(document.ValidateDocument());
         string before = SourceXml(document);
 
@@ -66,29 +70,33 @@ public class WordHtmlTablePaintTests {
         Assert.Contains("background-color:transparent", inherited.QuerySelector("td")!.GetAttribute("style"));
         Assert.Equal(before, SourceXml(document));
 
-        table._table.TableProperties.Shading = new Shading { Val = ShadingPatternValues.Clear, Fill = "445566" };
-        before = SourceXml(document);
-        var direct = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        using WordDocument directDocument = EditTableProperties(document, properties =>
+            properties.Shading = new Shading { Val = ShadingPatternValues.Clear, Fill = "445566" });
+        before = SourceXml(directDocument);
+        var direct = new HtmlParser().ParseDocument(directDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
         Assert.Contains("background-color:#445566", direct.QuerySelector("table")!.GetAttribute("style"));
         Assert.Contains("background-color:transparent", direct.QuerySelector("td")!.GetAttribute("style"));
-        Assert.Equal(before, SourceXml(document));
+        Assert.Equal(before, SourceXml(directDocument));
 
-        table._table.TableProperties.Shading = new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" };
-        before = SourceXml(document);
-        var cleared = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        using WordDocument clearedDocument = EditTableProperties(directDocument, properties =>
+            properties.Shading = new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" });
+        before = SourceXml(clearedDocument);
+        var cleared = new HtmlParser().ParseDocument(clearedDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
         Assert.Contains("background-color:transparent", cleared.QuerySelector("table")!.GetAttribute("style"));
         Assert.Contains("background-color:transparent", cleared.QuerySelector("td")!.GetAttribute("style"));
-        Assert.Equal(before, SourceXml(document));
+        Assert.Equal(before, SourceXml(clearedDocument));
     }
 
     [Fact]
     public void UnsupportedSourceBorderPatternsAreReportedAndCanRejectLoss() {
-        using var document = WordDocument.Create();
-        var table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-        document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(new Style(
-            new StyleTableCellProperties(new TableCellBorders(new TopBorder {
-                Val = BorderValues.DotDash, Size = 8U, Color = "123456"
-            }))) { Type = StyleValues.Table, StyleId = "BorderPattern" });
+        using var source = WordDocument.Create();
+        source.AddTable(1, 1, WordTableStyle.TableNormal);
+        using WordDocument document = WordPackageFixture.Edit(source, package =>
+            WordPackageFixture.Styles(package).Append(new Style(
+                new StyleTableCellProperties(new TableCellBorders(new TopBorder {
+                    Val = BorderValues.DotDash, Size = 8U, Color = "123456"
+                }))) { Type = StyleValues.Table, StyleId = "BorderPattern" }));
+        var table = document.Tables[0];
         table.SetStyleId("BorderPattern");
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }, out var report);
@@ -104,12 +112,14 @@ public class WordHtmlTablePaintTests {
 
     [Fact]
     public void SourceDiagonalBordersAreReportedUnlessExplicitlyCleared() {
-        using var document = WordDocument.Create();
-        var table = document.AddTable(1, 1, WordTableStyle.TableNormal);
-        document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(new Style(
-            new StyleTableCellProperties(new TableCellBorders(new TopLeftToBottomRightCellBorder {
-                Val = BorderValues.Single, Size = 8U, Color = "123456"
-            }))) { Type = StyleValues.Table, StyleId = "DiagonalBorder" });
+        using var source = WordDocument.Create();
+        source.AddTable(1, 1, WordTableStyle.TableNormal);
+        using WordDocument document = WordPackageFixture.Edit(source, package =>
+            WordPackageFixture.Styles(package).Append(new Style(
+                new StyleTableCellProperties(new TableCellBorders(new TopLeftToBottomRightCellBorder {
+                    Val = BorderValues.Single, Size = 8U, Color = "123456"
+                }))) { Type = StyleValues.Table, StyleId = "DiagonalBorder" }));
+        var table = document.Tables[0];
         table.SetStyleId("DiagonalBorder");
         var cell = table.Rows[0].Cells[0];
         cell.Borders.TopRightToBottomLeftStyle = WordBorderStyle.Single;
@@ -130,8 +140,8 @@ public class WordHtmlTablePaintTests {
     [InlineData(true)]
     public void TablePaintUsesSourceInheritanceConditionsAndThemeEvenWithoutDefaultCss(bool includeCss) {
         var theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(accent1: OfficeColor.Parse("#123456")));
-        using var document = WordDocument.Create(new WordCreateOptions { Theme = theme });
-        var table = document.AddTable(5, 2, WordTableStyle.TableNormal);
+        using var source = WordDocument.Create(new WordCreateOptions { Theme = theme });
+        var table = source.AddTable(5, 2, WordTableStyle.TableNormal);
         table.ConditionalFormattingFirstRow = true;
         table.ConditionalFormattingLastRow = true;
         table.ConditionalFormattingFirstColumn = true;
@@ -154,10 +164,13 @@ public class WordHtmlTablePaintTests {
                 new Shading { Val = ShadingPatternValues.Clear, Fill = "222222" })) { Type = TableStyleOverrideValues.FirstColumn }) {
             Type = StyleValues.Table, StyleId = "DerivedPaint"
         };
-        document.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.Append(baseStyle, derived);
-        table.SetStyleId("DerivedPaint");
-        table.Rows[1].Cells[0].SdkCell().TableCellProperties!.Append(new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" });
-        table.Rows[3].Cells[0].SdkCell().TableCellProperties!.Append(new Shading { Val = ShadingPatternValues.Clear, Fill = "auto" });
+        using WordDocument styled = WordPackageFixture.Edit(source, package => WordPackageFixture.Styles(package).Append(baseStyle, derived));
+        styled.Tables[0].SetStyleId("DerivedPaint");
+        using WordDocument document = WordPackageFixture.Edit(styled, package => {
+            TableRow[] sourceRows = WordPackageFixture.Body(package).Descendants<TableRow>().ToArray();
+            sourceRows[1].Elements<TableCell>().First().TableCellProperties!.Append(new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" });
+            sourceRows[3].Elements<TableCell>().First().TableCellProperties!.Append(new Shading { Val = ShadingPatternValues.Clear, Fill = "auto" });
+        });
 
         var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
         var rows = html.QuerySelectorAll("tr").ToArray();
@@ -173,28 +186,31 @@ public class WordHtmlTablePaintTests {
         Assert.Contains("background-color:#00FF00", CellStyle(3, 1));
         Assert.Contains("background-color:#0000FF", CellStyle(4, 0));
 
-        table._table.TableProperties!.Shading = new Shading { Val = ShadingPatternValues.Clear, Fill = "333333" };
-        var directTableHtml = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        using WordDocument directDocument = EditTableProperties(document, properties =>
+            properties.Shading = new Shading { Val = ShadingPatternValues.Clear, Fill = "333333" });
+        var directTableHtml = new HtmlParser().ParseDocument(directDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
         Assert.Contains("background-color:#333333", directTableHtml.QuerySelectorAll("tr")[0].Children[0].GetAttribute("style"));
         Assert.Contains("background-color:transparent", directTableHtml.QuerySelectorAll("tr")[1].Children[0].GetAttribute("style"));
 
-        table._table.TableProperties.Shading = new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" };
-        var clearedTableHtml = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
+        using WordDocument clearedDocument = EditTableProperties(directDocument, properties =>
+            properties.Shading = new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" });
+        var clearedTableHtml = new HtmlParser().ParseDocument(clearedDocument.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = includeCss }));
         Assert.Contains("background-color:transparent", clearedTableHtml.QuerySelector("table")!.GetAttribute("style"));
         Assert.Contains("background-color:transparent", clearedTableHtml.QuerySelectorAll("tr")[0].Children[0].GetAttribute("style"));
     }
 
     [Fact]
     public void InheritedBordersFollowMergedCellFramesAndRetainExplicitNilAndNone() {
-        using var document = WordDocument.Create();
-        var table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-        table._table.TableProperties!.TableBorders = new TableBorders(
+        using var source = WordDocument.Create();
+        source.AddTable(2, 2, WordTableStyle.TableNormal);
+        using WordDocument document = EditTableProperties(source, properties => properties.TableBorders = new TableBorders(
             new TopBorder { Val = BorderValues.Single, Size = 8U, Color = "FF0000" },
             new LeftBorder { Val = BorderValues.Single, Size = 24U, Color = "0000FF" },
             new BottomBorder { Val = BorderValues.Single, Size = 16U, Color = "00FF00" },
             new RightBorder { Val = BorderValues.Single, Size = 32U, Color = "000000" },
             new InsideHorizontalBorder { Val = BorderValues.Dotted, Size = 2U, Color = "444444" },
-            new InsideVerticalBorder { Val = BorderValues.Dashed, Size = 1U, Color = "666666" });
+            new InsideVerticalBorder { Val = BorderValues.Dashed, Size = 1U, Color = "666666" }));
+        var table = document.Tables[0];
         table.MergeCells(0, 0, 2, 1);
         table.Rows[1].Cells[1].Borders.TopStyle = WordBorderStyle.Nil;
         table.Rows[1].Cells[1].Borders.LeftStyle = WordBorderStyle.None;
@@ -212,9 +228,13 @@ public class WordHtmlTablePaintTests {
         Assert.Contains("border-right:4pt solid #000000", last);
     }
 
-    private static string SourceXml(WordDocument document) {
-        var main = document.MainDocumentPartRoot;
+    private static string SourceXml(WordDocument document) => WordPackageFixture.Read(document, package => {
+        var main = package.MainDocumentPart!;
         return main.Document.OuterXml + main.StyleDefinitionsPart!.Styles!.OuterXml + main.ThemePart!.Theme.OuterXml +
             main.DocumentSettingsPart!.Settings!.OuterXml;
-    }
+    });
+
+    private static WordDocument EditTableProperties(WordDocument document, Action<TableProperties> edit) =>
+        WordPackageFixture.Edit(document, package =>
+            edit(WordPackageFixture.Body(package).Elements<Table>().Single().GetFirstChild<TableProperties>()!));
 }

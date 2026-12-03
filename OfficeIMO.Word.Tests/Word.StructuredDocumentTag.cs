@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Word.OpenXml;
 using Xunit;
 using DocumentFormat.OpenXml.Wordprocessing;
 
@@ -145,9 +146,13 @@ namespace OfficeIMO.Tests {
                 sdtRun.Append(properties);
                 sdtRun.Append(new SdtContentRun());
 
-                var paragraph = new Paragraph(sdtRun);
-                var wordParagraph = new WordParagraph(document, paragraph, sdtRun);
-                document.AddParagraph(wordParagraph);
+                WordParagraph host = document.AddParagraph();
+                host.Edit(paragraph => {
+                    paragraph.RemoveAllChildren<Run>();
+                    paragraph.Append(sdtRun);
+                });
+                var wordParagraph = WordParagraph.WrapContentControl(document, host.ParagraphNode, host.ParagraphNode.Child(WordXml.W, "sdt"));
+                SdtRun Sdt() => host.Xml().Elements<SdtRun>().Single();
 
                 var sdt = wordParagraph.StructuredDocumentTag;
                 Assert.NotNull(sdt);
@@ -156,14 +161,14 @@ namespace OfficeIMO.Tests {
                 sdt.Text = "New text";
 
                 Assert.Equal("New text", sdt.Text);
-                var run = sdtRun.SdtContentRun?.GetFirstChild<Run>();
+                var run = Sdt().SdtContentRun?.GetFirstChild<Run>();
                 Assert.NotNull(run);
                 Assert.Equal("New text", run!.GetFirstChild<Text>()?.Text);
 
                 wordParagraph.Text = "Paragraph setter text";
 
-                Assert.Empty(sdtRun.Elements<Run>());
-                run = sdtRun.SdtContentRun?.GetFirstChild<Run>();
+                Assert.Empty(Sdt().Elements<Run>());
+                run = Sdt().SdtContentRun?.GetFirstChild<Run>();
                 Assert.NotNull(run);
                 Assert.Equal("Paragraph setter text", run!.GetFirstChild<Text>()?.Text);
 

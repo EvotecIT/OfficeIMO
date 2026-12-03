@@ -391,16 +391,17 @@ public partial class HtmlWordGapClosure {
 
     [Fact]
     public void WordToHtml_ThemeRunShading_UsesResolvedThemeColorInsteadOfFallbackFill() {
-        using WordDocument document = WordDocument.Create();
-        A.ColorScheme scheme = document.MainDocumentPartRoot.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
-        A.Accent1Color accent = scheme.GetFirstChild<A.Accent1Color>()!;
-        accent.RemoveAllChildren();
-        accent.Append(new A.RgbColorModelHex { Val = "000000" });
-
-        WordParagraph run = document.AddParagraph("Themed");
-        run.BackgroundColor = OfficeColor.Parse("FFFFFF");
-        run._runProperties!.Shading!.ThemeFill = ThemeColorValues.Accent1;
-        run._runProperties.Shading.ThemeFillTint = "80";
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("Themed").BackgroundColor = OfficeColor.Parse("FFFFFF");
+        using WordDocument document = WordPackageFixture.Edit(source, package => {
+            A.ColorScheme scheme = package.MainDocumentPart!.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
+            A.Accent1Color accent = scheme.GetFirstChild<A.Accent1Color>()!;
+            accent.RemoveAllChildren();
+            accent.Append(new A.RgbColorModelHex { Val = "000000" });
+            Shading shading = WordPackageFixture.Body(package).Descendants<RunProperties>().Single().Shading!;
+            shading.ThemeFill = ThemeColorValues.Accent1;
+            shading.ThemeFillTint = "80";
+        });
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true, IncludeDefaultCss = false });
 
@@ -410,11 +411,13 @@ public partial class HtmlWordGapClosure {
 
     [Fact]
     public void WordToHtml_SolidRunShading_UsesForegroundColorInsteadOfFill() {
-        using WordDocument document = WordDocument.Create();
-        WordParagraph run = document.AddParagraph("Solid");
-        run.BackgroundColor = OfficeColor.Parse("0000FF");
-        run._runProperties!.Shading!.Val = ShadingPatternValues.Solid;
-        run._runProperties.Shading.Color = "FF0000";
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("Solid").BackgroundColor = OfficeColor.Parse("0000FF");
+        using WordDocument document = WordPackageFixture.Edit(source, package => {
+            Shading shading = WordPackageFixture.Body(package).Descendants<RunProperties>().Single().Shading!;
+            shading.Val = ShadingPatternValues.Solid;
+            shading.Color = "FF0000";
+        });
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true });
 
@@ -481,22 +484,24 @@ public partial class HtmlWordGapClosure {
 
     [Fact]
     public void WordToHtml_ExactTextBackground_ExportsBesideAnEquation() {
-        using WordDocument document = WordDocument.Create();
-        A.ColorScheme scheme = document.MainDocumentPartRoot.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
-        A.Accent1Color accent = scheme.GetFirstChild<A.Accent1Color>()!;
-        accent.RemoveAllChildren();
-        accent.Append(new A.RgbColorModelHex { Val = "123456" });
-        WordParagraph paragraph = document.AddParagraph();
-        paragraph._paragraph.Append(new Hyperlink(
-            new Run(
-                new RunProperties(new Shading {
-                    Val = ShadingPatternValues.Clear,
-                    Fill = "ABCDEF",
-                    ThemeFill = ThemeColorValues.Accent1,
-                }),
-                new Text("shaded")),
-            new M.OfficeMath(new M.Run(new M.Text("x")))) {
-            Anchor = "target",
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph();
+        using WordDocument document = WordPackageFixture.Edit(source, package => {
+            A.ColorScheme scheme = package.MainDocumentPart!.ThemePart!.Theme!.ThemeElements!.ColorScheme!;
+            A.Accent1Color accent = scheme.GetFirstChild<A.Accent1Color>()!;
+            accent.RemoveAllChildren();
+            accent.Append(new A.RgbColorModelHex { Val = "123456" });
+            WordPackageFixture.Body(package).Elements<Paragraph>().Last().Append(new Hyperlink(
+                new Run(
+                    new RunProperties(new Shading {
+                        Val = ShadingPatternValues.Clear,
+                        Fill = "ABCDEF",
+                        ThemeFill = ThemeColorValues.Accent1,
+                    }),
+                    new Text("shaded")),
+                new M.OfficeMath(new M.Run(new M.Text("x")))) {
+                Anchor = "target",
+            });
         });
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeRunHighlightStyles = true });

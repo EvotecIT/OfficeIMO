@@ -30,9 +30,9 @@ public sealed class WordHighlightPaletteTests {
     [InlineData("white", "FFFFFF")]
     [InlineData("yellow", "FFFF00")]
     public void InheritedHighlightHasTheSameSpecifiedColourInHtmlAndPdf(string name, string expectedHex) {
-        using WordDocument source = WordDocument.Create();
-        source.MainDocumentPartRoot.StyleDefinitionsPart!.Styles!.DocDefaults = new DocDefaults(
-            new RunPropertiesDefault(new RunPropertiesBaseStyle(new Highlight { Val = new HighlightColorValues(name) })));
+        using WordDocument created = WordDocument.Create();
+        using WordDocument source = WordPackageFixture.Edit(created, package => WordPackageFixture.Styles(package).DocDefaults = new DocDefaults(
+            new RunPropertiesDefault(new RunPropertiesBaseStyle(new Highlight { Val = new HighlightColorValues(name) }))));
         source.AddParagraph("Highlight");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Contains("background-color:#" + expectedHex, document.ToHtml(), StringComparison.OrdinalIgnoreCase);

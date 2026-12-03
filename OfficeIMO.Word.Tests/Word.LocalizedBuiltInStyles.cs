@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
             var options = new MarkdownWordExportOptions { Template = document, PreferDocumentStyles = true };
             MarkdownDocument.Parse("# From Markdown\n\n## Markdown detail\n\n> Markdown quote").ToWord(options);
 
-            string? StyleOf(string text) => document.BodyRoot.Elements<Paragraph>()
+            string? StyleOf(string text) => WordPartXml.Body(document).Elements<Paragraph>()
                 .Single(paragraph => paragraph.InnerText == text).ParagraphProperties?.ParagraphStyleId?.Val?.Value;
             Assert.Equal(heading1, StyleOf("From HTML"));
             Assert.Equal(heading2, StyleOf("HTML detail"));

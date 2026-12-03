@@ -14,15 +14,17 @@ public sealed class HtmlWordRunFontSizeTests {
     [InlineData(10, "font-size:10pt", true)]
     [InlineData(10.5, "font-size:10.5pt", true)]
     public void WordToHtmlWritesRunFontSizeWithOneUnit(double points, string expected, bool inEquationContainer) {
-        using WordDocument document = WordDocument.Create();
-        WordParagraph paragraph = document.AddParagraph("SIZED").SetFontSize(OfficeLength.Points(points));
-        if (inEquationContainer) {
-            Run run = paragraph._run!;
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("SIZED").SetFontSize(OfficeLength.Points(points));
+        using WordDocument? edited = !inEquationContainer ? null : WordPackageFixture.Edit(source, package => {
+            Paragraph paragraph = WordPackageFixture.Body(package).Elements<Paragraph>().Last();
+            Run run = paragraph.Elements<Run>().Single();
             run.Remove();
-            paragraph._paragraph.Append(new SdtRun(
+            paragraph.Append(new SdtRun(
                 new SdtProperties(),
                 new SdtContentRun(run, new M.OfficeMath(new M.Run(new M.Text("x"))))));
-        }
+        });
+        WordDocument document = edited ?? source;
 
         string html = document.ToHtml();
 

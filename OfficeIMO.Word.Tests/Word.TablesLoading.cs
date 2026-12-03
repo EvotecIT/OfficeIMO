@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
         public void Test_LoadingWordDocumentCreatedByOffice() {
             string filePath = Path.Combine(_directoryDocuments, "DocumentWithTables.docx");
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.NotNull(document._document?.MainDocumentPart?.StyleDefinitionsPart);
+                Assert.NotNull(WordPartXml.StylesOrNull(document));
 
                 // OfficeIMO settings
                 Assert.True(document.Tables.Count == 2);

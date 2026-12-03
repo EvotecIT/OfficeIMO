@@ -17,10 +17,10 @@ public partial class HtmlWordGapClosure {
             """;
 
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
-        OpenXmlElement[] blocks = document._wordprocessingDocument.MainDocumentPart!.Document.Body!
+        OpenXmlElement[] blocks = WordPackageFixture.Read(document, package => WordPackageFixture.Body(package)
             .ChildElements
             .Where(element => element is Paragraph or Table)
-            .ToArray();
+            .ToArray());
 
         Assert.Equal(2, blocks.Length);
         Assert.IsType<Paragraph>(blocks[breakBefore ? 0 : 1]);
