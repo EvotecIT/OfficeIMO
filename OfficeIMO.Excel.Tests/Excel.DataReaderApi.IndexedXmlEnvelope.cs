@@ -116,7 +116,7 @@ public partial class Excel {
         }
         string path = CreateCompactFastPathWorkbook();
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             if (scenario == "rebound-value" || scenario == "unqualified-empty-cell") {
                 InvalidDataException error = Assert.Throws<InvalidDataException>(() => {
                     using var reader = ExcelDocument.OpenReader(path);

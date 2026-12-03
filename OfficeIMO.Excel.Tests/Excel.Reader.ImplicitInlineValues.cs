@@ -28,7 +28,7 @@ public partial class Excel {
             string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 + dimension + "<sheetData><row><c t=\"inlineStr\"><is><t>Text</t></is></c>"
                 + "<c t=\"inlineStr\"><is><t>Number</t></is></c></row>" + rows + "</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             using var reader = ExcelDocument.OpenReader(path);
             Assert.Equal(2, reader.FieldCount);
@@ -56,7 +56,7 @@ public partial class Excel {
                 + "<dimension ref=\"A1:A2\"/><sheetData>"
                 + "<row><c t=\"inlineStr\"><is><t>Text</t></is></c></row>"
                 + "<row><c t=\"inlineStr\">" + content + "</row></sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {

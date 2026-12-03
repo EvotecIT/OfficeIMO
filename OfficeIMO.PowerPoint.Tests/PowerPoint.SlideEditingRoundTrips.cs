@@ -226,7 +226,7 @@ public sealed class PowerPointSlideEditingRoundTripTests {
         var slide = source.AddSlide();
         slide.AddRotationAnimation(slide.AddTextBox("Rotate"), 15);
         string name = slide.PartRef.Name.TrimStart('/');
-        byte[] bytes = PowerPointUnchangedSaveTests.Rewrite(source.ToBytes(), name, xml => {
+        byte[] bytes = PackageEntries.Rewrite(source.ToBytes(), name, xml => {
             var root = XElement.Parse(xml);
             var list = root.Element(P + "timing")!.Element(P + "tnLst")!;
             list.Add(new XElement(Mc + "AlternateContent",
@@ -253,7 +253,7 @@ public sealed class PowerPointSlideEditingRoundTripTests {
         source.AddModernComment(slide, author, "Remove");
         source.AddModernComment(slide, author, "Keep");
         string name = PowerPointPackageFixture.ModernComments(slide).Name.TrimStart('/');
-        byte[] bytes = PowerPointUnchangedSaveTests.Rewrite(source.ToBytes(), name, xml => {
+        byte[] bytes = PackageEntries.Rewrite(source.ToBytes(), name, xml => {
             var root = XElement.Parse(xml);
             root.Elements().First().AddBeforeSelf(new XComment("producer note"), new XProcessingInstruction("producer", "review"));
             return root.ToString(SaveOptions.DisableFormatting);
@@ -274,7 +274,7 @@ public sealed class PowerPointSlideEditingRoundTripTests {
         var slide = source.AddSlide();
         slide.Transition = PowerPointSlideTransition.Morph;
         string name = slide.PartRef.Name.TrimStart('/');
-        byte[] bytes = PowerPointUnchangedSaveTests.Rewrite(source.ToBytes(), name, xml => {
+        byte[] bytes = PackageEntries.Rewrite(source.ToBytes(), name, xml => {
             var root = XElement.Parse(xml);
             var choice = root.Descendants(Mc + "Choice").Single();
             choice.SetAttributeValue(XNamespace.Xmlns + "a14", "http://schemas.microsoft.com/office/drawing/2010/main");

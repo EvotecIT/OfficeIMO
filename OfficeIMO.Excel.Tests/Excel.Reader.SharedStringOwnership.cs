@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel.Tests {
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="x"
                     count="{{itemCount}}" uniqueCount="{{itemCount}}">{{items}}</s:sst>
                 """;
-            ReplaceZipEntry(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(table));
+            PackageEntries.Replace(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(table));
 
             string rows = string.Concat(Enumerable.Range(0, itemCount).Select(index =>
                 $"<row r=\"{index + 2}\"><c r=\"A{index + 2}\" t=\"s\"><v>{index}</v></c></row>"));
@@ -99,7 +99,7 @@ namespace OfficeIMO.Excel.Tests {
                 + $"<dimension ref=\"A1:A{itemCount + 1}\"/><sheetData>"
                 + "<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Value</t></is></c></row>"
                 + rows + "</sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheet));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheet));
             return path;
         }
     }

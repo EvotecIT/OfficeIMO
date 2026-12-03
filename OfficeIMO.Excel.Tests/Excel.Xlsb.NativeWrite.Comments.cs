@@ -24,8 +24,8 @@ public sealed class ExcelXlsbCommentTests {
 
         byte[] xlsb = SaveAsXlsb(xlsx);
 
-        Assert.True(HasEntry(xlsb, CommentsPart));
-        Assert.True(HasEntry(xlsb, VmlPart));
+        Assert.True(PackageEntries.Exists(xlsb, CommentsPart));
+        Assert.True(PackageEntries.Exists(xlsb, VmlPart));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(xlsb));
         Assert.Equal(
             new[] { "B2|Alice|Check this total", "D5|Bob|Line one\nLine two", "A10|Alice|Second note" },
@@ -89,8 +89,8 @@ public sealed class ExcelXlsbCommentTests {
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
-        Assert.Equal(ReadEntry(source, CommentsPart), ReadEntry(edited, CommentsPart));
-        Assert.Equal(ReadEntry(source, VmlPart), ReadEntry(edited, VmlPart));
+        Assert.Equal(PackageEntries.ReadBytes(source, CommentsPart), PackageEntries.ReadBytes(edited, CommentsPart));
+        Assert.Equal(PackageEntries.ReadBytes(source, VmlPart), PackageEntries.ReadBytes(edited, VmlPart));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         Assert.True(reloaded["Data"].TryGetCellText(1, 1, out string? a1));
         Assert.Equal("After", a1);
@@ -115,11 +115,11 @@ public sealed class ExcelXlsbCommentTests {
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
-        using var native = new MemoryStream(ReadEntry(edited, CommentsPart), writable: false);
+        using var native = new MemoryStream(PackageEntries.ReadBytes(edited, CommentsPart), writable: false);
         XlsbRecord note = Assert.Single(XlsbRecordReader.ReadAll(native), record => record.Type == Reader.BrtBeginComment
             && BitConverter.ToUInt32(record.Data, 4) == 1U && BitConverter.ToUInt32(record.Data, 12) == 1U);
         Assert.Equal(guid.ToByteArray(), note.Data.Skip(20).Take(16).ToArray());
-        Assert.NotEqual(ReadEntry(source, CommentsPart), ReadEntry(edited, CommentsPart));
+        Assert.NotEqual(PackageEntries.ReadBytes(source, CommentsPart), PackageEntries.ReadBytes(edited, CommentsPart));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         Assert.Equal(
             new[] { "C3|Bob|Unchanged", "B2|Carol|Revised", "E7|Bob|Added" },
@@ -186,17 +186,5 @@ public sealed class ExcelXlsbCommentTests {
     private static byte[] SaveAsXlsb(byte[] xlsx) {
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
         return loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-    }
-
-    private static bool HasEntry(byte[] package, string name) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        return archive.GetEntry(name) != null;
-    }
-
-    private static byte[] ReadEntry(byte[] package, string name) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        using var output = new MemoryStream();
-        using (Stream entry = archive.GetEntry(name)!.Open()) entry.CopyTo(output);
-        return output.ToArray();
     }
 }

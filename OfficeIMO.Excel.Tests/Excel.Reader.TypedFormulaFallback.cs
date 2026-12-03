@@ -27,7 +27,7 @@ public partial class Excel {
             </sheetData></worksheet>
             """;
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var owner = ExcelDocumentReader.Open(path);
             var exception = Assert.Throws<InvalidDataException>(() => owner.GetSheet("Data")
                 .ReadObjects<TypedFormulaFallbackRow>("A1:A2", mode).ToArray());
@@ -53,7 +53,7 @@ public partial class Excel {
             </sheetData></worksheet>
             """;
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var owner = ExcelDocumentReader.Open(path, new ExcelReaderOptions { UseCachedFormulaResult = useCachedResult });
             var sheet = owner.GetSheet("Data");
             string range = $"A1:A{lastRow}";

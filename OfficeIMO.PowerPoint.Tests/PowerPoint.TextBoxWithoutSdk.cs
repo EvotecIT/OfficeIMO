@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
@@ -70,25 +69,12 @@ public class PowerPointTextBoxWithoutSdkTests {
         return presentation.ToBytes();
     }
 
-    private static string SlideXml(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package));
-        using var reader = new StreamReader(archive.GetEntry("ppt/slides/slide1.xml")!.Open(), Encoding.UTF8);
-        return reader.ReadToEnd();
-    }
+    private static string SlideXml(byte[] package) => PackageEntries.ReadText(package, "ppt/slides/slide1.xml");
 
-    private static byte[] Rewrite(byte[] package, Func<string, string> change) {
-        var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry("ppt/slides/slide1.xml")!;
-            string text;
-            using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) text = reader.ReadToEnd();
+    private static byte[] Rewrite(byte[] package, Func<string, string> change) =>
+        PackageEntries.Rewrite(package, "ppt/slides/slide1.xml", text => {
             string changed = change(text);
             Assert.NotEqual(text, changed);
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry("ppt/slides/slide1.xml").Open(), new UTF8Encoding(false));
-            writer.Write(changed);
-        }
-        return output.ToArray();
-    }
+            return changed;
+        });
 }

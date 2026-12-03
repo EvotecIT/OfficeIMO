@@ -462,7 +462,7 @@ public partial class Excel {
         string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>"
             + rows + "</sheetData></worksheet>";
         // UTF-16 parts skip the UTF-8 byte readers and take the XmlReader paths.
-        ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", utf16
+        PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", utf16
             ? Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray()
             : Encoding.UTF8.GetBytes(xml));
         return path;

@@ -511,7 +511,7 @@ namespace OfficeIMO.Tests {
         private static void AssertPageSheetCellState(string filePath, string pageName, string cellName, string? expectedValue) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement pageSheet = pages.Root!.Elements(ns + "Page")
                 .Single(element => (string?)element.Attribute("Name") == pageName)
                 .Element(ns + "PageSheet")!;
@@ -523,12 +523,6 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(cell);
                 Assert.Equal(expectedValue, cell!.Attribute("V")!.Value);
             }
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

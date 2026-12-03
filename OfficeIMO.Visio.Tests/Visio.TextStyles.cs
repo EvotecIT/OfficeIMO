@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
@@ -58,12 +57,12 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(VisioValidator.Validate(filePath));
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XElement faceName = Assert.Single(ReadXml(filePath, "visio/document.xml")
+            XElement faceName = Assert.Single(PackageEntries.ReadXml(filePath, "visio/document.xml")
                 .Descendants(ns + "FaceName"), element => (string?)element.Attribute("NameU") == "Aptos");
             Assert.Null(faceName.Attribute("ID"));
             Assert.Null(faceName.Attribute("Name"));
 
-            XElement shape = FindShape(ReadXml(filePath, "visio/pages/page1.xml"), ns, "Styled text");
+            XElement shape = FindShape(PackageEntries.ReadXml(filePath, "visio/pages/page1.xml"), ns, "Styled text");
 
             Assert.Equal("0.08", Cell(shape, ns, "LeftMargin").Attribute("V")?.Value);
             Assert.Equal("0.09", Cell(shape, ns, "RightMargin").Attribute("V")?.Value);
@@ -148,10 +147,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(VisioValidator.Validate(savedPath));
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XElement savedShape = FindShape(ReadXml(savedPath, "visio/pages/page1.xml"), ns, "Round tripped");
+            XElement savedShape = FindShape(PackageEntries.ReadXml(savedPath, "visio/pages/page1.xml"), ns, "Round tripped");
             Assert.Single(savedShape.Elements(ns + "Section"), section => (string?)section.Attribute("N") == "Character");
             Assert.Single(savedShape.Elements(ns + "Section"), section => (string?)section.Attribute("N") == "Paragraph");
-            Assert.Single(ReadXml(savedPath, "visio/document.xml")
+            Assert.Single(PackageEntries.ReadXml(savedPath, "visio/document.xml")
                 .Descendants(ns + "FaceName"), element => (string?)element.Attribute("NameU") == "Consolas");
         }
 
@@ -176,7 +175,7 @@ namespace OfficeIMO.Tests {
             document.Save();
 
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XElement savedShape = FindShape(ReadXml(filePath, "visio/pages/page1.xml"), ns, "mIXED cASE");
+            XElement savedShape = FindShape(PackageEntries.ReadXml(filePath, "visio/pages/page1.xml"), ns, "mIXED cASE");
             XElement row = Assert.Single(SingleSection(savedShape, ns, "Character").Elements(ns + "Row"));
             Assert.Equal("11", Cell(row, ns, "Style").Attribute("V")?.Value);
             Assert.Equal("1", Cell(row, ns, "DblUnderline").Attribute("V")?.Value);
@@ -302,7 +301,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(VisioValidator.Validate(filePath));
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XElement connector = FindShape(ReadXml(filePath, "visio/pages/page1.xml"), ns, "Approved");
+            XElement connector = FindShape(PackageEntries.ReadXml(filePath, "visio/pages/page1.xml"), ns, "Approved");
 
             Assert.Equal("0.03", Cell(connector, ns, "LeftMargin").Attribute("V")?.Value);
             Assert.Equal("0.04", Cell(connector, ns, "RightMargin").Attribute("V")?.Value);
@@ -330,7 +329,7 @@ namespace OfficeIMO.Tests {
             XElement paraSection = SingleSection(connector, ns, "Paragraph");
             XElement paraRow = Assert.Single(paraSection.Elements(ns + "Row"));
             Assert.Equal("1", Cell(paraRow, ns, "HorzAlign").Attribute("V")?.Value);
-            Assert.Single(ReadXml(filePath, "visio/document.xml")
+            Assert.Single(PackageEntries.ReadXml(filePath, "visio/document.xml")
                 .Descendants(ns + "FaceName"), element => (string?)element.Attribute("NameU") == "Aptos");
         }
 
@@ -380,10 +379,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(VisioValidator.Validate(savedPath));
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XElement savedConnector = FindShape(ReadXml(savedPath, "visio/pages/page1.xml"), ns, "Denied");
+            XElement savedConnector = FindShape(PackageEntries.ReadXml(savedPath, "visio/pages/page1.xml"), ns, "Denied");
             Assert.Single(savedConnector.Elements(ns + "Section"), section => (string?)section.Attribute("N") == "Character");
             Assert.Single(savedConnector.Elements(ns + "Section"), section => (string?)section.Attribute("N") == "Paragraph");
-            Assert.Single(ReadXml(savedPath, "visio/document.xml")
+            Assert.Single(PackageEntries.ReadXml(savedPath, "visio/document.xml")
                 .Descendants(ns + "FaceName"), element => (string?)element.Attribute("NameU") == "Consolas");
         }
 
@@ -414,7 +413,7 @@ namespace OfficeIMO.Tests {
             loaded.Save(savedPath);
 
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
-            XElement savedConnector = FindShape(ReadXml(savedPath, "visio/pages/page1.xml"), v, "Native connector text");
+            XElement savedConnector = FindShape(PackageEntries.ReadXml(savedPath, "visio/pages/page1.xml"), v, "Native connector text");
             XElement charSection = Assert.Single(savedConnector.Elements(v + "Section"), section => (string?)section.Attribute("N") == "Char");
             XElement row = Assert.Single(charSection.Elements(v + "Row"));
             Assert.Equal("#112233", Cell(row, v, "Color").Attribute("V")?.Value);
@@ -447,7 +446,7 @@ namespace OfficeIMO.Tests {
             loaded.Save(savedPath);
 
             XNamespace v = "http://schemas.microsoft.com/office/visio/2012/main";
-            XElement savedShape = FindShape(ReadXml(savedPath, "visio/pages/page1.xml"), v, "Native rich text");
+            XElement savedShape = FindShape(PackageEntries.ReadXml(savedPath, "visio/pages/page1.xml"), v, "Native rich text");
             XElement charSection = Assert.Single(savedShape.Elements(v + "Section"), section => (string?)section.Attribute("N") == "Char");
             XElement row = Assert.Single(charSection.Elements(v + "Row"));
             Assert.Equal("#112233", Cell(row, v, "Color").Attribute("V")?.Value);
@@ -521,28 +520,8 @@ namespace OfficeIMO.Tests {
             });
         }
 
-        private static XDocument ReadXml(string vsdxPath, string entryName) {
-            using ZipArchive archive = ZipFile.OpenRead(vsdxPath);
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
-        }
-
-        private static void RewritePage(string vsdxPath, Action<XDocument> transform) {
-            using FileStream stream = File.Open(vsdxPath, FileMode.Open, FileAccess.ReadWrite);
-            using ZipArchive archive = new(stream, ZipArchiveMode.Update);
-            ZipArchiveEntry pageEntry = archive.GetEntry("visio/pages/page1.xml") ?? throw new InvalidOperationException("Missing page1.xml");
-            XDocument pageXml;
-            using (Stream pageStream = pageEntry.Open()) {
-                pageXml = XDocument.Load(pageStream);
-            }
-
-            transform(pageXml);
-            pageEntry.Delete();
-            ZipArchiveEntry replacement = archive.CreateEntry("visio/pages/page1.xml");
-            using Stream replacementStream = replacement.Open();
-            pageXml.Save(replacementStream, SaveOptions.DisableFormatting);
-        }
+        private static void RewritePage(string vsdxPath, Action<XDocument> transform) =>
+            PackageEntries.RewriteXml(vsdxPath, "visio/pages/page1.xml", root => transform(root.Document!));
 
         private static XElement FindShape(XDocument pageXml, XNamespace ns, string text) {
             return pageXml.Descendants(ns + "Shape")

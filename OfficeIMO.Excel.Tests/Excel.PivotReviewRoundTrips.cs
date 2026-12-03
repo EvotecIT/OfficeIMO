@@ -44,7 +44,7 @@ public partial class Excel {
             document.Save(saved);
         }
 
-        XElement output = ReadSavedPivotXml(saved, partName);
+        XElement output = PackageEntries.ReadXml(saved, partName).Root!;
         XName row = output.Name.Namespace + "r";
         XElement wrapper = Assert.Single(output.Elements(vendor + "wrapper"));
         Assert.Empty(wrapper.Elements(row));
@@ -80,7 +80,7 @@ public partial class Excel {
             pivotPartName = Assert.Single(archive.Entries, entry => entry.FullName.StartsWith("xl/pivotTables/", StringComparison.Ordinal)
                 && !entry.FullName.Contains("/_rels/")).FullName;
         }
-        byte[] pivotBytes = ReadZipEntry(fixture, pivotPartName);
+        byte[] pivotBytes = PackageEntries.ReadBytes(fixture, pivotPartName, ignoreCase: true);
         Assert.Equal(0xFF, pivotBytes[0]);
         Assert.Equal(0xFE, pivotBytes[1]);
         input.Position = 0;
@@ -147,7 +147,7 @@ public partial class Excel {
             document["Sales"].MaterializePivotTable("SalesPivot");
             document.Save(saved);
         }
-        XElement savedRoot = ReadSavedPivotXml(saved, partName);
+        XElement savedRoot = PackageEntries.ReadXml(saved, partName).Root!;
         if (scope == "supported drawing") {
             Assert.Equal("a14", (string?)savedRoot.Attribute(PivotCompatibility + "MustUnderstand"));
         } else {
@@ -246,7 +246,7 @@ public partial class Excel {
             document.Save(saved);
         }
 
-        Assert.Equal(nonAscii, ReadSavedPivotXml(saved, partName).Descendants(payload).Single().Value);
+        Assert.Equal(nonAscii, PackageEntries.ReadXml(saved, partName).Root!.Descendants(payload).Single().Value);
         using var reopened = ExcelDocument.Load(saved);
         Assert.StartsWith("G2:", Assert.Single(reopened.GetPivotTables()).Location, StringComparison.Ordinal);
     }

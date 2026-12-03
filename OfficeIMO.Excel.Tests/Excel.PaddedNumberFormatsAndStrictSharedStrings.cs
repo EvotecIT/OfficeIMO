@@ -16,7 +16,7 @@ public sealed class ExcelPaddedNumberFormatsAndStrictSharedStringsTests {
             sheet.Cell(1, 1).SetValue(12.5).SetNumberFormat("0.000");
             xlsx = document.ToBytes();
         }
-        xlsx = RewriteEntry(xlsx, "xl/styles.xml", xml => {
+        xlsx = PackageEntries.Rewrite(xlsx, "xl/styles.xml", xml => {
             Assert.Contains("numFmtId=\"164\"", xml);
             return xml.Replace("numFmtId=\"164\"", "numFmtId=\" 164 \"");
         });
@@ -68,20 +68,6 @@ public sealed class ExcelPaddedNumberFormatsAndStrictSharedStringsTests {
                 using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
                 writer.Write(xml);
             }
-        }
-        return output.ToArray();
-    }
-
-    private static byte[] RewriteEntry(byte[] package, string name, Func<string, string> rewrite) {
-        using var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry(name)!;
-            string xml;
-            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-            writer.Write(rewrite(xml));
         }
         return output.ToArray();
     }

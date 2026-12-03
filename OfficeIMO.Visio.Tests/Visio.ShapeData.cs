@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Empty(VisioValidator.Validate(filePath));
             using (ZipArchive archive = ZipFile.OpenRead(filePath)) {
-                XDocument pageXml = ReadXml(archive, "visio/pages/page1.xml");
+                XDocument pageXml = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
                 XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
                 XElement[] graphicShapeElements = pageXml.Descendants(ns + "Shape")
                     .Where(shape => ((string?)shape.Attribute("NameU"))?.StartsWith("OfficeIMO Data Graphic", StringComparison.Ordinal) == true)
@@ -414,7 +414,7 @@ namespace OfficeIMO.Tests {
         private static void AssertShapeDataXml(string filePath, string ownerValue, string reviewedValue) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             XElement server = page.Descendants(ns + "Shape")
                 .Single(shape => shape.Element(ns + "Text")?.Value == "Server");
             XElement propSection = server.Elements(ns + "Section")
@@ -441,7 +441,7 @@ namespace OfficeIMO.Tests {
         private static void AssertShapeDataSchemaXml(string filePath) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             XElement server = page.Descendants(ns + "Shape")
                 .Single(shape => shape.Element(ns + "Text")?.Value == "Server");
             XElement propSection = server.Elements(ns + "Section")
@@ -471,7 +471,7 @@ namespace OfficeIMO.Tests {
         private static void AssertConnectorShapeDataXml(string filePath, string rowName, string ownerValue) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             XElement connector = page.Descendants(ns + "Shape")
                 .Single(shape => shape.Elements(ns + "Section")
                     .Any(section => (string?)section.Attribute("N") == "Prop" &&
@@ -490,7 +490,7 @@ namespace OfficeIMO.Tests {
         private static void AssertConnectorShapeDataValueHasNoFormula(string filePath, string rowName, string ownerValue) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             XElement propSection = page.Descendants(ns + "Section")
                 .Single(section => (string?)section.Attribute("N") == "Prop" &&
                     section.Elements(ns + "Row").Any(row => (string?)row.Attribute("N") == rowName));
@@ -534,12 +534,6 @@ namespace OfficeIMO.Tests {
             ZipArchiveEntry updated = archive.CreateEntry("visio/pages/page1.xml");
             using Stream output = updated.Open();
             page.Save(output);
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

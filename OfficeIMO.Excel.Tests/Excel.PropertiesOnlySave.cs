@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
                 document.Save(authored);
             }
             string relationships = "xl/_rels/workbook.xml.rels";
-            byte[] expected = ReadEntry(authored.ToArray(), relationships);
+            byte[] expected = PackageEntries.ReadBytes(authored.ToArray(), relationships);
 
             string path = Path.Combine(_directoryWithFiles, $"SplicedRoute-{toFile}-{asynchronous}.xlsx");
             File.WriteAllBytes(path, authored.ToArray());
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             }
 
             byte[] saved = toFile ? File.ReadAllBytes(path) : target.ToArray();
-            Assert.Equal(expected, ReadEntry(saved, relationships));
+            Assert.Equal(expected, PackageEntries.ReadBytes(saved, relationships));
             using var reopened = ExcelDocument.Load(new MemoryStream(saved));
             Assert.True(reopened.Sheets[0].TryGetCellText(1, 1, out string text));
             Assert.Equal("After", text);
@@ -164,18 +164,10 @@ namespace OfficeIMO.Tests {
             }
 
             byte[] saved = target.ToArray();
-            Assert.Equal(orphan, ReadEntry(saved, "xl/theme/theme.xml"));
+            Assert.Equal(orphan, PackageEntries.ReadBytes(saved, "xl/theme/theme.xml"));
             using var reopened = ExcelDocument.Load(new MemoryStream(saved));
             Assert.True(reopened.Sheets[0].TryGetCellText(1, 1, out string text));
             Assert.Equal("After", text);
-        }
-
-        private static byte[] ReadEntry(byte[] package, string name) {
-            using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-            using Stream entry = archive.GetEntry(name)!.Open();
-            using var content = new MemoryStream();
-            entry.CopyTo(content);
-            return content.ToArray();
         }
 
         private static bool IsCoreProperties(ZipArchiveEntry entry) =>

@@ -22,7 +22,7 @@ public partial class Excel {
             </sheetData></worksheet>
             """;
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", encoding.GetPreamble().Concat(encoding.GetBytes(xml)).ToArray());
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", encoding.GetPreamble().Concat(encoding.GetBytes(xml)).ToArray());
             using (var owner = ExcelDocumentReader.Open(path)) {
                 var sheet = owner.GetSheet("Data");
                 foreach (var rows in new[] {

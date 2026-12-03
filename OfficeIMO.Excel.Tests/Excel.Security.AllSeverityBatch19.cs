@@ -59,7 +59,7 @@ public partial class Excel {
 
     [Fact]
     public void Batch19_XlsbRewriteEnforcesActualUnreferencedPartSize() {
-        byte[] source = AddZipEntry(
+        byte[] source = PackageEntries.Add(
             CreateMinimalXlsbPackage(),
             "xl/media/unreferenced.bin",
             Enumerable.Repeat((byte)0x41, 2_048).ToArray());

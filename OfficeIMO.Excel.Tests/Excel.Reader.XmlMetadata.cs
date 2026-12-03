@@ -19,7 +19,7 @@ public partial class Excel {
         if (loadedPackage) {
             string path = CreateCompactFastPathWorkbook();
             try {
-                ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
+                PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
                 using var document = ExcelDocument.Load(path);
                 var workbook = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(document);
                 Assert.Equal(1, new StylesCacheProvider(workbook).GetValue(cancellation.Token).CellFormatCount);
@@ -53,7 +53,7 @@ public partial class Excel {
     public void StylesValidationRejectsMalformedContentAfterCellFormats(bool streamedPart, string damage) {
         string path = CreateCompactFastPathWorkbook();
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes("""
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes("""
                 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
                   <row r="1"><c r="A1" t="inlineStr"><is><t>Value</t></is></c></row>
                   <row r="2"><c r="A2" s="0"><v>42</v></c></row>
@@ -65,7 +65,7 @@ public partial class Excel {
                 + "<cellXfs count=\"1\"><xf numFmtId=\"0\"/></cellXfs>"
                 + "<cellStyles count=\"1\"><cellStyle name=\"" + padding
                 + "\" xfId=\"0\" builtinId=\"0\"/></cellStyles></styleSheet>";
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
             AssertCompactNumericRows(path);
             if (damage == "sdk-trailing-markup") {
                 using var validDocument = ExcelDocument.Load(path);
@@ -80,7 +80,7 @@ public partial class Excel {
                 "duplicate-attribute" => styles.Replace("name=\"" + padding + "\"", "name=\"" + padding + "\" name=\"second\""),
                 _ => throw new ArgumentOutOfRangeException(nameof(damage))
             };
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(malformed));
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(malformed));
             Assert.Throws<System.Xml.XmlException>(() => {
                 if (damage == "sdk-trailing-markup") {
                     using var document = ExcelDocument.Load(path);
@@ -250,7 +250,7 @@ public partial class Excel {
                     + " xmlns:p=\"urn:private:future-style\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\""
                     + " mc:Ignorable=\"p\" mc:ProcessContent=\"" + processContent + "\">" + formats + cellFormats + "</styleSheet>";
             }
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
             var options = new ExcelReaderOptions { NumericAsDecimal = true, InferDataTableColumnTypes = false };
             object[][] expected = [
                 [42m, true, "Alpha", new DateTime(2024, 2, 29).AddDays(date1904 ? 1462 : 0)],
@@ -297,7 +297,7 @@ public partial class Excel {
         try {
             string choiceFormat = choiceDate ? "yyyy-mm-dd" : "0.00";
             string fallbackFormat = choiceDate ? "0.00" : "yyyy-mm-dd";
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes($$"""
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes($$"""
                 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
                     xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main"
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="x14">
@@ -308,7 +308,7 @@ public partial class Excel {
                   <cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="165"/></cellXfs>
                 </styleSheet>
                 """));
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes("""
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes("""
                 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
                   <row><c t="inlineStr"><is><t>Value</t></is></c></row>
                   <row><c s="1"><v>45351</v></c></row>
@@ -349,7 +349,7 @@ public partial class Excel {
     }
 
     private static void ReplaceXmlMetadataWorksheet(string path, string xml) =>
-        ReplaceZipEntry(path, "xl/worksheets/sheet1.xml",
+        PackageEntries.Replace(path, "xl/worksheets/sheet1.xml",
             Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray());
 
     private sealed class XmlMetadataRecord {

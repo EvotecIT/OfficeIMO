@@ -19,7 +19,7 @@ public partial class Excel {
         };
         string path = CreateImplicitCellTagWorkbook(rows, "Name", "Kind", "Date", "Empty", "Tail");
         try {
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
                 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
                   <cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs>
                 </styleSheet>
@@ -90,7 +90,7 @@ public partial class Excel {
             + $"<dimension ref=\"A1:{(char)('A' + headers.Length - 1)}{rows.Length + 1}\"/><sheetData><row>"
             + header + "</row>" + string.Concat(rows.Select(row => "<row>" + row + "</row>"))
             + "</sheetData></worksheet>";
-        ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+        PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
         return path;
     }
 }

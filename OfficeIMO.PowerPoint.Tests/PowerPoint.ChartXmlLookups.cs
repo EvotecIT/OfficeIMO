@@ -134,27 +134,14 @@ public sealed class PowerPointChartXmlLookupTests {
         return text.Substring(0, index) + replacement + text.Substring(index + value.Length);
     }
 
-    private static string ChartXml(byte[] deck) {
-        using var archive = new ZipArchive(new MemoryStream(deck));
-        using var reader = new StreamReader(archive.Entries.Single(item => item.FullName.StartsWith("ppt/charts/chart", StringComparison.Ordinal)).Open());
-        return reader.ReadToEnd();
-    }
+    private static string ChartXml(byte[] deck) => PackageEntries.ReadText(deck, ChartPart(deck));
 
-    private static byte[] RewriteChart(byte[] deck, Func<string, string> change) {
-        using var stream = new MemoryStream();
-        stream.Write(deck, 0, deck.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.Entries.Single(item => item.FullName.StartsWith("ppt/charts/chart", StringComparison.Ordinal));
-            string xml;
-            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-            string name = entry.FullName;
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry(name).Open());
-            // The SDK writes "<x />" and the package writer "<x/>"; the edits match the second.
-            writer.Write(change(xml.Replace(" />", "/>")));
-        }
-        return stream.ToArray();
-    }
+    // The SDK writes "<x />" and the package writer "<x/>"; the edits match the second.
+    private static byte[] RewriteChart(byte[] deck, Func<string, string> change) =>
+        PackageEntries.Rewrite(deck, ChartPart(deck), xml => change(xml.Replace(" />", "/>")));
+
+    private static string ChartPart(byte[] deck) =>
+        PackageEntries.Names(deck).Single(name => name.StartsWith("ppt/charts/chart", StringComparison.Ordinal));
 
     private static byte[] TwoSeriesDeck() {
         using var stream = new MemoryStream();

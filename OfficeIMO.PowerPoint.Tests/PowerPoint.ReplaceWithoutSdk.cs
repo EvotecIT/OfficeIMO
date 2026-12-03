@@ -27,7 +27,7 @@ public class PowerPointReplaceWithoutSdkTests {
 
     [Fact]
     public void ReplacesAcrossRunsWithoutOpeningTheSdk() {
-        byte[] source = Rewrite(CreateDeck(), "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t></a:r>",
+        byte[] source = PackageEntries.Rewrite(CreateDeck(), "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t></a:r>",
             "<a:t>Fir</a:t></a:r><a:r><a:rPr lang=\"en-US\" b=\"1\"/><a:t>st sl</a:t></a:r><a:r><a:rPr lang=\"en-US\"/><a:t>ide</a:t></a:r>"));
         Assert.Contains("<a:t>st sl</a:t>", System.Text.Encoding.UTF8.GetString(ReadParts(source)["ppt/slides/slide1.xml"]));
 
@@ -67,7 +67,7 @@ public class PowerPointReplaceWithoutSdkTests {
 
     [Fact]
     public void SavesPendingReplacementsAlongsideLegacySlideVisibility() {
-        byte[] source = Rewrite(CreateDeck(), "ppt/presentation.xml", xml =>
+        byte[] source = PackageEntries.Rewrite(CreateDeck(), "ppt/presentation.xml", xml =>
             xml.Replace("<p:sldId ", "<p:sldId show=\"0\" "));
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         presentation.ReplaceAll("First", "Opening");
@@ -96,9 +96,9 @@ public class PowerPointReplaceWithoutSdkTests {
         string replacement = "Opening";
         PowerPointTextSearchOptions? options = null;
         if (variant == "line") replacement = "Opening\nline";
-        if (variant == "comment") source = Rewrite(source, "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t></a:r>", "<a:t>First slide</a:t></a:r><!-- note -->"));
-        if (variant == "split text") source = Rewrite(source, "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t>", "<a:t>First<![CDATA[ slide]]></a:t>"));
-        if (variant == "cdata between runs") source = Rewrite(source, "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t></a:r>", "<a:t>First slide</a:t></a:r><![CDATA[ ]]>"));
+        if (variant == "comment") source = PackageEntries.Rewrite(source, "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t></a:r>", "<a:t>First slide</a:t></a:r><!-- note -->"));
+        if (variant == "split text") source = PackageEntries.Rewrite(source, "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t>", "<a:t>First<![CDATA[ slide]]></a:t>"));
+        if (variant == "cdata between runs") source = PackageEntries.Rewrite(source, "ppt/slides/slide1.xml", xml => xml.Replace("<a:t>First slide</a:t></a:r>", "<a:t>First slide</a:t></a:r><![CDATA[ ]]>"));
         if (variant == "notes") options = new PowerPointTextSearchOptions { IncludeNotes = true };
 
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));

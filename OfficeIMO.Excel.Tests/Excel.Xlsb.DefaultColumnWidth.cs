@@ -11,7 +11,7 @@ public partial class Excel {
     [InlineData(12U)]
     public void Xlsb_Import_Keeps_Implicit_Default_Column_Width_Unset(uint baseWidth) {
         byte[] source = File.ReadAllBytes(GetGeometryExcelGeneratedXlsbFixturePath());
-        using var recordsStream = new MemoryStream(ReadZipEntry(source, "xl/worksheets/sheet1.bin"));
+        using var recordsStream = new MemoryStream(PackageEntries.ReadBytes(source, "xl/worksheets/sheet1.bin", ignoreCase: true));
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(recordsStream);
         XlsbRecord format = Assert.Single(records, record => record.Type == 485);
         byte[] data = (byte[])format.Data.Clone();
@@ -40,7 +40,7 @@ public partial class Excel {
             source.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetFormatProperties>()!.BaseColumnWidth = baseWidth);
 
         byte[] package = edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-        using var stream = new MemoryStream(ReadZipEntry(package, "xl/worksheets/sheet1.bin"));
+        using var stream = new MemoryStream(PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true));
         XlsbRecord format = Assert.Single(XlsbRecordReader.ReadAll(stream), record => record.Type == 485);
 
         Assert.Equal(uint.MaxValue, ReadXlsbTestUInt32(format.Data, 0));
@@ -62,7 +62,7 @@ public partial class Excel {
             source.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<SheetFormatProperties>()!.DefaultColumnWidth = width);
 
         byte[] package = edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-        using var stream = new MemoryStream(ReadZipEntry(package, "xl/worksheets/sheet1.bin"));
+        using var stream = new MemoryStream(PackageEntries.ReadBytes(package, "xl/worksheets/sheet1.bin", ignoreCase: true));
         XlsbRecord format = Assert.Single(XlsbRecordReader.ReadAll(stream), record => record.Type == 485);
         uint expected = checked((uint)Math.Floor(width * 256D));
 
@@ -74,7 +74,7 @@ public partial class Excel {
     [Fact]
     public void Xlsb_Explicit_Default_Column_Width_Ignores_Fallback_Field() {
         byte[] source = File.ReadAllBytes(GetGeometryExcelGeneratedXlsbFixturePath());
-        using var stream = new MemoryStream(ReadZipEntry(source, "xl/worksheets/sheet1.bin"));
+        using var stream = new MemoryStream(PackageEntries.ReadBytes(source, "xl/worksheets/sheet1.bin", ignoreCase: true));
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(stream);
         XlsbRecord format = Assert.Single(records, record => record.Type == 485);
         byte[] data = (byte[])format.Data.Clone();

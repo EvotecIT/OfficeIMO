@@ -10,13 +10,13 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string canonicalXml = worksheetXml.Replace(" t=\"n\"", string.Empty);
             string changedRowXml = canonicalXml.Replace(
                 "<row r=\"3\"",
                 "<row customFormat=\"1\" r=\"3\"");
             Assert.NotEqual(canonicalXml, changedRowXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(changedRowXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(changedRowXml));
 
             AssertCompactNumericRows(path);
         } finally {
@@ -29,19 +29,19 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string canonicalXml = worksheetXml.Replace(" t=\"n\"", string.Empty);
             string validXml = canonicalXml.Replace(
                 "<row r=\"3\"",
                 "<!--validated boundary--><row r=\"3\"");
             Assert.NotEqual(canonicalXml, validXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(validXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(validXml));
             AssertCompactNumericRows(path);
 
             string malformedXml = canonicalXml.Replace(
                 "<row r=\"3\"",
                 "<!--invalid--comment--><row r=\"3\"");
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
             File.Delete(path);
@@ -55,13 +55,13 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string canonicalXml = worksheetXml.Replace(" t=\"n\"", string.Empty);
             string markedXml = InsertMarkupBeforeThirdRowEnd(
                 canonicalXml,
                 "<!--validated row boundary-->",
                 emptyRow);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(markedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(markedXml));
 
             using var reader = ExcelDocument.OpenReader(path);
             while (reader.Read()) {
@@ -82,13 +82,13 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string canonicalXml = worksheetXml.Replace(" t=\"n\"", string.Empty);
             string malformedXml = InsertMarkupBeforeThirdRowEnd(
                 canonicalXml,
                 malformedMarkup,
                 emptyRow);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -101,12 +101,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformedXml = worksheetXml.Replace(
                 "r=\"A2\"",
                 "r=\"A2\" r=\"A2\"");
             Assert.NotEqual(worksheetXml, malformedXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -119,12 +119,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformedXml = worksheetXml.Replace(
                 "</sheetData>",
                 "<!--invalid--comment--></sheetData>");
             Assert.NotEqual(worksheetXml, malformedXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -137,12 +137,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformedXml = worksheetXml.Replace(
                 "<sheetData>",
                 "<sheetData bad:attribute=\"value\">");
             Assert.NotEqual(worksheetXml, malformedXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -155,12 +155,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             int declarationEnd = worksheetXml.IndexOf("?>", StringComparison.Ordinal);
             Assert.StartsWith("<?xml", worksheetXml, StringComparison.Ordinal);
             Assert.True(declarationEnd > 0);
             string malformedXml = "<?xml?>" + worksheetXml.Substring(declarationEnd + 2);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -176,7 +176,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             const string encodingMarker = "encoding=\"";
             int valueStart = worksheetXml.IndexOf(encodingMarker, StringComparison.Ordinal)
                 + encodingMarker.Length;
@@ -186,7 +186,7 @@ public partial class Excel {
             string malformedXml = worksheetXml.Substring(0, valueStart)
                 + encodingName
                 + worksheetXml.Substring(valueEnd);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -199,12 +199,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformedXml = worksheetXml.Replace(
                 "r=\"A2\" t=\"n\"",
                 "r=\"A2\"t=\"n\"");
             Assert.NotEqual(worksheetXml, malformedXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -221,12 +221,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformedXml = worksheetXml.Replace(
                 validToken,
                 malformedToken);
             Assert.NotEqual(worksheetXml, malformedXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -239,12 +239,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformedXml = worksheetXml.Replace(
                 "<row r=\"2\"",
                 "<row bad:x=\"1\" r=\"2\"");
             Assert.NotEqual(worksheetXml, malformedXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -259,12 +259,12 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformedXml = worksheetXml.Replace(
                 "<worksheet ",
                 $"<worksheet xmlns:p=\"{namespaceUri}\" ");
             Assert.NotEqual(worksheetXml, malformedXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -293,7 +293,7 @@ public partial class Excel {
             string validText = forbiddenText.Length == 1 ? "\ufffd" : "]]x";
             string value = padding + validText + new string('y', 32);
             string validXml = prefix + value + "</t></is></c></row></sheetData></worksheet>";
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(validXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(validXml));
             using (var reader = ExcelDocument.OpenReader(path)) {
                 Assert.True(reader.Read());
 #if NET8_0_OR_GREATER
@@ -303,7 +303,7 @@ public partial class Excel {
                 Assert.False(reader.Read());
             }
 
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(validXml.Replace(validText, forbiddenText)));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(validXml.Replace(validText, forbiddenText)));
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
             File.Delete(path);
@@ -318,7 +318,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             string malformedXml = worksheetXml
                 .Replace(
                     "<worksheet ",
@@ -327,7 +327,7 @@ public partial class Excel {
                     "<row r=\"2\"",
                     $"<row {attributeName}=\"value\" r=\"2\"");
             Assert.NotEqual(worksheetXml, malformedXml);
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -352,7 +352,7 @@ public partial class Excel {
                 xml.Append("<c t=\"inlineStr\"><is><t>").Append(padding).Append("</t></is></c></row>");
             }
             xml.Append("</sheetData></worksheet>");
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(xml.ToString()));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(xml.ToString()));
 
             // The row with the duplicate attribute is reported by the read that reaches it, or before the first row
             // when the worksheet is validated first.
@@ -371,11 +371,11 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             int rootStart = worksheetXml.IndexOf("<worksheet", StringComparison.Ordinal);
             Assert.True(rootStart > 0);
             string malformedXml = worksheetXml.Insert(rootStart, "junk");
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(malformedXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {

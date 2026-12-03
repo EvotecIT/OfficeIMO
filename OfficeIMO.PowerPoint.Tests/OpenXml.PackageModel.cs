@@ -105,8 +105,8 @@ public class OpenXmlPackageModelTests {
 
         Assert.Equal(new[] { slidePart.Substring(1) }, ChangedMembers(original, edited), StringComparer.OrdinalIgnoreCase);
         Assert.True(CountValidationErrors(edited) <= originalErrors);
-        XElement before = LoadPart(original, slidePart);
-        XElement after = LoadPart(edited, slidePart);
+        XElement before = PackageEntries.ReadXml(original, slidePart, LoadOptions.PreserveWhitespace).Root!;
+        XElement after = PackageEntries.ReadXml(edited, slidePart, LoadOptions.PreserveWhitespace).Root!;
         XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
         XElement added = after.Descendants(p + "sp").Last();
         Assert.Contains("Added & kept", added.Value, StringComparison.Ordinal);
@@ -116,7 +116,7 @@ public class OpenXmlPackageModelTests {
 
     [Fact]
     public void NewShapesTakeAnIdAboveEveryDrawingObjectOnTheSlide() {
-        byte[] deck = Rewrite(CreateDeck(1), "ppt/slides/slide1.xml", xml => xml.Replace("</p:spTree>",
+        byte[] deck = PackageEntries.Rewrite(CreateDeck(1), "ppt/slides/slide1.xml", xml => xml.Replace("</p:spTree>",
             "<p:grpSp><p:nvGrpSpPr><p:cNvPr id=\"20\" name=\"Group\"/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>"
             + "<p:pic><p:nvPicPr><p:cNvPr id=\"40\" name=\"Picture\"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill/><p:spPr/></p:pic>"
             + "</p:grpSp><p:cxnSp><p:nvCxnSpPr><p:cNvPr id=\"30\" name=\"Connector\"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr><p:spPr/></p:cxnSp></p:spTree>"));
@@ -131,15 +131,15 @@ public class OpenXmlPackageModelTests {
         }
 
         XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
-        XElement added = LoadPart(edited, "/ppt/slides/slide1.xml").Element(p + "cSld")!.Element(p + "spTree")!.Elements(p + "sp").Last();
+        XElement added = PackageEntries.ReadXml(edited, "/ppt/slides/slide1.xml", LoadOptions.PreserveWhitespace).Root!.Element(p + "cSld")!.Element(p + "spTree")!.Elements(p + "sp").Last();
         Assert.Equal("41", added.Element(p + "nvSpPr")!.Element(p + "cNvPr")!.Attribute("id")!.Value);
     }
 
     [Fact]
     public void OpensAPresentationWithoutASlideListAndAddsSlidesToIt() {
-        byte[] deck = Rewrite(CreateDeck(0), "ppt/presentation.xml",
+        byte[] deck = PackageEntries.Rewrite(CreateDeck(0), "ppt/presentation.xml",
             xml => System.Text.RegularExpressions.Regex.Replace(xml, "<p:sldIdLst\\s*/>|<p:sldIdLst>.*?</p:sldIdLst>", string.Empty));
-        Assert.DoesNotContain("sldIdLst", Encoding.UTF8.GetString(LoadPartBytes(deck, "ppt/presentation.xml")));
+        Assert.DoesNotContain("sldIdLst", Encoding.UTF8.GetString(PackageEntries.ReadBytes(deck, "ppt/presentation.xml")));
 
         byte[] edited;
         using (var source = new MemoryStream(deck))
@@ -159,8 +159,8 @@ public class OpenXmlPackageModelTests {
         byte[] deck = CreateDeck(1);
         deck = Rename(deck, "ppt/slides/slide1.xml", "ppt/slides/slide%25201.xml");
         deck = Rename(deck, "ppt/slides/_rels/slide1.xml.rels", "ppt/slides/_rels/slide%25201.xml.rels");
-        deck = Rewrite(deck, "ppt/_rels/presentation.xml.rels", xml => xml.Replace("slides/slide1.xml", "slides/slide%25201.xml"));
-        deck = Rewrite(deck, "[Content_Types].xml", xml => xml.Replace("/ppt/slides/slide1.xml", "/ppt/slides/slide%25201.xml"));
+        deck = PackageEntries.Rewrite(deck, "ppt/_rels/presentation.xml.rels", xml => xml.Replace("slides/slide1.xml", "slides/slide%25201.xml"));
+        deck = PackageEntries.Rewrite(deck, "[Content_Types].xml", xml => xml.Replace("/ppt/slides/slide1.xml", "/ppt/slides/slide%25201.xml"));
 
         using var source = new MemoryStream(deck);
         using PowerPointPackageModel model = PowerPointPackageModel.Open(source);
@@ -176,10 +176,10 @@ public class OpenXmlPackageModelTests {
             overrides = string.Concat(zip.Entries.Where(entry => entry.FullName.EndsWith(".rels", StringComparison.Ordinal))
                 .Select(entry => "<Override PartName=\"/" + entry.FullName + "\" ContentType=\"" + OfficeOpcEditablePackage.RelationshipContentType + "\"/>"));
         }
-        deck = Rewrite(deck, "[Content_Types].xml", xml => System.Text.RegularExpressions.Regex.Replace(xml, "<Default Extension=\"rels\"[^>]*/>", string.Empty)
+        deck = PackageEntries.Rewrite(deck, "[Content_Types].xml", xml => System.Text.RegularExpressions.Regex.Replace(xml, "<Default Extension=\"rels\"[^>]*/>", string.Empty)
             .Replace("</Types>", overrides + "</Types>"));
-        deck = Rewrite(deck, "ppt/slides/slide1.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml, "<p:txBody>.*?</p:txBody>", string.Empty, System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)));
-        Assert.DoesNotContain("Extension=\"rels\"", Encoding.UTF8.GetString(LoadPartBytes(deck, "[Content_Types].xml")));
+        deck = PackageEntries.Rewrite(deck, "ppt/slides/slide1.xml", xml => System.Text.RegularExpressions.Regex.Replace(xml, "<p:txBody>.*?</p:txBody>", string.Empty, System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)));
+        Assert.DoesNotContain("Extension=\"rels\"", Encoding.UTF8.GetString(PackageEntries.ReadBytes(deck, "[Content_Types].xml")));
 
         byte[] edited;
         using (var source = new MemoryStream(deck))
@@ -234,7 +234,7 @@ public class OpenXmlPackageModelTests {
 
     [Fact]
     public void RefusesToAddSlidesToAStrictPresentation() {
-        byte[] deck = Rewrite(CreateDeck(1), "_rels/.rels", xml => xml.Replace(
+        byte[] deck = PackageEntries.Rewrite(CreateDeck(1), "_rels/.rels", xml => xml.Replace(
             "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
             "http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument"));
 
@@ -261,7 +261,7 @@ public class OpenXmlPackageModelTests {
     [InlineData(" 4 ")]
     [InlineData("+4")]
     public void CountsDrawingIdsWrittenWithWhitespaceOrASign(string spelling) {
-        byte[] deck = Rewrite(CreateDeck(1), "ppt/slides/slide1.xml", xml => xml.Replace("id=\"3\"", "id=\"" + spelling + "\""));
+        byte[] deck = PackageEntries.Rewrite(CreateDeck(1), "ppt/slides/slide1.xml", xml => xml.Replace("id=\"3\"", "id=\"" + spelling + "\""));
         using var source = new MemoryStream(deck);
         using PowerPointPackageModel model = PowerPointPackageModel.Open(source);
 
@@ -272,7 +272,7 @@ public class OpenXmlPackageModelTests {
 
     [Fact]
     public void TakesTheLowestFreeDrawingIdWhenTheHighestIsTaken() {
-        byte[] deck = Rewrite(CreateDeck(1), "ppt/slides/slide1.xml", xml => xml.Replace("id=\"3\"", "id=\"4294967295\""));
+        byte[] deck = PackageEntries.Rewrite(CreateDeck(1), "ppt/slides/slide1.xml", xml => xml.Replace("id=\"3\"", "id=\"4294967295\""));
         using var source = new MemoryStream(deck);
         using PowerPointPackageModel model = PowerPointPackageModel.Open(source);
 
@@ -321,30 +321,12 @@ public class OpenXmlPackageModelTests {
     }
 #endif
 
-    private static byte[] Rewrite(byte[] package, string member, Func<string, string> change) {
-        string xml = Encoding.UTF8.GetString(LoadPartBytes(package, member));
-        return Replace(package, member, member, Encoding.UTF8.GetBytes(change(xml)));
-    }
-
     private static byte[] Rename(byte[] package, string member, string newName) =>
-        Replace(package, member, newName, LoadPartBytes(package, member));
-
-    private static byte[] Replace(byte[] package, string member, string newName, byte[] content) {
-        var stream = new MemoryStream();
-        stream.Write(package, 0, package.Length);
-        using (var archive = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
-            archive.GetEntry(member)!.Delete();
-            using Stream entry = archive.CreateEntry(newName).Open();
-            entry.Write(content, 0, content.Length);
-        }
-        return stream.ToArray();
-    }
-
-    private static byte[] LoadPartBytes(byte[] package, string member) {
-        using OfficeZipPackageReader zip = OfficeZipPackageReader.Open(new MemoryStream(package));
-        Assert.True(zip.TryRead(member, out OfficePooledBytes content));
-        using (content) return content.Array.AsSpan(0, content.Length).ToArray();
-    }
+        PackageEntries.Modify(package, archive => {
+            byte[] content = PackageEntries.ReadBytes(archive, member);
+            PackageEntries.Remove(archive, member);
+            PackageEntries.Add(archive, newName, content);
+        });
 
     internal static byte[] CreateDeck(int slides) {
         using PowerPointPackageModel model = PowerPointPackageModel.Create();
@@ -391,12 +373,6 @@ public class OpenXmlPackageModelTests {
             }
         }
         return changed;
-    }
-
-    private static XElement LoadPart(byte[] package, string partName) {
-        using OfficeZipPackageReader zip = OfficeZipPackageReader.Open(new MemoryStream(package));
-        Assert.True(zip.TryRead(partName.Substring(1), out OfficePooledBytes content));
-        using (content) return XElement.Load(new MemoryStream(content.Array, 0, content.Length), LoadOptions.PreserveWhitespace);
     }
 
     // Declarations may be written differently; elements, attributes and text must match.

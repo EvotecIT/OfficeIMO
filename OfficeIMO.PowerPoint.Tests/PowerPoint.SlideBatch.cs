@@ -160,8 +160,7 @@ public sealed class PowerPointSlideBatchTests {
     }
 
     private static (string Id, string Type, string Target)[] ReadRelationships(ZipArchive package, string part) {
-        using Stream stream = package.GetEntry(part)!.Open();
-        return XDocument.Load(stream).Root!.Elements()
+        return PackageEntries.ReadXml(package, part).Root!.Elements()
             .Select(element => ((string)element.Attribute("Id")!, (string)element.Attribute("Type")!, (string)element.Attribute("Target")!))
             .ToArray();
     }

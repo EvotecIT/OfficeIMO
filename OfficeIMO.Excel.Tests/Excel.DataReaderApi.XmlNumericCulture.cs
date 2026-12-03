@@ -135,7 +135,7 @@ namespace OfficeIMO.Excel.Tests {
                     + "<c r=\"C2\" s=\"1\"><v>45351&#46;25</v></c>"
                     + "<c r=\"D2\"><v>1&#46;23456789e100</v></c>"
                     + "<c r=\"E2\" t=\"inlineStr\"><is><t>indexed</t></is></c></row></sheetData></worksheet>";
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheet));
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheet));
                 SetXmlNumericCultureDateStyle(path);
                 using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(path,
                     new ExcelReaderOptions { NumericAsDecimal = numericAsDecimal });
@@ -225,7 +225,7 @@ namespace OfficeIMO.Excel.Tests {
         }
 
         private static void SetXmlNumericCultureDateStyle(string path) {
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(
                 "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 + "<cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>"));
         }

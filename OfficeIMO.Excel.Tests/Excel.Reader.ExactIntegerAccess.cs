@@ -74,7 +74,7 @@ public partial class Excel {
     public void OpenDataReader_IntegerAccessRetainsMissingFormulaAndDateValues(bool useCachedFormulaResult) {
         string path = CreateCompactFastPathWorkbook();
         try {
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes("""
                 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
                   <cellXfs count="2"><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs>
                 </styleSheet>
@@ -88,7 +88,7 @@ public partial class Excel {
                 <row><c s="1"><v>45292</v></c><c><v>1</v></c></row>
                 </sheetData></worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { UseCachedFormulaResult = useCachedFormulaResult });
             Assert.True(reader.Read());
             Assert.Equal(42, reader.GetInt32(0));
@@ -141,7 +141,7 @@ public partial class Excel {
             + $"<dimension ref=\"A1:A{rows.Length + 1}\"/><sheetData>"
             + "<row><c t=\"inlineStr\"><is><t>Value</t></is></c></row>"
             + string.Concat(rows.Select(cell => "<row>" + cell + "</row>")) + "</sheetData></worksheet>";
-        ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+        PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
         return path;
     }
 

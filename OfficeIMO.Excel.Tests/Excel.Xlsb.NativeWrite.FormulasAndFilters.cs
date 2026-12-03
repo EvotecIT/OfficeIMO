@@ -145,7 +145,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         // Names cannot change on a rewrite: the workbook part is copied as it was.
-        Assert.Equal(ReadPart(source, "xl/workbook.bin"), ReadPart(edited, "xl/workbook.bin"));
+        Assert.Equal(PackageEntries.ReadBytes(source, "xl/workbook.bin"), PackageEntries.ReadBytes(edited, "xl/workbook.bin"));
         using (ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited))) {
             ExcelSheet data = reloaded["Data"];
             Assert.Equal("_xlfn.STDEV.S(A1:A3)", data.GetFormulaText(1, 2));
@@ -233,7 +233,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         using (var source = new ZipArchive(new MemoryStream(xlsb), ZipArchiveMode.Read))
         using (var target = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
             foreach (ZipArchiveEntry entry in source.Entries) {
-                byte[] bytes = ReadPart(xlsb, entry.FullName);
+                byte[] bytes = PackageEntries.ReadBytes(xlsb, entry.FullName);
                 if (entry.FullName == "xl/worksheets/sheet1.bin") {
                     using var rewritten = new MemoryStream();
                     foreach (XlsbRecord record in XlsbRecordReader.ReadAll(new MemoryStream(bytes))) {
@@ -326,15 +326,8 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         return loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
     }
 
-    private static byte[] ReadPart(byte[] package, string partName) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        using var part = new MemoryStream();
-        using (Stream entry = archive.GetEntry(partName)!.Open()) entry.CopyTo(part);
-        return part.ToArray();
-    }
-
     private static string[] ReadRecords(byte[] xlsb, int beginType, int endType) {
-        using var part = new MemoryStream(ReadPart(xlsb, "xl/worksheets/sheet1.bin"));
+        using var part = new MemoryStream(PackageEntries.ReadBytes(xlsb, "xl/worksheets/sheet1.bin"));
         var records = XlsbRecordReader.ReadAll(part).ToList();
         int begin = records.FindIndex(record => record.Type == beginType);
         int end = records.FindIndex(record => record.Type == endType);

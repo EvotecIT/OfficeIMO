@@ -229,8 +229,8 @@ public partial class Excel {
 
     private static string CreateWindowedIndexWorkbook(string worksheetXml) {
         string path = CreateCompactFastPathWorkbook();
-        ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes("<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>"));
-        ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheetXml));
+        PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes("<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>"));
+        PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(worksheetXml));
         return path;
     }
 }

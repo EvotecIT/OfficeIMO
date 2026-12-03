@@ -60,11 +60,11 @@ public partial class Excel {
         source.AddSheet("Data").Cell(1, 1).SetValue(1);
         source.Properties.Created = XlsbPropertiesCreated;
         byte[] native = source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-        native = EditXlsbPackage(native, archive => {
+        native = PackageEntries.Modify(native, archive => {
             const string corePart = "docProps/core.xml";
-            var markup = XElement.Parse(ReadEntry(archive, corePart));
+            var markup = XElement.Parse(PackageEntries.ReadText(archive, corePart));
             markup.Element(XName.Get("created", "http://purl.org/dc/terms/"))!.Value = "2024-03-05T06:07:08.1234567Z";
-            ReplaceEntry(archive, corePart, markup.ToString(SaveOptions.DisableFormatting));
+            PackageEntries.Write(archive, corePart, markup.ToString(SaveOptions.DisableFormatting));
         });
 
         using var imported = ExcelDocument.Load(new MemoryStream(native));
@@ -173,23 +173,23 @@ public partial class Excel {
     public void Xlsb_UnreadablePropertyMetadataIsSkippedAndTheWorkbookStillLoadsAndSaves(string damage) {
         string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsb");
         string savedPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsb");
-        File.WriteAllBytes(sourcePath, EditXlsbPackage(File.ReadAllBytes(XlsbExcelGeneratedPath()), archive => {
+        File.WriteAllBytes(sourcePath, PackageEntries.Modify(File.ReadAllBytes(XlsbExcelGeneratedPath()), archive => {
             switch (damage) {
                 case "custom-root":
                     AddCustomPropertiesPart(archive, "<unexpected xmlns=\"urn:example\"/>");
                     break;
                 case "extended-root":
-                    ReplaceEntry(archive, "docProps/app.xml", "<?xml version=\"1.0\"?><unexpected xmlns=\"urn:example\"/>");
+                    PackageEntries.Write(archive, "docProps/app.xml", "<?xml version=\"1.0\"?><unexpected xmlns=\"urn:example\"/>");
                     break;
                 case "core-target-workbook":
                     // A mistyped relationship must never become the write target for the core properties.
                     archive.GetEntry("docProps/core.xml")!.Delete();
-                    ReplaceEntry(archive, "_rels/.rels", ReadEntry(archive, "_rels/.rels").Replace(
+                    PackageEntries.Write(archive, "_rels/.rels", PackageEntries.ReadText(archive, "_rels/.rels").Replace(
                         "Target=\"docProps/core.xml\"", "Target=\"xl/workbook.bin\""));
                     break;
                 default:
-                    string relationships = ReadEntry(archive, "_rels/.rels");
-                    ReplaceEntry(archive, "_rels/.rels", relationships.Replace("</Relationships>",
+                    string relationships = PackageEntries.ReadText(archive, "_rels/.rels");
+                    PackageEntries.Write(archive, "_rels/.rels", relationships.Replace("</Relationships>",
                         "<Relationship Id=\"rIdBroken\" Type=\"urn:example:broken\"/></Relationships>"));
                     break;
             }
@@ -242,15 +242,15 @@ public partial class Excel {
             "</Properties>";
         string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsb");
         string savedPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsb");
-        File.WriteAllBytes(sourcePath, EditXlsbPackage(File.ReadAllBytes(XlsbExcelGeneratedPath()), archive => {
+        File.WriteAllBytes(sourcePath, PackageEntries.Modify(File.ReadAllBytes(XlsbExcelGeneratedPath()), archive => {
             // Valid properties of one kind sit at another kind's default name, and that kind's
             // relationship points at them by mistake, so the reader skips it.
-            string occupantXml = occupant == "custom" ? customXml : ReadEntry(archive, partNames[occupantIndex]);
+            string occupantXml = occupant == "custom" ? customXml : PackageEntries.ReadText(archive, partNames[occupantIndex]);
             archive.GetEntry(partNames[occupantIndex])?.Delete();
             // A ZIP entry may spell the part with a backslash; it still names the same part.
             archive.GetEntry(occupiedPart)?.Delete();
-            ReplaceEntry(archive, backslashEntry ? occupiedPart.Replace('/', '\\') : occupiedPart, occupantXml);
-            XDocument relationships = XDocument.Parse(ReadEntry(archive, "_rels/.rels"));
+            PackageEntries.Write(archive, backslashEntry ? occupiedPart.Replace('/', '\\') : occupiedPart, occupantXml);
+            XDocument relationships = XDocument.Parse(PackageEntries.ReadText(archive, "_rels/.rels"));
             XNamespace rels = "http://schemas.openxmlformats.org/package/2006/relationships";
             foreach (int index in new[] { editedIndex, occupantIndex }) {
                 XElement? relationship = relationships.Root!.Elements(rels + "Relationship")
@@ -261,15 +261,15 @@ public partial class Excel {
                 }
                 relationship.SetAttributeValue("Target", occupiedPart);
             }
-            ReplaceEntry(archive, "_rels/.rels", relationships.ToString(SaveOptions.DisableFormatting));
-            XDocument types = XDocument.Parse(ReadEntry(archive, "[Content_Types].xml"));
+            PackageEntries.Write(archive, "_rels/.rels", relationships.ToString(SaveOptions.DisableFormatting));
+            XDocument types = XDocument.Parse(PackageEntries.ReadText(archive, "[Content_Types].xml"));
             XNamespace ct = "http://schemas.openxmlformats.org/package/2006/content-types";
             types.Root!.Elements(ct + "Override")
                 .Where(element => (string?)element.Attribute("PartName") == "/" + occupiedPart
                     || (string?)element.Attribute("PartName") == "/" + partNames[occupantIndex])
                 .Remove();
             types.Root.Add(new XElement(ct + "Override", new XAttribute("PartName", "/" + occupiedPart), new XAttribute("ContentType", contentTypes[occupantIndex])));
-            ReplaceEntry(archive, "[Content_Types].xml", types.ToString(SaveOptions.DisableFormatting));
+            PackageEntries.Write(archive, "[Content_Types].xml", types.ToString(SaveOptions.DisableFormatting));
         }));
 
         string? originalCreator;
@@ -297,14 +297,14 @@ public partial class Excel {
             else Assert.Equal(originalCreator, reloaded.Properties.Creator);
         }
         using ZipArchive saved = ZipFile.OpenRead(savedPath);
-        Assert.Contains(occupant == "custom" ? "custom-properties" : "core-properties", ReadEntry(saved, occupiedPart), StringComparison.Ordinal);
+        Assert.Contains(occupant == "custom" ? "custom-properties" : "core-properties", PackageEntries.ReadText(saved, occupiedPart), StringComparison.Ordinal);
         Assert.Single(saved.Entries, entry => string.Equals(entry.FullName.Replace('\\', '/'), occupiedPart, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
     public void Xlsb_RemovingTheLastCustomPropertyKeepsRootMetadata() {
         string sourcePath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".xlsb");
-        File.WriteAllBytes(sourcePath, EditXlsbPackage(File.ReadAllBytes(XlsbExcelGeneratedPath()), archive =>
+        File.WriteAllBytes(sourcePath, PackageEntries.Modify(File.ReadAllBytes(XlsbExcelGeneratedPath()), archive =>
             AddCustomPropertiesPart(archive,
                 "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/custom-properties\" " +
                 "xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\" " +
@@ -322,35 +322,17 @@ public partial class Excel {
             Assert.Empty(reloaded.CustomProperties);
         }
         using ZipArchive saved = ZipFile.OpenRead(sourcePath);
-        string custom = ReadEntry(saved, "docProps/custom.xml");
+        string custom = PackageEntries.ReadText(saved, "docProps/custom.xml");
         Assert.Contains("sourceId=\"7\"", custom, StringComparison.Ordinal);
         Assert.DoesNotContain("Region", custom, StringComparison.Ordinal);
     }
 
-    private static byte[] EditXlsbPackage(byte[] package, Action<ZipArchive> edit) {
-        using var stream = new MemoryStream();
-        stream.Write(package, 0, package.Length);
-        using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) edit(archive);
-        return stream.ToArray();
-    }
-
     private static void AddCustomPropertiesPart(ZipArchive archive, string rootXml) {
-        ReplaceEntry(archive, "docProps/custom.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + rootXml);
-        ReplaceEntry(archive, "_rels/.rels", ReadEntry(archive, "_rels/.rels").Replace("</Relationships>",
+        PackageEntries.Write(archive, "docProps/custom.xml", "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>" + rootXml);
+        PackageEntries.Write(archive, "_rels/.rels", PackageEntries.ReadText(archive, "_rels/.rels").Replace("</Relationships>",
             "<Relationship Id=\"rIdCustom\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties\" Target=\"docProps/custom.xml\"/></Relationships>"));
-        ReplaceEntry(archive, "[Content_Types].xml", ReadEntry(archive, "[Content_Types].xml").Replace("</Types>",
+        PackageEntries.Write(archive, "[Content_Types].xml", PackageEntries.ReadText(archive, "[Content_Types].xml").Replace("</Types>",
             "<Override PartName=\"/docProps/custom.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.custom-properties+xml\"/></Types>"));
-    }
-
-    private static string ReadEntry(ZipArchive archive, string name) {
-        using var reader = new StreamReader(archive.GetEntry(name)!.Open());
-        return reader.ReadToEnd();
-    }
-
-    private static void ReplaceEntry(ZipArchive archive, string name, string content) {
-        archive.GetEntry(name)?.Delete();
-        using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-        writer.Write(content);
     }
 
     private static string XlsbExcelGeneratedPath() =>

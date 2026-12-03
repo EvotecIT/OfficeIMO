@@ -170,10 +170,7 @@ public sealed class VisioNativeCellMetadataImportMergingTests {
         "<VisioDocument xmlns='" + Legacy + "'>" + content + "</VisioDocument>")), VisioPackageType.Stencil).Value;
     private static VisioDocument Reopen(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
     private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
-    private static XDocument ReadDocumentXml(VisioDocument document) {
-        using var archive = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
-        using var stream = archive.GetEntry("visio/document.xml")!.Open(); return XDocument.Load(stream);
-    }
+    private static XDocument ReadDocumentXml(VisioDocument document) => PackageEntries.ReadXml(document.ToBytes(), "visio/document.xml");
     private static void AssertState(XElement cell, string error) {
         Assert.Equal("", cell.Value); Assert.Equal("null", (string?)cell.Attribute("V"));
         Assert.Equal("Inh", (string?)cell.Attribute("F")); Assert.Equal(error, (string?)cell.Attribute("Err"));

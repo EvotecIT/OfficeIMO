@@ -184,11 +184,8 @@ namespace OfficeIMO.Tests {
             input.Position = 0;
         }
 
-        private static XElement ReadWorksheetOrderingMarkup(byte[] package) {
-            using var archive = new ZipArchive(new MemoryStream(package));
-            using Stream stream = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
-            return XElement.Load(stream);
-        }
+        private static XElement ReadWorksheetOrderingMarkup(byte[] package) =>
+            PackageEntries.ReadXml(package, "xl/worksheets/sheet1.xml").Root!;
 
         private static void AssertWorksheetOrdering(XElement root, params XName[] names) =>
             Assert.Equal(names, root.Elements().Select(element => element.Name).Where(names.Contains).ToArray());

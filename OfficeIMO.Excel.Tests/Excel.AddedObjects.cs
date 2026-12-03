@@ -68,11 +68,7 @@ public partial class Excel {
         Assert.True(sheet.ClearManualColumnPageBreaks(save: false));
         Assert.Throws<InvalidOperationException>(() => column.Index);
 
-        static XDocument ReadSecondWorksheet(byte[] package) {
-            using var archive = new ZipArchive(new MemoryStream(package));
-            using Stream xml = archive.GetEntry("xl/worksheets/sheet2.xml")!.Open();
-            return XDocument.Load(xml);
-        }
+        static XDocument ReadSecondWorksheet(byte[] package) => PackageEntries.ReadXml(package, "xl/worksheets/sheet2.xml");
     }
 
     [Fact]

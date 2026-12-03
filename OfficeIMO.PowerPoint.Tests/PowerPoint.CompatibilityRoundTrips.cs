@@ -21,7 +21,7 @@ public sealed class PowerPointCompatibilityRoundTripTests {
         PowerPointSlide slide = authored.AddSlide();
         using var image = File.OpenRead(Path.Combine(RepositoryTestPaths.Find(), "OfficeIMO.TestAssets", "Images", "EvotecLogo.png"));
         slide.AddImage(image, OfficeImageFormat.Png);
-        byte[] fixture = PowerPointUnchangedSaveTests.Rewrite(authored.ToBytes(), slide.PartRef.Name.TrimStart('/'), xml => {
+        byte[] fixture = PackageEntries.Rewrite(authored.ToBytes(), slide.PartRef.Name.TrimStart('/'), xml => {
             XElement root = XElement.Parse(xml);
             XElement picture = root.Descendants(p + "pic").Single();
             picture.ReplaceWith(new XElement(mc + "AlternateContent",
@@ -108,7 +108,7 @@ public sealed class PowerPointCompatibilityRoundTripTests {
         XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
         using var authored = PowerPointDocument.Create();
         string slideName = authored.AddSlide().PartRef.Name.TrimStart('/');
-        byte[] fixture = PowerPointUnchangedSaveTests.Rewrite(authored.ToBytes(), slideName, xml => {
+        byte[] fixture = PackageEntries.Rewrite(authored.ToBytes(), slideName, xml => {
             XElement slide = XElement.Parse(xml);
             var choice = new XElement(mc + "Choice", new XAttribute("Requires", "feature"),
                 new XAttribute(XNamespace.Xmlns + "feature", supportedChoice

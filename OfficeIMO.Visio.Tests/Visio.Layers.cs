@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
 
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement layerSection = pages.Descendants(ns + "Section")
                 .Single(section => string.Equals(section.Attribute("N")?.Value, "Layer", StringComparison.OrdinalIgnoreCase));
             XElement[] rows = layerSection.Elements(ns + "Row").ToArray();
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("0", rows[1].Elements(ns + "Cell").Single(cell => (string?)cell.Attribute("N") == "Visible").Attribute("V")!.Value);
             Assert.Equal("Shared", rows[2].Elements(ns + "Cell").Single(cell => (string?)cell.Attribute("N") == "Name").Attribute("V")!.Value);
 
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             XElement server = page.Descendants(ns + "Shape").Single(shape => (string?)shape.Attribute("ID") == "1");
             XElement note = page.Descendants(ns + "Shape").Single(shape => (string?)shape.Attribute("ID") == "2");
             XElement connector = page.Descendants(ns + "Shape").Single(shape => (string?)shape.Attribute("ID") == "3");
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
         private static void AssertLayerFormulaXml(string filePath) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument pages = ReadXml(archive, "visio/pages/pages.xml");
+            XDocument pages = PackageEntries.ReadXml(archive, "visio/pages/pages.xml");
             XElement annotations = pages.Descendants(ns + "Section")
                 .Single(section => string.Equals(section.Attribute("N")?.Value, "Layer", StringComparison.OrdinalIgnoreCase))
                 .Elements(ns + "Row")
@@ -182,12 +182,6 @@ namespace OfficeIMO.Tests {
             Assert.Equal(value, cell.Attribute("V")?.Value);
             Assert.Equal(unit, cell.Attribute("U")?.Value);
             Assert.Equal(formula, cell.Attribute("F")?.Value);
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

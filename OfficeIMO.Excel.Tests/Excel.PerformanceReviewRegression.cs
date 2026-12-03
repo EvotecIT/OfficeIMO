@@ -677,8 +677,8 @@ namespace OfficeIMO.Tests
             using var archive = new ZipArchive(file, ZipArchiveMode.Read);
             Assert.NotNull(archive.GetEntry("docProps/core.xml"));
             Assert.NotNull(archive.GetEntry("docProps/app.xml"));
-            string contentTypes = ReadZipEntry(archive, "[Content_Types].xml");
-            string packageRelationships = ReadZipEntry(archive, "_rels/.rels");
+            string contentTypes = PackageEntries.ReadText(archive, "[Content_Types].xml");
+            string packageRelationships = PackageEntries.ReadText(archive, "_rels/.rels");
             Assert.Contains("/docProps/core.xml", contentTypes);
             Assert.Contains("/docProps/app.xml", contentTypes);
             Assert.Contains("metadata/core-properties", packageRelationships);
@@ -797,13 +797,6 @@ namespace OfficeIMO.Tests
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
                 document.SaveAsync(destination, options: null, cancellationToken: cancellation.Token));
-        }
-
-        private static string ReadZipEntry(ZipArchive archive, string entryName) {
-            var entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing ZIP entry '" + entryName + "'.");
-            using var stream = entry.Open();
-            using var reader = new StreamReader(stream);
-            return reader.ReadToEnd();
         }
 
         [Fact]

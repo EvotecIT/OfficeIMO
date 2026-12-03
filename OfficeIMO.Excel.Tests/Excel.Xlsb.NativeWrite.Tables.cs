@@ -30,7 +30,7 @@ public sealed class ExcelXlsbTableTests {
         ExcelTableInfo[] actual = reloaded["Data"].GetTables().ToArray();
         Assert.Equal(expected.Length, actual.Length);
         for (int index = 0; index < expected.Length; index++) AssertSameTable(expected[index], actual[index]);
-        Assert.Equal(expected.Length, ReadEntryNames(xlsb).Count(name => name.StartsWith("xl/tables/table", StringComparison.Ordinal)));
+        Assert.Equal(expected.Length, PackageEntries.Names(xlsb).Count(name => name.StartsWith("xl/tables/table", StringComparison.Ordinal)));
         if (shape == "TotalsRow") {
             Assert.Equal("SUBTOTAL(109,Sales[Amount])", reloaded["Data"].Cell(5, 3).GetValue().Formula);
             Assert.Equal("Total", reloaded["Data"].Cell(5, 1).GetValue<string>());
@@ -183,7 +183,7 @@ public sealed class ExcelXlsbTableTests {
             document.SetNamedFormula("SalesTotal", "SUM(Sales[Amount])", save: false);
         }));
         // Make the sibling table part unreadable: the worksheet then keeps both of its tables native.
-        byte[] source = ReplaceEntry(generated, "xl/tables/table2.bin", new byte[] { 0xAB, 0x02, 0x03, 0x00 });
+        byte[] source = PackageEntries.Replace(generated, "xl/tables/table2.bin", new byte[] { 0xAB, 0x02, 0x03, 0x00 });
 
         byte[] saved;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
@@ -200,21 +200,8 @@ public sealed class ExcelXlsbTableTests {
 
         // The native name and both table parts survive the save unchanged.
         Assert.Contains(OfficeIMO.Excel.Xlsb.XlsbWorkbookReader.Load(saved).DefinedNames, name => name.Name == "SalesTotal");
-        Assert.Equal(ReadEntry(source, "xl/tables/table1.bin"), ReadEntry(saved, "xl/tables/table1.bin"));
-        Assert.Equal(ReadEntry(source, "xl/tables/table2.bin"), ReadEntry(saved, "xl/tables/table2.bin"));
-    }
-
-    private static byte[] ReplaceEntry(byte[] package, string name, byte[] content) {
-        using var output = new MemoryStream();
-        using (var source = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read))
-        using (var target = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true)) {
-            foreach (ZipArchiveEntry entry in source.Entries) {
-                byte[] bytes = entry.FullName == name ? content : ReadEntry(package, entry.FullName);
-                using Stream written = target.CreateEntry(entry.FullName).Open();
-                written.Write(bytes, 0, bytes.Length);
-            }
-        }
-        return output.ToArray();
+        Assert.Equal(PackageEntries.ReadBytes(source, "xl/tables/table1.bin"), PackageEntries.ReadBytes(saved, "xl/tables/table1.bin"));
+        Assert.Equal(PackageEntries.ReadBytes(source, "xl/tables/table2.bin"), PackageEntries.ReadBytes(saved, "xl/tables/table2.bin"));
     }
 
     [Fact]
@@ -269,8 +256,8 @@ public sealed class ExcelXlsbTableTests {
             if (!insideTable) Assert.True(loaded.IsSdkDeferred);
         }
 
-        Assert.Equal(ReadEntry(source, "xl/tables/table1.bin"), ReadEntry(edited, "xl/tables/table1.bin"));
-        Assert.Equal(ReadEntry(source, "xl/tables/table2.bin"), ReadEntry(edited, "xl/tables/table2.bin"));
+        Assert.Equal(PackageEntries.ReadBytes(source, "xl/tables/table1.bin"), PackageEntries.ReadBytes(edited, "xl/tables/table1.bin"));
+        Assert.Equal(PackageEntries.ReadBytes(source, "xl/tables/table2.bin"), PackageEntries.ReadBytes(edited, "xl/tables/table2.bin"));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         Assert.Equal("West", reloaded["Data"].Cell(row, 2).GetValue<string>());
         Assert.Equal(new[] { "Sales", "Regions" }, reloaded["Data"].GetTables().Select(table => table.Name).ToArray());
@@ -286,8 +273,8 @@ public sealed class ExcelXlsbTableTests {
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
-        Assert.Equal(ReadEntry(source, "xl/tables/table1.bin"), ReadEntry(edited, "xl/tables/table1.bin"));
-        Assert.NotEqual(ReadEntry(source, "xl/tables/table2.bin"), ReadEntry(edited, "xl/tables/table2.bin"));
+        Assert.Equal(PackageEntries.ReadBytes(source, "xl/tables/table1.bin"), PackageEntries.ReadBytes(edited, "xl/tables/table1.bin"));
+        Assert.NotEqual(PackageEntries.ReadBytes(source, "xl/tables/table2.bin"), PackageEntries.ReadBytes(edited, "xl/tables/table2.bin"));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         ExcelTableInfo regions = reloaded["Data"].GetTables().Single(table => table.Name == "Regions");
         Assert.Equal("TableStyleDark3", regions.StyleName);
@@ -370,7 +357,7 @@ public sealed class ExcelXlsbTableTests {
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
-        Assert.Equal(ReadEntry(source, "xl/tables/table1.bin"), ReadEntry(edited, "xl/tables/table1.bin"));
+        Assert.Equal(PackageEntries.ReadBytes(source, "xl/tables/table1.bin"), PackageEntries.ReadBytes(edited, "xl/tables/table1.bin"));
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(edited));
         ExcelSheet sheet = reloaded["Data"];
         Assert.Equal("West", sheet.Cell(2, 1).GetValue<string>());
@@ -400,7 +387,7 @@ public sealed class ExcelXlsbTableTests {
     }
 
     private static string[] ReadTableRevisionIdentities(byte[] package, string part) {
-        using var stream = new MemoryStream(ReadEntry(package, part), writable: false);
+        using var stream = new MemoryStream(PackageEntries.ReadBytes(package, part), writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(stream);
         return records.Select((record, index) => (record, index)).Where(item => item.record.Type == 3072)
             .Select(item => Convert.ToBase64String(item.record.Data) + "|" + records[item.index + 2].Type).ToArray();
@@ -493,18 +480,5 @@ public sealed class ExcelXlsbTableTests {
     private static byte[] SaveAsXlsb(byte[] xlsx) {
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
         return loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-    }
-
-    private static string[] ReadEntryNames(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        return archive.Entries.Select(entry => entry.FullName).ToArray();
-    }
-
-    private static byte[] ReadEntry(byte[] package, string name) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        using Stream stream = archive.GetEntry(name)!.Open();
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
     }
 }

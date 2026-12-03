@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
 using Xunit;
@@ -27,7 +26,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(exported.ToArray(), writable: false));
         Assert.Equal(PowerPointSlideTransition.Fade, Assert.Single(reopened.Slides).Transition);
-        Assert.Equal(ReadPart(fixture, TransitionSlidePart), ReadPart(deck.ToBytes(), TransitionSlidePart));
+        Assert.Equal(PackageEntries.ReadBytes(fixture, TransitionSlidePart), PackageEntries.ReadBytes(deck.ToBytes(), TransitionSlidePart));
     }
 
     [Theory]
@@ -42,7 +41,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
         deck.Slides[0].Transition = PowerPointSlideTransition.PushLeft;
         byte[] saved = deck.ToBytes();
 
-        Assert.Equal(ReadPart(fixture, TransitionSlidePart), ReadPart(saved, TransitionSlidePart));
+        Assert.Equal(PackageEntries.ReadBytes(fixture, TransitionSlidePart), PackageEntries.ReadBytes(saved, TransitionSlidePart));
         AssertSavedTransitions(saved, PowerPointSlideTransition.Fade, PowerPointSlideTransition.WarpIn);
         using var reopened = OpenForTarget(saved, target);
         Assert.Equal(PowerPointSlideTransition.PushLeft, reopened.Slides[0].Transition);
@@ -67,7 +66,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
         var opaque = new XElement(Compatibility + "Choice",
             new XAttribute("Requires", "vendor"), new XAttribute(XNamespace.Xmlns + "vendor", Producer.NamespaceName),
             new XElement(Presentation + "transition", new XElement(Producer + "effect", new XAttribute("kind", "retained"))));
-        byte[] fixture = RewritePart(LoadFixture(), TransitionSlidePart, slide => {
+        byte[] fixture = PackageEntries.RewriteXml(LoadFixture(), TransitionSlidePart, slide => {
             XElement alternate = slide.Element(Compatibility + "AlternateContent")!;
             XElement choice = alternate.Element(Compatibility + "Choice")!;
             XElement warp = choice.Element(Presentation + "transition")!.Element(PowerPoint2010 + "warp")!;
@@ -78,7 +77,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
                 choice.SetAttributeValue(XNamespace.Xmlns + "p188", "http://schemas.microsoft.com/office/powerpoint/2018/8/main");
             }
             alternate.AddFirst(opaque);
-        });
+        }, LoadOptions.PreserveWhitespace);
         using var deck = PowerPointDocument.Load(new MemoryStream(fixture, writable: false));
         deck.Slides[TransitionSlideIndex].Transition = PowerPointSlideTransition.PushLeft;
         byte[] saved = deck.ToBytes();
@@ -88,7 +87,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
             using var reopened = OpenForTarget(saved, OfficeOpenXmlFileFormatVersion.Office2021);
             Assert.Equal(PowerPointSlideTransition.PushLeft, reopened.Slides[TransitionSlideIndex].Transition);
         }
-        XElement savedOpaque = ReadPartXml(saved, TransitionSlidePart)
+        XElement savedOpaque = PackageEntries.ReadXml(saved, TransitionSlidePart, LoadOptions.PreserveWhitespace).Root!
             .Element(Compatibility + "AlternateContent")!.Elements(Compatibility + "Choice")
             .Single(choice => (string?)choice.Attribute("Requires") == "vendor");
         Assert.True(XNode.DeepEquals(opaque, savedOpaque));
@@ -99,7 +98,7 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
     [InlineData(true)]
     public void ReplacingTheNewestEffectAlsoUpdatesAnOlderRecognisedChoice(bool nested) {
         XNamespace morph = "http://schemas.microsoft.com/office/powerpoint/2015/09/main";
-        byte[] fixture = RewritePart(LoadFixture(), TransitionSlidePart, slide => {
+        byte[] fixture = PackageEntries.RewriteXml(LoadFixture(), TransitionSlidePart, slide => {
             XElement alternate = slide.Element(Compatibility + "AlternateContent")!;
             var newest = new XElement(Compatibility + "Choice", new XAttribute("Requires", "p159"),
                 new XAttribute(XNamespace.Xmlns + "p159", morph.NamespaceName),
@@ -110,13 +109,13 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
             } else {
                 alternate.AddFirst(newest);
             }
-        });
+        }, LoadOptions.PreserveWhitespace);
         using var deck = OpenForTarget(fixture, OfficeOpenXmlFileFormatVersion.Office2016);
         Assert.Equal(PowerPointSlideTransition.Morph, deck.Slides[TransitionSlideIndex].Transition);
         deck.Slides[TransitionSlideIndex].Transition = PowerPointSlideTransition.PushLeft;
         byte[] saved = deck.ToBytes();
 
-        XElement root = ReadPartXml(saved, TransitionSlidePart);
+        XElement root = PackageEntries.ReadXml(saved, TransitionSlidePart, LoadOptions.PreserveWhitespace).Root!;
         XElement[] transitions = root.Descendants(Presentation + "transition").ToArray();
         Assert.Equal(3, transitions.Length);
         foreach (XElement transition in transitions) {
@@ -149,18 +148,18 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2007)]
     [InlineData(OfficeOpenXmlFileFormatVersion.Office2010)]
     public void EditingASlideKeepsOriginalPresentationPropertiesAfterCompatibilityProcessing(OfficeOpenXmlFileFormatVersion target) {
-        byte[] fixture = RewritePart(LoadFixture(), PresentationPropertiesPart, properties => {
+        byte[] fixture = PackageEntries.RewriteXml(LoadFixture(), PresentationPropertiesPart, properties => {
             XElement show = new(Presentation + "showPr");
             properties.AddFirst(new XElement(Compatibility + "AlternateContent",
                 new XElement(Compatibility + "Choice", new XAttribute("Requires", "p14"),
                     new XAttribute(XNamespace.Xmlns + "p14", PowerPoint2010.NamespaceName),
                     new XElement(Presentation + "showPr", new XAttribute("loop", "1"))),
                 new XElement(Compatibility + "Fallback", show)));
-        });
+        }, LoadOptions.PreserveWhitespace);
         using var deck = OpenForTarget(fixture, target, OfficeOpenXmlMarkupCompatibilityMode.ProcessAllParts);
         deck.Slides[0].Transition = PowerPointSlideTransition.PushLeft;
 
-        Assert.Equal(ReadPart(fixture, PresentationPropertiesPart), ReadPart(deck.ToBytes(), PresentationPropertiesPart));
+        Assert.Equal(PackageEntries.ReadBytes(fixture, PresentationPropertiesPart), PackageEntries.ReadBytes(deck.ToBytes(), PresentationPropertiesPart));
     }
 
     [Theory]
@@ -174,14 +173,14 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
         deck.Slides[0].Transition = PowerPointSlideTransition.PushLeft;
         byte[] saved = deck.ToBytes();
 
-        XElement slide = ReadPartXml(saved, TransitionSlidePart);
+        XElement slide = PackageEntries.ReadXml(saved, TransitionSlidePart, LoadOptions.PreserveWhitespace).Root!;
         Assert.Single(slide.Descendants(PowerPoint2010 + "warp"));
         Assert.Single(slide.Descendants(Presentation + "fade"));
         AssertSavedTransitions(saved, PowerPointSlideTransition.Fade, PowerPointSlideTransition.WarpIn);
     }
 
     private static void AssertPushInBothBranches(byte[] saved, string requires = "p14") {
-        XElement alternate = ReadPartXml(saved, TransitionSlidePart)
+        XElement alternate = PackageEntries.ReadXml(saved, TransitionSlidePart, LoadOptions.PreserveWhitespace).Root!
             .Element(Compatibility + "AlternateContent")!;
         XElement choice = alternate.Elements(Compatibility + "Choice")
             .Single(branch => (string?)branch.Attribute("Requires") == requires);
@@ -212,30 +211,4 @@ public sealed class PowerPointTransitionCompatibilitySaveTests {
 
     private static byte[] LoadFixture() => File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
         "Assets", "PowerPointTemplates", "TransitionsThemes.pptx"));
-
-    private static byte[] ReadPart(byte[] bytes, string name) {
-        using var archive = new ZipArchive(new MemoryStream(bytes, writable: false));
-        using Stream input = archive.GetEntry(name)!.Open();
-        using var copy = new MemoryStream();
-        input.CopyTo(copy);
-        return copy.ToArray();
-    }
-
-    private static XElement ReadPartXml(byte[] bytes, string name) {
-        using var source = new MemoryStream(ReadPart(bytes, name), writable: false);
-        return XElement.Load(source, LoadOptions.PreserveWhitespace);
-    }
-
-    private static byte[] RewritePart(byte[] bytes, string name, Action<XElement> rewrite) {
-        XElement xml = ReadPartXml(bytes, name);
-        rewrite(xml);
-        using var output = new MemoryStream();
-        output.Write(bytes, 0, bytes.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            archive.GetEntry(name)!.Delete();
-            using Stream entry = archive.CreateEntry(name).Open();
-            xml.Save(entry, SaveOptions.DisableFormatting);
-        }
-        return output.ToArray();
-    }
 }

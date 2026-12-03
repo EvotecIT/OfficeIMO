@@ -48,7 +48,7 @@ public partial class Excel {
                 xml.Append("<v>").Append((row * 2).ToString(CultureInfo.InvariantCulture)).Append("</v></c></row>");
             }
             xml.Append("</sheetData></worksheet>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.ToString()));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.ToString()));
             AssertReadsLikeValidatingFirst(path, markupRow: 0, expectedText: string.Empty);
         } finally {
             File.Delete(path);
@@ -360,7 +360,7 @@ public partial class Excel {
                     .Append(r).Append("</v></c></row>");
             }
             xml.Append("</sheetData></worksheet>");
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.ToString()));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.ToString()));
 
             int largestBatch = 0;
             ExcelSheetReader.RowBatchFlushedForTests.Value = (_, bytes) => {

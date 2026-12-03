@@ -35,11 +35,11 @@ public partial class Excel {
             if (storage == "shared") {
                 string shared = "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"6\" uniqueCount=\"6\">"
                     + string.Concat(values.Select(value => "<si><t xml:space=\"preserve\">" + value.Xml + "</t></si>")) + "</sst>";
-                ReplaceZipEntry(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(shared));
+                PackageEntries.Replace(path, "xl/sharedStrings.xml", Encoding.UTF8.GetBytes(shared));
             }
             if (storage == "utf16") {
                 byte[] bytes = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(xml)).ToArray();
-                ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", bytes);
+                PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", bytes);
             }
             using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions {
                 HasHeaderRow = false, MaxDataReaderBufferedCells = 2, MaxDataReaderChunkRows = 1,

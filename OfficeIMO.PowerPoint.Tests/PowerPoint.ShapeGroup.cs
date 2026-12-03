@@ -168,10 +168,8 @@ namespace OfficeIMO.Tests {
         }
 
         private static XElement ReadDrawingTree(byte[] package) {
-            using var zip = new ZipArchive(new MemoryStream(package, writable: false));
-            using Stream slide = zip.GetEntry("ppt/slides/slide1.xml")!.Open();
             XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
-            return XDocument.Load(slide).Descendants(p + "spTree").Single();
+            return PackageEntries.ReadXml(package, "ppt/slides/slide1.xml").Descendants(p + "spTree").Single();
         }
 
         [Fact]

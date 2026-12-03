@@ -150,10 +150,7 @@ public sealed class VisioGeometryResizeValidationTests {
         return Regex.Matches(data, @"[-+]?(?:\d*\.)?\d+(?:[Ee][-+]?\d+)?").Cast<Match>()
             .Select(m => double.Parse(m.Value, CultureInfo.InvariantCulture)).ToArray();
     }
-    private static XElement PageXml(VisioDocument document) {
-        using var zip = new ZipArchive(new MemoryStream(document.ToBytes())); using var stream = zip.GetEntry("visio/pages/page1.xml")!.Open();
-        return XDocument.Load(stream).Root!;
-    }
+    private static XElement PageXml(VisioDocument document) => PackageEntries.ReadXml(document.ToBytes(), "visio/pages/page1.xml").Root!;
     private static string NativeParts(VisioDocument document) {
         using var zip = new ZipArchive(new MemoryStream(document.ToBytes()));
         return string.Join("\n", zip.Entries.OrderBy(e => e.FullName).Select(e => {

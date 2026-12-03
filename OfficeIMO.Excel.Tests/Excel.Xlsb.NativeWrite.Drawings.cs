@@ -135,12 +135,12 @@ public sealed class ExcelXlsbDrawingTests {
 
         Assert.Equal(source, unchanged);
         // The drawing and image parts are copied; only the chart's sheet references follow the rename.
-        string drawing = Assert.Single(EntryNames(source), name => name.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
-        string media = Assert.Single(EntryNames(source), name => name.StartsWith("xl/media/", StringComparison.Ordinal));
-        Assert.Equal(ReadEntry(source, drawing), ReadEntry(edited, drawing));
-        Assert.Equal(ReadEntry(source, media), ReadEntry(edited, media));
-        string chart = Assert.Single(EntryNames(edited), name => name.EndsWith("/charts/chart1.xml", StringComparison.Ordinal));
-        var chartXml = XDocument.Parse(Encoding.UTF8.GetString(ReadEntry(edited, chart)));
+        string drawing = Assert.Single(PackageEntries.Names(source), name => name.StartsWith("xl/drawings/drawing", StringComparison.Ordinal));
+        string media = Assert.Single(PackageEntries.Names(source), name => name.StartsWith("xl/media/", StringComparison.Ordinal));
+        Assert.Equal(PackageEntries.ReadBytes(source, drawing), PackageEntries.ReadBytes(edited, drawing));
+        Assert.Equal(PackageEntries.ReadBytes(source, media), PackageEntries.ReadBytes(edited, media));
+        string chart = Assert.Single(PackageEntries.Names(edited), name => name.EndsWith("/charts/chart1.xml", StringComparison.Ordinal));
+        var chartXml = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(edited, chart)));
         XNamespace c = chartNamespace;
         XElement extensionMarkup = chartXml.Root!.Element(c + "extLst")!;
         Assert.Equal(2, extensionMarkup.Descendants(c + "f").Count());
@@ -164,11 +164,11 @@ public sealed class ExcelXlsbDrawingTests {
         sheet.Cell(12, 1).SetValue("Pending");
 
         byte[] edited = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-        var drawingParts = EntryNames(source)
+        var drawingParts = PackageEntries.Names(source)
             .Where(name => name.StartsWith("xl/charts/chart", StringComparison.Ordinal)
                 || name.StartsWith("xl/drawings/drawing", StringComparison.Ordinal)).ToArray();
         Assert.Equal(8, drawingParts.Length);
-        foreach (string part in drawingParts) Assert.Equal(ReadEntry(source, part), ReadEntry(edited, part));
+        foreach (string part in drawingParts) Assert.Equal(PackageEntries.ReadBytes(source, part), PackageEntries.ReadBytes(edited, part));
         using var reopened = ExcelDocument.Load(new MemoryStream(edited));
         Assert.Equal("Pending", reopened["Renamed worksheet"].Cell(12, 1).GetValue<string>());
     }
@@ -247,17 +247,5 @@ public sealed class ExcelXlsbDrawingTests {
     private static byte[] SaveAsXlsb(byte[] xlsx) {
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
         return loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-    }
-
-    private static string[] EntryNames(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        return archive.Entries.Select(entry => entry.FullName).ToArray();
-    }
-
-    private static byte[] ReadEntry(byte[] package, string name) {
-        using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-        using var output = new MemoryStream();
-        using (Stream entry = archive.GetEntry(name)!.Open()) entry.CopyTo(output);
-        return output.ToArray();
     }
 }

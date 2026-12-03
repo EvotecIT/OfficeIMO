@@ -82,7 +82,7 @@ public sealed class PowerPointCompatibilityReportTests {
         PowerPointSlide slide = authored.AddSlide();
         slide.AddChart();
         string partName = slide.PartRef.RelatedPart(OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart").Name;
-        byte[] fixture = PowerPointUnchangedSaveTests.Rewrite(authored.ToBytes(), partName.TrimStart('/'), xml => {
+        byte[] fixture = PackageEntries.Rewrite(authored.ToBytes(), partName.TrimStart('/'), xml => {
             XElement root = XElement.Parse(xml);
             XElement reference = root.Elements(chart + "externalData").Single();
             reference.ReplaceWith(Alternate(null, reference));
@@ -102,7 +102,7 @@ public sealed class PowerPointCompatibilityReportTests {
         authored.AddModernComment(slide, new PowerPointCommentAuthor("Reviewer", "R"), "Choice comment");
         string partName = slide.PartRef.RelatedPart(PowerPointDocument.ModernReviewCommentsRelationship).Name;
         byte[] source = authored.ToBytes();
-        byte[] fixture = PowerPointUnchangedSaveTests.Rewrite(source, partName.TrimStart('/'), xml => {
+        byte[] fixture = PackageEntries.Rewrite(source, partName.TrimStart('/'), xml => {
             XElement root = XElement.Parse(xml);
             XElement run = root.Descendants(Drawing + "r").Single();
             XElement fallback = new(run);
@@ -125,7 +125,7 @@ public sealed class PowerPointCompatibilityReportTests {
         new XElement(Compatibility + "Fallback", fallback));
 
     private static byte[] RewriteSlide(PowerPointDocument authored, PowerPointSlide slide, Action<XElement> rewrite) =>
-        PowerPointUnchangedSaveTests.Rewrite(authored.ToBytes(), slide.PartRef.Name.TrimStart('/'), xml => {
+        PackageEntries.Rewrite(authored.ToBytes(), slide.PartRef.Name.TrimStart('/'), xml => {
             XElement root = XElement.Parse(xml);
             rewrite(root);
             return root.ToString(SaveOptions.DisableFormatting);

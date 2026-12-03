@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests {
 
         private static XElement FindShapeByText(string filePath, string text) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
             return page.Root!.Element(ns + "Shapes")!.Elements(ns + "Shape")
                 .Single(shape => string.Equals(shape.Element(ns + "Text")?.Value, text, StringComparison.Ordinal));
@@ -159,12 +159,6 @@ namespace OfficeIMO.Tests {
             if (expectedUnit != null) {
                 Assert.Equal(expectedUnit, cell.Attribute("U")?.Value);
             }
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

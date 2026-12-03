@@ -15,7 +15,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entry = "xl/workbook.xml";
-            XDocument workbook = XDocument.Parse(Encoding.UTF8.GetString(ReadZipEntry(path, entry)));
+            XDocument workbook = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entry)));
             XNamespace ns = workbook.Root!.Name.Namespace;
             workbook.Root.Element(ns + "sheets")!.Element(ns + "sheet")!.SetAttributeValue("name", "Łódź 🚀");
             XNamespace extension = "urn:officeimo:metadata-test";
@@ -25,7 +25,7 @@ public partial class Excel {
             using (var writer = XmlWriter.Create(output, new XmlWriterSettings { Encoding = Encoding.GetEncoding(encodingName) })) {
                 workbook.Save(writer);
             }
-            ReplaceZipEntry(path, entry, output.ToArray());
+            PackageEntries.Replace(path, entry, output.ToArray());
 
             Assert.Equal(new[] { "Łódź 🚀" }, XlsxTabularWorkbook.ReadSheetNames(path, new ExcelReaderOptions()));
             Assert.Equal(new[] { "Łódź 🚀" }, ExcelDocument.GetSheetNames(path));
@@ -39,12 +39,12 @@ public partial class Excel {
     public void SmallMetadataStillRejectsDtdDeclarations() {
         string path = CreateCompactFastPathWorkbook();
         try {
-            string xml = Encoding.UTF8.GetString(ReadZipEntry(path, "xl/workbook.xml"));
+            string xml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, "xl/workbook.xml"));
             int declarationEnd = xml.StartsWith("<?xml", StringComparison.Ordinal)
                 ? xml.IndexOf("?>", StringComparison.Ordinal) + 2 : 0;
             int rootStart = xml.IndexOf('<', declarationEnd);
             xml = xml.Insert(rootStart, "<!DOCTYPE workbook [<!ENTITY name 'unexpected'>]>");
-            ReplaceZipEntry(path, "xl/workbook.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/workbook.xml", Encoding.UTF8.GetBytes(xml));
             Assert.Throws<XlsxTabularFastPathNotSupportedException>(() =>
                 XlsxTabularWorkbook.ReadSheetNames(path, new ExcelReaderOptions()));
         } finally {
@@ -59,7 +59,7 @@ public partial class Excel {
         string path = CreateCompactFastPathWorkbook();
         try {
             const string entry = "xl/workbook.xml";
-            XDocument workbook = XDocument.Parse(Encoding.UTF8.GetString(ReadZipEntry(path, entry)));
+            XDocument workbook = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entry)));
             XNamespace ns = workbook.Root!.Name.Namespace;
             XNamespace extension = "urn:officeimo:workbook-extension";
             workbook.Root.AddFirst(new XElement(extension + "container",
@@ -74,7 +74,7 @@ public partial class Excel {
                     }
                 }
             }
-            ReplaceZipEntry(path, entry, Encoding.UTF8.GetBytes(workbook.ToString(SaveOptions.DisableFormatting)));
+            PackageEntries.Replace(path, entry, Encoding.UTF8.GetBytes(workbook.ToString(SaveOptions.DisableFormatting)));
 
             using XlsxTabularWorkbook native = XlsxTabularWorkbook.Open(path, new ExcelReaderOptions());
             Assert.Equal(ExcelDateSystem.NineteenFour, native.DateSystem);

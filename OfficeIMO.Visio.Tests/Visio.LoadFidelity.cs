@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(XNode.DeepEquals(
                 NormalizeTheme(originalThemeXml),
-                NormalizeTheme(ReadEntry(savedPath, "visio/theme/theme1.xml"))));
+                NormalizeTheme(PackageEntries.ReadText(savedPath, "visio/theme/theme1.xml"))));
         }
 
         [Fact]
@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
             string savedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             loaded.Save(savedPath);
 
-            XDocument savedTheme = XDocument.Parse(ReadEntry(savedPath, "visio/theme/theme1.xml"));
+            XDocument savedTheme = XDocument.Parse(PackageEntries.ReadText(savedPath, "visio/theme/theme1.xml"));
             XNamespace a = "http://schemas.openxmlformats.org/drawingml/2006/main";
             Assert.Equal("Renamed Theme", savedTheme.Root?.Attribute("name")?.Value);
             Assert.NotNull(savedTheme.Root?.Element(a + "themeElements"));
@@ -272,7 +272,7 @@ namespace OfficeIMO.Tests {
             string savedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             try {
                 XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-                XDocument original = XDocument.Parse(ReadEntry(filePath, "visio/document.xml"));
+                XDocument original = XDocument.Parse(PackageEntries.ReadText(filePath, "visio/document.xml"));
                 RewritePage(filePath, xml => {
                     XElement shape = GetFirstShape(xml, ns);
                     shape.Elements(ns + "Section").Where(section => (string?)section.Attribute("N") == "Character").Remove();
@@ -287,7 +287,7 @@ namespace OfficeIMO.Tests {
                 loadedShape.TextStyle.FontFamily = "Consolas";
                 loaded.Save(savedPath);
 
-                XDocument native = XDocument.Parse(ReadEntry(savedPath, "visio/document.xml"));
+                XDocument native = XDocument.Parse(PackageEntries.ReadText(savedPath, "visio/document.xml"));
                 Assert.True(XNode.DeepEquals(original.Root!.Element(ns + "Colors"), native.Root!.Element(ns + "Colors")));
                 XElement faces = native.Root.Element(ns + "FaceNames")!;
                 Assert.All(faces.Elements(ns + "FaceName"), face => {
@@ -1427,23 +1427,8 @@ namespace OfficeIMO.Tests {
             writer.Write(mastersDoc.Declaration + Environment.NewLine + mastersDoc.ToString(SaveOptions.DisableFormatting));
         }
 
-        private static void RewriteEntry(string vsdxPath, string entryPath, string content) {
-            using FileStream stream = File.Open(vsdxPath, FileMode.Open, FileAccess.ReadWrite);
-            using ZipArchive archive = new(stream, ZipArchiveMode.Update);
-            ZipArchiveEntry entry = archive.GetEntry(entryPath)!;
-            entry.Delete();
-            ZipArchiveEntry replacement = archive.CreateEntry(entryPath);
-            using Stream replacementStream = replacement.Open();
-            using StreamWriter writer = new(replacementStream, new UTF8Encoding(false));
-            writer.Write(content.Replace("\r\n", "\n"));
-        }
-
-        private static string ReadEntry(string vsdxPath, string entryPath) {
-            using ZipArchive archive = ZipFile.OpenRead(vsdxPath);
-            using Stream stream = archive.GetEntry(entryPath)!.Open();
-            using StreamReader reader = new(stream, Encoding.UTF8);
-            return reader.ReadToEnd();
-        }
+        private static void RewriteEntry(string vsdxPath, string entryPath, string content) =>
+            PackageEntries.Replace(vsdxPath, entryPath, content.Replace("\r\n", "\n"));
 
         private static string ReadConnectorGeometry(string vsdxPath) {
             using ZipArchive archive = ZipFile.OpenRead(vsdxPath);

@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml.Linq;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -40,7 +39,7 @@ public sealed class PowerPointPackageValidationTests {
 
     [Fact]
     public void ValidateDocumentReportsDuplicatePresentationRelationshipIds() {
-        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/_rels/presentation.xml.rels", relationships => {
+        byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "ppt/_rels/presentation.xml.rels", relationships => {
             XElement first = relationships.Elements().First();
             relationships.Add(new XElement(first));
         });
@@ -54,7 +53,7 @@ public sealed class PowerPointPackageValidationTests {
     [Fact]
     public void ValidateDocumentReportsMalformedRelationshipPartsAsFindings() {
         // A truncated relationship part is only parsed once the validator walks the package graph.
-        byte[] bytes = ReplaceEntry(CreateDeck(slides: 1), "ppt/slides/_rels/slide1.xml.rels",
+        byte[] bytes = PackageEntries.Replace(CreateDeck(slides: 1), "ppt/slides/_rels/slide1.xml.rels",
             "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
         using var input = new MemoryStream(bytes, writable: false);
 
@@ -66,7 +65,7 @@ public sealed class PowerPointPackageValidationTests {
     [Fact]
     public void ValidateDocumentChecksContentOfProcessContentWrappers() {
         XNamespace wrapper = "urn:officeimo:wrapper";
-        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
+        byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
             slide.Add(new XAttribute(XNamespace.Xmlns + "w9", wrapper.NamespaceName),
                 new XAttribute(Mc + "Ignorable", "w9"), new XAttribute(Mc + "ProcessContent", "w9:group"));
             XElement shape = Shape(903, "Wrapped");
@@ -81,7 +80,7 @@ public sealed class PowerPointPackageValidationTests {
     [Fact]
     public void ValidateDocumentSkipsDiscardedElementsAndAcceptsSchemaIntegerForms() {
         XNamespace ignored = "urn:officeimo:ignored";
-        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
+        byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
             slide.Add(new XAttribute(XNamespace.Xmlns + "w9", ignored.NamespaceName), new XAttribute(Mc + "Ignorable", "w9"));
             XElement shape = Shape(904, "Signed offsets");
             shape.Element(P + "spPr")!.Add(new XElement(A + "xfrm",
@@ -100,9 +99,9 @@ public sealed class PowerPointPackageValidationTests {
     public void ValidateDocumentReportsBrokenPresentationParts(string defect, string expected) {
         byte[] deck = CreateDeck(slides: 1);
         byte[] bytes = defect == "empty-slide-relationship"
-            ? RewriteSlide(deck, "ppt/presentation.xml", presentation =>
+            ? PackageEntries.RewriteXml(deck, "ppt/presentation.xml", presentation =>
                 presentation.Element(P + "sldIdLst")!.Element(P + "sldId")!.SetAttributeValue(R + "id", ""))
-            : RewriteSlide(deck, "[Content_Types].xml", types => {
+            : PackageEntries.RewriteXml(deck, "[Content_Types].xml", types => {
                 XNamespace ct = types.Name.Namespace;
                 types.Elements(ct + "Override").Single(item => (string?)item.Attribute("PartName") == "/ppt/slides/slide1.xml")
                     .SetAttributeValue("ContentType", "application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml");
@@ -117,7 +116,7 @@ public sealed class PowerPointPackageValidationTests {
     [Fact]
     public void ValidateDocumentLeavesPreservedWrappersUnprocessed() {
         XNamespace wrapper = "urn:officeimo:wrapper";
-        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
+        byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide => {
             slide.Add(new XAttribute(XNamespace.Xmlns + "w9", wrapper.NamespaceName), new XAttribute(Mc + "Ignorable", "w9"),
                 new XAttribute(Mc + "ProcessContent", "w9:group"), new XAttribute(Mc + "PreserveElements", "w9:group"));
             SpTree(slide).Add(new XElement(wrapper + "group", new XElement(wrapper + "payload", new XAttribute("val", "ZZZZZZ"))));
@@ -129,7 +128,7 @@ public sealed class PowerPointPackageValidationTests {
 
     [Fact]
     public void ValidateDocumentAcceptsAddInPackages() {
-        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "[Content_Types].xml", types => {
+        byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "[Content_Types].xml", types => {
             // The main part's content type may come from a Default or an Override entry.
             types.Elements().Single(item => ((string?)item.Attribute("ContentType"))?.EndsWith("presentation.main+xml", StringComparison.Ordinal) == true)
                 .SetAttributeValue("ContentType", "application/vnd.ms-powerpoint.addin.macroEnabled.main+xml");
@@ -150,7 +149,7 @@ public sealed class PowerPointPackageValidationTests {
 
     [Fact]
     public void ValidateDocumentHonorsTheConfiguredPartCharacterLimit() {
-        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
+        byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
             slide.AddFirst(new XComment(new string('x', 200_000))));
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
             OpenSettings = new OfficeOpenXmlLoadSettings { MaxCharactersInPart = 100_000 }
@@ -197,7 +196,7 @@ public sealed class PowerPointPackageValidationTests {
 
     [Fact]
     public void SavingForOffice2019KeepsBranchesThatOffice2019Understands() {
-        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
+        byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
             SpTree(slide).Add(Alternate(Model3D, "am3d", "Model")));
 
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
@@ -210,14 +209,14 @@ public sealed class PowerPointPackageValidationTests {
 
         Assert.Contains(presentation.Slides[0].Shapes, shape => shape.Name == "Model");
         Assert.DoesNotContain(presentation.Slides[0].Shapes, shape => shape.Name == "Fallback");
-        XElement saved = ReadPart(presentation.ToBytes(), "ppt/slides/slide1.xml");
+        XElement saved = PackageEntries.ReadXml(presentation.ToBytes(), "ppt/slides/slide1.xml").Root!;
         Assert.Contains(saved.Descendants(P + "cNvPr"), name => (string?)name.Attribute("name") == "Model");
         Assert.DoesNotContain(saved.Descendants(P + "cNvPr"), name => (string?)name.Attribute("name") == "Fallback");
     }
 
     [Fact]
     public void DuplicatedSlidesShowTheSelectedCompatibilityBranch() {
-        byte[] bytes = RewriteSlide(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
+        byte[] bytes = PackageEntries.RewriteXml(CreateDeck(slides: 1), "ppt/slides/slide1.xml", slide =>
             SpTree(slide).Add(Alternate(Drawing2010, "a14", "Compatible")));
 
         using PowerPointDocument presentation = PowerPointDocument.Load(new MemoryStream(bytes, writable: false), new PowerPointLoadOptions {
@@ -246,22 +245,22 @@ public sealed class PowerPointPackageValidationTests {
     }
 
     private static byte[] Damage(byte[] bytes, string defect) => defect switch {
-        "slide-size" => RewriteSlide(bytes, "ppt/presentation.xml", presentation =>
+        "slide-size" => PackageEntries.RewriteXml(bytes, "ppt/presentation.xml", presentation =>
             presentation.Element(P + "sldSz")!.SetAttributeValue("cx", "100")),
-        "rgb-color" => RewriteSlide(bytes, "ppt/slides/slide1.xml", slide =>
+        "rgb-color" => PackageEntries.RewriteXml(bytes, "ppt/slides/slide1.xml", slide =>
             slide.Descendants(A + "srgbClr").First().SetAttributeValue("val", "ZZZZZZ")),
-        "unknown-element" => RewriteSlide(bytes, "ppt/slides/slide1.xml", slide =>
+        "unknown-element" => PackageEntries.RewriteXml(bytes, "ppt/slides/slide1.xml", slide =>
             SpTree(slide).Add(new XElement(XNamespace.Get("urn:officeimo:unknown") + "shape"))),
-        "ignorable-prefix" => RewriteSlide(bytes, "ppt/slides/slide1.xml", slide =>
+        "ignorable-prefix" => PackageEntries.RewriteXml(bytes, "ppt/slides/slide1.xml", slide =>
             slide.SetAttributeValue(Mc + "Ignorable", "undeclared")),
-        "choice-without-requires" => RewriteSlide(bytes, "ppt/slides/slide1.xml", slide => {
+        "choice-without-requires" => PackageEntries.RewriteXml(bytes, "ppt/slides/slide1.xml", slide => {
             XElement alternate = Alternate(Drawing2010, "a14", "Compatible");
             alternate.Element(Mc + "Choice")!.Attribute("Requires")!.Remove();
             SpTree(slide).Add(alternate);
         }),
-        "missing-relationship" => RewriteSlide(bytes, "ppt/slides/slide1.xml", slide =>
+        "missing-relationship" => PackageEntries.RewriteXml(bytes, "ppt/slides/slide1.xml", slide =>
             slide.Descendants(P + "cNvPr").First().Add(new XElement(A + "hlinkClick", new XAttribute(R + "id", "rId999")))),
-        "duplicate-slide-id" => RewriteSlide(bytes, "ppt/presentation.xml", presentation => {
+        "duplicate-slide-id" => PackageEntries.RewriteXml(bytes, "ppt/presentation.xml", presentation => {
             List<XElement> ids = presentation.Element(P + "sldIdLst")!.Elements(P + "sldId").ToList();
             ids[1].SetAttributeValue("id", (string?)ids[0].Attribute("id"));
         }),
@@ -287,36 +286,4 @@ public sealed class PowerPointPackageValidationTests {
                 new XElement(A + "prstGeom", new XAttribute("prst", "rect"), new XElement(A + "avLst"))));
 
     private static XElement SpTree(XElement slide) => slide.Element(P + "cSld")!.Element(P + "spTree")!;
-
-    private static byte[] RewriteSlide(byte[] bytes, string partName, Action<XElement> rewrite) {
-        using var output = new MemoryStream();
-        output.Write(bytes, 0, bytes.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            ZipArchiveEntry entry = archive.GetEntry(partName)!;
-            XElement xml;
-            using (Stream input = entry.Open()) xml = XElement.Load(input);
-            rewrite(xml);
-            entry.Delete();
-            using Stream stream = archive.CreateEntry(partName).Open();
-            xml.Save(stream, SaveOptions.DisableFormatting);
-        }
-        return output.ToArray();
-    }
-
-    private static byte[] ReplaceEntry(byte[] bytes, string partName, string content) {
-        using var output = new MemoryStream();
-        output.Write(bytes, 0, bytes.Length);
-        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-            archive.GetEntry(partName)!.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry(partName).Open());
-            writer.Write(content);
-        }
-        return output.ToArray();
-    }
-
-    private static XElement ReadPart(byte[] bytes, string partName) {
-        using var archive = new ZipArchive(new MemoryStream(bytes, writable: false));
-        using Stream input = archive.GetEntry(partName)!.Open();
-        return XElement.Load(input);
-    }
 }

@@ -43,10 +43,8 @@ public partial class Excel {
     }
 
     private static string? ReadStreamedDimension(byte[] package) {
-        using var archive = new ZipArchive(new MemoryStream(package, writable: false), ZipArchiveMode.Read);
-        using Stream sheet = archive.GetEntry("xl/worksheets/sheet1.xml")!.Open();
         XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-        return XDocument.Load(sheet).Root!.Element(main + "dimension")?.Attribute("ref")?.Value;
+        return PackageEntries.ReadXml(package, "xl/worksheets/sheet1.xml").Root!.Element(main + "dimension")?.Attribute("ref")?.Value;
     }
 
     private static void AssertStreamedPackageIsValid(byte[] package) {

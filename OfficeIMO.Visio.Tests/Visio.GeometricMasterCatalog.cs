@@ -43,19 +43,19 @@ namespace OfficeIMO.Tests {
             XNamespace r = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
             XNamespace pr = "http://schemas.openxmlformats.org/package/2006/relationships";
 
-            XDocument masters = LoadZipXml(zip, "visio/masters/masters.xml");
+            XDocument masters = PackageEntries.ReadXml(zip, "visio/masters/masters.xml");
             string parallelogramPart = GetMasterTarget(zip, masters, v, r, pr, "Parallelogram");
             string hexagonPart = GetMasterTarget(zip, masters, v, r, pr, "Hexagon");
             string trapezoidPart = GetMasterTarget(zip, masters, v, r, pr, "Trapezoid");
             string pentagonPart = GetMasterTarget(zip, masters, v, r, pr, "Pentagon");
 
-            XElement parallelogramGeometry = LoadZipXml(zip, parallelogramPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement parallelogramGeometry = PackageEntries.ReadXml(zip, parallelogramPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
-            XElement hexagonGeometry = LoadZipXml(zip, hexagonPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement hexagonGeometry = PackageEntries.ReadXml(zip, hexagonPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
-            XElement trapezoidGeometry = LoadZipXml(zip, trapezoidPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement trapezoidGeometry = PackageEntries.ReadXml(zip, trapezoidPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
-            XElement pentagonGeometry = LoadZipXml(zip, pentagonPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
+            XElement pentagonGeometry = PackageEntries.ReadXml(zip, pentagonPart).Root!.Element(v + "Shapes")!.Element(v + "Shape")!
                 .Elements(v + "Section").Single(e => (string?)e.Attribute("N") == "Geometry");
 
             Assert.Equal(4, parallelogramGeometry.Elements(v + "Row").Count(e => (string?)e.Attribute("T") == "LineTo"));
@@ -115,17 +115,10 @@ namespace OfficeIMO.Tests {
             Assert.Contains("Pentagon", VisioDocument.SupportedBuiltinMasters);
         }
 
-        private static XDocument LoadZipXml(ZipArchive zip, string path) {
-            ZipArchiveEntry? entry = zip.GetEntry(path);
-            Assert.NotNull(entry);
-            using Stream stream = entry!.Open();
-            return XDocument.Load(stream);
-        }
-
         private static string GetMasterTarget(ZipArchive zip, XDocument masters, XNamespace v, XNamespace r, XNamespace pr, string nameU) {
             XElement master = masters.Root!.Elements(v + "Master").First(e => (string?)e.Attribute("NameU") == nameU);
             string relId = (string)master.Element(v + "Rel")!.Attribute(r + "id")!;
-            XDocument rels = LoadZipXml(zip, "visio/masters/_rels/masters.xml.rels");
+            XDocument rels = PackageEntries.ReadXml(zip, "visio/masters/_rels/masters.xml.rels");
             XElement rel = rels.Root!.Elements(pr + "Relationship").First(e => (string?)e.Attribute("Id") == relId);
             return "visio/masters/" + (string)rel.Attribute("Target")!;
         }

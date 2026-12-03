@@ -17,7 +17,7 @@ public partial class Excel {
                 + "<dimension ref=\"A1:A2\"/><sheetData>"
                 + "<row><c t=\"inlineStr\"><is><t>Value</t></is></c></row>"
                 + "<row>" + truncatedCell;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {

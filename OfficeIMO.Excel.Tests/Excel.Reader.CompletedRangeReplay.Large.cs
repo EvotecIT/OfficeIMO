@@ -28,7 +28,7 @@ public partial class Excel {
         xml.Append("<row r=\"2\"><c r=\"A2\" t=\"str\"><v>new</v></c></row></sheetData></worksheet>");
 
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml.ToString()));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml.ToString()));
             using var cancellation = new CancellationTokenSource();
             CancellationToken token = cancellable ? cancellation.Token : default;
             var options = new ExcelReaderOptions();

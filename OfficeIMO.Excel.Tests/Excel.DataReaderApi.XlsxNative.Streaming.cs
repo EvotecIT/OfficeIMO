@@ -24,7 +24,7 @@ public partial class Excel {
                   </s:sheetData>
                 </s:worksheet>
                 """;
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml",
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml",
                 (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
             using XlsxTabularWorkbook workbook = XlsxTabularWorkbook.Open(path, new ExcelReaderOptions());
             using DbDataReader reader = workbook.OpenTable("Data", true, CancellationToken.None);

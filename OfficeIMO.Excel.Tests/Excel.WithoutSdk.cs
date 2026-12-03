@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void SpreadsheetXmlExportSkipsWorksheetGridsInsideExtensionsAndCompatibilityAlternatives() {
-            byte[] input = WithEntry(CreateWorkbook(), "xl/worksheets/sheet1.xml",
+            byte[] input = PackageEntries.Replace(CreateWorkbook(), "xl/worksheets/sheet1.xml",
                 """
                 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"
                  xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:u="urn:officeimo:unknown">
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests {
             using var output = new MemoryStream();
             document.Save(output);
 
-            Assert.Equal(EntryBytes(source, "xl/calcChain.xml"), EntryBytes(output.ToArray(), "xl/calcChain.xml"));
+            Assert.Equal(PackageEntries.ReadBytes(source, "xl/calcChain.xml"), PackageEntries.ReadBytes(output.ToArray(), "xl/calcChain.xml"));
             using var saved = ExcelDocument.Load(output);
             Assert.Equal("Edited title", saved.Properties.Title);
             Assert.Empty(document.OpenXmlSdkFallbacks);
@@ -225,10 +225,10 @@ namespace OfficeIMO.Tests {
         public void PartsTheEditsDoNotTouchAreCopiedAsStored() {
             const string corePart = "docProps/core.xml";
             byte[] source = CreateWorkbook();
-            XElement properties = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(source, corePart)));
+            XElement properties = XElement.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, corePart)));
             // The creation and save can run in the same clock tick on .NET Framework.
             properties.Element(XName.Get("modified", "http://purl.org/dc/terms/"))!.Value = "2000-01-01T00:00:00Z";
-            source = WithEntry(source, corePart, properties.ToString(SaveOptions.DisableFormatting));
+            source = PackageEntries.Replace(source, corePart, properties.ToString(SaveOptions.DisableFormatting));
             byte[] saved = SaveWithoutSdk(source, ApplyEdits, out _);
             var changed = ChangedEntries(source, saved);
             Assert.Equal(new[] { corePart, "xl/sharedStrings.xml", "xl/styles.xml", "xl/worksheets/sheet1.xml" }, changed.OrderBy(name => name, StringComparer.Ordinal));
@@ -354,7 +354,7 @@ namespace OfficeIMO.Tests {
         [InlineData("<s:sheetData xmlns:s=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"/>")]
         [InlineData("<sheetData><p:row xmlns:p=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" r=\"2\"><p:c r=\"A2\"><p:v>7</p:v></p:c></p:row></sheetData>")]
         public void RowsAddedBesideLocallyDeclaredPrefixesStayWellFormed(string sheetData) {
-            byte[] source = WithEntry(CreateWorkbook(), "xl/worksheets/sheet1.xml",
+            byte[] source = PackageEntries.Replace(CreateWorkbook(), "xl/worksheets/sheet1.xml",
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" + sheetData + "</worksheet>");
             byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).SetValue(5), out bool owned);
 
@@ -365,7 +365,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void SignatureMetadataInTheApplicationPropertiesKeepsTheSdkLoad() {
-            byte[] source = WithEntry(CreateWorkbook(), "docProps/app.xml",
+            byte[] source = PackageEntries.Replace(CreateWorkbook(), "docProps/app.xml",
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\" "
                 + "xmlns:vt=\"http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes\"><DigSig><vt:blob>AA==</vt:blob></DigSig></Properties>");
             using var document = ExcelDocument.Load(new MemoryStream(source));
@@ -397,11 +397,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AnExistingRichTextItemIsReusedAndNewItemsGoBeforeTheExtensionList() {
             byte[] source = CreateWorkbook();
-            XDocument table = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/sharedStrings.xml")));
+            XDocument table = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/sharedStrings.xml")));
             int existing = table.Root!.Elements(Main + "si").Count();
             table.Root.Add(new XElement(Main + "si", new XElement(Main + "r", new XElement(Main + "t", "Alpha"))),
                 new XElement(Main + "extLst", new XElement(Main + "ext", new XAttribute("uri", "{00000000-0000-0000-0000-000000000001}"))));
-            source = WithEntry(source, "xl/sharedStrings.xml", table.ToString(SaveOptions.DisableFormatting));
+            source = PackageEntries.Replace(source, "xl/sharedStrings.xml", table.ToString(SaveOptions.DisableFormatting));
 
             byte[] saved = SaveWithoutSdk(source, document => {
                 document.Sheets[0].Cell(6, 1).SetValue("Alpha");
@@ -409,10 +409,10 @@ namespace OfficeIMO.Tests {
             }, out bool owned);
 
             Assert.True(owned);
-            XElement root = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/sharedStrings.xml"))).Root!;
+            XElement root = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/sharedStrings.xml"))).Root!;
             Assert.Equal(existing + 2, root.Elements(Main + "si").Count());
             Assert.Equal(Main + "extLst", root.Elements().Last().Name);
-            XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
+            XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
             XElement alpha = sheet.Descendants(Main + "c").Single(cell => (string?)cell.Attribute("r") == "A6");
             Assert.Equal(existing.ToString(CultureInfo.InvariantCulture), alpha.Element(Main + "v")!.Value);
         }
@@ -420,25 +420,25 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AnItemWhoseTextDependsOnCompatibilityMarkupIsNotReused() {
             byte[] source = CreateWorkbook();
-            XDocument table = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/sharedStrings.xml")));
+            XDocument table = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/sharedStrings.xml")));
             int existing = table.Root!.Elements(Main + "si").Count();
             XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             table.Root.Add(new XElement(Main + "si", new XAttribute(XNamespace.Xmlns + "mc", mc.NamespaceName),
                 new XElement(Main + "r", new XElement(Main + "t", "Alpha")),
                 new XElement(mc + "AlternateContent", new XElement(mc + "Fallback", new XElement(Main + "r", new XElement(Main + "t", "Beta"))))));
-            source = WithEntry(source, "xl/sharedStrings.xml", table.ToString(SaveOptions.DisableFormatting));
+            source = PackageEntries.Replace(source, "xl/sharedStrings.xml", table.ToString(SaveOptions.DisableFormatting));
 
             byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(6, 1).SetValue("Alpha"), out bool owned);
 
             Assert.True(owned);
-            XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
+            XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
             XElement alpha = sheet.Descendants(Main + "c").Single(cell => (string?)cell.Attribute("r") == "A6");
             Assert.Equal((existing + 1).ToString(CultureInfo.InvariantCulture), alpha.Element(Main + "v")!.Value);
         }
 
         [Fact]
         public void ACellReferenceWrittenAsACharacterReferenceKeepsItsColumn() {
-            byte[] source = WithEntry(CreateWorkbook(), "xl/worksheets/sheet1.xml",
+            byte[] source = PackageEntries.Replace(CreateWorkbook(), "xl/worksheets/sheet1.xml",
                 "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 + "<sheetData><row r=\"99\"><c r=\"&#90;99\"><v>7</v></c></row></sheetData></worksheet>");
             byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).SetValue(5), out _);
@@ -446,7 +446,7 @@ namespace OfficeIMO.Tests {
             using var reread = ExcelDocument.Load(new MemoryStream(saved));
             Assert.Equal(5d, reread.Sheets[0].Cell(1, 1).GetValue().Value);
             Assert.Equal(7d, reread.Sheets[0].Cell(99, 26).GetValue().Value);
-            XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
+            XElement sheet = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
             string? dimension = (string?)sheet.Element(Main + "dimension")?.Attribute("ref");
             Assert.True(dimension == null || dimension == "A1:Z99", dimension);
         }
@@ -454,14 +454,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ABorderWithAnEdgeInCompatibilityMarkupIsChangedThroughTheModel() {
             byte[] source = CreateWorkbook();
-            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/styles.xml")));
+            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/styles.xml")));
             XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             // Declared on the root, so the wrapper is kept inside the border rather than refused with the stylesheet.
             styles.Root!.SetAttributeValue(XNamespace.Xmlns + "mc", mc.NamespaceName);
             XElement border = styles.Root.Element(Main + "borders")!.Elements(Main + "border").First();
             border.AddFirst(new XElement(mc + "AlternateContent",
                 new XElement(mc + "Fallback", new XElement(Main + "left", new XAttribute("style", "thick")))));
-            source = WithEntry(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
+            source = PackageEntries.Replace(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
 
             byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(1, 1).SetBorder(ExcelBorderStyle.Thin), out bool owned);
 
@@ -518,23 +518,23 @@ namespace OfficeIMO.Tests {
             }
 
             byte[] source = input.ToArray();
-            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/styles.xml")));
+            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/styles.xml")));
             var extension = new XElement(Main + "extLst",
                 new XElement(Main + "ext", new XAttribute("uri", "urn:officeimo:tests:nested-number-format"),
                     new XElement(Main + "numFmts", new XAttribute("count", 1),
                         new XElement(Main + "numFmt", new XAttribute("numFmtId", 900), new XAttribute("formatCode", editFormat)))));
             styles.Root!.Add(extension);
-            source = WithEntry(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
+            source = PackageEntries.Replace(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
 
             byte[] saved = SaveWithoutSdk(source, document => document.Sheets[0].Cell(2, 1).SetNumberFormat(editFormat), out bool owned);
 
             Assert.True(owned);
-            XElement root = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/styles.xml"))).Root!;
+            XElement root = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/styles.xml"))).Root!;
             XElement format = Assert.Single(root.Element(Main + "numFmts")!.Elements(Main + "numFmt"),
                 element => (string?)element.Attribute("formatCode") == editFormat);
             Assert.Equal(167U, (uint)format.Attribute("numFmtId")!);
             Assert.True(XNode.DeepEquals(extension, root.Elements().Last()));
-            XElement worksheet = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
+            XElement worksheet = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet1.xml"))).Root!;
             XElement cell = Assert.Single(worksheet.Descendants(Main + "c"), element => (string?)element.Attribute("r") == "A2");
             int index = (int)cell.Attribute("s")!;
             Assert.Equal(167U, (uint)root.Element(Main + "cellXfs")!.Elements(Main + "xf").ElementAt(index).Attribute("numFmtId")!);
@@ -543,7 +543,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void TheLastCustomNumberFormatIdIsNeverFollowedByGeneral() {
             byte[] source = CreateWorkbook();
-            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/styles.xml")));
+            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/styles.xml")));
             XElement root = styles.Root!;
             XElement? formats = root.Element(Main + "numFmts");
             if (formats == null) {
@@ -552,7 +552,7 @@ namespace OfficeIMO.Tests {
             }
             formats.Add(new XElement(Main + "numFmt", new XAttribute("numFmtId", "4294967294"), new XAttribute("formatCode", "0.000")));
             formats.SetAttributeValue("count", formats.Elements(Main + "numFmt").Count());
-            source = WithEntry(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
+            source = PackageEntries.Replace(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
 
             byte[]? saved = null;
             try {
@@ -565,7 +565,7 @@ namespace OfficeIMO.Tests {
                 return;
             }
 
-            XElement savedStyles = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/styles.xml"))).Root!;
+            XElement savedStyles = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/styles.xml"))).Root!;
             Assert.DoesNotContain(savedStyles.Descendants(Main + "numFmt"), format => (string?)format.Attribute("numFmtId") == "0");
         }
 
@@ -598,10 +598,10 @@ namespace OfficeIMO.Tests {
             }
 
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
-            XElement themeRoot = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(output.ToArray(), "xl/theme/theme1.xml"))).Root!;
+            XElement themeRoot = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(output.ToArray(), "xl/theme/theme1.xml"))).Root!;
             Assert.Equal(theme.Name, (string?)themeRoot.Attribute("name"));
             Assert.Equal(theme.Fonts.Body.Family, (string?)themeRoot.Descendants(drawing + "minorFont").Single().Element(drawing + "latin")!.Attribute("typeface"));
-            XElement font = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(output.ToArray(), "xl/styles.xml"))).Root!
+            XElement font = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(output.ToArray(), "xl/styles.xml"))).Root!
                 .Element(Main + "fonts")!.Elements(Main + "font").First();
             Assert.Equal(theme.Fonts.Body.Family, (string?)font.Element(Main + "name")!.Attribute("val"));
             Assert.Equal(theme.TypeScale.Body.ToPoints(), double.Parse((string)font.Element(Main + "sz")!.Attribute("val")!, CultureInfo.InvariantCulture));
@@ -618,7 +618,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(ExcelSavePackageWriter.DirectDataSetPackage, document.LastSaveDiagnostics.Writer);
             }
 
-            XElement themeRoot = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(output.ToArray(), "xl/theme/theme1.xml"))).Root!;
+            XElement themeRoot = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(output.ToArray(), "xl/theme/theme1.xml"))).Root!;
             Assert.Equal(OfficeTheme.Dark.Name, (string?)themeRoot.Attribute("name"));
         }
 
@@ -655,7 +655,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(document.OpenXmlSdkFallbacks);
             }
 
-            XElement themeRoot = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(output.ToArray(), "xl/theme/theme1.xml"))).Root!;
+            XElement themeRoot = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(output.ToArray(), "xl/theme/theme1.xml"))).Root!;
             Assert.Equal(OfficeTheme.Dark.Name, (string?)themeRoot.Attribute("name"));
             using var reread = ExcelDocument.Load(new MemoryStream(output.ToArray()));
             Assert.Equal("From template", reread.Sheets[0].Cell(10, 1).GetValue().Value);
@@ -675,7 +675,7 @@ namespace OfficeIMO.Tests {
                     document.Save();
                     Assert.Empty(document.OpenXmlSdkFallbacks);
                 }
-                XElement types = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(File.ReadAllBytes(path), "[Content_Types].xml"))).Root!;
+                XElement types = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(File.ReadAllBytes(path), "[Content_Types].xml"))).Root!;
                 XNamespace ct = "http://schemas.openxmlformats.org/package/2006/content-types";
                 Assert.Contains(types.Elements(ct + "Override"), element => (string?)element.Attribute("PartName") == "/xl/workbook.xml"
                     && (string?)element.Attribute("ContentType") == contentType);
@@ -745,7 +745,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DateSystemChangeKeepsDatesInSelectedStylesAndReplaysEditsToImplicitRows() {
             byte[] source = CreateWorkbook();
-            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/styles.xml")));
+            XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/styles.xml")));
             XNamespace mc = "http://schemas.openxmlformats.org/markup-compatibility/2006";
             styles.Root!.Add(new XAttribute(XNamespace.Xmlns + "m", mc.NamespaceName),
                 new XAttribute(XNamespace.Xmlns + "future", "urn:future-worksheet-style"));
@@ -754,12 +754,12 @@ namespace OfficeIMO.Tests {
                 new XElement(mc + "Choice", new XAttribute("Requires", "future"),
                     new XElement(Main + "cellXfs", new XElement(Main + "xf", new XAttribute("numFmtId", "0")))),
                 new XElement(mc + "Fallback", new XElement(formats))));
-            source = WithEntry(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
+            source = PackageEntries.Replace(source, "xl/styles.xml", styles.ToString(SaveOptions.DisableFormatting));
 
-            XDocument grid = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, "xl/worksheets/sheet1.xml")));
+            XDocument grid = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, "xl/worksheets/sheet1.xml")));
             grid.Root!.Element(Main + "sheetData")!.Elements(Main + "row").Single(row => (string?)row.Attribute("r") == "2")
                 .Attribute("r")!.Remove();
-            source = WithEntry(source, "xl/worksheets/sheet1.xml", grid.ToString(SaveOptions.DisableFormatting));
+            source = PackageEntries.Replace(source, "xl/worksheets/sheet1.xml", grid.ToString(SaveOptions.DisableFormatting));
 
             byte[] saved = SaveWithoutSdk(source, document => {
                 document.Sheets[0].Cell(2, 1).SetValue("Edited");
@@ -769,7 +769,7 @@ namespace OfficeIMO.Tests {
             using var result = ExcelDocument.Load(new MemoryStream(saved));
             Assert.Equal(ExcelDateSystem.NineteenFour, result.DateSystem);
             Assert.Equal("Edited", result.Sheets[0].Cell(2, 1).GetValue<string>());
-            XDocument savedGrid = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(saved, "xl/worksheets/sheet1.xml")));
+            XDocument savedGrid = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, "xl/worksheets/sheet1.xml")));
             XElement dateCell = savedGrid.Root!.Element(Main + "sheetData")!.Elements(Main + "row")
                 .SelectMany(row => row.Elements(Main + "c")).Single(cell => (string?)cell.Attribute("r") == "C2");
             double serial = double.Parse(dateCell.Element(Main + "v")!.Value, CultureInfo.InvariantCulture);
@@ -791,10 +791,10 @@ namespace OfficeIMO.Tests {
 
             byte[] source = original.ToArray();
             const string stringsPath = "xl/sharedStrings.xml";
-            XDocument strings = XDocument.Parse(Encoding.UTF8.GetString(EntryBytes(source, stringsPath)));
+            XDocument strings = XDocument.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(source, stringsPath)));
             strings.Root!.SetAttributeValue("count", utf16SharedStrings ? " 1 " : "1");
             string? uniqueCount = (string?)strings.Root.Attribute("uniqueCount");
-            source = WithEntry(source, stringsPath, strings.ToString(SaveOptions.DisableFormatting),
+            source = PackageEntries.Replace(source, stringsPath, strings.ToString(SaveOptions.DisableFormatting),
                 utf16SharedStrings ? Encoding.Unicode : null);
 
             using var document = ExcelDocument.Load(new MemoryStream(source));
@@ -804,7 +804,7 @@ namespace OfficeIMO.Tests {
             Assert.True(document.IsSdkDeferred);
             Assert.Empty(document.OpenXmlSdkFallbacks);
 
-            using var savedStringsStream = new MemoryStream(EntryBytes(saved.ToArray(), stringsPath));
+            using var savedStringsStream = new MemoryStream(PackageEntries.ReadBytes(saved.ToArray(), stringsPath));
             XElement savedStrings = XDocument.Load(savedStringsStream).Root!;
             Assert.Equal(2U, (uint)savedStrings.Attribute("count")!);
             Assert.Equal(uniqueCount, (string?)savedStrings.Attribute("uniqueCount"));
@@ -1073,29 +1073,11 @@ namespace OfficeIMO.Tests {
             return output.ToArray();
         }
 
-        private static byte[] EntryBytes(byte[] package, string name) {
-            using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-            return ContentOf(archive.GetEntry(name) ?? throw new InvalidOperationException(name + " is missing."));
-        }
-
-        private static byte[] WithEntry(byte[] package, string name, string xml, Encoding? encoding = null) {
-            using var stream = new MemoryStream();
-            stream.Write(package, 0, package.Length);
-            using (var archive = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry? entry = archive.GetEntry(name);
-                Assert.NotNull(entry);
-                entry!.Delete();
-                using var writer = new StreamWriter(archive.CreateEntry(name).Open(), encoding ?? new UTF8Encoding(false));
-                writer.Write(xml);
-            }
-            return stream.ToArray();
-        }
-
         [Fact]
         public void WorksheetLayoutIgnoresExtensionRowsAndMerges() {
             const string partName = "xl/worksheets/sheet1.xml";
             byte[] workbook = CreateWorkbook();
-            XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(workbook, partName)));
+            XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(workbook, partName)));
             XElement sheetData = worksheet.Element(Main + "sheetData")!;
             sheetData.Elements(Main + "row").First().SetAttributeValue("hidden", "1");
             sheetData.AddAfterSelf(new XElement(Main + "mergeCells",
@@ -1106,7 +1088,7 @@ namespace OfficeIMO.Tests {
                         new XElement(Main + "row", new XAttribute("r", "99"), new XAttribute("hidden", "1"))),
                     new XElement(Main + "mergeCells",
                         new XElement(Main + "mergeCell", new XAttribute("ref", "A99:B99"))))));
-            workbook = WithEntry(workbook, partName, worksheet.ToString(SaveOptions.DisableFormatting));
+            workbook = PackageEntries.Replace(workbook, partName, worksheet.ToString(SaveOptions.DisableFormatting));
 
             using var document = ExcelDocument.Load(new MemoryStream(workbook));
             ExcelSheet sheet = document.Sheets[0];
@@ -1123,12 +1105,12 @@ namespace OfficeIMO.Tests {
         public void AddingAColumnWidthLeavesExtensionMarkupLast(bool batch) {
             const string partName = "xl/worksheets/sheet1.xml";
             byte[] workbook = CreateWorkbook();
-            XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(workbook, partName)));
+            XElement worksheet = XElement.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(workbook, partName)));
             var extension = new XElement(Main + "extLst",
                 new XElement(Main + "ext", new XAttribute("uri", "urn:officeimo:tests:columns"),
                     new XElement(Main + "col", new XAttribute("min", "1"), new XAttribute("max", "1"), new XAttribute("width", "25"))));
             worksheet.Element(Main + "sheetData")!.AddBeforeSelf(new XElement(Main + "cols", extension));
-            workbook = WithEntry(workbook, partName, worksheet.ToString(SaveOptions.DisableFormatting));
+            workbook = PackageEntries.Replace(workbook, partName, worksheet.ToString(SaveOptions.DisableFormatting));
 
             using var document = ExcelDocument.Load(new MemoryStream(workbook));
             ExcelSheet sheet = document.Sheets[0];
@@ -1139,7 +1121,7 @@ namespace OfficeIMO.Tests {
             }
             byte[] saved = document.ToBytes();
 
-            XElement result = XElement.Parse(Encoding.UTF8.GetString(EntryBytes(saved, partName)));
+            XElement result = XElement.Parse(Encoding.UTF8.GetString(PackageEntries.ReadBytes(saved, partName)));
             XElement columns = result.Element(Main + "cols")!;
             XElement column = Assert.Single(columns.Elements(Main + "col"));
             Assert.Equal(11D, (double)column.Attribute("width")!);
@@ -1195,10 +1177,7 @@ namespace OfficeIMO.Tests {
             return stream.ToArray();
         }
 
-        private static bool HasCalculationChain(byte[] package) {
-            using var archive = new ZipArchive(new MemoryStream(package), ZipArchiveMode.Read);
-            return archive.GetEntry("xl/calcChain.xml") != null;
-        }
+        private static bool HasCalculationChain(byte[] package) => PackageEntries.Exists(package, "xl/calcChain.xml");
 
         private static byte[] CreateEmptySheetWorkbook() {
             using var stream = new MemoryStream();

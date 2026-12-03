@@ -42,7 +42,7 @@ public partial class Excel {
             </sheetData></worksheet>
             """;
         try {
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", (utf16 ? Encoding.Unicode : Encoding.UTF8).GetBytes(xml));
             using var owner = ExcelDocumentReader.Open(path, new ExcelReaderOptions {
                 NumericAsDecimal = false, InferDataTableColumnTypes = inferTypes
             });

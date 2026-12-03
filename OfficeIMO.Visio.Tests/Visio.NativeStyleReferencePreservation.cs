@@ -124,11 +124,7 @@ public sealed class VisioNativeStyleReferencePreservationTests {
     private static VisioDocument ReopenPackage(VisioDocument document) => VisioDocument.Load(new MemoryStream(document.ToBytes()));
     private static VisioDocument ReopenLegacy(VisioDocument document) => VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
     private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
-    private static XDocument ReadPart(VisioDocument document, string path) {
-        using var archive = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
-        using var stream = archive.GetEntry(path)!.Open();
-        return XDocument.Load(stream);
-    }
+    private static XDocument ReadPart(VisioDocument document, string path) => PackageEntries.ReadXml(document.ToBytes(), path);
     private static void AssertReferences(XElement element, string? line, string? fill, string? text) {
         Assert.Equal(line, (string?)element.Attribute("LineStyle"));
         Assert.Equal(fill, (string?)element.Attribute("FillStyle"));

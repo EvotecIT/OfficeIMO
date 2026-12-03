@@ -81,7 +81,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
             new XElement(mc + "Choice", new XAttribute("Requires", "test"),
                 new XElement(p + "sldId", new XAttribute("id", "998"))),
             new XElement(mc + "Fallback", new XElement(vendor + "fallback")));
-        byte[] decorated = Rewrite(CreateDeck(), partName, xml => {
+        byte[] decorated = PackageEntries.Rewrite(CreateDeck(), partName, xml => {
             XDocument document = XDocument.Parse(xml);
             XElement list = document.Root!.Element(p + "sldIdLst")!;
             list.Elements().First().AddAfterSelf(new XComment("keep this comment"), compatibility);
@@ -96,8 +96,8 @@ public class PowerPointSlideOrderWithoutSdkTests {
 
         Assert.Equal(order.Select(index => expected[index]),
             presentation.Slides.Select(slide => slide.TextBoxes.Single().Text));
-        XElement list = ReadXml(saved, partName).Root!.Element(p + "sldIdLst")!;
-        XElement input = ReadXml(decorated, partName).Root!.Element(p + "sldIdLst")!;
+        XElement list = PackageEntries.ReadXml(saved, partName).Root!.Element(p + "sldIdLst")!;
+        XElement input = PackageEntries.ReadXml(decorated, partName).Root!.Element(p + "sldIdLst")!;
         Assert.True(XNode.DeepEquals(input.Element(mc + "AlternateContent"), list.Element(mc + "AlternateContent")));
         Assert.True(XNode.DeepEquals(input.Element(p + "extLst"), list.Elements().Last()));
         Assert.Equal("keep this comment", Assert.Single(list.Nodes().OfType<XComment>()).Value);
@@ -122,7 +122,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
         byte[] saved = presentation.ToBytes();
 
         XNamespace ns = "http://schemas.openxmlformats.org/presentationml/2006/main";
-        XElement savedList = ReadXml(saved, "ppt/presentation.xml").Root!.Element(ns + "sldIdLst")!;
+        XElement savedList = PackageEntries.ReadXml(saved, "ppt/presentation.xml").Root!.Element(ns + "sldIdLst")!;
         Assert.Equal(new[] { ns + "sldId", ns + "sldId", ns + "extLst" }, savedList.Elements().Select(node => node.Name));
         Assert.Equal("999", (string?)savedList.Element(ns + "extLst")?.Element(ns + "ext")?.Element(ns + "sldId")?.Attribute("id"));
     }
@@ -131,7 +131,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
     public void RemovingASlideLeavesItsOpaqueListMarkupUntouched() {
         const string partName = "ppt/presentation.xml";
         XNamespace p = "http://schemas.openxmlformats.org/presentationml/2006/main";
-        byte[] source = Rewrite(CreateDeck(), partName, xml => {
+        byte[] source = PackageEntries.Rewrite(CreateDeck(), partName, xml => {
             XDocument document = XDocument.Parse(xml);
             XElement list = document.Root!.Element(p + "sldIdLst")!;
             XElement removed = list.Elements(p + "sldId").ElementAt(1);
@@ -145,8 +145,8 @@ public class PowerPointSlideOrderWithoutSdkTests {
         presentation.RemoveSlide(1);
         byte[] saved = presentation.ToBytes();
 
-        XElement initial = ReadXml(source, partName).Root!.Element(p + "sldIdLst")!;
-        XElement listAfter = ReadXml(saved, partName).Root!.Element(p + "sldIdLst")!;
+        XElement initial = PackageEntries.ReadXml(source, partName).Root!.Element(p + "sldIdLst")!;
+        XElement listAfter = PackageEntries.ReadXml(saved, partName).Root!.Element(p + "sldIdLst")!;
         Assert.Equal(3, listAfter.Elements(p + "sldId").Count());
         Assert.True(XNode.DeepEquals(initial.Element(p + "extLst"), listAfter.Elements().Last()));
         Assert.Equal("keep this comment", Assert.Single(listAfter.Nodes().OfType<XComment>()).Value);

@@ -18,7 +18,7 @@ public partial class Excel {
                 document.Save();
             }
             // Rows out of order are read by the SDK reader, not the native indexer.
-            ReplaceZipEntry(path, "xl/worksheets/sheet2.xml", Encoding.UTF8.GetBytes("""
+            PackageEntries.Replace(path, "xl/worksheets/sheet2.xml", Encoding.UTF8.GetBytes("""
                 <?xml version="1.0" encoding="UTF-8"?>
                 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
                   <sheetData>

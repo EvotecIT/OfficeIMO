@@ -60,11 +60,11 @@ public partial class Excel {
             }
 
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             int worksheetEnd = worksheetXml.LastIndexOf("</", StringComparison.Ordinal);
             Assert.True(worksheetEnd >= 0);
             worksheetXml = worksheetXml.Insert(worksheetEnd, "<broken>");
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(worksheetXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(worksheetXml));
 
             Assert.Throws<XmlException>(() => { using var reader = ExcelDocument.OpenReader(path); _ = reader.FieldCount; });
         } finally {
@@ -87,7 +87,7 @@ public partial class Excel {
 
             const string entryName = "xl/worksheets/sheet1.xml";
             XDocument worksheet = XDocument.Parse(
-                Encoding.UTF8.GetString(ReadZipEntry(path, entryName)));
+                Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName)));
             XNamespace spreadsheet = worksheet.Root!.Name.Namespace;
             XElement cell = Assert.Single(
                 worksheet.Descendants(spreadsheet + "c"),
@@ -97,7 +97,7 @@ public partial class Excel {
                     StringComparison.Ordinal));
             XElement value = Assert.IsType<XElement>(cell.Element(spreadsheet + "v"));
             value.Add(new XElement(spreadsheet + "ext"));
-            ReplaceZipEntry(
+            PackageEntries.Replace(
                 path,
                 entryName,
                 Encoding.UTF8.GetBytes(worksheet.ToString(SaveOptions.DisableFormatting)));
@@ -131,7 +131,7 @@ public partial class Excel {
                 + "<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" count=\"3\" uniqueCount=\"3\">";
             const string suffix = "<si><t xml:space=\"preserve\">Trailing </t></si></sst>";
             const string entryName = "xl/sharedStrings.xml";
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(
                 root + "<si><t>Value</t></si><si><t>Plain</t></si>" + suffix));
 
             using (DbDataReader reader = ExcelDocument.OpenReader(path)) {
@@ -145,7 +145,7 @@ public partial class Excel {
                 path, new ExcelReaderOptions { MaxSharedStringItems = 2 }); _ = reader.FieldCount; });
             Assert.Equal("excel", error.Owner); Assert.Equal(nameof(ExcelReaderOptions.MaxSharedStringItems), error.LimitName); Assert.Equal(2, error.Maximum);
 
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(
                 root + "<si><t>Value</t></si><si><t>" + encoded + "</t></si>" + suffix));
             using DbDataReader fallbackReader = ExcelDocument.OpenReader(path);
             Assert.True(fallbackReader.Read());
@@ -179,7 +179,7 @@ public partial class Excel {
             const string entryName = "xl/sharedStrings.xml";
 
             foreach (string prefix in new[] { string.Empty, new string(' ', 9000) }) {
-                ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(declaration + prefix + table));
+                PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(declaration + prefix + table));
                 using DbDataReader reader = ExcelDocument.OpenReader(path);
                 Assert.True(reader.Read());
                 Assert.Equal(string.Empty, reader.GetString(0));
@@ -207,7 +207,7 @@ public partial class Excel {
 
             const string entryName = "xl/worksheets/sheet1.xml";
             XDocument worksheet = XDocument.Parse(
-                Encoding.UTF8.GetString(ReadZipEntry(path, entryName)));
+                Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName)));
             XNamespace spreadsheet = worksheet.Root!.Name.Namespace;
             XNamespace extension = "urn:officeimo:foreign-value";
             XElement cell = Assert.Single(
@@ -218,7 +218,7 @@ public partial class Excel {
                     StringComparison.Ordinal));
             XElement value = Assert.IsType<XElement>(cell.Element(spreadsheet + "v"));
             value.Name = extension + "v";
-            ReplaceZipEntry(
+            PackageEntries.Replace(
                 path,
                 entryName,
                 Encoding.UTF8.GetBytes(worksheet.ToString(SaveOptions.DisableFormatting)));
@@ -268,12 +268,12 @@ public partial class Excel {
             }
 
             const string entryName = "xl/worksheets/sheet1.xml";
-            string worksheetXml = Encoding.UTF8.GetString(ReadZipEntry(path, entryName));
+            string worksheetXml = Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName));
             Assert.Contains("t=\"shared\"", worksheetXml, StringComparison.Ordinal);
             worksheetXml = worksheetXml.Replace(
                 "t=\"shared\"",
                 "t=\"sh&#x61;red\"");
-            ReplaceZipEntry(path, entryName, Encoding.UTF8.GetBytes(worksheetXml));
+            PackageEntries.Replace(path, entryName, Encoding.UTF8.GetBytes(worksheetXml));
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
 { using var reader = ExcelDocument.OpenReader(
@@ -696,7 +696,7 @@ public partial class Excel {
         string entryName,
         int occurrence,
         uint sharedStringIndex) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         IReadOnlyList<XlsbRecord> records = XlsbRecordReader.ReadAll(input);
         using var output = new MemoryStream();
@@ -719,7 +719,7 @@ public partial class Excel {
         }
 
         Assert.True(replaced);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void MoveXlsbCollectionAfter(
@@ -728,7 +728,7 @@ public partial class Excel {
         int beginRecordType,
         int endRecordType,
         int targetEndRecordType) {
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         using var input = new MemoryStream(bytes, writable: false);
         List<XlsbRecord> records = XlsbRecordReader.ReadAll(input).ToList();
         int beginIndex = records.FindIndex(record => record.Type == beginRecordType);
@@ -754,7 +754,7 @@ public partial class Excel {
             }
         }
 
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
     private static void DuplicateXlsbWorkbookRelationship(
@@ -762,7 +762,7 @@ public partial class Excel {
         string relationshipSuffix) {
         const string entryName = "xl/_rels/workbook.bin.rels";
         XDocument relationships = XDocument.Parse(
-            Encoding.UTF8.GetString(ReadZipEntry(path, entryName)));
+            Encoding.UTF8.GetString(PackageEntries.ReadBytes(path, entryName)));
         XNamespace packageRelationships =
             "http://schemas.openxmlformats.org/package/2006/relationships";
         XElement source = Assert.Single(
@@ -775,7 +775,7 @@ public partial class Excel {
         duplicate.SetAttributeValue("Id", "rIdDuplicateSingleton");
         source.AddAfterSelf(duplicate);
 
-        ReplaceZipEntry(
+        PackageEntries.Replace(
             path,
             entryName,
             Encoding.UTF8.GetBytes(relationships.ToString(SaveOptions.DisableFormatting)));

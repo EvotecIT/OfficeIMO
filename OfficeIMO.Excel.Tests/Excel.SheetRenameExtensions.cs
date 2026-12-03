@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
                 new XElement(Chart2013Namespace + "filteredCategoryTitle", new XElement(Chart2013Namespace + "cat",
                     new XElement(ClassicChartNamespace + "strRef", new XElement(ClassicChartNamespace + "f", "'Data'!$A$1")))))));
 
-            byte[] source = ReplaceZipEntry(baseline, chartPath, System.Text.Encoding.UTF8.GetBytes(chart.ToString(SaveOptions.DisableFormatting)));
+            byte[] source = PackageEntries.Replace(baseline, chartPath, System.Text.Encoding.UTF8.GetBytes(chart.ToString(SaveOptions.DisableFormatting)), ignoreCase: true);
             return (source, original);
         }
 

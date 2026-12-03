@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
             string? expectedLockDelete) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             XElement shape = page.Descendants(ns + "Shape")
                 .Single(element => element.Element(ns + "Text")?.Value == shapeText);
 
@@ -118,7 +118,7 @@ namespace OfficeIMO.Tests {
             string? expectedLockFormat) {
             using ZipArchive archive = ZipFile.OpenRead(filePath);
             XNamespace ns = "http://schemas.microsoft.com/office/visio/2012/main";
-            XDocument page = ReadXml(archive, "visio/pages/page1.xml");
+            XDocument page = PackageEntries.ReadXml(archive, "visio/pages/page1.xml");
             XElement connector = page.Descendants(ns + "Shape")
                 .Single(element => element.Element(ns + "Text")?.Value == connectorText);
 
@@ -126,12 +126,6 @@ namespace OfficeIMO.Tests {
             AssertCellValue(connector, ns, "LockEnd", expectedLockEnd);
             AssertCellValue(connector, ns, "LockTextEdit", expectedLockTextEdit);
             AssertCellValue(connector, ns, "LockFormat", expectedLockFormat);
-        }
-
-        private static XDocument ReadXml(ZipArchive archive, string entryName) {
-            ZipArchiveEntry entry = archive.GetEntry(entryName) ?? throw new InvalidOperationException("Missing " + entryName);
-            using Stream stream = entry.Open();
-            return XDocument.Load(stream);
         }
     }
 }

@@ -13,7 +13,7 @@ public partial class Excel {
                 + "<row><c t=\"inlineStr\"><is><t>Text</t></is></c></row>"
                 + "<row><c t=\"inlineStr\"><is><t><![CDATA[" + expected
                 + "]]></t></is></c></row></sheetData></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var reader = ExcelDocument.OpenReader(path);
             Assert.True(reader.Read());
             Assert.Equal(expected, reader.GetString(0));
@@ -32,7 +32,7 @@ public partial class Excel {
                 + "<row><c t=\"inlineStr\"><is><t>Text</t></is></c></row>"
                 + "<row><c t=\"inlineStr\"><is><t>Safe</t></is></c></row></sheetData><!--"
                 + markers + markers + markers + "--></worksheet>";
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
             using var reader = ExcelDocument.OpenReader(path);
             Assert.True(reader.Read());
             Assert.Equal("Safe", reader.GetString(0));
@@ -73,7 +73,7 @@ public partial class Excel {
         try {
             string styles = "<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">"
                 + "<cellXfs count=\"2\"><xf numFmtId=\"0\"/><xf numFmtId=\"14\"/></cellXfs></styleSheet>";
-            ReplaceZipEntry(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
+            PackageEntries.Replace(path, "xl/styles.xml", Encoding.UTF8.GetBytes(styles));
             var xml = new StringBuilder("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData><row>");
             foreach (string header in new[] { "Label", "Id", "Date" })
                 xml.Append("<c t=\"inlineStr\"><is><t>").Append(header).Append("</t></is></c>");
@@ -106,7 +106,7 @@ public partial class Excel {
                     bytes[tail] = 0xbe;
                 }
             }
-            ReplaceZipEntry(path, "xl/worksheets/sheet1.xml", bytes);
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", bytes);
             var options = new ExcelReaderOptions { UseCachedFormulaResult = false };
             if (boundedWindow) {
                 options.MaxDataReaderBufferedCells = 12;

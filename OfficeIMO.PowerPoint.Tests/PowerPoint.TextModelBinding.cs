@@ -96,20 +96,11 @@ public class PowerPointTextModelBindingTests {
         Assert.DoesNotContain("rewritten://", relationships);
     }
 
-    private static byte[] RewriteHyperlinkTarget(byte[] package, string from, string to) {
-        var output = new MemoryStream();
-        output.Write(package, 0, package.Length);
-        using (var archive = new System.IO.Compression.ZipArchive(output, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
-            System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry("ppt/slides/_rels/slide1.xml.rels")!;
-            string text;
-            using (var reader = new StreamReader(entry.Open())) text = reader.ReadToEnd();
+    private static byte[] RewriteHyperlinkTarget(byte[] package, string from, string to) =>
+        PackageEntries.Rewrite(package, "ppt/slides/_rels/slide1.xml.rels", text => {
             Assert.Contains(from, text);
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry("ppt/slides/_rels/slide1.xml.rels").Open());
-            writer.Write(text.Replace(from, to));
-        }
-        return output.ToArray();
-    }
+            return text.Replace(from, to);
+        });
 
     private static byte[] CreateDeck(int slides, Action<PowerPointParagraph>? fill = null) {
         using var presentation = PowerPointDocument.Create();

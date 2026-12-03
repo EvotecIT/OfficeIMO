@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.IO.Compression;
 using System.Xml.Linq;
 using Xunit;
 
@@ -237,7 +236,7 @@ public partial class Excel {
         string path,
         Action<IReadOnlyList<XElement>> update) {
         const string entryName = "xl/_rels/workbook.bin.rels";
-        byte[] bytes = ReadZipEntry(path, entryName);
+        byte[] bytes = PackageEntries.ReadBytes(path, entryName);
         XDocument document;
         using (var input = new MemoryStream(bytes, writable: false)) {
             document = XDocument.Load(input);
@@ -252,7 +251,7 @@ public partial class Excel {
 
         using var output = new MemoryStream();
         document.Save(output);
-        ReplaceZipEntry(path, entryName, output.ToArray());
+        PackageEntries.Replace(path, entryName, output.ToArray());
     }
 
 }
