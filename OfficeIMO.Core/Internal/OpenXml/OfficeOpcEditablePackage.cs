@@ -511,6 +511,18 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return null;
     }
 
+    /// <summary>Whether the content types catalog declares <paramref name="contentType"/> as a default or an override.</summary>
+    internal bool DeclaresContentType(string contentType) {
+        OfficeXmlTree types = ContentTypes;
+        for (int child = types.FirstChildOf(types.Root); child != OfficeXmlTree.NoNode; child = types.NextSiblingOf(child)) {
+            if (types.KindOf(child) == OfficeXmlTreeNodeKind.Element &&
+                string.Equals(types.GetAttribute(child, OfficeXmlNamespaces.None, "ContentType"), contentType, StringComparison.OrdinalIgnoreCase)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>How many parts have a content type, optionally including parts that were deleted.</summary>
     internal int CountParts(string contentType, bool includeDeleted = true) {
         int count = 0;

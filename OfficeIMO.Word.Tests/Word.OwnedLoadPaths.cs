@@ -141,6 +141,27 @@ public sealed class WordOwnedLoadPaths {
         Assert.Equal(new[] { "Signed", "Added" }, reloaded.Paragraphs.Select(paragraph => paragraph.Text));
     }
 
+    [Fact]
+    public void RemovingTheFirstSignatureChainKeepsTheSavePolicyForTheChainThatRemains() {
+        byte[] signed = AddParts(Create("Signed"),
+            packageRelationships: $"<Relationship Id=\"rO1\" Type=\"{OriginRelationship}\" Target=\"_xmlsignatures/origin.sigs\"/><Relationship Id=\"rO2\" Type=\"{OriginRelationship}\" Target=\"_xmlsignatures/origin2.sigs\"/>",
+            contentTypes: $"<Default Extension=\"sigs\" ContentType=\"{OriginContentType}\"/><Override PartName=\"/_xmlsignatures/sig2.xml\" ContentType=\"{SignatureContentType}\"/>",
+            parts: new() {
+                ["_xmlsignatures/origin.sigs"] = "",
+                ["_xmlsignatures/origin2.sigs"] = "",
+                ["_xmlsignatures/_rels/origin2.sigs.rels"] = Relationships($"<Relationship Id=\"rS2\" Type=\"{SignatureRelationship}\" Target=\"sig2.xml\"/>"),
+                ["_xmlsignatures/sig2.xml"] = "<Signature xmlns=\"http://www.w3.org/2000/09/xmldsig#\"/>"
+            });
+
+        using WordDocument document = LoadOwned(signed);
+        document.AddParagraph("Added");
+        byte[] saved = document.ToBytes(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures });
+        Assert.True(HasPart(saved, "_xmlsignatures/sig2.xml"));
+
+        document.AddParagraph("Edited again");
+        Assert.Throws<WordSignatureSavePolicyException>(() => document.ToBytes());
+    }
+
     [Theory]
     [InlineData("orphan")]
     [InlineData("external")]

@@ -78,6 +78,14 @@ internal static class WordPackageSignatureMarkup {
         }
     }
 
+    /// <summary>Whether the package still relates an internal digital-signature origin.</summary>
+    internal static bool HasOrigin(OfficeOpcEditablePackage package) {
+        foreach (OfficeXmlNode relationship in GetRelationships(package, null)) {
+            if (relationship.Attribute("Type") == OriginRelationshipType && ResolveTarget(null, relationship) != null) return true;
+        }
+        return false;
+    }
+
     internal static OfficeXmlNode FindApplicationSignature(OfficeOpcEditablePackage package, Action<Stream>? validate = null) {
         foreach (OfficeXmlNode relationship in GetRelationships(package, null)) {
             if (relationship.Attribute("Type") is not string type ||
