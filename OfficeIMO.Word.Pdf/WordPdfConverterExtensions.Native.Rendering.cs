@@ -89,23 +89,27 @@ namespace OfficeIMO.Word.Pdf {
             RenderNativeParagraphContent(pdf, paragraph, marker, getMarker, footnoteNumbers, footnoteNumbersById, options,
                 headingDestinations, nativeDefaults, nativeFontMap, nextParagraph, out NativeTrailingCharts trailingCharts);
             // An inline chart that follows text in the same paragraph wraps below that text, as in Word.
-            RenderNativeRunCharts(pdf, trailingCharts.Drawings, trailingCharts.Align, 2D, trailingCharts.SpacingAfter, null);
+            RenderNativeRunCharts(pdf, trailingCharts.Drawings, trailingCharts.Align, 2D, trailingCharts.SpacingAfter, null,
+                trailingCharts.KeepWithNext);
         }
 
         private readonly struct NativeTrailingCharts {
-            internal NativeTrailingCharts(IReadOnlyList<OfficeDrawing> drawings, global::OfficeIMO.OfficeAlignment align, double spacingAfter) {
+            internal NativeTrailingCharts(IReadOnlyList<OfficeDrawing> drawings, global::OfficeIMO.OfficeAlignment align,
+                double spacingAfter, bool keepWithNext) {
                 Drawings = drawings;
                 Align = align;
                 SpacingAfter = spacingAfter;
+                KeepWithNext = keepWithNext;
             }
 
             internal IReadOnlyList<OfficeDrawing> Drawings { get; }
             internal global::OfficeIMO.OfficeAlignment Align { get; }
             internal double SpacingAfter { get; }
+            internal bool KeepWithNext { get; }
         }
 
         private static void RenderNativeParagraphContent(INativePdfFlow pdf, WordParagraph paragraph, (int Level, string Marker)? marker, Func<WordParagraph, (int Level, string Marker)?> getMarker, IReadOnlyList<int> footnoteNumbers, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, IReadOnlyDictionary<OfficeXmlNode, string> headingDestinations, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, WordParagraph? nextParagraph, out NativeTrailingCharts trailingCharts) {
-            trailingCharts = new NativeTrailingCharts(Array.Empty<OfficeDrawing>(), default, 0D);
+            trailingCharts = new NativeTrailingCharts(Array.Empty<OfficeDrawing>(), default, 0D, false);
             if (paragraph == null) {
                 return;
             }
@@ -200,7 +204,9 @@ namespace OfficeIMO.Word.Pdf {
             }
             if (followingChartDrawings.Count > 0) {
                 // The charts take the paragraph's spacing after, since they end the paragraph.
-                trailingCharts = new NativeTrailingCharts(followingChartDrawings, objectAlign, style.SpacingAfter?.ToPoints() ?? 0D);
+                // They also end the keep-with-next chain that leads to the following paragraph.
+                trailingCharts = new NativeTrailingCharts(followingChartDrawings, objectAlign, style.SpacingAfter?.ToPoints() ?? 0D,
+                    style.KeepWithNext);
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
             }
             bool renderedChart = directChartDrawing != null || runChartDrawings.Count > 0 || followingChartDrawings.Count > 0;
@@ -900,13 +906,18 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeVisibleTextRun(WordParagraph run, WordParagraph paragraph) =>
             run.Chart == null && IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text);
 
-        private static void RenderNativeRunCharts(INativePdfFlow pdf, IReadOnlyList<OfficeDrawing> drawings, global::OfficeIMO.OfficeAlignment align, double spacingBefore, double spacingAfter, NativeObjectParagraphSpacing? paragraphSpacing) {
+        private static void RenderNativeRunCharts(INativePdfFlow pdf, IReadOnlyList<OfficeDrawing> drawings, global::OfficeIMO.OfficeAlignment align, double spacingBefore, double spacingAfter, NativeObjectParagraphSpacing? paragraphSpacing,
+            bool lastKeepsWithNext = false) {
             for (int index = 0; index < drawings.Count; index++) {
                 OfficeDrawing drawing = drawings[index];
                 double before = index == 0 ? spacingBefore : 2D;
-                double after = index == drawings.Count - 1 ? spacingAfter : 0D;
+                bool last = index == drawings.Count - 1;
+                double after = last ? spacingAfter : 0D;
+                PdfCore.PdfDrawingStyle drawingStyle = NativeChartDrawingStyle();
+                // A chart that ends its paragraph carries the paragraph's keep-with-next rule.
+                drawingStyle.KeepWithNext = last && lastKeepsWithNext;
                 RenderNativeFlowObject(pdf, paragraphSpacing,
-                    flow => flow.Drawing(drawing, align, spacingBefore: before, spacingAfter: after, style: NativeChartDrawingStyle()));
+                    flow => flow.Drawing(drawing, align, spacingBefore: before, spacingAfter: after, style: drawingStyle));
             }
         }
 

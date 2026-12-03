@@ -115,7 +115,15 @@ namespace OfficeIMO.Word.Pdf {
 
         private static IEnumerable<OfficeXmlNode> EnumerateNativeRevisionRoots(WordDocument document) {
             if (document.BodyNode() is { Exists: true } body) yield return body;
-            foreach (OfficeXmlNode root in document.HeaderFooterRootNodes()) yield return root;
+            // Only the headers and footers a section shows; a retained first-page or even-page
+            // story is not rendered unless its section setting turns it on.
+            var stories = new HashSet<OfficeXmlNode>();
+            foreach (WordSection section in document.Sections) {
+                foreach (WordHeaderFooter story in EnumerateNativeActiveRunningStories(section)) {
+                    OfficeXmlNode root = story.Node();
+                    if (root.Exists && stories.Add(root)) yield return root;
+                }
+            }
             if (document.FootnotesNode() is { Exists: true } footnotes) yield return footnotes;
             if (document.EndnotesNode() is { Exists: true } endnotes) yield return endnotes;
         }

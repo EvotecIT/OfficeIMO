@@ -130,26 +130,7 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_InlineChartAfterTextIsDrawnBelowThatText() {
-        var package = new MemoryStream();
-        using (WordDocument source = WordDocument.Create()) {
-            source.AddParagraph("TextBeforeChart");
-            WordChart chart = source.AddChart("ChartAfterText", false, OfficeLength.Pixels(360), OfficeLength.Pixels(180));
-            chart.AddPie("Passed", 4);
-            chart.AddPie("Failed", 2);
-            source.AddParagraph("ParagraphAfterChart");
-            source.Save(package);
-        }
-        // Word writes the chart as a run at the end of the text's own paragraph.
-        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
-            string xml = ReadReviewMarkupEntry(archive, "word/document.xml");
-            int textEnd = xml.IndexOf("</w:p>", xml.IndexOf("TextBeforeChart", StringComparison.Ordinal), StringComparison.Ordinal);
-            int chartParagraph = xml.IndexOf("<w:p", textEnd + 1, StringComparison.Ordinal);
-            int chartRun = xml.IndexOf("<w:r>", chartParagraph, StringComparison.Ordinal);
-            if (chartRun < 0) chartRun = xml.IndexOf("<w:r ", chartParagraph, StringComparison.Ordinal);
-            ReplaceReviewMarkupEntry(archive, "word/document.xml", xml.Remove(textEnd, chartRun - textEnd));
-        }
-        package.Position = 0;
-        using WordDocument document = WordDocument.Load(package);
+        using WordDocument document = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false);
         Assert.Contains(document.Paragraphs, item => item.Chart != null &&
             document.Paragraphs.Any(other => other.Node() == item.Node() && other.Text == "TextBeforeChart"));
 
@@ -160,6 +141,92 @@ public partial class Word {
         double after = Assert.Single(words, word => word.Text == "ParagraphAfterChart").BoundingBox.Bottom;
         Assert.True(text > title, "The paragraph text comes before the chart that follows it.");
         Assert.True(title > after);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TrailingInlineChartKeepsParagraphWithNext() {
+        // Move the paragraph down the page one line at a time: whatever the break position,
+        // a keep-with-next paragraph's trailing chart stays on the page of the paragraph after it.
+        for (int filler = 0; filler <= 40; filler++) {
+            using WordDocument document = CreateTextThenChartDocument(filler, keepWithNext: true);
+            using PdfPigDocument pdf = OpenAuditPdf(document);
+            int titlePage = pdf.GetPages().First(page => page.GetWords().Any(word => word.Text == "ChartAfterText")).Number;
+            int afterPage = pdf.GetPages().First(page => page.GetWords().Any(word => word.Text == "ParagraphAfterChart")).Number;
+            Assert.True(titlePage == afterPage, "Filler " + filler + ": chart on page " + titlePage + ", next paragraph on page " + afterPage + ".");
+        }
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void SaveAsPdf_CountsEquationsOnlyInRenderedHeaders(bool differentFirstPage, int expected) {
+        var package = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            source.AddParagraph("Body without equations.");
+            _ = source.PageSetup.Header;
+            source.PageSetup.DifferentFirstPage = true;
+            source.PageSetup.FirstPageHeader!.AddParagraph("FirstHeaderMarker");
+            source.Save(package);
+        }
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            foreach (ZipArchiveEntry entry in archive.Entries.Where(item => item.FullName.StartsWith("word/header", StringComparison.Ordinal)).ToList()) {
+                string xml = ReadReviewMarkupEntry(archive, entry.FullName);
+                if (!xml.Contains("FirstHeaderMarker")) continue;
+                if (!xml.Contains("xmlns:m=")) xml = xml.Replace("<w:hdr ", "<w:hdr xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\" ");
+                int run = xml.LastIndexOf("<w:r", xml.IndexOf("FirstHeaderMarker", StringComparison.Ordinal), StringComparison.Ordinal);
+                int runEnd = xml.IndexOf("</w:r>", run, StringComparison.Ordinal) + "</w:r>".Length;
+                ReplaceReviewMarkupEntry(archive, entry.FullName, xml.Substring(0, run) + ReviewMarkupQuadraticFormula + xml.Substring(runEnd));
+            }
+            if (!differentFirstPage) {
+                string document = ReadReviewMarkupEntry(archive, "word/document.xml");
+                ReplaceReviewMarkupEntry(archive, "word/document.xml", document.Replace("<w:titlePg/>", string.Empty).Replace("<w:titlePg />", string.Empty));
+            }
+        }
+        package.Position = 0;
+        using WordDocument loaded = WordDocument.Load(package);
+        Assert.Equal(differentFirstPage, loaded.PageSetup.DifferentFirstPage);
+        using (loaded.ToPdf(null, out OfficeConversionReport report)) {
+            int count = report.Diagnostics.Count(item => item.Code == "native-equation-linear-text");
+            Assert.Equal(expected, count);
+        }
+    }
+
+    /// <summary>
+    /// A paragraph with text and then an inline pie chart, written the way Word saves a chart
+    /// inserted at the end of a paragraph, after <paramref name="fillerParagraphs"/> lines of text.
+    /// </summary>
+    private static WordDocument CreateTextThenChartDocument(int fillerParagraphs, bool keepWithNext) {
+        var package = new MemoryStream();
+        using (WordDocument source = WordDocument.Create()) {
+            for (int index = 0; index < fillerParagraphs; index++) source.AddParagraph("Filler line " + index);
+            source.AddParagraph("TextBeforeChart");
+            WordChart chart = source.AddChart("ChartAfterText", false, OfficeLength.Pixels(360), OfficeLength.Pixels(180));
+            chart.AddPie("Passed", 4);
+            chart.AddPie("Failed", 2);
+            source.AddParagraph("ParagraphAfterChart");
+            source.Save(package);
+        }
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string xml = ReadReviewMarkupEntry(archive, "word/document.xml");
+            int textAt = xml.IndexOf("TextBeforeChart", StringComparison.Ordinal);
+            int textEnd = xml.IndexOf("</w:p>", textAt, StringComparison.Ordinal);
+            int chartParagraph = xml.IndexOf("<w:p", textEnd + 1, StringComparison.Ordinal);
+            int chartRun = xml.IndexOf("<w:r>", chartParagraph, StringComparison.Ordinal);
+            if (chartRun < 0) chartRun = xml.IndexOf("<w:r ", chartParagraph, StringComparison.Ordinal);
+            xml = xml.Remove(textEnd, chartRun - textEnd);
+            if (keepWithNext) {
+                int paragraphStart = Math.Max(xml.LastIndexOf("<w:p>", textAt, StringComparison.Ordinal),
+                    xml.LastIndexOf("<w:p ", textAt, StringComparison.Ordinal));
+                int tagEnd = xml.IndexOf('>', paragraphStart) + 1;
+                int properties = xml.IndexOf("<w:pPr>", tagEnd, StringComparison.Ordinal);
+                xml = properties >= 0 && properties < textAt
+                    ? xml.Insert(properties + "<w:pPr>".Length, "<w:keepNext/>")
+                    : xml.Insert(tagEnd, "<w:pPr><w:keepNext/></w:pPr>");
+            }
+            ReplaceReviewMarkupEntry(archive, "word/document.xml", xml);
+        }
+        package.Position = 0;
+        return WordDocument.Load(package);
     }
 
     private static PdfPigDocument OpenReviewMarkupPdf(WordDocument document, WordPdfTrackedChangeView view) =>
