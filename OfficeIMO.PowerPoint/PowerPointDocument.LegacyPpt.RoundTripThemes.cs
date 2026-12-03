@@ -30,8 +30,8 @@ namespace OfficeIMO.PowerPoint {
             }
             OfficeXmlNode root = target.Root;
             OfficeXmlChildOrder? order = root.LocalName switch {
-                "sldMaster" => LegacyPptImportXml.SlideMasterOrder,
-                "notesMaster" => LegacyPptImportXml.NotesMasterOrder,
+                "sldMaster" => PSlideMasterView.Order,
+                "notesMaster" => PNotesMasterView.Order,
                 "handoutMaster" => LegacyPptImportXml.HandoutMasterOrder,
                 _ => null
             };
@@ -51,9 +51,9 @@ namespace OfficeIMO.PowerPoint {
             if (source == null) return;
             OfficeXmlNode root = target.Root;
             OfficeXmlChildOrder? order = root.LocalName switch {
-                "sld" => LegacyPptImportXml.SlideOrder,
-                "sldLayout" => LegacyPptImportXml.SlideLayoutOrder,
-                "notes" => LegacyPptImportXml.NotesSlideOrder,
+                "sld" => PSlideView.Order,
+                "sldLayout" => PSlideLayoutView.Order,
+                "notes" => PNotesSlideView.Order,
                 _ => null
             };
             if (order == null) {

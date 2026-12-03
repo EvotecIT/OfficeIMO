@@ -17,19 +17,7 @@ namespace OfficeIMO.Excel.OpenXml {
         internal const int Cdr = OfficeXmlNamespaces.ChartDrawing;
         internal const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
 
-        internal const string ChartUri = "http://schemas.openxmlformats.org/drawingml/2006/chart";
-        internal const string DrawingUri = "http://schemas.openxmlformats.org/drawingml/2006/main";
-        internal const string SpreadsheetDrawingUri = "http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing";
-        internal const string RelationshipsUri = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-        internal const string C14Uri = "http://schemas.microsoft.com/office/drawing/2007/8/2/chart";
-        internal const string C15Uri = "http://schemas.microsoft.com/office/drawing/2012/chart";
-        internal const string C16Uri = "http://schemas.microsoft.com/office/drawing/2014/chart";
-        internal const string C16R2Uri = "http://schemas.microsoft.com/office/drawing/2015/06/chart";
-        internal const string C16R3Uri = "http://schemas.microsoft.com/office/drawing/2017/03/chart";
         internal const string ChartExUri = "http://schemas.microsoft.com/office/drawing/2014/chartex";
-        internal const string ChartStyleUri = "http://schemas.microsoft.com/office/drawing/2012/chartStyle";
-        internal const string A14Uri = "http://schemas.microsoft.com/office/drawing/2010/main";
-        internal const string A16Uri = "http://schemas.microsoft.com/office/drawing/2014/main";
 
         // ---- val children ---------------------------------------------------------------------------------------
 
@@ -133,17 +121,6 @@ namespace OfficeIMO.Excel.OpenXml {
             OfficeXmlNode child = parent.Child(namespaceId, localName);
             if (!child.IsNone) child.Remove();
         }
-
-        /// <summary>Removes every child element.</summary>
-        internal static void RemoveAllChildren(this OfficeXmlNode parent) {
-            OfficeXmlNode child = parent.FirstChild;
-            while (!child.IsNone) {
-                OfficeXmlNode next = child.NextSibling;
-                child.Remove();
-                child = next;
-            }
-        }
-
 
         /// <summary>The number of child elements.</summary>
         internal static int ChildCount(this OfficeXmlNode parent) => parent.Children().Count;

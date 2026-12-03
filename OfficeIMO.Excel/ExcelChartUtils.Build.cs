@@ -311,7 +311,7 @@ namespace OfficeIMO.Excel {
                             reference.RemoveChildren(C, "strCache");
                             reference.Append(CreateSingleStringCache(reference, name));
                         } else {
-                            text.RemoveAllChildren();
+                            text.RemoveAllChildElements();
                             text.Append(text.NewText(C, "v", name));
                         }
                     }

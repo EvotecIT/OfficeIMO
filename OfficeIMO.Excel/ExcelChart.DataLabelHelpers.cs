@@ -216,7 +216,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            parent.RemoveAllChildren();
+            parent.RemoveAllChildElements();
 
             for (int i = 0; i < order.Length; i++) {
                 if (i == multipleIndex) {

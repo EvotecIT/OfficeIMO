@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
             LegacyPptTextMasterStyle? other = FindUsableStyle(source,
                 LegacyPptTextType.Other, LegacyPptTextType.Notes);
 
-            OfficeXmlNode styles = slideMaster.SetChild(LegacyPptXml.P, "txStyles", LegacyPptImportXml.SlideMasterOrder);
+            OfficeXmlNode styles = slideMaster.SetChild(LegacyPptXml.P, "txStyles", PSlideMasterView.Order);
             AppendLegacyTextStyleLevels(ownerPart, styles.AddP("titleStyle"), title);
             AppendLegacyTextStyleLevels(ownerPart, styles.AddP("bodyStyle"), body);
             AppendLegacyTextStyleLevels(ownerPart, styles.AddP("otherStyle"), other);

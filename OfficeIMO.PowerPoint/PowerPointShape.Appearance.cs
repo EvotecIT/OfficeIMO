@@ -6,12 +6,6 @@ namespace OfficeIMO.PowerPoint {
     public abstract partial class PowerPointShape {
         private const int D = OfficeXmlNamespaces.DrawingML;
 
-        // The children of a:spPr in sequence order; the fill choices share a rank, as do the geometries and effects.
-        private static readonly OfficeXmlChildOrder ShapePropertyOrder = new(
-            new[] { D, D, D, D, D, D, D, D, D, D, D, D, D, D, D },
-            new[] { "xfrm", "custGeom", "prstGeom", "noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill", "ln", "effectLst", "effectDag", "scene3d", "sp3d", "extLst" },
-            new[] { 0, 1, 1, 2, 2, 2, 2, 2, 2, 3, 4, 4, 5, 6, 7 });
-
         private static readonly string[] FillChoiceNames = { "noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill" };
 
         private static readonly string[] ColorChoiceNames = { "scrgbClr", "srgbClr", "hslClr", "sysClr", "schemeClr", "prstClr" };
@@ -32,7 +26,7 @@ namespace OfficeIMO.PowerPoint {
                     properties.RemoveChildren(D, "solidFill");
                 } else {
                     RemoveFillChoiceChildren(properties);
-                    properties.InsertOrdered(PowerPointDrawingColor.CreateFill(properties, value.Value, theme), ShapePropertyOrder);
+                    properties.InsertOrdered(PowerPointDrawingColor.CreateFill(properties, value.Value, theme), AShapePropertiesView.Order);
                 }
                 OwnerPartRef.MarkEdited();
             }
@@ -102,7 +96,7 @@ namespace OfficeIMO.PowerPoint {
                 }
                 if (opacity != null && !themeFill.IsNone && ContainsFixedThemeColor(themeFill)) {
                     RemoveFillChoiceChildren(properties);
-                    OfficeXmlNode materialized = properties.InsertOrdered(themeFill, ShapePropertyOrder);
+                    OfficeXmlNode materialized = properties.InsertOrdered(themeFill, AShapePropertiesView.Order);
                     foreach (OfficeXmlNode fillColor in FillColorChoices(materialized)) SetColorAlphaOverride(fillColor, opacity);
                     OwnerPartRef.MarkEdited();
                     return;
@@ -114,7 +108,7 @@ namespace OfficeIMO.PowerPoint {
                     return;
                 }
                 if (opacity == null) return;
-                solid = properties.InsertOrdered(properties.CreateElement(D, "solidFill"), ShapePropertyOrder);
+                solid = properties.InsertOrdered(properties.CreateElement(D, "solidFill"), AShapePropertiesView.Order);
                 solid.Append(solid.CreateElement(D, "srgbClr")).SetAttribute("val", "FFFFFF");
             }
 

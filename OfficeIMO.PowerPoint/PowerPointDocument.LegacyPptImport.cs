@@ -545,14 +545,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
         private static OfficeXmlChildOrder Sequence(int namespaceId, params string[] names) =>
             new(names.Select(_ => namespaceId).ToArray(), names);
 
-        internal static readonly OfficeXmlChildOrder CommonSlideDataOrder = Sequence(LegacyPptXml.P, "bg", "spTree", "custDataLst", "controls", "extLst");
-        internal static readonly OfficeXmlChildOrder SlideOrder = Sequence(LegacyPptXml.P, "cSld", "clrMapOvr", "transition", "timing", "extLst");
-        internal static readonly OfficeXmlChildOrder SlideLayoutOrder = Sequence(LegacyPptXml.P, "cSld", "clrMapOvr", "transition", "timing", "hf", "extLst");
-        internal static readonly OfficeXmlChildOrder SlideMasterOrder = Sequence(LegacyPptXml.P, "cSld", "clrMap", "sldLayoutIdLst", "transition", "timing", "hf", "txStyles", "extLst");
-        internal static readonly OfficeXmlChildOrder NotesMasterOrder = Sequence(LegacyPptXml.P, "cSld", "clrMap", "hf", "notesStyle", "extLst");
         internal static readonly OfficeXmlChildOrder HandoutMasterOrder = Sequence(LegacyPptXml.P, "cSld", "clrMap", "hf", "extLst");
-        internal static readonly OfficeXmlChildOrder NotesSlideOrder = Sequence(LegacyPptXml.P, "cSld", "clrMapOvr", "extLst");
-        internal static readonly OfficeXmlChildOrder ShapeOrder = Sequence(LegacyPptXml.P, "nvSpPr", "spPr", "style", "txBody", "extLst");
         internal static readonly OfficeXmlChildOrder PictureOrder = Sequence(LegacyPptXml.P, "nvPicPr", "blipFill", "spPr", "style", "extLst");
         internal static readonly OfficeXmlChildOrder NonVisualPictureOrder = Sequence(LegacyPptXml.P, "cNvPr", "cNvPicPr", "nvPr");
         internal static readonly OfficeXmlChildOrder NonVisualConnectorOrder = Sequence(LegacyPptXml.P, "cNvPr", "cNvCxnSpPr", "nvPr");
@@ -560,12 +553,5 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             "ph", "audioCd", "wavAudioFile", "audioFile", "videoFile", "quickTimeFile", "custDataLst", "extLst");
         internal static readonly OfficeXmlChildOrder BlipFillOrder = Order(
             (LegacyPptXml.A, "blip", 0), (LegacyPptXml.A, "srcRect", 1), (LegacyPptXml.A, "tile", 2), (LegacyPptXml.A, "stretch", 2));
-        internal static readonly OfficeXmlChildOrder ShapePropertiesOrder = Order(
-            (LegacyPptXml.A, "xfrm", 0), (LegacyPptXml.A, "custGeom", 1), (LegacyPptXml.A, "prstGeom", 1),
-            (LegacyPptXml.A, "noFill", 2), (LegacyPptXml.A, "solidFill", 2), (LegacyPptXml.A, "gradFill", 2), (LegacyPptXml.A, "blipFill", 2),
-            (LegacyPptXml.A, "pattFill", 2), (LegacyPptXml.A, "grpFill", 2), (LegacyPptXml.A, "ln", 3), (LegacyPptXml.A, "effectLst", 4),
-            (LegacyPptXml.A, "effectDag", 4), (LegacyPptXml.A, "scene3d", 5), (LegacyPptXml.A, "sp3d", 6), (LegacyPptXml.A, "extLst", 7));
-        internal static readonly OfficeXmlChildOrder ThemeOrder = Sequence(LegacyPptXml.A, "themeElements", "objectDefaults", "extraClrSchemeLst", "custClrLst", "extLst");
-        internal static readonly OfficeXmlChildOrder ThemeElementsOrder = Sequence(LegacyPptXml.A, "clrScheme", "fontScheme", "fmtScheme", "extLst");
     }
 }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.LegacyPpt.Model;
+using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
     /// <summary>Projects decoded binary text runs into native DrawingML text and fingerprints formatting.</summary>
@@ -21,7 +22,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             if (shape.IsNone) throw new ArgumentNullException(nameof(shape));
             ArgumentNullException.ThrowIfNull(source);
             if (HasRichText(source)) {
-                OfficeXmlNode body = shape.SetChild(LegacyPptXml.P, "txBody", LegacyPptImportXml.ShapeOrder);
+                OfficeXmlNode body = shape.SetChild(LegacyPptXml.P, "txBody", PShapeView.Order);
                 WriteTextBody(body, source, frame, projectInteraction, projectPictureBullet);
                 return;
             }

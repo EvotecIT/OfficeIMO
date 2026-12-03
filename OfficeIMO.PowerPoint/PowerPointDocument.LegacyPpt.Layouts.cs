@@ -60,7 +60,7 @@ namespace OfficeIMO.PowerPoint {
             if (!slideMaster.Is(LegacyPptXml.P, "sldMaster")) {
                 throw new InvalidDataException("The projected PowerPoint package has no slide master.");
             }
-            OfficeXmlNode layoutIds = slideMaster.GetOrAddChild(LegacyPptXml.P, "sldLayoutIdLst", LegacyPptImportXml.SlideMasterOrder);
+            OfficeXmlNode layoutIds = slideMaster.GetOrAddChild(LegacyPptXml.P, "sldLayoutIdLst", PSlideMasterView.Order);
             // Layout ids are unique across the presentation's masters and layouts, not only within one master.
             uint layoutId = NextLegacyMasterOrLayoutId(parts.PresentationPart, excludedLayoutIds: null);
             layoutIds.AddP("sldLayoutId").Set("id", (long)layoutId).SetRelationship("id", relationshipId);

@@ -31,7 +31,7 @@ namespace OfficeIMO.PowerPoint {
         private static void ReplaceLegacyBackground(OfficeXmlNode commonSlideData, OfficeXmlNode background) {
             OfficeXmlNode existing = commonSlideData.Child(LegacyPptXml.P, "bg");
             if (existing.IsNone) {
-                commonSlideData.InsertOrdered(background, LegacyPptImportXml.CommonSlideDataOrder);
+                commonSlideData.InsertOrdered(background, PCommonSlideDataView.Order);
             } else {
                 commonSlideData.InsertBefore(background, existing);
                 existing.Remove();
