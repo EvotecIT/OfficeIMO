@@ -1,0 +1,6 @@
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed record CrystalCompiledDefinition(ReportDataset Dataset, IReadOnlyList<ReportParameter> Parameters,
+    IReadOnlyList<CrystalComputedField> ComputedFields, bool RecordSelectionUsesParameters);

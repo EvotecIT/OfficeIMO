@@ -4,23 +4,16 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
-    private ReportTextItem ReadObject(CrystalRecordReader records, ushort bandType) {
+    private ReportItem ReadObject(CrystalRecordReader records, ushort bandType) {
         var source = records.ReadRecord(out ushort tag, out ushort? schema);
-        Require(schema == Schema && tag is 0x00a5 or 0x009f, "Unsupported band object");
+        Require(schema == Schema && tag is 0x00a5 or 0x009f or 0x00aa, "Unsupported band object");
+        if (tag == 0x00aa) return ReadLine(records, source, bandType);
         var geometry = source.ReadRecord(0x009e, Schema);
-        double width = Points(geometry.ReadInt32());
-        double height = Points(geometry.ReadInt32());
-        for (int i = 0; i < 4; i++) Require(geometry.ReadWideNarrow() == 0, "Extended object bounds");
-        ReadString(geometry);
-        Require(geometry.ReadSignedInt32() == -1, "Linked object metadata");
-        Require(geometry.ReadRecord(0x0151, Schema).Remaining == 0, "Embedded object definition");
-        geometry.ReadRecord(0x0165, Schema);
-        Require(ReadString(geometry).Length == 0, "Repository-linked object");
-        var position = records.ReadRecord(0x00be, Schema);
-        double left = Points(position.ReadWideNarrow());
-        double top = Points(position.ReadWideNarrow());
-        Require(position.Remaining == 0 && width > 0 && height > 0, "Object geometry");
-        var alignment = ReadObjectFormat(records);
+        var (width, height) = ReadObjectSize(geometry);
+        var (left, top) = ReadObjectPosition(records);
+        Require(width > 0 && height > 0, "Object geometry");
+        int alignmentCode = ReadObjectFormat(records);
+        var alignment = alignmentCode == 3 ? ReportTextAlignment.Right : ReportTextAlignment.Left;
         var (topRule, bottomRule) = ReadHorizontalRules(records);
 
         CrystalStaticExpression expression;
@@ -40,7 +33,7 @@ internal sealed partial class CrystalLayoutReader {
             int paragraphAlignment = paragraph.ReadNarrow();
             Require(paragraphAlignment is 1 or 2 or 3 && paragraph.ReadUInt16() == 0 && paragraph.ReadUInt16() == 1
                 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536, "Styled text paragraph");
-            if (alignment == ReportTextAlignment.Left) {
+            if (alignmentCode == 0) {
                 alignment = paragraphAlignment == 3 ? ReportTextAlignment.Right
                     : paragraphAlignment == 2 ? ReportTextAlignment.Center : ReportTextAlignment.Left;
             }
@@ -57,15 +50,13 @@ internal sealed partial class CrystalLayoutReader {
             }
             records.ReadRecord(0x00a6, Schema);
         } else {
-            var field = ReadFieldReference(source);
-            Require(source.ReadUInt16() == 0 && source.ReadUInt16() == 0 && source.ReadUInt16() == 0,
-                "Highlighted or embedded field override");
-            Require(source.ReadUInt16() == field.Index && source.ReadNarrow() == field.Pool, "Conflicting field indexes");
+            Require(source.TryReadFieldObjectReference(_limits.MaxTextCharacters, ref _remainingCharacters, out var field),
+                "Conflicting field references or unsupported field overrides");
             (expression, var fieldType, var explicitFormat) = ResolvePrintField(field, bandType);
             (size, bold, underline) = ReadFont(records);
             numberFormat = ReadFieldFormats(records, fieldType, explicitFormat);
             if (fieldType is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
-                && alignment == ReportTextAlignment.Left) {
+                && alignmentCode == 0) {
                 alignment = ReportTextAlignment.NumericRight;
             }
             records.ReadRecord(0x00a0, Schema);
@@ -75,17 +66,66 @@ internal sealed partial class CrystalLayoutReader {
             alignment, bold, numberFormat, new ReportTextDecoration(underline, topRule, bottomRule), isFieldHeading);
     }
 
+    private (double Width, double Height) ReadObjectSize(CrystalRecordReader geometry) {
+        double width = Points(geometry.ReadInt32());
+        double height = Points(geometry.ReadInt32());
+        for (int i = 0; i < 4; i++) Require(geometry.ReadWideNarrow() == 0, "Extended object bounds");
+        ReadString(geometry);
+        Require(geometry.ReadSignedInt32() == -1, "Linked object metadata");
+        Require(geometry.ReadRecord(0x0151, Schema).Remaining == 0, "Embedded object definition");
+        geometry.ReadRecord(0x0165, Schema);
+        Require(ReadString(geometry).Length == 0, "Repository-linked object");
+        return (width, height);
+    }
+
+    private static (double Left, double Top) ReadObjectPosition(CrystalRecordReader records) {
+        var position = records.ReadRecord(0x00be, Schema);
+        double left = Points(position.ReadWideNarrow());
+        double top = Points(position.ReadWideNarrow());
+        Require(position.Remaining == 0, "Object position");
+        return (left, top);
+    }
+
+    private ReportHorizontalRule ReadLine(CrystalRecordReader records, CrystalRecordReader source, ushort bandType) {
+        var drawing = source.ReadRecord(0x00a9, Schema);
+        var geometry = drawing.ReadRecord(0x009e, Schema);
+        var (width, height) = ReadObjectSize(geometry);
+        Require(height == 0 && geometry.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0,
+            255, 255, 255, 255, 255, 255, 255, 255]), "Line object metadata");
+        int endSection = drawing.ReadUInt16();
+        double right = Points(drawing.ReadWideNarrow());
+        double bottom = Points(drawing.ReadWideNarrow());
+        var (left, top) = ReadObjectPosition(records);
+        Require((bandType, endSection) is (0x0091, 1) or (0x0095, 2)
+            && bottom == top && right > left && Math.Abs(right - left - width) < .001
+            && drawing.Matches([0, 0]) && source.Matches([0, 1]), "Spanning or extended drawing line");
+        ReadObjectFormat(records);
+        var wrapper = records.ReadRecord(0x00ed, Schema);
+        var border = wrapper.ReadRecord(0x00ec, Schema);
+        Require(border.Consume([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255]), "Customized drawing line");
+        int stroke = border.ReadInt32();
+        Require(border.Matches([1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), "Extended drawing stroke");
+        ReadUnsetReferences(wrapper, 11);
+        Require(wrapper.Remaining == 0 && records.ReadRecord(0x00ab, Schema).Remaining == 0, "Conditional drawing line");
+        return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke));
+    }
+
     private (CrystalStaticExpression, CrystalSavedFieldType, string?) ResolvePrintField((string Name, int Pool, int Index) field,
         ushort bandType) {
         switch (field.Pool) {
             case 0:
-                Require(bandType == 0x0095 && field.Index < _catalog.Fields.Count, "Unresolved detail field");
-                var detail = _catalog.Fields[field.Index];
+                Require(bandType == 0x0095 && field.Index < _fields.Count, "Unresolved detail field");
+                var detail = _fields[field.Index];
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
                 return (new CrystalStaticExpression(field.Name, detail.Name), detail.Type, null);
+            case 1:
+                Require(bandType == 0x0095 && field.Index < _computedFields.Count, "Unresolved calculated field");
+                var calculation = _computedFields[field.Index];
+                Require(field.Name == "@" + calculation.Name, "Conflicting calculated field name");
+                return (calculation.Expression, calculation.Type, null);
             case 2:
                 Require(field.Index < _sums.Count && bandType != 0x0095, "Unresolved summary scope");
-                var summary = _catalog.Fields[_sums[field.Index].Field];
+                var summary = _fields[_sums[field.Index].Field];
                 Require(field.Name == "Sum of " + summary.Name, "Conflicting summary field name");
                 if (_sums[field.Index].InGroup) {
                     Require(bandType is 0x0097 or 0x0099, "Unresolved group summary scope");
@@ -144,18 +184,18 @@ internal sealed partial class CrystalLayoutReader {
         Require(wrapper.Remaining == 0, "Extra conditional band properties");
     }
 
-    private ReportTextAlignment ReadObjectFormat(CrystalRecordReader records) {
+    private int ReadObjectFormat(CrystalRecordReader records) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         Require(format.ReadUInt16() == 1, "Suppressed object");
         int alignment = format.ReadNarrow();
-        Require(alignment is 0 or 3 && format.ReadNarrow() == 6, "Object alignment");
+        Require(alignment is 0 or 1 or 3 && format.ReadNarrow() == 6, "Object alignment");
         Require(format.ReadUInt16() == 1 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0, "Growing object");
         Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
         ReadUnsetReferences(wrapper, 14);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
-        return alignment == 3 ? ReportTextAlignment.Right : ReportTextAlignment.Left;
+        return alignment;
     }
 
     private (ReportLineStyle Top, ReportLineStyle Bottom) ReadHorizontalRules(CrystalRecordReader records) {
@@ -202,29 +242,14 @@ internal sealed partial class CrystalLayoutReader {
         var defaultFormat = common.ReadRecord(0x00f0, Schema);
         Require(defaultFormat.ReadUInt16() == 0, "Duplicate-value suppression");
         ReadUnsetReferences(common, 1);
+        var currency = records.ReadRecord(0x00f9, Schema);
         var numeric = records.ReadRecord(0x00f9, Schema);
         string? numberFormat = null;
-        if (explicitFormat is null && type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
-            var format = numeric.ReadRecord(0x00f8, Schema);
-            Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 1, "Numeric zero or negative-value layout");
-            int grouping = format.ReadUInt16();
-            Require(grouping is 0 or 1 && format.ReadUInt16() == 1, "Numeric grouping or leading zero");
-            int decimals = format.ReadUInt16();
-            Require(decimals <= 8 && format.ReadNarrow() == 9 && format.ReadNarrow() == 0
-                && format.ReadUInt16() == 0 && format.ReadNarrow() == 0, "Numeric rounding or currency symbol");
-            Require(ReadString(format) == "," && ReadString(format) == ".", "Numeric separators");
-            ReadString(format);
-            Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
-                && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
-            ReadUnsetReferences(numeric, 14);
-            numberFormat = (grouping == 1 ? "N" : "F") + decimals.ToString(CultureInfo.InvariantCulture);
-        }
-        var currency = records.ReadRecord(0x00f9, Schema);
         if (type == CrystalSavedFieldType.Currency) {
             var format = currency.ReadRecord(0x00f8, Schema);
-            Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 1 && format.ReadUInt16() == 1
+            Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 3 && format.ReadUInt16() == 1
                 && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9
-                && format.ReadNarrow() == 0 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0,
+                && format.ReadNarrow() == 2 && format.ReadUInt16() == 0 && format.ReadNarrow() == 1,
                 "Unqualified currency formatting");
             Require(ReadString(format) == "," && ReadString(format) == "." && ReadString(format) == "$",
                 "Unqualified currency separators or symbol");
@@ -232,16 +257,8 @@ internal sealed partial class CrystalLayoutReader {
                 && ReadString(format) == "<Default Format>", "Unqualified currency signs or zero value");
             ReadUnsetReferences(currency, 14);
             numberFormat = "$#,##0.00;($#,##0.00)";
-        }
-        if (explicitFormat == "0") {
-            var format = currency.ReadRecord(0x00f8, Schema);
-            Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 1 && format.ReadUInt16() == 1
-                && format.ReadUInt16() == 1 && format.ReadUInt16() == 0 && format.ReadNarrow() == 11
-                && format.ReadNarrow() == 0 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0
-                && ReadString(format) == "," && ReadString(format) == "." && ReadString(format).Length == 0
-                && format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
-                && ReadString(format) == "<Default Format>", "Unqualified page number style");
-            ReadUnsetReferences(currency, 14);
+        } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
+            numberFormat = ReadNumberFormat(numeric, isPageNumber: explicitFormat == "0");
         }
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
@@ -263,5 +280,25 @@ internal sealed partial class CrystalLayoutReader {
         }
         records.ReadRecord(0x00eb, Schema);
         return explicitFormat ?? numberFormat;
+    }
+
+    private string ReadNumberFormat(CrystalRecordReader wrapper, bool isPageNumber) {
+        var format = wrapper.ReadRecord(0x00f8, Schema);
+        Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 1, "Numeric zero or negative-value layout");
+        int grouping = format.ReadUInt16();
+        Require(grouping is 0 or 1 && format.ReadUInt16() == 1, "Numeric grouping or leading zero");
+        int decimals = format.ReadUInt16();
+        int rounding = format.ReadNarrow();
+        bool unit = decimals == 0 && rounding == 11;
+        Require((isPageNumber ? unit && grouping == 1 : unit || (decimals <= 8 && rounding == 9))
+            && format.ReadNarrow() == 0 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0,
+            "Numeric rounding or currency symbol");
+        Require(ReadString(format) == "," && ReadString(format) == ".", "Numeric separators");
+        string inactiveSymbol = ReadString(format);
+        Require(!isPageNumber || inactiveSymbol.Length == 0, "Page number currency symbol");
+        Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
+            && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
+        ReadUnsetReferences(wrapper, 14);
+        return (grouping == 1 ? "N" : "F") + decimals.ToString(CultureInfo.InvariantCulture);
     }
 }

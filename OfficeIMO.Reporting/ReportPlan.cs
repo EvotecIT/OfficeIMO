@@ -9,13 +9,15 @@ public sealed class ReportPlan {
     private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyList<ReportSection> _sections;
     private readonly CultureInfo _defaultCulture;
+    private readonly IReadOnlyList<ReportParameter> _parameters;
 
     internal ReportPlan(ReportOutputs outputs, IReadOnlyList<ReportDataset> datasets,
-        IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture) {
+        IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, IReadOnlyList<ReportParameter> parameters) {
         Outputs = outputs;
         _datasets = datasets;
         _sections = sections;
         _defaultCulture = defaultCulture;
+        _parameters = parameters;
     }
 
     /// <summary>Gets the outputs covered by this plan.</summary>
@@ -33,6 +35,7 @@ public sealed class ReportPlan {
         if (options.MaxRows <= 0 || options.MaxPages <= 0 || options.MaxDataCells <= 0 || options.MaxWork <= 0) {
             throw new ArgumentOutOfRangeException(nameof(options), "Report limits must be positive.");
         }
+        var parameters = options.Parameters.Snapshot(_parameters, cancellationToken);
 
         long rowCount = 0;
         long cellCount = 0;
@@ -60,7 +63,7 @@ public sealed class ReportPlan {
             snapshots.Add(dataset.Name, dataset.Snapshot(options.Data[dataset.Name], cancellationToken));
         }
 
-        return new PreparedReport(Outputs, _sections, _datasets, snapshots,
+        return new PreparedReport(Outputs, _sections, _datasets, snapshots, parameters,
             CultureInfo.ReadOnly((CultureInfo)culture.Clone()), printDate, options.MaxPages, options.MaxWork);
     }
 }

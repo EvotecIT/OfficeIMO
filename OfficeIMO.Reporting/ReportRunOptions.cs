@@ -8,6 +8,9 @@ public sealed class ReportRunOptions {
     /// <summary>Gets the application tables by report dataset name. Preparation snapshots the data.</summary>
     public IDictionary<string, DataTable> Data { get; } = new Dictionary<string, DataTable>(StringComparer.Ordinal);
 
+    /// <summary>Gets caller-supplied parameter values. Preparation validates and snapshots them.</summary>
+    public ReportParameterBindings Parameters { get; } = new();
+
     /// <summary>Gets or sets the culture used for numeric and date display.</summary>
     public CultureInfo? Culture { get; set; }
 

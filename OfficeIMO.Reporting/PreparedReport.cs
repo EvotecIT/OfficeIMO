@@ -10,6 +10,7 @@ public sealed class PreparedReport {
     private readonly IReadOnlyList<ReportSection> _sections;
     private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyDictionary<string, DataTable> _tables;
+    private readonly IReadOnlyDictionary<string, object> _parameters;
     private readonly CultureInfo _culture;
     private readonly DateTime? _printDate;
     private readonly int _maxPages;
@@ -17,11 +18,13 @@ public sealed class PreparedReport {
 
     internal PreparedReport(ReportOutputs outputs, IReadOnlyList<ReportSection> sections,
         IReadOnlyList<ReportDataset> datasets,
-        IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, DateTime? printDate, int maxPages, int maxWork) {
+        IReadOnlyDictionary<string, DataTable> tables, IReadOnlyDictionary<string, object> parameters,
+        CultureInfo culture, DateTime? printDate, int maxPages, int maxWork) {
         _outputs = outputs;
         _sections = sections;
         _datasets = datasets;
         _tables = tables;
+        _parameters = parameters;
         _culture = culture;
         _printDate = printDate;
         _maxPages = maxPages;
@@ -37,14 +40,14 @@ public sealed class PreparedReport {
             foreach (var dataset in _datasets) {
                 if (dataset.Execution is null) continue;
                 cancellationToken.ThrowIfCancellationRequested();
-                inputScope ??= ReportScope.Root(_tables, _culture, _maxWork);
+                inputScope ??= ReportScope.Root(_tables, _culture, _maxWork, parameters: _parameters);
                 evaluated.Add(dataset.Name, dataset.Execution.Evaluate(_tables[dataset.Name], inputScope, cancellationToken));
             }
             var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,
                 pair => evaluated.TryGetValue(pair.Key, out var result) ? result.Table : pair.Value, StringComparer.Ordinal);
             var pages = new List<ReportPage>();
             if ((_outputs & ReportOutputs.Pdf) != 0) {
-                var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated, _printDate);
+                var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated, _printDate, _parameters);
                 foreach (var section in _sections) {
                     ReportPaginator.AddSection(section, scope, pages, _maxPages, cancellationToken);
                 }

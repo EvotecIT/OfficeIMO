@@ -4,10 +4,10 @@ namespace OfficeIMO.Reporting.Model;
 
 /// <summary>Measures a fixed-height band of positioned items, optionally once per detail row.</summary>
 internal sealed class ReportPositionedBandItem : ReportItem {
-    private readonly IReadOnlyList<ReportTextItem> _items;
+    private readonly IReadOnlyList<ReportItem> _items;
     private readonly string? _detailDataset;
 
-    internal ReportPositionedBandItem(ReportRectangle rectangle, IReadOnlyList<ReportTextItem> items,
+    internal ReportPositionedBandItem(ReportRectangle rectangle, IReadOnlyList<ReportItem> items,
         string? detailDataset = null) : base(rectangle) {
         _items = items;
         _detailDataset = detailDataset;
@@ -35,14 +35,14 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A positioned report band is taller than the available page area.");
         }
         scope.SpendWork(_items.Count);
-        var text = new List<PlacedReportText>();
+        var items = new List<PlacedReportItem>();
         foreach (var item in _items) {
             foreach (var band in item.Measure(scope, width, Rectangle.Height - item.Rectangle.Top, token)) {
-                foreach (var placed in band.Text) {
-                    text.Add(placed with { Rectangle = placed.Rectangle with { Top = placed.Rectangle.Top + item.Rectangle.Top } });
+                foreach (var placed in band.Items) {
+                    items.Add(placed with { Rectangle = placed.Rectangle with { Top = placed.Rectangle.Top + item.Rectangle.Top } });
                 }
             }
         }
-        return new ReportBand(Rectangle.Height, text);
+        return new ReportBand(Rectangle.Height, items);
     }
 }

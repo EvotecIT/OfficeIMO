@@ -11,13 +11,15 @@ public sealed class ReportDefinition {
     private readonly ReportException? _printDiagnostic;
 
     internal ReportDefinition(string profile, IReadOnlyList<ReportDataset> datasets,
-        IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, ReportException? printDiagnostic = null) {
+        IReadOnlyList<ReportSection> sections, CultureInfo defaultCulture, ReportException? printDiagnostic = null,
+        IReadOnlyList<ReportParameter>? parameters = null) {
         Profile = profile;
         _datasets = datasets;
         _sections = sections;
         _defaultCulture = defaultCulture;
         _printDiagnostic = printDiagnostic;
         DatasetNames = Array.AsReadOnly(datasets.Select(dataset => dataset.Name).ToArray());
+        Parameters = parameters is null ? Array.Empty<ReportParameter>() : Array.AsReadOnly(parameters.ToArray());
     }
 
     /// <summary>Gets the input format and profile identifier recognized by the importer.</summary>
@@ -25,6 +27,9 @@ public sealed class ReportDefinition {
 
     /// <summary>Gets the names of the data bindings the report expects.</summary>
     public IReadOnlyList<string> DatasetNames { get; }
+
+    /// <summary>Gets the parameters declared by the recognized report profile.</summary>
+    public IReadOnlyList<ReportParameter> Parameters { get; }
 
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
     public ReportPlan Compile(ReportOutputs outputs) {
@@ -41,6 +46,6 @@ public sealed class ReportDefinition {
             throw new ReportException("REPORT_XLSX_EMPTY", "Report", "Tabular export requires a dataset.");
         }
 
-        return new ReportPlan(outputs, _datasets, _sections, _defaultCulture);
+        return new ReportPlan(outputs, _datasets, _sections, _defaultCulture, Parameters);
     }
 }

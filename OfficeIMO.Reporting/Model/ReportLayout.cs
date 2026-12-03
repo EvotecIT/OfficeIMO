@@ -9,17 +9,21 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
     IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false);
 
-internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportText> Text, bool UseStandardFontMetrics);
+internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics);
 
 internal enum ReportLineStyle { None, Single, Double }
 
 internal readonly record struct ReportTextDecoration(bool Underline, ReportLineStyle Top, ReportLineStyle Bottom);
 
-internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value, double FontSize, ReportTextAlignment Alignment,
-    bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false);
+internal abstract record PlacedReportItem(ReportRectangle Rectangle);
 
-internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportText> Text) {
-    internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportText>());
+internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value, double FontSize, ReportTextAlignment Alignment,
+    bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle);
+
+internal sealed record PlacedReportRule(ReportRectangle Rectangle, double Thickness) : PlacedReportItem(Rectangle);
+
+internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items) {
+    internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
 }
 
 internal abstract class ReportItem {

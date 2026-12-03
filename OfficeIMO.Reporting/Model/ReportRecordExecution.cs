@@ -10,14 +10,15 @@ internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<Rep
 
 /// <summary>Evaluates selection, stable group ordering and sums over one prepared typed dataset.</summary>
 internal sealed class ReportRecordExecution {
-    private readonly Func<DataRow, bool>? _include;
+    private readonly Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private readonly ReportRecordGroup? _group;
     private readonly ReportRecordSum[] _groupSums;
     private readonly ReportRecordSum[] _reportSums;
 
     internal bool HasGroups => _group is not null;
 
-    internal ReportRecordExecution(Func<DataRow, bool>? include, ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums) {
+    internal ReportRecordExecution(Func<DataRow, ReportScope, CancellationToken, bool>? include,
+        ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums) {
         _include = include;
         _group = group;
         _groupSums = sums.Where(summary => summary.InGroup).ToArray();
@@ -31,7 +32,7 @@ internal sealed class ReportRecordExecution {
             foreach (DataRow row in input.Rows) {
                 token.ThrowIfCancellationRequested();
                 scope.SpendWork(1);
-                if (_include is null || _include(row)) selected.Add(row);
+                if (_include is null || _include(row, scope, token)) selected.Add(row);
             }
             var groups = new List<ReportGroupResult>();
             if (_group is { } group) {

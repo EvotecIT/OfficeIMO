@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Crystal;
@@ -7,34 +8,41 @@ namespace OfficeIMO.Reporting.Crystal;
 /// <summary>Compiles the data-affecting classic report records separately from printed layout.</summary>
 internal sealed class CrystalReportProgram {
     private const ushort Schema = 0x0700;
-    private static readonly byte[] NoPrompts = new byte[32];
     private static readonly StringComparer GroupComparer =
         StringComparer.Create(CultureInfo.GetCultureInfo("en-US"), ignoreCase: false);
-    private readonly CrystalSavedIndexCatalog _catalog;
+    private readonly IReadOnlyList<CrystalDatabaseField> _fields;
+    private readonly long _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly List<ReportRecordSum> _sums = new();
     private readonly List<string> _orderGuards = new();
+    private readonly List<ReportParameter> _parameters = new();
+    private readonly HashSet<string> _parameterNames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<CrystalComputedField> _computedFields = new();
+    private readonly HashSet<string> _computedNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _formulaSlots = new();
     private ReportRecordGroup? _group;
-    private Func<DataRow, bool>? _include;
+    private Func<DataRow, ReportScope, CancellationToken, bool>? _include;
+    private bool _recordSelectionUsesParameters;
     private int _remainingCharacters;
 
-    private CrystalReportProgram(CrystalSavedIndexCatalog catalog, OfficeLegacyImportLimits limits) {
-        _catalog = catalog;
+    private CrystalReportProgram(IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits) {
+        _fields = fields;
+        _promptStreamLength = promptStreamLength;
         _limits = limits;
         _remainingCharacters = limits.MaxTextCharacters;
     }
 
-    internal static ReportDataset Read(byte[] definition, CrystalSavedIndexCatalog catalog, OfficeLegacyImportLimits limits,
+    internal static CrystalCompiledDefinition Read(byte[] definition,
+        IReadOnlyList<CrystalDatabaseField> fields, long promptStreamLength, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken) {
         try {
-            return new CrystalReportProgram(catalog, limits).Compile(definition, cancellationToken);
+            return new CrystalReportProgram(fields, promptStreamLength, limits).Compile(definition, cancellationToken);
         } catch (NotSupportedException exception) {
             throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", "Contents", exception.Message, exception);
         }
     }
 
-    private ReportDataset Compile(byte[] definition, CancellationToken token) {
+    private CrystalCompiledDefinition Compile(byte[] definition, CancellationToken token) {
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
         bool promptOptions = false;
@@ -43,8 +51,7 @@ internal sealed class CrystalReportProgram {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
             if (tag == 0x0029) throw Unsupported("Explicit record sorting");
-            if (tag == 0x007a && schema == 0x0701) throw Unsupported("Report parameters");
-            Require(schema == Schema || (schema == 0x0701 && tag is 0x0043 or 0x0044 or 0x0061 or 0x0062),
+            Require(schema == Schema || (schema == 0x0701 && tag is 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a),
                 $"Definition schema for record {tag:x4}");
             switch (tag) {
                 case 0x00e5:
@@ -72,8 +79,14 @@ internal sealed class CrystalReportProgram {
                     reportOptions = true;
                     break;
                 case 0x016d:
-                    Require(!promptOptions && record.Matches(NoPrompts), "Report prompts");
+                    Require(!promptOptions, "Duplicate prompt metadata");
+                    CrystalParameterReader.ReadPromptDirectory(record, _promptStreamLength);
                     promptOptions = true;
+                    break;
+                case 0x007a when schema == 0x0701:
+                    var parameter = CrystalParameterReader.Read(record, _fields, _limits, ref _remainingCharacters);
+                    Require(_parameterNames.Add(parameter.Name), "Duplicate report parameter");
+                    _parameters.Add(parameter);
                     break;
                 // Definition framing, inert database descriptors and saved-data and authoring metadata.
                 case 0x0001: case 0x0002: case 0x0043: case 0x0044: case 0x0061: case 0x0062:
@@ -84,7 +97,7 @@ internal sealed class CrystalReportProgram {
                 // Printable objects, bands and formatting do not add records to the tabular export.
                 case 0x0008: case 0x0066: case 0x0067: case 0x006c:
                 case >= 0x0082 and <= 0x009d and not 0x008c: case 0x009f: case 0x00a0:
-                case 0x00a5: case 0x00a6: case 0x00be: case >= 0x00c0 and <= 0x00c3:
+                case 0x00a5: case 0x00a6: case 0x00aa: case 0x00ab: case 0x00be: case >= 0x00c0 and <= 0x00c3:
                 case 0x00e6: case 0x00ea: case 0x00eb: case 0x00ed: case 0x00ef: case 0x00f1:
                 case 0x00f3: case 0x00f5: case 0x00f7: case 0x00f9: case 0x00fb: case 0x00fd:
                 case 0x00ff: case 0x0101: case 0x0102: case 0x0108: case 0x0109: case 0x010a: case 0x010b:
@@ -97,13 +110,15 @@ internal sealed class CrystalReportProgram {
 
         Require(reportOptions && promptOptions && _formulaSlots.Contains(1) && _formulaSlots.Contains(2)
             && _formulaSlots.Contains(23), "Missing report options or selection records");
+        Require((_parameters.Count != 0) == (_promptStreamLength != 0), "Unmatched report parameter declarations");
         Require(groupName == (_group is not null), "Unmatched group name metadata");
         Require(_group is null ? _orderGuards.Count == 0 && !_sums.Any(sum => sum.InGroup)
             : _orderGuards.Count == 1 && _orderGuards[0] == _group.Field, "Conditional group order or unresolved summary scope");
-        var fields = _catalog.Fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
-        var types = _catalog.Fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
+        var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
+        var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums);
-        return new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution);
+        return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
+            _parameters, _computedFields, _recordSelectionUsesParameters);
     }
 
     private ReportRecordGroup ReadGroup(CrystalRecordReader record) {
@@ -140,10 +155,18 @@ internal sealed class CrystalReportProgram {
         var metadata = formula.ReadRecord(0x0071, Schema);
         string name = ReadString(metadata);
         int references = formula.ReadUInt16();
-        Require(references <= 1, "Formula with multiple dependencies");
-        var reference = references == 1 ? ReadReference(formula) : (string.Empty, -1, -1);
+        Require(references <= 2, "Formula with multiple dependencies");
+        var reference = references != 0 ? ReadReference(formula) : (string.Empty, -1, -1);
+        var second = references == 2 ? ReadReference(formula) : (string.Empty, -1, -1);
         string source = ReadString(formula, allowWhitespace: true).Trim();
         int kind = formula.ReadNarrow();
+        if (kind == 0) {
+            Require(references == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
+                && formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+                && wrapper.Matches([0, 0, 0, 0]), "Calculated field attributes");
+            ReadCalculatedNumber(name, source, Resolve(reference));
+            return;
+        }
         string expectedName = kind switch {
             1 => "Record Selection",
             2 => "Group Selection",
@@ -151,19 +174,27 @@ internal sealed class CrystalReportProgram {
             23 => "Saved Data Selection",
             _ => string.Empty
         };
-        Require(expectedName.Length != 0 && name == expectedName && _formulaSlots.Add(kind), "Formula name or slot");
+        Require(expectedName.Length != 0 && (name == expectedName || (kind is 1 or 2 && name == expectedName.Replace(' ', '_')))
+            && _formulaSlots.Add(kind), "Formula name or slot");
         Require(kind == 5
             ? metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
             : metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]), "Formula value metadata");
         byte hasSource = source.Length == 0 ? (byte)0 : (byte)1;
-        byte hasRecordSelection = kind == 1 ? hasSource : (byte)0;
-        Require(formula.Matches([0, 0, hasSource, 0, 0, 0, 0, 0, 0, 0, hasRecordSelection, 0, 0, 0, 0, 0, 0, 0, 0])
+        Require(formula.Consume([0, 0, hasSource, 0, 0, 0, 0, 0, 0, 0]), "Formula attributes");
+        int selectionFlag = formula.ReadNarrow();
+        Require((selectionFlag == (kind == 1 ? hasSource : 0) || (kind == 1 && references == 2 && selectionFlag == 0))
+            && formula.Matches([0, 0, 0, 0, 0, 0, 0, 0])
             && wrapper.Matches([0, 0, 0, 0]), "Formula attributes");
         if (source.Length == 0) {
             Require(references == 0, "Empty formula with dependencies");
             return;
         }
+        if (kind == 1 && references == 2) {
+            ReadParameterizedSelection(source, reference, second);
+            return;
+        }
 
+        Require(references == 1, "Formula dependencies");
         var field = Resolve(reference);
         if (kind == 5) {
             Require(source == "if IsNull ({" + field.Name + "})\r\nthen 2\r\nelse 2", "Dynamic group direction");
@@ -179,7 +210,68 @@ internal sealed class CrystalReportProgram {
         Require(literal.Length >= 2 && literal[0] == '"' && literal[literal.Length - 1] == '"'
             && literal.IndexOf('"', 1) == literal.Length - 1 && literal.IndexOf('\\') < 0, "Selection string literal");
         string value = literal.Substring(1, literal.Length - 2);
-        _include = row => row[field.Name] is string text && string.Equals(text, value, StringComparison.Ordinal);
+        _include = (row, scope, _) => row[field.Name] is string text && SelectionTextEquals(text, value, scope);
+    }
+
+    private void ReadParameterizedSelection(string source, (string Name, int Pool, int Index) first,
+        (string Name, int Pool, int Index) second) {
+        var (fieldReference, parameterReference) = first.Pool == 0 ? (first, second) : (second, first);
+        var field = Resolve(fieldReference);
+        Require(parameterReference.Pool == 5 && (uint)parameterReference.Index < (uint)_parameters.Count, "Unresolved selection parameter");
+        var parameter = _parameters[parameterReference.Index];
+        Require(parameterReference.Name == "?" + parameter.Name && _include is null, "Conflicting selection parameter");
+        string fieldToken = Regex.Escape("{" + field.Name + "}");
+        string parameterToken = Regex.Escape("{?" + parameter.Name + "}");
+        if (field.Type == CrystalSavedFieldType.Number && parameter.ValueType == typeof(double)
+            && SelectionMatches(source, fieldToken + @"\s*>=\s*" + parameterToken)) {
+            _include = (row, scope, _) => row[field.Name] is double number && number >= scope.Parameter<double>(parameter.Name);
+        } else if (field.Type == CrystalSavedFieldType.String && parameter.ValueType == typeof(string)
+            && SelectionMatches(source, fieldToken + @"\s*=\s*" + parameterToken)) {
+            _include = (row, scope, _) => row[field.Name] is string text
+                && SelectionTextEquals(text, scope.Parameter<string>(parameter.Name), scope);
+        } else if (field.Type == CrystalSavedFieldType.String && parameter.ValueType == typeof(string)
+            && SelectionMatches(source, $@"if\s+{parameterToken}\s*=\s*""""\s+then\s+true\s+else\s+"
+                + $@"{fieldToken}\s+like\s+""\*""\s*\+\s*{parameterToken}\s*\+\s*""\*""")) {
+            _include = (row, scope, token) => {
+                string pattern = scope.Parameter<string>(parameter.Name);
+                return pattern.Length == 0 || (row[field.Name] is string text && CrystalLike.ContainsMatch(text, pattern, scope, token));
+            };
+        } else {
+            throw Unsupported("Parameterized selection formula");
+        }
+        _recordSelectionUsesParameters = true;
+    }
+
+    private static bool SelectionTextEquals(string value, string expected, ReportScope scope) {
+        if (value.Length != expected.Length) return false;
+        scope.SpendWork(value.Length);
+        return string.Equals(value, expected, StringComparison.Ordinal);
+    }
+
+    private static bool SelectionMatches(string source, string expression) =>
+        Regex.IsMatch(source, @"\A" + expression + @"\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    private void ReadCalculatedNumber(string name, string source, CrystalDatabaseField field) {
+        Require(name.Length != 0 && _computedNames.Add(name) && field.Type == CrystalSavedFieldType.Number,
+            "Calculated number binding");
+        const string number = @"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)";
+        var terms = Regex.Match(source, @"\A" + Regex.Escape("{" + field.Name + "}")
+            + $@"\s*\*\s*({number})\s*/\s*({number})\z", RegexOptions.CultureInvariant);
+        if (!terms.Success || !double.TryParse(terms.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double multiplier)
+            || !double.TryParse(terms.Groups[2].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double divisor)
+            || double.IsInfinity(multiplier) || double.IsInfinity(divisor) || divisor == 0) {
+            throw Unsupported("Calculated number formula");
+        }
+        var expression = new CrystalStaticExpression(name, scope => {
+            object? value = ReportScope.Field(scope.Rows.SingleOrDefault(), field.Name);
+            if (value is not double numeric) return null;
+            double result = numeric * multiplier / divisor;
+            if (double.IsNaN(result) || double.IsInfinity(result)) {
+                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The calculated report number must be finite.");
+            }
+            return result;
+        });
+        _computedFields.Add(new CrystalComputedField(name, CrystalSavedFieldType.Number, expression));
     }
 
     private void ReadSummary(CrystalRecordReader wrapper) {
@@ -199,10 +291,10 @@ internal sealed class CrystalReportProgram {
         _sums.Add(new ReportRecordSum(_sums.Count, field.Name, level != 0));
     }
 
-    private CrystalSavedIndexCatalog.Field Resolve((string Name, int Pool, int Index) reference) {
-        Require(reference.Pool == 0 && (uint)reference.Index < (uint)_catalog.Fields.Count
-            && _catalog.Fields[reference.Index].Name == reference.Name, "Unresolved database reference");
-        return _catalog.Fields[reference.Index];
+    private CrystalDatabaseField Resolve((string Name, int Pool, int Index) reference) {
+        Require(reference.Pool == 0 && (uint)reference.Index < (uint)_fields.Count
+            && _fields[reference.Index].Name == reference.Name, "Unresolved database reference");
+        return _fields[reference.Index];
     }
 
     private void ReadUnset(CrystalRecordReader reader) =>
@@ -214,11 +306,15 @@ internal sealed class CrystalReportProgram {
     private string ReadString(CrystalRecordReader reader, bool allowWhitespace = false) =>
         reader.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowWhitespace);
 
-    private static bool ReadReportOptions(CrystalRecordReader record) => record.Remaining == 43
-        ? record.Matches([0, 1, 2, 0, 0, 0, 1, 0, 1, 0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0])
-        : record.Matches([0, 1, 2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0]);
+    private static bool ReadReportOptions(CrystalRecordReader record) {
+        if (record.Remaining is not (43 or 45) || !record.Consume([0, 1, 2, 0, 0])) return false;
+        int saveData = record.ReadUInt16();
+        int saveSummaries = record.ReadUInt16();
+        return (saveData, saveSummaries) is (0, 0) or (1, 1)
+            && record.Consume([0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0])
+            && (record.Remaining == 0 || record.Matches([0, 0]));
+    }
 
     private static void Require(bool accepted, string feature) {
         if (!accepted) throw Unsupported(feature);

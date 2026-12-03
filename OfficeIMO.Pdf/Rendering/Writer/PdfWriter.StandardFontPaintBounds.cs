@@ -6,6 +6,9 @@ internal static partial class PdfWriter {
     internal static double GetStandardTextTopInset(string value, PdfStandardFont font, double size) =>
         Math.Max(0D, -GetStandardFontPaintBounds(value, font, size).Top - GetAscender(font, size));
 
+    internal static double GetStandardTextAdvance(string value, PdfStandardFont font, double size) =>
+        EstimateSimpleTextWidth(value, font, size);
+
     // FontBBox values from Adobe's Core 14 AFMs, in 1/1000 em units:
     // https://download.macromedia.com/pub/developer/opentype/tech-notes/Core14_AFMs.zip
     // Use the painted WinAnsi glyphs rather than the font's largest accent or

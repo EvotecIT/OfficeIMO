@@ -20,7 +20,7 @@ internal sealed class CrystalSavedIndexCatalog {
 
     internal static CrystalSavedIndexCatalog Read(byte[] definition, byte[] catalog, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken) {
-        var definitions = ReadFieldDefinitions(definition, limits, cancellationToken);
+        var definitions = CrystalDatabaseField.ReadDeclarations(definition, limits, cancellationToken);
         var fields = new List<Field>();
         var names = new HashSet<string>(StringComparer.Ordinal);
         CrystalRecordReader? structure = null;
@@ -52,24 +52,7 @@ internal sealed class CrystalSavedIndexCatalog {
         return ReadBatches(structure, fields, limits, cancellationToken);
     }
 
-    private static List<(string Name, CrystalSavedFieldType Type)> ReadFieldDefinitions(byte[] definition, OfficeLegacyImportLimits limits,
-        CancellationToken cancellationToken) {
-        var fields = new List<(string Name, CrystalSavedFieldType Type)>();
-        var reader = new CrystalRecordReader(definition);
-        int remainingCharacters = limits.MaxTextCharacters;
-        while (reader.Remaining != 0) {
-            cancellationToken.ThrowIfCancellationRequested();
-            var record = reader.ReadRecord(out ushort type, out ushort? schema);
-            if (type != 0x0073) continue;
-            if (schema != 0x0700) throw new NotSupportedException("The Crystal database field schema is unsupported.");
-            var value = record.ReadRecord(0x0072, 0x0700).ReadRecord(0x0071, 0x0700);
-            string name = value.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
-            fields.Add((name, (CrystalSavedFieldType)value.ReadNarrow()));
-        }
-        return fields;
-    }
-
-    private static Field ReadField(CrystalRecordReader record, List<(string Name, CrystalSavedFieldType Type)> definitions,
+    private static Field ReadField(CrystalRecordReader record, IReadOnlyList<CrystalDatabaseField> definitions,
         int characterLimit, ref int remainingCharacters) {
         var header = record.ReadRecord(0x0041, CatalogSchema);
         var reference = header.ReadRecord(0x0040, CatalogSchema);
@@ -141,19 +124,9 @@ internal sealed class CrystalSavedIndexCatalog {
         return new CrystalSavedIndexCatalog(fields, streamId, width, count, batches);
     }
 
-    internal sealed class Field {
-        internal Field(string name, int offset, CrystalSavedFieldType type) => (Name, Offset, Type) = (name, offset, type);
-        internal string Name { get; }
+    internal sealed class Field : CrystalDatabaseField {
+        internal Field(string name, int offset, CrystalSavedFieldType type) : base(name, type) => Offset = offset;
         internal int Offset { get; }
-        internal CrystalSavedFieldType Type { get; }
-        internal Type ClrType => Type switch {
-            CrystalSavedFieldType.Int32 => typeof(int),
-            CrystalSavedFieldType.Number => typeof(double),
-            CrystalSavedFieldType.Currency => typeof(decimal),
-            CrystalSavedFieldType.String => typeof(string),
-            CrystalSavedFieldType.DateTime => typeof(DateTime),
-            _ => throw new NotSupportedException($"Crystal saved field type {(int)Type} is unsupported.")
-        };
     }
 
     internal sealed class Batch {

@@ -5,7 +5,7 @@ internal static class ReportPaginator {
         int maxPages, CancellationToken cancellationToken) {
         double width = section.Width - section.LeftMargin - section.RightMargin;
         double height = section.Height - section.TopMargin - section.BottomMargin;
-        var text = new List<PlacedReportText>();
+        var items = new List<PlacedReportItem>();
         bool pageScopeRequired = section.PageBands?.RequiresPageScope == true;
         var pageScope = pageScopeRequired ? scope.ForPage(pages.Count + 1) : scope;
         var firstHeader = MeasurePageBands(section.PageBands?.FirstPageHeader, pageScope, width, height, cancellationToken);
@@ -24,15 +24,15 @@ internal static class ReportPaginator {
                 throw new ReportException("REPORT_PAGE_LIMIT", "Page", $"The report exceeds {maxPages} pages.");
             }
             Append(footer, bodyBottom, repeat: true);
-            pages.Add(new ReportPage(section.Width, section.Height, text.ToArray(), section.UseStandardFontMetrics));
-            text.Clear();
+            pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics));
+            items.Clear();
         }
 
         void Append(ReportBand band, double top, bool repeat = false) {
-            foreach (var item in band.Text) {
-                if (repeat) scope.SpendWork(item.Value.Length + 1);
+            foreach (var item in band.Items) {
+                if (repeat) scope.SpendWork(item is PlacedReportText text ? text.Value.Length + 1 : 1);
                 var position = item.Rectangle;
-                text.Add(item with { Rectangle = position with {
+                items.Add(item with { Rectangle = position with {
                     Left = section.LeftMargin + position.Left,
                     Top = section.TopMargin + top + position.Top,
                 } });
@@ -88,16 +88,16 @@ internal static class ReportPaginator {
     private static ReportBand MeasurePageBands(IReadOnlyList<ReportItem>? items, ReportScope scope, double width,
         double height, CancellationToken cancellationToken) {
         if (items is null || items.Count == 0) return ReportBand.Space(0);
-        var text = new List<PlacedReportText>();
+        var placedItems = new List<PlacedReportItem>();
         double top = 0;
         foreach (var item in items) {
             foreach (var band in item.Measure(scope, width, height - top, cancellationToken)) {
-                foreach (var placed in band.Text) {
-                    text.Add(placed with { Rectangle = placed.Rectangle with { Top = top + placed.Rectangle.Top } });
+                foreach (var placed in band.Items) {
+                    placedItems.Add(placed with { Rectangle = placed.Rectangle with { Top = top + placed.Rectangle.Top } });
                 }
                 top += band.Height;
             }
         }
-        return new ReportBand(top, text);
+        return new ReportBand(top, placedItems);
     }
 }

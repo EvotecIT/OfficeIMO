@@ -92,14 +92,14 @@ internal sealed class ReportTableItem : ReportItem {
         CheckBandHeight(row.Height, availableBandHeight);
         double height = row.Height;
         double left = Rectangle.Left;
-        var text = new List<PlacedReportText>();
+        var items = new List<PlacedReportItem>();
         for (int column = 0; column < _columns.Count; column++) {
             double top = 0;
             foreach (var band in row.Cells[column].Measure(scope, _columns[column], availableBandHeight, cancellationToken)) {
                 CheckBandHeight(top + band.Height, availableBandHeight);
-                foreach (var item in band.Text) {
+                foreach (var item in band.Items) {
                     var position = item.Rectangle;
-                    text.Add(item with { Rectangle = position with { Left = left + position.Left, Top = top + position.Top } });
+                    items.Add(item with { Rectangle = position with { Left = left + position.Left, Top = top + position.Top } });
                 }
                 top += band.Height;
             }
@@ -108,7 +108,7 @@ internal sealed class ReportTableItem : ReportItem {
             left += _columns[column];
         }
 
-        return new ReportBand(height, text);
+        return new ReportBand(height, items);
     }
 
     private void CheckBandHeight(double height, double limit) {

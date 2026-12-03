@@ -1,0 +1,64 @@
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>A qualified, typed binding from the native field definition.</summary>
+internal class CrystalDatabaseField {
+    internal CrystalDatabaseField(string name, CrystalSavedFieldType type) => (Name, Type) = (name, type);
+
+    internal string Name { get; }
+    internal CrystalSavedFieldType Type { get; }
+    internal Type ClrType => Type switch {
+        CrystalSavedFieldType.Int32 => typeof(int),
+        CrystalSavedFieldType.Number => typeof(double),
+        CrystalSavedFieldType.Currency => typeof(decimal),
+        CrystalSavedFieldType.String => typeof(string),
+        CrystalSavedFieldType.DateTime => typeof(DateTime),
+        _ => throw new NotSupportedException($"Crystal database field type {(int)Type} is unsupported.")
+    };
+
+    internal static IReadOnlyList<CrystalDatabaseField> ReadDeclarations(byte[] definition, OfficeLegacyImportLimits limits,
+        CancellationToken token) {
+        var fields = new List<CrystalDatabaseField>();
+        var records = new CrystalRecordReader(definition);
+        int remainingCharacters = limits.MaxTextCharacters;
+        while (records.Remaining != 0) {
+            token.ThrowIfCancellationRequested();
+            var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            if (tag != 0x0073) continue;
+            if (schema != 0x0700) throw new NotSupportedException("The Crystal database field schema is unsupported.");
+            var field = record.ReadRecord(0x0072, 0x0700).ReadRecord(0x0071, 0x0700);
+            string name = field.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
+            fields.Add(new CrystalDatabaseField(name, (CrystalSavedFieldType)field.ReadNarrow()));
+        }
+        return fields;
+    }
+
+    internal static IReadOnlyList<CrystalDatabaseField> ReadPushedFields(byte[] definition, OfficeLegacyImportLimits limits,
+        CancellationToken token) {
+        var declared = ReadDeclarations(definition, limits, token);
+        var names = new string?[declared.Count];
+        var records = new CrystalRecordReader(definition);
+        int remainingCharacters = limits.MaxTextCharacters;
+        while (records.Remaining != 0) {
+            token.ThrowIfCancellationRequested();
+            var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            if (tag != 0x009f) continue;
+            if (schema != 0x0700) throw FieldBindingUnsupported();
+            record.ReadRecord(0x009e, 0x0700);
+            if (!record.TryReadFieldObjectReference(limits.MaxTextCharacters, ref remainingCharacters, out var field)) {
+                throw FieldBindingUnsupported();
+            }
+            var (name, pool, index) = field;
+            if (pool != 0) continue;
+            if ((uint)index >= (uint)declared.Count || declared[index].Name.Length == 0
+                || !name.EndsWith("." + declared[index].Name, StringComparison.Ordinal)
+                || (names[index] is { } known && known != name)) throw FieldBindingUnsupported();
+            names[index] = name;
+        }
+        if (names.Length == 0 || names.Any(name => name is null)
+            || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
+        return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type)).ToArray();
+    }
+
+    private static ReportException FieldBindingUnsupported() => new("CRYSTAL_DATA_UNSUPPORTED", "Contents",
+        "Application binding requires one consistent qualified reference for each declared database field.");
+}

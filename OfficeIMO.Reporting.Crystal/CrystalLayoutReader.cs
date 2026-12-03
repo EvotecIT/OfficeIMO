@@ -7,8 +7,10 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed partial class CrystalLayoutReader {
     internal const string DatasetName = "Records";
     private const ushort Schema = 0x0700;
-    private readonly CrystalSavedIndexCatalog _catalog;
+    private readonly IReadOnlyList<CrystalDatabaseField> _fields;
     private readonly ReportDataset _dataset;
+    private readonly IReadOnlyList<ReportParameter> _parameters;
+    private readonly IReadOnlyList<CrystalComputedField> _computedFields;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
     private readonly List<(int Field, bool InGroup)> _sums = new();
@@ -18,18 +20,21 @@ internal sealed partial class CrystalLayoutReader {
     private bool _requiresPrintDate;
     private bool _hasGroupBands;
 
-    private CrystalLayoutReader(CrystalSavedIndexCatalog catalog, ReportDataset dataset, OfficeLegacyImportLimits limits,
-        CancellationToken token) {
-        _catalog = catalog;
-        _dataset = dataset;
+    private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
+        OfficeLegacyImportLimits limits, CancellationToken token) {
+        _fields = fields;
+        _dataset = compiled.Dataset;
+        _parameters = compiled.Parameters;
+        _computedFields = compiled.ComputedFields;
         _limits = limits;
         _token = token;
         _remainingCharacters = limits.MaxTextCharacters;
     }
 
-    internal static ReportDefinition Read(byte[] data, CrystalSavedIndexCatalog catalog, ReportDataset dataset,
-        int defaultMarginTwips, OfficeLegacyImportLimits limits, CancellationToken cancellationToken) =>
-        new CrystalLayoutReader(catalog, dataset, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
+    internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
+        int defaultMarginTwips, OfficeLegacyImportLimits limits,
+        CancellationToken cancellationToken) =>
+        new CrystalLayoutReader(fields, compiled, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips) {
         var reader = new CrystalRecordReader(data);
@@ -39,7 +44,7 @@ internal sealed partial class CrystalLayoutReader {
         while (reader.Remaining != 0) {
             _token.ThrowIfCancellationRequested();
             var value = reader.ReadRecord(out ushort tag, out ushort? schema);
-            if (schema != Schema && !(schema == 0x0701 && tag is 0x0043 or 0x0044 or 0x0061 or 0x0062)) {
+            if (schema != Schema && !(schema == 0x0701 && tag is 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a)) {
                 throw Unsupported($"Unsupported definition schema for record {tag:x4}.");
             }
             switch (tag) {
@@ -83,6 +88,7 @@ internal sealed partial class CrystalLayoutReader {
                     break;
                 // Data rules already validated by CrystalReportProgram.
                 case 0x0077: case 0x0160: case 0x016d: case 0x018b:
+                case 0x007a when schema == 0x0701:
                     break;
                 // Definition framing, inert database descriptors, saved-data and authoring metadata.
                 case 0x0001: case 0x0002: case 0x0043: case 0x0044: case 0x0061: case 0x0062:
@@ -118,7 +124,7 @@ internal sealed partial class CrystalLayoutReader {
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, body, pageBands, UseStandardFontMetrics: true);
         return new ReportDefinition("Crystal-Classic-PositionedBands", new[] { _dataset },
-            new[] { section }, CultureInfo.GetCultureInfo("en-US"));
+            new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
     }
 
     private IReadOnlyList<ReportPositionedBandItem> Bands(ushort tag) =>
@@ -157,7 +163,7 @@ internal sealed partial class CrystalLayoutReader {
                 Require(height > 0 && band.Remaining == 0, "Invalid band height");
                 records.ReadRecord(0x009d, Schema);
                 ReadSectionFormat(records, true, tag, areaLevel: false);
-                var objects = new List<ReportTextItem>();
+                var objects = new List<ReportItem>();
                 for (int j = 0; j < count; j++) objects.Add(ReadObject(records, tag));
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects, tag == 0x0095 ? DatasetName : null));
@@ -185,14 +191,14 @@ internal sealed partial class CrystalLayoutReader {
         summary.ReadRecord(0x0071, Schema);
         Require(summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Non-sum summary");
         var field = ReadFieldReference(summary);
-        Require(field.Pool == 0 && field.Index < _catalog.Fields.Count
-            && field.Name == _catalog.Fields[field.Index].Name, "Unresolved sum field");
+        Require(field.Pool == 0 && field.Index < _fields.Count
+            && field.Name == _fields[field.Index].Name, "Unresolved sum field");
         ReadUnsetReferences(summary, 1);
         Require(summary.ReadUInt16() == 0 && summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0
             && summary.Remaining == 0 && wrapper.ReadUInt16() == 1, "Conditional or percentage summary");
         int scope = wrapper.ReadUInt16();
         Require(scope is 0 or 1 && wrapper.Remaining == 0, "Summary scope");
-        Require(_catalog.Fields[field.Index].Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
+        Require(_fields[field.Index].Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
             or CrystalSavedFieldType.Int32, "Non-numeric summary");
         _sums.Add((field.Index, scope == 1));
     }

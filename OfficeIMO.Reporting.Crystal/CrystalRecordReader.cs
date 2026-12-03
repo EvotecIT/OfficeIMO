@@ -53,7 +53,11 @@ internal sealed class CrystalRecordReader {
     internal int ReadUInt16() => (int)ReadUnsigned(2);
 
     internal bool Matches(byte[] expected) {
-        if (Remaining != expected.Length) return false;
+        return Remaining == expected.Length && Consume(expected);
+    }
+
+    internal bool Consume(byte[] expected) {
+        if (Remaining < expected.Length) return false;
         foreach (byte value in expected) {
             if (ReadUnsigned(1) != value) return false;
         }
@@ -68,6 +72,13 @@ internal sealed class CrystalRecordReader {
     internal int ReadNarrow() {
         int first = (int)ReadUnsigned(1);
         return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | (int)ReadUnsigned(1);
+    }
+
+    internal bool TryReadFieldObjectReference(int characterLimit, ref int remainingCharacters,
+        out (string Name, int Pool, int Index) field) {
+        field = (ReadName(characterLimit, ref remainingCharacters), ReadNarrow(), ReadUInt16());
+        return ReadUInt16() == 0 && ReadUInt16() == 0 && ReadUInt16() == 0
+            && ReadUInt16() == field.Index && ReadNarrow() == field.Pool;
     }
 
     internal string ReadName(int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false) {

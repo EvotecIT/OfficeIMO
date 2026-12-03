@@ -21,8 +21,9 @@ internal sealed class ReportScope {
     }
 
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
-        int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null) =>
-        new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate), Array.Empty<DataRow>(), null, null);
+        int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null,
+        IReadOnlyDictionary<string, object>? parameters = null) =>
+        new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters), Array.Empty<DataRow>(), null, null);
 
     internal CultureInfo Culture => _state.Culture;
     internal DateTime? PrintDate => _state.PrintDate;
@@ -38,6 +39,11 @@ internal sealed class ReportScope {
     internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
 
     internal ReportScope ForPage(int number) => new(_state, Rows, _name, _parent, _recordGroup, number);
+
+    internal T Parameter<T>(string name) {
+        if (_state.Parameters is not null && _state.Parameters.TryGetValue(name, out var value) && value is T typed) return typed;
+        throw new ReportException("REPORT_PARAMETER_TYPE", name, "The prepared parameter is absent or has an incompatible type.");
+    }
 
     internal void SpendWork(int work) {
         if (work > _state.RemainingWork) {
@@ -118,18 +124,20 @@ internal sealed class ReportScope {
 
     private sealed class ExecutionState {
         internal ExecutionState(IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maximumWork,
-            IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated, DateTime? printDate) {
+            IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated, DateTime? printDate, IReadOnlyDictionary<string, object>? parameters) {
             Datasets = tables.ToDictionary(pair => pair.Key,
                 pair => (IReadOnlyList<DataRow>)pair.Value.Rows.Cast<DataRow>().ToArray(), StringComparer.Ordinal);
             Culture = culture;
             RemainingWork = maximumWork;
             Evaluated = evaluated;
             PrintDate = printDate;
+            Parameters = parameters;
         }
 
         internal IReadOnlyDictionary<string, IReadOnlyList<DataRow>> Datasets { get; }
         internal CultureInfo Culture { get; }
         internal DateTime? PrintDate { get; }
+        internal IReadOnlyDictionary<string, object>? Parameters { get; }
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();
