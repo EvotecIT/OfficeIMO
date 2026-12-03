@@ -434,6 +434,57 @@ public sealed class EmailStoreSessionTests {
         }
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    [InlineData(false, false, true)]
+    public void Mbox_export_carries_store_received_time_the_received_header_does_not(
+        bool hasReceivedHeader, bool nativeMatchesHeader, bool expectCarrier) {
+        var headerReceived = new DateTimeOffset(2025, 1, 2, 3, 4, 5, TimeSpan.Zero);
+        DateTimeOffset nativeReceived = nativeMatchesHeader
+            ? headerReceived
+            : new DateTimeOffset(2026, 11, 6, 10, 0, 0, TimeSpan.FromHours(2));
+        string destination = Path.Combine(Path.GetTempPath(),
+            "officeimo-store-received-" + Guid.NewGuid().ToString("N") + ".mbox");
+        try {
+            using EmailStoreSession session = CreateSession(
+                new ReceivedTimeBackend(nativeReceived, hasReceivedHeader ? headerReceived : null));
+
+            EmailStoreMboxExportReport report = session.ExportToMbox(destination);
+
+            Assert.Equal(1, report.SucceededCount);
+            Assert.False(report.HasLoss);
+            Assert.DoesNotContain(report.Entries.SelectMany(entry => entry.Diagnostics), diagnostic =>
+                diagnostic.Code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal));
+            EmailDocument reopened = Assert.Single(EmailMailbox.Load(destination).Messages).Document;
+            string? carrier = reopened.Headers
+                .SingleOrDefault(header => header.Name == "X-OfficeIMO-Received-Time")?.Value;
+            Assert.Equal(expectCarrier ? "2026-11-06T10:00:00.0000000+02:00" : null, carrier);
+            Assert.Equal(nativeReceived, reopened.ReceivedDate);
+            Assert.Equal(nativeReceived.Offset, reopened.ReceivedDate!.Value.Offset);
+        } finally {
+            if (File.Exists(destination)) File.Delete(destination);
+        }
+    }
+
+    [Fact]
+    public void Mbox_export_keeps_the_fraction_of_a_second_of_the_store_received_time() {
+        DateTimeOffset nativeReceived = new DateTimeOffset(2026, 11, 6, 10, 0, 0, TimeSpan.Zero).AddMilliseconds(123);
+        string destination = Path.Combine(Path.GetTempPath(),
+            "officeimo-store-received-" + Guid.NewGuid().ToString("N") + ".mbox");
+        try {
+            using EmailStoreSession session = CreateSession(new ReceivedTimeBackend(nativeReceived, null));
+
+            EmailStoreMboxExportReport report = session.ExportToMbox(destination);
+
+            Assert.DoesNotContain(report.Entries.SelectMany(entry => entry.Diagnostics), item =>
+                item.Code.StartsWith("EMAIL_STORE_EXPORT_RECEIVED_TIME", StringComparison.Ordinal));
+            Assert.Equal(nativeReceived, Assert.Single(EmailMailbox.Load(destination).Messages).Document.ReceivedDate);
+        } finally {
+            if (File.Exists(destination)) File.Delete(destination);
+        }
+    }
+
     private static EmailStoreSession CreateSession(IEmailStoreSessionBackend backend) {
         System.Reflection.ConstructorInfo? constructor = typeof(EmailStoreSession).GetConstructor(
             System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
@@ -495,6 +546,58 @@ public sealed class EmailStoreSessionTests {
             }
             return new EmailStoreItem(reference.Id, reference.FolderId, document,
                 format: EmailStoreFormat.Mbox);
+        }
+
+        public void Dispose() { }
+    }
+
+    private sealed class ReceivedTimeBackend : IEmailStoreSessionBackend {
+        private const string FolderId = "folder";
+        private readonly DateTimeOffset _nativeReceived;
+        private readonly DateTimeOffset? _headerReceived;
+        private readonly EmailStoreItemReference[] _references = {
+            new EmailStoreItemReference("item", FolderId, false, false)
+        };
+        private readonly EmailStoreFolderInfo[] _folders = {
+            new EmailStoreFolderInfo(FolderId, null, "Inbox")
+        };
+
+        internal ReceivedTimeBackend(DateTimeOffset nativeReceived, DateTimeOffset? headerReceived) {
+            _nativeReceived = nativeReceived;
+            _headerReceived = headerReceived;
+        }
+
+        public EmailStoreFormat Format => EmailStoreFormat.Pst;
+        public string? DisplayName => "Test";
+        public long SourceLength => 0;
+        public IReadOnlyList<EmailStoreFolderInfo> Folders => _folders;
+        public IReadOnlyList<EmailStoreDiagnostic> Diagnostics => Array.Empty<EmailStoreDiagnostic>();
+
+        public IEnumerable<EmailStoreItemReference> EnumerateItems(
+            EmailStoreEnumerationOptions options, CancellationToken cancellationToken) =>
+            _references.Take(options.MaxItems);
+
+        public EmailStoreItemSummary ReadSummary(EmailStoreItemReference reference,
+            CancellationToken cancellationToken) =>
+            EmailStoreItemSummary.FromItem(ReadItem(
+                reference, EmailStoreItemReadOptions.Default, cancellationToken));
+
+        public EmailStoreItem ReadItem(EmailStoreItemReference reference,
+            EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
+            var document = new EmailDocument {
+                Subject = "Delivered",
+                Date = new DateTimeOffset(2020, 2, 1, 2, 3, 4, TimeSpan.Zero),
+                From = new EmailAddress("sender@example.com"),
+                ReceivedDate = _nativeReceived,
+                Body = { Text = "Body" }
+            };
+            if (_headerReceived.HasValue) {
+                document.Headers.Add(new EmailHeader("Received", string.Concat(
+                    "from relay.example.com by mx.example.com; ",
+                    _headerReceived.Value.ToString("ddd, dd MMM yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+                    " +0000")));
+            }
+            return new EmailStoreItem(reference.Id, reference.FolderId, document, format: Format);
         }
 
         public void Dispose() { }
