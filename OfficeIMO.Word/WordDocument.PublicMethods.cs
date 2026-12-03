@@ -378,7 +378,8 @@ namespace OfficeIMO.Word {
             OfficeXmlNode paragraph = anchor.ParagraphNode;
             if (paragraph.Parent.IsNone) throw new InvalidOperationException("The paragraph has no parent.");
             if (table.TableNode.Parent.Exists) throw new InvalidOperationException("The table already has a parent.");
-            paragraph.Parent.InsertBefore(table.TableNode, paragraph.NextSibling);
+            // A table built in the body's tree and inserted in a header is copied there, and its wrappers follow the copy.
+            WordMovedNodes.Insert(table.Document, this, paragraph.Parent, table.TableNode, paragraph.NextSibling);
             _ownedModel?.MarkChanged();
             return table;
         }

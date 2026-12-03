@@ -286,7 +286,10 @@ namespace OfficeIMO.Word {
             string styleId = WordTableStyles.GetStyleId(tableStyle);
             document.MarkTableNormalizationRequired();
             WordInlineStyles.Ensure(document, styleId);
-            OfficeXmlNode table = parent.IsNone ? OfficeXmlNode.FromSdk(new Table()) : parent.CreateElement(W, "tbl");
+            // A detached table of a document on its own package is built in the document's tree.
+            OfficeXmlNode table = !parent.IsNone ? parent.CreateElement(W, "tbl")
+                : document._ownedModel is { } model ? new OfficeXmlNode(model.Document, model.Body).CreateElement(W, "tbl")
+                : OfficeXmlNode.FromSdk(new Table());
             SetDerivedGridState(table, true);
 
             OfficeXmlNode properties = WordTableXml.AppendContent(table, "tblPr");
@@ -400,6 +403,20 @@ namespace OfficeIMO.Word {
             OfficeXmlNode table = GenerateTable(document, body, rows, columns, tableStyle, GetSectionTextWidthTwips(document));
             _tableNode = insert ? document.TrackRetainedNode(document.InsertAuthoredBodyBlock(body, table)) : table;
             Position = new WordTablePosition(this);
+        }
+
+        /// <summary>
+        /// Inserts <paramref name="table"/>, which nothing holds yet, right after this table. A table built in another
+        /// tree is copied next to this one, and its wrappers follow the copy.
+        /// </summary>
+        internal WordTable InsertTableAfterSelf(WordTable table) {
+            ArgumentNullException.ThrowIfNull(table);
+            OfficeXmlNode host = TableNode;
+            if (host.Parent.IsNone) throw new InvalidOperationException("The table has no parent.");
+            if (table.TableNode.Parent.Exists) throw new InvalidOperationException("The table already has a parent.");
+            WordMovedNodes.Insert(table._document, _document, host.Parent, table.TableNode, host.NextSibling);
+            _document._ownedModel?.MarkChanged();
+            return table;
         }
 
         /// <summary>
