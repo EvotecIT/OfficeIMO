@@ -2,7 +2,7 @@ using System.Data;
 
 namespace OfficeIMO.Reporting.Model;
 
-internal sealed record ReportRecordGroup(string Field, StringComparer Comparer);
+internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, Func<string, string>? OrderKey = null);
 internal sealed record ReportRecordSum(int Index, string Field, bool InGroup);
 internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries);
 internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
@@ -45,7 +45,11 @@ internal sealed class ReportRecordExecution {
                 for (int count = grouped.Length; count > 1; count = (count + 1) / 2) {
                     scope.SpendWork(grouped.Length);
                 }
-                foreach (var grouping in grouped.OrderBy(g => g.Key, group.Comparer).ThenBy(g => g.Key, StringComparer.Ordinal)) {
+                foreach (var grouping in grouped.OrderBy(g => {
+                    if (group.OrderKey is null) return g.Key;
+                    scope.SpendWork(g.Key.Length);
+                    return group.OrderKey(g.Key);
+                }, group.Comparer).ThenBy(g => g.Key, StringComparer.Ordinal)) {
                     token.ThrowIfCancellationRequested();
                     var rows = new List<DataRow>();
                     foreach (var row in grouping) {

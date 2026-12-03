@@ -75,9 +75,10 @@ internal sealed class CrystalRecordReader {
     }
 
     internal bool TryReadFieldObjectReference(int characterLimit, ref int remainingCharacters,
-        out (string Name, int Pool, int Index) field) {
+        out (string Name, int Pool, int Index) field, out int highlightCount) {
         field = (ReadName(characterLimit, ref remainingCharacters), ReadNarrow(), ReadUInt16());
-        return ReadUInt16() == 0 && ReadUInt16() == 0 && ReadUInt16() == 0
+        highlightCount = ReadUInt16();
+        return ReadUInt16() == highlightCount && ReadUInt16() == 0
             && ReadUInt16() == field.Index && ReadNarrow() == field.Pool;
     }
 

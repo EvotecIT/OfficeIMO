@@ -1,0 +1,182 @@
+using System.Globalization;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalLayoutReader {
+    private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow) {
+        var wrapper = records.ReadRecord(0x00fd, Schema);
+        var format = wrapper.ReadRecord(0x00fc, Schema);
+        Require(format.ReadUInt16() == 1, "Suppressed object");
+        int alignment = format.ReadNarrow();
+        Require(alignment is >= 0 and <= 3 && format.ReadNarrow() == 6, "Object alignment");
+        Require(format.ReadUInt16() == 1 && format.ReadUInt16() == 0, "Object sizing options");
+        int grow = format.ReadUInt16();
+        Require(grow is 0 or 1, "Growing object");
+        canGrow = grow == 1;
+        Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
+            && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
+        ReadUnsetReferences(wrapper, 14);
+        Require(wrapper.Remaining == 0, "Extra conditional object properties");
+        return alignment;
+    }
+
+    private readonly record struct TextBorder(ReportLineStyle Top, ReportLineStyle Bottom, bool Frame, bool Shadow, int? Fill);
+
+    private TextBorder ReadTextBorder(CrystalRecordReader records) {
+        var wrapper = records.ReadRecord(0x00ed, Schema);
+        var border = wrapper.ReadRecord(0x00ec, Schema);
+        int left = border.ReadNarrow();
+        int right = border.ReadNarrow();
+        int top = border.ReadNarrow();
+        int bottom = border.ReadNarrow();
+        Require(top is >= 0 and <= 2 && bottom is >= 0 and <= 2, "Unqualified horizontal border");
+        bool frame = left == 1 && right == 1 && top == 1 && bottom == 1;
+        Require(frame || (left == 0 && right == 0), "Vertical object border");
+        Require(border.ReadUInt16() == 0 && border.ReadUInt16() == 0, "Compacted border");
+        int shadow = border.ReadUInt16();
+        Require(shadow == 0 || (frame && shadow == 1), "Object shadow");
+        Require(border.ReadInt32() == 0, "Unqualified border color");
+        int background = border.ReadSignedInt32();
+        Require(background == -1 || background is >= 0 and <= 0xffffff, "Object background color");
+        Require(border.Matches([0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Unqualified border properties");
+        ReadUnsetReferences(wrapper, 11);
+        Require(wrapper.Remaining == 0, "Extra conditional border properties");
+        return new TextBorder(frame ? ReportLineStyle.None : (ReportLineStyle)top,
+            frame ? ReportLineStyle.None : (ReportLineStyle)bottom, frame, shadow == 1,
+            background == -1 ? null : ToRgb(background));
+    }
+
+    private readonly record struct PrintFont(string Name, double Size, bool Bold, bool Underline, bool Italic, int Color);
+
+    private PrintFont ReadFont(CrystalRecordReader records) {
+        var wrapper = records.ReadRecord(0x0101, Schema);
+        var color = wrapper.ReadRecord(0x0100, Schema);
+        int rgb = color.ReadInt32();
+        Require(rgb <= 0xffffff && color.Remaining == 0, "Text color");
+        ReadUnsetReferences(wrapper, 6);
+        Require(wrapper.Remaining == 0, "Extra conditional font properties");
+        var font = records.ReadRecord(0x0008, Schema);
+        string name = ReadString(font);
+        Require(name is "Arial" or "Helvetica" or "Verdana", "Standard sans-serif font substitution");
+        for (int i = 0; i < 3; i++) font.ReadNarrow();
+        font.Skip(2); // The twip size retains the fractional part of the size in points.
+        int italic = font.ReadUInt16();
+        int underline = font.ReadUInt16();
+        Require(underline is 0 or 1 && font.ReadUInt16() == 0, "Unqualified text decoration");
+        int weight = font.ReadUInt16();
+        int size = font.ReadInt32();
+        Require(weight is 400 or 700 && size > 0 && italic is 0 or 1 && font.Remaining == 0, "Font weight or size");
+        records.ReadRecord(0x0102, Schema);
+        return new PrintFont(name, Points(size), weight == 700, underline == 1, italic == 1, ToRgb(rgb));
+    }
+
+    private static int ToRgb(int colorRef) => (colorRef & 0x00ff00) | ((colorRef & 0xff) << 16) | (colorRef >> 16);
+
+    private Func<object?, ReportTextAppearance, ReportTextAppearance> ReadHighlights(CrystalRecordReader records, int count) {
+        Require(count is 1 or 2, "Currency highlight count");
+        var highlights = new CurrencyHighlight[count];
+        for (int i = 0; i < count; i++) {
+            var rule = records.ReadRecord(0x00bf, Schema);
+            int comparison = rule.ReadNarrow();
+            Require(comparison is 3 or 5, "Currency highlight comparison");
+            string thresholdText = ReadString(rule);
+            Require(decimal.TryParse(thresholdText, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out decimal threshold) && ReadString(rule) == "0.00"
+                && rule.ReadNarrow() == 0, "Currency highlight thresholds");
+            int textRgb = rule.ReadInt32();
+            int fillValue = rule.ReadInt32();
+            int fillMode = fillValue >> 24;
+            Require(textRgb <= 0xffffff && fillMode is 0 or 2
+                && rule.ReadNarrow() == 0 && rule.Remaining == 0, "Currency highlight styling");
+            int? fill = fillMode == 0 ? ToRgb(fillValue) : null;
+            highlights[i] = new CurrencyHighlight(comparison == 3, threshold, ToRgb(textRgb), fill);
+        }
+        return (value, appearance) => {
+            if (value is not decimal amount) return appearance;
+            foreach (var highlight in highlights) {
+                if (highlight.AtMost ? amount <= highlight.Threshold : amount >= highlight.Threshold) {
+                    return appearance with { TextRgb = highlight.Color, BackgroundRgb = highlight.Fill ?? appearance.BackgroundRgb };
+                }
+            }
+            return appearance;
+        };
+    }
+
+    private readonly record struct CurrencyHighlight(bool AtMost, decimal Threshold, int Color, int? Fill);
+
+    private string? ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat) {
+        records.ReadRecord(0x00ea, Schema);
+        var common = records.ReadRecord(0x00f1, Schema);
+        var defaultFormat = common.ReadRecord(0x00f0, Schema);
+        Require(defaultFormat.ReadUInt16() == 0, "Duplicate-value suppression");
+        ReadUnsetReferences(common, 1);
+        var currency = records.ReadRecord(0x00f9, Schema);
+        var numeric = records.ReadRecord(0x00f9, Schema);
+        string? numberFormat = null;
+        if (type == CrystalSavedFieldType.Currency) {
+            var format = currency.ReadRecord(0x00f8, Schema);
+            Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 3 && format.ReadUInt16() == 1
+                && format.ReadUInt16() == 1 && format.ReadUInt16() == 2 && format.ReadNarrow() == 9
+                && format.ReadNarrow() == 2 && format.ReadUInt16() == 0 && format.ReadNarrow() is 0 or 1,
+                "Unqualified currency formatting");
+            Require(ReadString(format) == "," && ReadString(format) == "." && ReadString(format) == "$",
+                "Unqualified currency separators or symbol");
+            Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
+                && ReadString(format) == "<Default Format>", "Unqualified currency signs or zero value");
+            ReadUnsetReferences(currency, 14);
+            numberFormat = "$#,##0.00;($#,##0.00)";
+        } else if (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32) {
+            numberFormat = ReadNumberFormat(numeric, isPageNumber: explicitFormat == "0");
+        }
+        records.ReadRecord(0x00ef, Schema);
+        var date = records.ReadRecord(0x00f3, Schema);
+        if (type == CrystalSavedFieldType.DateTime) {
+            var format = date.ReadRecord(0x00f2, Schema);
+            Require(explicitFormat == "d"
+                ? format.Matches([2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
+                : format.Matches([2, 1, 1, 1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
+            ReadUnsetReferences(date, 15);
+            if (explicitFormat is null) numberFormat = "MM'/'dd'/'yyyy";
+        }
+        records.ReadRecord(0x00f7, Schema);
+        var dateTime = records.ReadRecord(0x00f5, Schema);
+        if (type == CrystalSavedFieldType.DateTime && explicitFormat is null) {
+            Require(dateTime.ReadRecord(0x00f4, Schema).Matches([2, 0, 0, 0, 3, 32, 32, 0]), "Combined date and time");
+            ReadUnsetReferences(dateTime, 2);
+            Require(dateTime.Remaining == 0, "Additional date or time options");
+        }
+        var stringWrapper = records.ReadRecord(0x00fb, Schema);
+        if (type == CrystalSavedFieldType.String) {
+            var format = stringWrapper.ReadRecord(0x00fa, Schema);
+            Require(format.ReadNarrow() == 1 && format.ReadInt32() == 0 && format.ReadInt32() == 0 && format.ReadInt32() == 0
+                && format.ReadUInt16() == 0 && format.ReadNarrow() == 0 && format.ReadNarrow() == 0
+                && format.ReadInt32() == 65536 && format.ReadInt32() == 0 && format.ReadNarrow() == 0, "Styled string fields");
+            ReadUnsetReferences(stringWrapper, 7);
+        }
+        records.ReadRecord(0x00eb, Schema);
+        return explicitFormat ?? numberFormat;
+    }
+
+    private string ReadNumberFormat(CrystalRecordReader wrapper, bool isPageNumber) {
+        var format = wrapper.ReadRecord(0x00f8, Schema);
+        Require(format.ReadUInt16() == 0 && format.ReadNarrow() == 1, "Numeric zero or negative-value layout");
+        int grouping = format.ReadUInt16();
+        Require(grouping is 0 or 1 && format.ReadUInt16() == 1, "Numeric grouping or leading zero");
+        int decimals = format.ReadUInt16();
+        int rounding = format.ReadNarrow();
+        bool unit = decimals == 0 && rounding == 11;
+        Require((isPageNumber ? unit && grouping == 1 : unit || (decimals <= 8 && rounding == 9))
+            && format.ReadNarrow() == 0 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0,
+            "Numeric rounding or currency symbol");
+        Require(ReadString(format) == "," && ReadString(format) == ".", "Numeric separators");
+        string inactiveSymbol = ReadString(format);
+        Require(!isPageNumber || inactiveSymbol.Length == 0, "Page number currency symbol");
+        Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
+            && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
+        ReadUnsetReferences(wrapper, 14);
+        return (grouping == 1 ? "N" : "F") + decimals.ToString(CultureInfo.InvariantCulture);
+    }
+}

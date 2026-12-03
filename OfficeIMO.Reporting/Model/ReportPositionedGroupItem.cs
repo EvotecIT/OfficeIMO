@@ -6,32 +6,42 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     private readonly IReadOnlyList<ReportPositionedBandItem> _headers;
     private readonly ReportPositionedBandItem _detail;
     private readonly IReadOnlyList<ReportPositionedBandItem> _footers;
+    private readonly ReportPageBreak _betweenGroups;
 
     internal ReportPositionedGroupItem(string dataset, IReadOnlyList<ReportPositionedBandItem> headers,
-        ReportPositionedBandItem detail, IReadOnlyList<ReportPositionedBandItem> footers)
+        ReportPositionedBandItem detail, IReadOnlyList<ReportPositionedBandItem> footers,
+        ReportPageBreak betweenGroups = ReportPageBreak.None)
         : base(new ReportRectangle(0, 0, 0,
             headers.Sum(band => band.Rectangle.Height) + detail.Rectangle.Height + footers.Sum(band => band.Rectangle.Height))) {
         _dataset = dataset;
         _headers = headers;
         _detail = detail;
         _footers = footers;
+        _betweenGroups = betweenGroups;
     }
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,
         double availableBandHeight, CancellationToken cancellationToken) {
+        var pageBreak = ReportPageBreak.None;
         foreach (var group in scope.RecordGroups(_dataset)) {
             cancellationToken.ThrowIfCancellationRequested();
             var groupScope = scope.ForGroup(group);
             foreach (var header in _headers) {
-                yield return header.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
+                var band = header.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
+                if (band.Height == 0) continue;
+                yield return band with { PageBreak = pageBreak };
+                pageBreak = ReportPageBreak.None;
             }
             foreach (var row in group.Rows) {
                 var rowScope = groupScope.Child(null, new[] { row });
-                yield return _detail.MeasureOnce(rowScope, availableWidth, availableBandHeight, cancellationToken);
+                yield return _detail.MeasureOnce(rowScope, availableWidth, availableBandHeight, cancellationToken)
+                    with { PageBreak = pageBreak };
+                pageBreak = ReportPageBreak.None;
             }
             foreach (var footer in _footers) {
                 yield return footer.MeasureOnce(groupScope, availableWidth, availableBandHeight, cancellationToken);
             }
+            pageBreak = _betweenGroups;
         }
     }
 }

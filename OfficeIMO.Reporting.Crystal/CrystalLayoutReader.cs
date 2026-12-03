@@ -11,30 +11,36 @@ internal sealed partial class CrystalLayoutReader {
     private readonly ReportDataset _dataset;
     private readonly IReadOnlyList<ReportParameter> _parameters;
     private readonly IReadOnlyList<CrystalComputedField> _computedFields;
+    private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
+    private readonly IReadOnlyList<ReportRecordSum> _sums;
+    private readonly CrystalPrintResources _resources;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly CancellationToken _token;
-    private readonly List<(int Field, bool InGroup)> _sums = new();
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
     private int _remainingCharacters;
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
     private bool _hasGroupBands;
+    private ReportPageBreak _betweenGroups;
 
     private CrystalLayoutReader(IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
-        OfficeLegacyImportLimits limits, CancellationToken token) {
+        CrystalPrintResources resources, OfficeLegacyImportLimits limits, CancellationToken token) {
         _fields = fields;
         _dataset = compiled.Dataset;
         _parameters = compiled.Parameters;
         _computedFields = compiled.ComputedFields;
+        _printConditions = compiled.PrintConditions;
+        _sums = compiled.Summaries;
+        _resources = resources;
         _limits = limits;
         _token = token;
         _remainingCharacters = limits.MaxTextCharacters;
     }
 
     internal static ReportDefinition Read(byte[] data, IReadOnlyList<CrystalDatabaseField> fields, CrystalCompiledDefinition compiled,
-        int defaultMarginTwips, OfficeLegacyImportLimits limits,
+        CrystalPrintResources resources, int defaultMarginTwips, OfficeLegacyImportLimits limits,
         CancellationToken cancellationToken) =>
-        new CrystalLayoutReader(fields, compiled, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
+        new CrystalLayoutReader(fields, compiled, resources, limits, cancellationToken).ReadLayout(data, defaultMarginTwips);
 
     private ReportDefinition ReadLayout(byte[] data, int defaultMarginTwips) {
         var reader = new CrystalRecordReader(data);
@@ -64,9 +70,6 @@ internal sealed partial class CrystalLayoutReader {
                     ReadUnsetReferences(value, 4);
                     Require(value.ReadUInt16() == 1 && value.Remaining == 0, "Paper options");
                     break;
-                case 0x007f:
-                    ReadSummary(value);
-                    break;
                 case 0x006c:
                     Require(ReadString(value).Length == 0 && ReadString(value).Length == 0, "Multi-column layout");
                     for (int i = 0; i < 4; i++) Require(value.ReadInt32() == 0, "Multi-column layout");
@@ -87,7 +90,7 @@ internal sealed partial class CrystalLayoutReader {
                     _hasGroupBands = true;
                     break;
                 // Data rules already validated by CrystalReportProgram.
-                case 0x0077: case 0x0160: case 0x016d: case 0x018b:
+                case 0x0077: case 0x007f: case 0x0160: case 0x016d: case 0x018b:
                 case 0x007a when schema == 0x0701:
                     break;
                 // Definition framing, inert database descriptors, saved-data and authoring metadata.
@@ -113,7 +116,7 @@ internal sealed partial class CrystalLayoutReader {
         var detail = Bands(0x0095)[0];
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
         ReportItem detailBody = _hasGroupBands
-            ? new ReportPositionedGroupItem(DatasetName, Bands(0x0097), detail, Bands(0x0099))
+            ? new ReportPositionedGroupItem(DatasetName, Bands(0x0097), detail, Bands(0x0099), _betweenGroups)
             : detail;
         var body = new List<ReportItem> { detailBody };
         double bodyHeight = detailBody.Rectangle.Height;
@@ -129,79 +132,6 @@ internal sealed partial class CrystalLayoutReader {
 
     private IReadOnlyList<ReportPositionedBandItem> Bands(ushort tag) =>
         _bands.TryGetValue(tag, out var values) ? values : Array.Empty<ReportPositionedBandItem>();
-
-    private void ReadAreaPair(CrystalRecordReader records, ushort pairEnd, ushort header, ushort footer, int areaKind,
-        bool emptyFooter = false, bool grouped = false) {
-        var code = records.ReadRecord(0x009b, Schema);
-        Require(code.ReadNarrow() == areaKind && code.ReadUInt16() == 0 && code.Remaining == 0, "Area kind or group index");
-        ReadArea(records, header);
-        ReadArea(records, emptyFooter ? null : footer);
-        if (grouped) {
-            Require(records.ReadRecord(0x00e5, Schema).Remaining != 0 && records.ReadRecord(0x00e6, Schema).Remaining == 0,
-                "Missing group definition");
-        }
-        Require(records.ReadRecord(pairEnd, Schema).Remaining == 0, "Area end record");
-    }
-
-    private void ReadArea(CrystalRecordReader records, ushort? bandType) {
-        var area = records.ReadRecord(0x008a, Schema);
-        area.Skip(4);
-        int sectionCount = area.ReadUInt16();
-        Require(bandType.HasValue || sectionCount == 0, "Detail footer");
-        Require(bandType != 0x0095 || sectionCount <= 1, "Multiple repeating detail sections");
-        records.ReadRecord(0x009c, Schema);
-        ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
-        if (bandType is ushort tag) {
-            if (!_bands.TryGetValue(tag, out var bands)) _bands[tag] = bands = new List<ReportPositionedBandItem>();
-            Require(tag != 0x0095 || bands.Count == 0, "Multiple repeating detail areas");
-            for (int i = 0; i < sectionCount; i++) {
-                var band = records.ReadRecord(tag, Schema);
-                var section = band.ReadRecord(0x008c, Schema);
-                double height = Points(section.ReadInt32());
-                section.Skip(2);
-                int count = section.ReadUInt16();
-                Require(height > 0 && band.Remaining == 0, "Invalid band height");
-                records.ReadRecord(0x009d, Schema);
-                ReadSectionFormat(records, true, tag, areaLevel: false);
-                var objects = new List<ReportItem>();
-                for (int j = 0; j < count; j++) objects.Add(ReadObject(records, tag));
-                ReadBandEnd(records, (ushort)(tag + 1));
-                bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects, tag == 0x0095 ? DatasetName : null));
-            }
-        }
-        records.ReadRecord(0x008b, Schema);
-    }
-
-    private static void ReadBandEnd(CrystalRecordReader records, ushort endTag) {
-        while (records.Remaining != 0) {
-            var record = records.ReadRecord(out ushort tag, out ushort? schema);
-            Require(schema == Schema, "Band record schema");
-            if (tag == endTag) {
-                Require(record.Remaining == 0, "Band end record");
-                return;
-            }
-            // Designer rulers, guidelines and their object associations.
-            Require(tag is 0x010a or 0x010b or 0x010d or 0x010e or 0x0112, $"Unqualified band record {tag:x4}");
-        }
-        throw new InvalidDataException("A Crystal band is missing its end record.");
-    }
-
-    private void ReadSummary(CrystalRecordReader wrapper) {
-        var summary = wrapper.ReadRecord(0x007e, Schema);
-        summary.ReadRecord(0x0071, Schema);
-        Require(summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0 && summary.ReadUInt16() == 0, "Non-sum summary");
-        var field = ReadFieldReference(summary);
-        Require(field.Pool == 0 && field.Index < _fields.Count
-            && field.Name == _fields[field.Index].Name, "Unresolved sum field");
-        ReadUnsetReferences(summary, 1);
-        Require(summary.ReadUInt16() == 0 && summary.ReadNarrow() == 0 && summary.ReadNarrow() == 0
-            && summary.Remaining == 0 && wrapper.ReadUInt16() == 1, "Conditional or percentage summary");
-        int scope = wrapper.ReadUInt16();
-        Require(scope is 0 or 1 && wrapper.Remaining == 0, "Summary scope");
-        Require(_fields[field.Index].Type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
-            or CrystalSavedFieldType.Int32, "Non-numeric summary");
-        _sums.Add((field.Index, scope == 1));
-    }
 
     private string ReadString(CrystalRecordReader reader) => reader.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters);
 

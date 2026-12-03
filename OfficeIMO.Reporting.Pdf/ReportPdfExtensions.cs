@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Pdf;
 using OfficeIMO.Drawing;
 using OfficeIMO.Reporting.Model;
@@ -28,6 +29,12 @@ public static class ReportPdfExtensions {
                                 PaintRule(canvas, rule.Rectangle, rule.Rectangle.Top, rule.Thickness);
                                 continue;
                             }
+                            if (placed is PlacedReportImage image) {
+                                var rectangle = image.Rectangle;
+                                canvas.Image(image.Bytes, OfficeLength.Points(rectangle.Left), OfficeLength.Points(rectangle.Top),
+                                    OfficeLength.Points(rectangle.Width), OfficeLength.Points(rectangle.Height));
+                                continue;
+                            }
                             if (placed is not PlacedReportText item) {
                                 throw new ReportException("REPORT_PDF_ITEM", "Page", "The page contains an unsupported drawing item.");
                             }
@@ -35,16 +42,16 @@ public static class ReportPdfExtensions {
                             if (RuleHeight(item.Decoration.Top) + RuleHeight(item.Decoration.Bottom) > bounds.Height) {
                                 throw new ReportException("REPORT_PDF_LAYOUT", "Textbox", "The horizontal rules exceed the text box height.");
                             }
-                            DrawRule(canvas, bounds, bounds.Top, item.Decoration.Top, 1);
-                            DrawRule(canvas, bounds, bounds.Top + bounds.Height, item.Decoration.Bottom, -1);
-                            if (item.Value.Length == 0) {
+                            PaintTextBox(canvas, item);
+                            string text = item.ClipOverflow ? FixedFieldText(item) : item.Value;
+                            if (text.Length == 0) {
                                 continue;
                             }
 
                             var style = new PdfCanvasTextBoxStyle {
                                 Background = null,
                                 BorderColor = null,
-                                TextColor = page.UseStandardFontMetrics ? OfficeColor.FromRgb(0, 0, 0) : null,
+                                TextColor = Color(item.Appearance.TextRgb ?? (page.UseStandardFontMetrics ? 0 : null)),
                                 PaddingX = OfficeLength.Points(0),
                                 PaddingY = OfficeLength.Points(0),
                                 Align = item.Alignment switch {
@@ -57,16 +64,23 @@ public static class ReportPdfExtensions {
                                 LineHeight = page.UseStandardFontMetrics
                                     ? OfficeLength.Points(Math.Min(bounds.Height, 1.2 * item.FontSize)) : null,
                             };
-                            var run = item.Bold ? PdfTextRun.Bolded(item.Value) : PdfTextRun.Normal(item.Value);
+                            var run = (item.Bold, item.Appearance.Italic) switch {
+                                (true, true) => PdfTextRun.BoldItalic(text),
+                                (true, false) => PdfTextRun.Bolded(text),
+                                (false, true) => PdfTextRun.Italicized(text),
+                                _ => PdfTextRun.Normal(text)
+                            };
                             if (item.Decoration.Underline) run.SetUnderline();
                             var runs = new[] { run };
-                            if (page.UseStandardFontMetrics) AdjustSubstituteMetrics(item, style, run);
+                            if (page.UseStandardFontMetrics) AdjustSubstituteMetrics(item, text, style, run);
                             canvas.TextBox(runs,
                                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                                 OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height),
-                                style, diagnosticHandler: diagnostic => throw new ReportException(
-                                    "REPORT_PDF_LAYOUT", FormattableString.Invariant(
-                                        $"Textbox at ({bounds.Left}, {bounds.Top}) with size {bounds.Width} × {bounds.Height} pt"), diagnostic.Message));
+                                style, diagnosticHandler: diagnostic => {
+                                    throw new ReportException("REPORT_PDF_LAYOUT", FormattableString.Invariant(
+                                        $"Textbox at ({bounds.Left}, {bounds.Top}) with size {bounds.Width} × {bounds.Height} pt"),
+                                        diagnostic.Message);
+                                });
                         }
                     }));
             }
@@ -74,17 +88,46 @@ public static class ReportPdfExtensions {
         pdf.Save(destination, cancellationToken: cancellationToken);
     }
 
-    private static void AdjustSubstituteMetrics(PlacedReportText item, PdfCanvasTextBoxStyle style, PdfTextRun run) {
+    private static PdfStandardFont FontFace(PlacedReportText item) =>
+        (item.Bold, item.Appearance.Italic) switch {
+            (true, true) => PdfStandardFont.HelveticaBoldOblique,
+            (true, false) => PdfStandardFont.HelveticaBold,
+            (false, true) => PdfStandardFont.HelveticaOblique,
+            _ => PdfStandardFont.Helvetica
+        };
+
+    private static string FixedFieldText(PlacedReportText item) {
+        string text = item.Value;
+        var face = FontFace(item);
+        double width = item.Rectangle.Width - .02;
+        int newline = text.IndexOfAny(new[] { '\r', '\n' });
+        if (newline >= 0) text = text.Substring(0, newline);
+        if (PdfWriter.GetStandardTextAdvance(text, face, item.FontSize) <= width) return text;
+        int[] starts = StringInfo.ParseCombiningCharacters(text);
+        int first = 0;
+        int last = starts.Length - 1;
+        while (first < last) {
+            int position = first + (last - first + 1) / 2;
+            if (PdfWriter.GetStandardTextAdvance(text.Substring(0, starts[position]), face, item.FontSize) <= width) {
+                first = position;
+            } else {
+                last = position - 1;
+            }
+        }
+        return starts.Length == 0 ? text : text.Substring(0, starts[first]);
+    }
+
+    private static void AdjustSubstituteMetrics(PlacedReportText item, string text, PdfCanvasTextBoxStyle style, PdfTextRun run) {
         var bounds = item.Rectangle;
-        var face = item.Bold ? PdfStandardFont.HelveticaBold : PdfStandardFont.Helvetica;
+        var face = FontFace(item);
         if (item.IsFieldHeading) {
-            double advance = PdfWriter.GetStandardTextAdvance(item.Value, face, item.FontSize);
+            double advance = PdfWriter.GetStandardTextAdvance(text, face, item.FontSize);
             if (advance > bounds.Width && bounds.Width >= 0.90 * advance) {
                 // Preserve both the heading and its fixed column while using a substitute face.
                 run.SetHorizontalTextScaling(100 * (bounds.Width - .02) / advance);
             }
         }
-        double inset = PdfWriter.GetStandardTextTopInset(item.Value, face, item.FontSize);
+        double inset = PdfWriter.GetStandardTextTopInset(text, face, item.FontSize);
         if (item.Decoration.Top != ReportLineStyle.None) {
             inset += (int)item.Decoration.Top - .25;
         }
@@ -94,6 +137,30 @@ public static class ReportPdfExtensions {
             style.LineHeight = OfficeLength.Points(Math.Min(bounds.Height - style.TextTopInset, 1.2 * item.FontSize));
         }
     }
+
+    private static void PaintTextBox(PdfPageCanvas canvas, PlacedReportText item) {
+        var bounds = item.Rectangle;
+        var appearance = item.Appearance;
+        if (appearance.Shadow) {
+            var shadow = OfficeShape.Rectangle(bounds.Width, bounds.Height);
+            shadow.FillColor = OfficeColor.FromRgb(0, 0, 0);
+            canvas.Shape(shadow, OfficeLength.Points(bounds.Left + appearance.ShadowOffset),
+                OfficeLength.Points(bounds.Top + appearance.ShadowOffset));
+        }
+        if (appearance.BackgroundRgb.HasValue || appearance.Frame) {
+            double inset = appearance.Frame ? .5 : 0;
+            var box = OfficeShape.Rectangle(bounds.Width - 2 * inset, bounds.Height - 2 * inset);
+            box.FillColor = Color(appearance.BackgroundRgb ?? (appearance.Shadow ? 0xffffff : null));
+            box.StrokeColor = appearance.Frame ? OfficeColor.FromRgb(0, 0, 0) : null;
+            box.StrokeWidth = 1;
+            canvas.Shape(box, OfficeLength.Points(bounds.Left + inset), OfficeLength.Points(bounds.Top + inset));
+        }
+        DrawRule(canvas, bounds, bounds.Top, item.Decoration.Top, 1);
+        DrawRule(canvas, bounds, bounds.Top + bounds.Height, item.Decoration.Bottom, -1);
+    }
+
+    private static OfficeColor? Color(int? rgb) =>
+        rgb is int value ? OfficeColor.FromRgb((byte)(value >> 16), (byte)(value >> 8), (byte)value) : null;
 
     private static void DrawRule(PdfPageCanvas canvas, ReportRectangle bounds, double top, ReportLineStyle rule, int inward) {
         int lines = (int)rule;

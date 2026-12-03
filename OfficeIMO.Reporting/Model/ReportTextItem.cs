@@ -10,10 +10,14 @@ internal sealed class ReportTextItem : ReportItem {
     private readonly string? _numberFormat;
     private readonly ReportTextDecoration _decoration;
     private readonly bool _isFieldHeading;
+    private readonly ReportTextAppearance _appearance;
+    private readonly Func<object?, ReportTextAppearance, ReportTextAppearance>? _applyAppearance;
+    private readonly bool _clipOverflow;
 
     internal ReportTextItem(ReportRectangle rectangle, IEnumerable<ReportExpression> runs, double fontSize,
         ReportTextAlignment alignment = ReportTextAlignment.Left, bool bold = false, string? numberFormat = null,
-        ReportTextDecoration decoration = default, bool isFieldHeading = false)
+        ReportTextDecoration decoration = default, bool isFieldHeading = false, ReportTextAppearance appearance = default,
+        Func<object?, ReportTextAppearance, ReportTextAppearance>? applyAppearance = null, bool clipOverflow = false)
         : base(rectangle) {
         _runs = runs.ToArray();
         _fontSize = fontSize;
@@ -22,6 +26,9 @@ internal sealed class ReportTextItem : ReportItem {
         _numberFormat = numberFormat;
         _decoration = decoration;
         _isFieldHeading = isFieldHeading;
+        _appearance = appearance;
+        _applyAppearance = applyAppearance;
+        _clipOverflow = clipOverflow;
     }
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
@@ -34,8 +41,10 @@ internal sealed class ReportTextItem : ReportItem {
         scope.SpendWork(_runs.Count);
         var pieces = new string[_runs.Count];
         var alignment = _alignment == ReportTextAlignment.NumericRight ? ReportTextAlignment.Left : _alignment;
+        var appearance = _appearance;
         for (int i = 0; i < _runs.Count; i++) {
             object? item = _runs[i].Evaluate(scope, cancellationToken);
+            if (_applyAppearance is not null && i == 0) appearance = _applyAppearance(item, appearance);
             string piece = item is IFormattable formatted && _numberFormat is not null
                 ? formatted.ToString(_numberFormat, scope.Culture)
                 : Convert.ToString(item, scope.Culture) ?? string.Empty;
@@ -48,12 +57,21 @@ internal sealed class ReportTextItem : ReportItem {
             }
         }
         string value = string.Concat(pieces);
-        if (Rectangle.Left + Rectangle.Width > availableWidth + 0.001) {
+        if (Rectangle.Left + Rectangle.Width + appearance.ShadowOffset > availableWidth + 0.001) {
             throw new ReportException("REPORT_WIDTH_OVERFLOW", "Textbox", "A textbox exceeds the report or cell width.");
+        }
+        if (Rectangle.Height + appearance.ShadowOffset > availableBandHeight + .001) {
+            throw new ReportException("REPORT_BAND_OVERFLOW", "Textbox", "A textbox shadow exceeds the available band height.");
+        }
+        if (appearance.Frame && (Rectangle.Width <= 1 || Rectangle.Height <= 1)) {
+            throw new ReportException("REPORT_BORDER_BOUNDS", "Textbox", "The textbox is too small to contain its border.");
         }
 
         var rectangle = Rectangle with { Top = 0 };
         yield return new ReportBand(Rectangle.Height,
-            new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) });
+            new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
+                Appearance = appearance,
+                ClipOverflow = _clipOverflow
+            } });
     }
 }

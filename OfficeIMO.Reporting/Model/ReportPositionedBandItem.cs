@@ -6,15 +6,17 @@ namespace OfficeIMO.Reporting.Model;
 internal sealed class ReportPositionedBandItem : ReportItem {
     private readonly IReadOnlyList<ReportItem> _items;
     private readonly string? _detailDataset;
+    private readonly bool _suppressIfBlank;
 
     internal ReportPositionedBandItem(ReportRectangle rectangle, IReadOnlyList<ReportItem> items,
-        string? detailDataset = null) : base(rectangle) {
+        string? detailDataset = null, bool suppressIfBlank = false) : base(rectangle) {
         _items = items;
         _detailDataset = detailDataset;
+        _suppressIfBlank = suppressIfBlank;
     }
 
     internal ReportPositionedBandItem AtDesignTop(double top) =>
-        new(Rectangle with { Top = top }, _items, _detailDataset);
+        new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank);
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
@@ -42,6 +44,11 @@ internal sealed class ReportPositionedBandItem : ReportItem {
                     items.Add(placed with { Rectangle = placed.Rectangle with { Top = placed.Rectangle.Top + item.Rectangle.Top } });
                 }
             }
+        }
+        if (_suppressIfBlank && items.All(item => item is PlacedReportText { Value.Length: 0, Appearance.Frame: false,
+                Appearance.BackgroundRgb: null, Decoration: var decoration }
+            && decoration == default)) {
+            return ReportBand.Space(0);
         }
         return new ReportBand(Rectangle.Height, items);
     }

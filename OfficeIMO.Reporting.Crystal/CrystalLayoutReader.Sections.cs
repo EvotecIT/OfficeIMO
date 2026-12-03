@@ -1,0 +1,143 @@
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalLayoutReader {
+    private void ReadAreaPair(CrystalRecordReader records, ushort pairEnd, ushort header, ushort footer, int areaKind,
+        bool emptyFooter = false, bool grouped = false) {
+        var code = records.ReadRecord(0x009b, Schema);
+        Require(code.ReadNarrow() == areaKind && code.ReadUInt16() == 0 && code.Remaining == 0, "Area kind or group index");
+        ReadArea(records, header);
+        ReadArea(records, emptyFooter ? null : footer);
+        if (grouped) {
+            Require(records.ReadRecord(0x00e5, Schema).Remaining != 0 && records.ReadRecord(0x00e6, Schema).Remaining == 0,
+                "Missing group definition");
+        }
+        Require(records.ReadRecord(pairEnd, Schema).Remaining == 0, "Area end record");
+    }
+
+    private void ReadArea(CrystalRecordReader records, ushort? bandType) {
+        var area = records.ReadRecord(0x008a, Schema);
+        area.Skip(4);
+        int sectionCount = area.ReadUInt16();
+        Require(bandType.HasValue || sectionCount == 0, "Detail footer");
+        Require(bandType != 0x0095 || sectionCount <= 1, "Multiple repeating detail sections");
+        records.ReadRecord(0x009c, Schema);
+        var areaFormat = ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
+        if (bandType is ushort tag) {
+            if (!_bands.TryGetValue(tag, out var bands)) _bands[tag] = bands = new List<ReportPositionedBandItem>();
+            Require(tag != 0x0095 || bands.Count == 0, "Multiple repeating detail areas");
+            for (int i = 0; i < sectionCount; i++) {
+                var band = records.ReadRecord(tag, Schema);
+                var section = band.ReadRecord(0x008c, Schema);
+                double height = Points(section.ReadInt32());
+                section.Skip(2);
+                int count = section.ReadUInt16();
+                Require(height > 0 && band.Remaining == 0, "Invalid band height");
+                records.ReadRecord(0x009d, Schema);
+                var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
+                if (areaFormat.Suppressed || sectionFormat.Suppressed) {
+                    for (int j = 0; j < count; j++) ReadSuppressedObject(records);
+                    ReadBandEnd(records, (ushort)(tag + 1));
+                    continue;
+                }
+                var objects = new List<ReportItem>();
+                for (int j = 0; j < count; j++) objects.Add(ReadObject(records, tag));
+                ReadBandEnd(records, (ushort)(tag + 1));
+                bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,
+                    tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank));
+            }
+        }
+        records.ReadRecord(0x008b, Schema);
+    }
+
+    private void ReadSuppressedObject(CrystalRecordReader records) {
+        records.ReadRecord(out ushort startTag, out ushort? startSchema);
+        Require(startSchema == Schema && startTag is 0x009f or 0x00a5 or 0x00aa or 0x00af, "Suppressed band object");
+        int endTag = startTag + 1;
+        while (records.Remaining != 0) {
+            _token.ThrowIfCancellationRequested();
+            var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            Require(schema == Schema, "Suppressed object record schema");
+            if (tag == endTag) {
+                Require(record.Remaining == 0, "Suppressed object end record");
+                return;
+            }
+            Require(tag is 0x0008 or 0x0009 or 0x00bd or 0x00be or 0x00bf or >= 0x00c0 and <= 0x00c5
+                or 0x00ea or 0x00eb or 0x00ed or 0x00ef or 0x00f1 or 0x00f3 or 0x00f5 or 0x00f7 or 0x00f9
+                or 0x00fb or 0x00fd or 0x0101 or 0x0102 or 0x0166, "Suppressed object boundary");
+        }
+        throw new InvalidDataException("A suppressed Crystal object is missing its end record.");
+    }
+
+    private static void ReadBandEnd(CrystalRecordReader records, ushort endTag) {
+        while (records.Remaining != 0) {
+            var record = records.ReadRecord(out ushort tag, out ushort? schema);
+            Require(schema == Schema, "Band record schema");
+            if (tag == endTag) {
+                Require(record.Remaining == 0, "Band end record");
+                return;
+            }
+            // Designer rulers, guidelines and their object associations.
+            Require(tag is 0x010a or 0x010b or 0x010d or 0x010e or 0x0112, $"Unqualified band record {tag:x4}");
+        }
+        throw new InvalidDataException("A Crystal band is missing its end record.");
+    }
+
+    private readonly record struct SectionFormat(bool Suppressed, bool SuppressIfBlank);
+
+    private SectionFormat ReadSectionFormat(CrystalRecordReader records, bool populated, ushort? band, bool areaLevel) {
+        var wrapper = records.ReadRecord(0x00ff, Schema);
+        var format = wrapper.ReadRecord(0x00fe, Schema);
+        int areaKind = format.ReadNarrow();
+        int headerFlag = format.ReadUInt16();
+        int sectionFlag = format.ReadUInt16();
+        int visible = format.ReadUInt16();
+        int show = format.ReadUInt16();
+        int before = format.ReadUInt16();
+        int after = format.ReadUInt16();
+        int keepTogether = format.ReadUInt16();
+        int suppressBlank = format.ReadUInt16();
+        int reset = format.ReadUInt16();
+        bool groupHeader = band == 0x0097;
+        bool group = groupHeader || band == 0x0099;
+        bool groupBreak = groupHeader && areaLevel && before == 1;
+        if (group) {
+            Require(areaKind == 3 && headerFlag == (groupHeader ? 1 : 0) && sectionFlag == (areaLevel ? 0 : 1)
+                && visible == 1 && show == 1 && keepTogether == (areaLevel ? 0 : 1), "Group band properties");
+        }
+        bool suppressed = populated && visible == 0 && show == 1 && !areaLevel && band is 0x0091 or 0x008f;
+        Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
+        Require((before == 0 || (areaLevel && band == 0x008d && before == 1))
+            && (after == 0 || (areaLevel && (band is 0x008f or 0x0093) && after == 1))
+            || (groupBreak && after == 0), "Explicit page breaks");
+        Require((suppressBlank == 0 || (groupHeader && !areaLevel && suppressBlank == 1))
+            && (reset == 0 || (groupBreak && reset == 1)), "Suppress-blank or reset-page band");
+        int atBottom = format.ReadUInt16();
+        Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1)) && format.ReadUInt16() == 0, "Conditional band layout");
+        Require(format.ReadSignedInt32() == -1, "Band background color");
+        if (group) {
+            Require(format.Matches([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+                "Extended group band properties");
+        } else {
+            format.Skip(8);
+            Require(ReadString(format).Length == 0, "Band styling");
+            format.Skip(7);
+            Require(format.ReadInt32() == 0, "Per-page record limit");
+        }
+        if (groupBreak) {
+            ReadUnsetReferences(wrapper, 2);
+            var reference = ReadFieldReference(wrapper);
+            Require(reference.Pool == 1 && _printConditions.TryGetValue(reference.Index, out var condition)
+                && reference.Name == "@" + condition.Name && condition.Property == CrystalPrintProperty.NewPageBefore
+                && condition.Source.Trim().Equals("Not OnFirstRecord", StringComparison.OrdinalIgnoreCase),
+                "Conditional group page break");
+            _betweenGroups = reset == 1 ? ReportPageBreak.BeforeBandAndRestartNumbering : ReportPageBreak.BeforeBand;
+            ReadUnsetReferences(wrapper, 11);
+        } else {
+            ReadUnsetReferences(wrapper, 14);
+        }
+        Require(wrapper.Remaining == 0, "Extra conditional band properties");
+        return new SectionFormat(suppressed, suppressBlank == 1);
+    }
+}

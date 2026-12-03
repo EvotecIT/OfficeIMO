@@ -113,14 +113,15 @@ public static class CrystalReportImport {
                     "Supply fresh application rows when binding a Crystal record selection parameter.");
             }
             ReportDefinition definition;
+            var resources = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken);
             try {
-                definition = CrystalLayoutReader.Read(data, fields, compiled, defaultPrintMarginTwips, settings, cancellationToken);
+                definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken);
             } catch (Exception exception) when (exception is NotSupportedException || exception is ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }) {
                 var printDiagnostic = new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", exception.Message, exception);
                 definition = new ReportDefinition("Crystal-Classic-Records", new[] { compiled.Dataset }, Array.Empty<ReportSection>(),
                     CultureInfo.GetCultureInfo("en-US"), printDiagnostic, compiled.Parameters);
             }
-            var saved = useSavedData ? ReadIndex(compound, catalog!, decodedBytes, formatKey, settings, cancellationToken) : null;
+            var saved = useSavedData ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead, formatKey, settings, cancellationToken) : null;
             return (definition, saved);
         });
 

@@ -44,7 +44,8 @@ internal class CrystalDatabaseField {
             if (tag != 0x009f) continue;
             if (schema != 0x0700) throw FieldBindingUnsupported();
             record.ReadRecord(0x009e, 0x0700);
-            if (!record.TryReadFieldObjectReference(limits.MaxTextCharacters, ref remainingCharacters, out var field)) {
+            if (!record.TryReadFieldObjectReference(limits.MaxTextCharacters, ref remainingCharacters, out var field,
+                out int highlightCount) || highlightCount > 2) {
                 throw FieldBindingUnsupported();
             }
             var (name, pool, index) = field;

@@ -7,7 +7,8 @@ internal static class ReportPaginator {
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var items = new List<PlacedReportItem>();
         bool pageScopeRequired = section.PageBands?.RequiresPageScope == true;
-        var pageScope = pageScopeRequired ? scope.ForPage(pages.Count + 1) : scope;
+        int pageNumber = pages.Count + 1;
+        var pageScope = pageScopeRequired ? scope.ForPage(pageNumber) : scope;
         var firstHeader = MeasurePageBands(section.PageBands?.FirstPageHeader, pageScope, width, height, cancellationToken);
         var header = MeasurePageBands(section.PageBands?.Header, pageScope, width, height, cancellationToken);
         var footer = MeasurePageBands(section.PageBands?.Footer, pageScope, width, height, cancellationToken);
@@ -41,15 +42,18 @@ internal static class ReportPaginator {
 
         void Place(ReportBand band) {
             scope.SpendWork(1);
-            if (used + band.Height > bodyBottom + 0.001) {
-                if (band.Height > bodyCapacity + 0.001) {
-                    throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
-                }
+            if (band.PageBreak != ReportPageBreak.None || used + band.Height > bodyBottom + 0.001) {
                 EndPage();
+                pageNumber = band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering ? 1 : pageNumber + 1;
                 if (pageScopeRequired) {
-                    pageScope = scope.ForPage(pages.Count + 1);
+                    pageScope = scope.ForPage(pageNumber);
                     header = MeasurePageBands(section.PageBands?.Header, pageScope, width, height, cancellationToken);
                     footer = MeasurePageBands(section.PageBands?.Footer, pageScope, width, height, cancellationToken);
+                }
+                bodyBottom = height - footer.Height;
+                bodyCapacity = bodyBottom - header.Height;
+                if (band.Height > bodyCapacity + 0.001) {
+                    throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
                 }
                 Append(header, 0, repeat: true);
                 used = header.Height;

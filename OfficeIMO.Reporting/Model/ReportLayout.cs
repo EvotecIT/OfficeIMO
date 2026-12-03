@@ -14,15 +14,26 @@ internal sealed record ReportPage(double Width, double Height, IReadOnlyList<Pla
 internal enum ReportLineStyle { None, Single, Double }
 
 internal readonly record struct ReportTextDecoration(bool Underline, ReportLineStyle Top, ReportLineStyle Bottom);
+internal readonly record struct ReportTextAppearance(bool Italic, int? TextRgb, int? BackgroundRgb, bool Frame, bool Shadow) {
+    internal double ShadowOffset => Shadow ? 2.5 : 0;
+}
 
 internal abstract record PlacedReportItem(ReportRectangle Rectangle);
 
 internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value, double FontSize, ReportTextAlignment Alignment,
-    bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle);
+    bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle) {
+    internal ReportTextAppearance Appearance { get; init; }
+    internal bool ClipOverflow { get; init; }
+}
+
+internal sealed record PlacedReportImage(ReportRectangle Rectangle, byte[] Bytes) : PlacedReportItem(Rectangle);
 
 internal sealed record PlacedReportRule(ReportRectangle Rectangle, double Thickness) : PlacedReportItem(Rectangle);
 
-internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items) {
+internal enum ReportPageBreak { None, BeforeBand, BeforeBandAndRestartNumbering }
+
+internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
+    ReportPageBreak PageBreak = ReportPageBreak.None) {
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
 }
 

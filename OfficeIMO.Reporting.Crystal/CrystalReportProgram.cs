@@ -20,6 +20,8 @@ internal sealed class CrystalReportProgram {
     private readonly List<CrystalComputedField> _computedFields = new();
     private readonly HashSet<string> _computedNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _formulaSlots = new();
+    private readonly Dictionary<int, CrystalPrintCondition> _printConditions = new();
+    private int _formulaOrdinal;
     private ReportRecordGroup? _group;
     private Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private bool _recordSelectionUsesParameters;
@@ -59,7 +61,7 @@ internal sealed class CrystalReportProgram {
                     _group = ReadGroup(record);
                     break;
                 case 0x0077:
-                    ReadFormula(record);
+                    ReadFormula(record, _formulaOrdinal++);
                     break;
                 case 0x007f:
                     ReadSummary(record);
@@ -67,7 +69,10 @@ internal sealed class CrystalReportProgram {
                 case 0x0079:
                     Require(!groupName, "Multiple group names");
                     var nameMetadata = record.ReadRecord(0x0071, Schema);
-                    Require(nameMetadata.Matches([0, 0, 0, 1, 0, 11, 0, 31, 0, 0, 0, 1, 0, 0, 0, 0, 62])
+                    Require(nameMetadata.Consume([0, 0, 0, 1, 0, 11]), "Group name type");
+                    int groupNameLength = nameMetadata.ReadUInt16();
+                    Require(groupNameLength != 0 && nameMetadata.Consume([0, 0, 0, 1, 0, 0, 0])
+                        && nameMetadata.ReadUInt16() == 2 * groupNameLength && nameMetadata.Remaining == 0
                         && record.Matches([0, 0, 0, 0, 0, 0, 1, 0]), "Group name metadata");
                     groupName = true;
                     break;
@@ -95,9 +100,10 @@ internal sealed class CrystalReportProgram {
                 case 0x016a: case 0x016b: case 0x0178: case 0x0179: case 0x017a: case 0x017b:
                 case 0x017c: case 0x0189: case 0x018a: case 0x018c: case 0x018f:
                 // Printable objects, bands and formatting do not add records to the tabular export.
-                case 0x0008: case 0x0066: case 0x0067: case 0x006c:
+                case 0x0008: case 0x0009: case 0x0066: case 0x0067: case 0x006c:
                 case >= 0x0082 and <= 0x009d and not 0x008c: case 0x009f: case 0x00a0:
-                case 0x00a5: case 0x00a6: case 0x00aa: case 0x00ab: case 0x00be: case >= 0x00c0 and <= 0x00c3:
+                case 0x00a5: case 0x00a6: case 0x00aa: case 0x00ab: case 0x00af: case 0x00b0:
+                case 0x00bd: case 0x00be: case 0x00bf: case >= 0x00c0 and <= 0x00c5:
                 case 0x00e6: case 0x00ea: case 0x00eb: case 0x00ed: case 0x00ef: case 0x00f1:
                 case 0x00f3: case 0x00f5: case 0x00f7: case 0x00f9: case 0x00fb: case 0x00fd:
                 case 0x00ff: case 0x0101: case 0x0102: case 0x0108: case 0x0109: case 0x010a: case 0x010b:
@@ -118,7 +124,7 @@ internal sealed class CrystalReportProgram {
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
-            _parameters, _computedFields, _recordSelectionUsesParameters);
+            _parameters, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums);
     }
 
     private ReportRecordGroup ReadGroup(CrystalRecordReader record) {
@@ -147,10 +153,12 @@ internal sealed class CrystalReportProgram {
         record.Skip(2); // Reserved producer word.
         Require(record.ReadUInt16() == 0 && record.ReadInt32() == 0 && record.ReadInt32() == 0
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
-        return new ReportRecordGroup(field.Name, GroupComparer);
+        // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
+        // Group identity continues to use the original text.
+        return new ReportRecordGroup(field.Name, GroupComparer, value => value.Replace("'", "").Replace("-", ""));
     }
 
-    private void ReadFormula(CrystalRecordReader wrapper) {
+    private void ReadFormula(CrystalRecordReader wrapper, int ordinal) {
         var formula = wrapper.ReadRecord(0x0076, Schema);
         var metadata = formula.ReadRecord(0x0071, Schema);
         string name = ReadString(metadata);
@@ -158,8 +166,13 @@ internal sealed class CrystalReportProgram {
         Require(references <= 2, "Formula with multiple dependencies");
         var reference = references != 0 ? ReadReference(formula) : (string.Empty, -1, -1);
         var second = references == 2 ? ReadReference(formula) : (string.Empty, -1, -1);
-        string source = ReadString(formula, allowWhitespace: true).Trim();
+        string source = ReadString(formula, allowWhitespace: true);
         int kind = formula.ReadNarrow();
+        if (kind == 6) {
+            ReadPrintCondition(ordinal, name, source, references, metadata, formula, wrapper);
+            return;
+        }
+        source = source.Trim();
         if (kind == 0) {
             Require(references == 1 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
                 && formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
@@ -211,6 +224,22 @@ internal sealed class CrystalReportProgram {
             && literal.IndexOf('"', 1) == literal.Length - 1 && literal.IndexOf('\\') < 0, "Selection string literal");
         string value = literal.Substring(1, literal.Length - 2);
         _include = (row, scope, _) => row[field.Name] is string text && SelectionTextEquals(text, value, scope);
+    }
+
+    private void ReadPrintCondition(int ordinal, string name, string source, int references, CrystalRecordReader metadata,
+        CrystalRecordReader body, CrystalRecordReader wrapper) {
+        var property = (CrystalPrintProperty)body.ReadNarrow();
+        Require(references == 0 && source.Length != 0 && wrapper.Matches([0, 0, 0, 0]), "Print condition references");
+        Require(property switch {
+            CrystalPrintProperty.NewPageBefore => name == "New_Page_Before"
+                && metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2])
+                && body.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+            CrystalPrintProperty.FontColor or CrystalPrintProperty.BackgroundColor =>
+                name == (property == CrystalPrintProperty.FontColor ? "Font_Color" : "Back_Color")
+                && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]) && body.Matches(new byte[18]),
+            _ => false
+        }, "Print condition attributes");
+        _printConditions.Add(ordinal, new CrystalPrintCondition(name, property, source));
     }
 
     private void ReadParameterizedSelection(string source, (string Name, int Pool, int Index) first,

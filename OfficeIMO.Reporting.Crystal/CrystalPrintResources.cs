@@ -1,0 +1,65 @@
+using System.Globalization;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Drawing;
+using OfficeIMO.Internal;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+/// <summary>Reads print resources from the same compound report as the definition.</summary>
+internal sealed class CrystalPrintResources {
+    private readonly OfficeCompoundFileReader.ReadSession _compound;
+    private readonly OfficeLegacyImportLimits _limits;
+    private readonly CancellationToken _token;
+    private readonly int _availableBytes;
+    private readonly Dictionary<int, byte[]> _images = new();
+    private int _remainingBytes;
+    private string? _title;
+
+    internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, OfficeLegacyImportLimits limits,
+        int decodedBytes, CancellationToken token) {
+        (_compound, _limits, _token) = (compound, limits, token);
+        _availableBytes = _remainingBytes = limits.MaxResourceBytes - decodedBytes;
+    }
+
+    internal int BytesRead => _availableBytes - _remainingBytes;
+
+    internal string ReadTitle() {
+        if (_title is not null) return _title;
+        const string path = "\u0005SummaryInformation";
+        var bytes = ReadBytes(path);
+        var sections = OfficeOlePropertySetReader.ReadSections(bytes, _token);
+        var summary = sections.SingleOrDefault(section => section.FormatId == OfficeOlePropertySetWriter.SummaryInformationFormatId);
+        if (summary is null || !summary.Properties.TryGetValue(2, out var property) || property.Value is not string title) {
+            throw Missing(path, "The report title is missing from the summary information.");
+        }
+        return _title = title;
+    }
+
+    internal byte[] ReadPicture(int ordinal) {
+        if (_images.TryGetValue(ordinal, out var bytes)) return bytes;
+        string path = "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
+        bytes = ReadBytes(path);
+        if (!OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info) || info.Format != OfficeImageFormat.Bmp) {
+            throw Missing(path, "The embedded report picture is outside the supported bitmap profile.");
+        }
+        _images.Add(ordinal, bytes);
+        return bytes;
+    }
+
+    private byte[] ReadBytes(string path) {
+        _token.ThrowIfCancellationRequested();
+        var matches = _compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback
+            && string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
+        if (matches.Length != 1) throw Missing(path, "The referenced print resource is absent or ambiguous.");
+        using Stream source = _compound.OpenStream(matches[0].Path);
+        if (source.Length > _remainingBytes) {
+            throw new OfficeInspectionResourceLimitException("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
+        }
+        var bytes = new byte[checked((int)source.Length)];
+        source.ReadExactly(bytes);
+        _remainingBytes -= bytes.Length;
+        return bytes;
+    }
+
+    private static ReportException Missing(string path, string message) => new("CRYSTAL_PRINT_UNSUPPORTED", path, message);
+}
