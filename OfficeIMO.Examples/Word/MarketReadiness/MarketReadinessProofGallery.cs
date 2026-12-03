@@ -18,9 +18,10 @@ namespace OfficeIMO.Examples.Word {
             CreateHtmlProof(galleryPath);
             CreateMarkdownProof(galleryPath);
             CreatePremiumWorkflowReportsProof(galleryPath);
-            MarketReadinessGalleryFolder.RemoveRetiredReports(galleryPath, GetProofScenarios().Select(scenario => scenario.DirectoryName));
             WriteGalleryIndex(galleryPath);
             WriteProofManifest(galleryPath);
+            // Retired reports go only once the new index and manifest are written, so a failed run keeps them.
+            MarketReadinessGalleryFolder.RemoveRetiredReports(galleryPath, GetProofScenarios().Select(scenario => scenario.DirectoryName));
 
             Console.WriteLine($"Proof gallery written to: {galleryPath}");
         }
