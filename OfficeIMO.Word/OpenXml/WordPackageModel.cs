@@ -102,6 +102,9 @@ internal sealed class WordPackageModel : IDisposable {
     /// <summary>Whether the package has a settings part.</summary>
     internal bool HasSettings => WordOwnedSave.RelatedParts(this, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings").Any();
 
+    /// <summary>Whether hidden-data removal took out the revision identifiers, so saving must not add new ones.</summary>
+    internal bool RevisionIdentifiersRemoved { get; set; }
+
     internal bool HasApplicationSignatureMetadata { get; set; }
     internal bool HasPackageSignatureMarkup { get; set; }
     internal bool HasSignatureMarkup => HasApplicationSignatureMetadata || HasPackageSignatureMarkup;

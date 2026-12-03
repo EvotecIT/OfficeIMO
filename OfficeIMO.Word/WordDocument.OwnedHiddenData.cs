@@ -345,6 +345,7 @@ public partial class WordDocument {
                 () => EditOwnedTree(model, root, () => {
                     foreach ((OfficeXmlNode element, string localName) in attributes) element.RemoveAttribute(W, localName);
                     foreach (OfficeXmlNode element in elements) element.Remove();
+                    model.RevisionIdentifiersRemoved = true;
                 }));
         }
     }

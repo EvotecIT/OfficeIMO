@@ -89,8 +89,10 @@ internal static class WordOwnedSave {
         return true;
     }
 
-    // The SDK path gives each section break it loads a revision identifier when it has none.
+    // The SDK path gives each section break it loads a revision identifier when it has none. After hidden-data removal
+    // took them out, the SDK path saves without them.
     private static void EnsureSectionRevisionIds(WordPackageModel model) {
+        if (model.RevisionIdentifiersRemoved) return;
         OfficeXmlTree document = model.Document;
         for (int child = document.FirstChildOf(model.Body); child != OfficeXmlTree.NoNode; child = document.NextSiblingOf(child)) {
             if (!document.IsElement(child, W, "p")) continue;
