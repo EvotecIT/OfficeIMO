@@ -105,6 +105,15 @@ namespace OfficeIMO.Word {
             return inserted;
         }
 
+        /// <summary>Takes the paragraph out of its parent, keeping it to attach again.</summary>
+        internal void Detach() {
+            OfficeXmlNode paragraph = ParagraphNode;
+            if (paragraph.Parent.IsNone) return;
+            MarkInlineEdit(paragraph);
+            paragraph.Remove();
+            InvalidateParent();
+        }
+
         /// <summary>Whether the paragraph is an element of <paramref name="tree"/> that nothing holds yet.</summary>
         internal bool IsDetachedIn(OfficeXmlTree tree) =>
             ReferenceEquals(_ownedTree, tree) && tree.ParentOf(_ownedParagraphNode) == NoNode;

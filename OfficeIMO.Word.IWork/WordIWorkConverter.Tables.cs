@@ -125,7 +125,7 @@ public static partial class WordIWorkConverter {
         for (int row = 0; row < Math.Min(source.HeaderRowCount, rows.Count); row++) {
             rows[row].RepeatHeaderRowAtTheTopOfEachPage = true;
         }
-        if (tableHost != null) tableHost._table.InsertAfterSelf(table._table);
+        if (tableHost != null) tableHost.InsertTableAfterSelf(table);
         else if (pageHost != null) document.InsertTableAfter(pageHost, table);
         return table;
     }

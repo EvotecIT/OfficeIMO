@@ -69,7 +69,7 @@ public static partial class WordOpenDocumentConversionExtensions {
                             targetParagraph = listState.AddParagraph(block,
                                 ordered => targetCell.AddList(ordered ? WordListStyle.Numbered : WordListStyle.Bulleted),
                                 () => targetCell.AddParagraph(removeExistingParagraphs: firstBlock), paragraph => {
-                                    paragraph._paragraph.Remove();
+                                    paragraph.Detach();
                                     targetCell.AddParagraph(paragraph);
                                 }, report, out bool createdList);
                             if (createdList) {

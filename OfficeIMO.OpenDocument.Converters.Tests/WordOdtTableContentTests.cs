@@ -50,6 +50,30 @@ public sealed class WordOdtTableContentTests {
         Assert.Empty(result.ValidateDocument());
     }
 
+    [Fact]
+    public void CellListItemsConvertOnTheDocumentsOwnPackage() {
+        OdtDocument source = OdtDocument.Create();
+        OdtList list = source.AddList(true);
+        list.AddItem("First");
+        list.AddItem("Second");
+        XElement listElement = source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list").Single();
+        XElement cell = source.AddTable(1, 1).Cell(0, 0).Element;
+        cell.RemoveNodes();
+        listElement.Remove();
+        cell.Add(listElement);
+        source.Package.MarkXmlDirty("content.xml");
+
+        using WordDocument result = source.ConvertToWordWithEvidence(new WordOpenDocumentConversionOptions {
+            LossPolicy = OdfConversionLossPolicy.ThrowOnAnyLoss }).Value;
+        Assert.Empty(result.OpenXmlSdkFallbacks);
+
+        using var saved = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(result.ToBytes()), false);
+        Paragraph[] items = saved.MainDocumentPart!.Document!.Body!.Elements<Table>().Single().Descendants<TableCell>().Single()
+            .Elements<Paragraph>().Where(paragraph => paragraph.InnerText.Length > 0).ToArray();
+        Assert.Equal(new[] { "First", "Second" }, items.Select(paragraph => paragraph.InnerText));
+        Assert.All(items, paragraph => Assert.NotNull(paragraph.ParagraphProperties?.NumberingProperties));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
