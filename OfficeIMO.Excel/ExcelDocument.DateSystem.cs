@@ -24,9 +24,9 @@ namespace OfficeIMO.Excel {
 
                 Locking.ExecuteWrite(EnsureLock(), () => {
                     if (DateSystem == value) return;
-                    if (SourceFormat == ExcelFileFormat.Xlsx && _deferredWorkbook != null && !RequiresDeferredMaterialization) {
-                        SetOwnedDateSystem(value);
-                    } else {
+                    // A package edit that declines (recorded cells it cannot write, for one) leaves the change to the workbook model.
+                    if (!(SourceFormat == ExcelFileFormat.Xlsx && _deferredWorkbook != null && !RequiresDeferredMaterialization
+                        && SetOwnedDateSystem(value))) {
                         SetDateSystemInOpenWorkbook(value);
                     }
                 });
@@ -36,8 +36,8 @@ namespace OfficeIMO.Excel {
         private static ExcelDateSystem DateSystemOf(bool use1904) =>
             use1904 ? ExcelDateSystem.NineteenFour : ExcelDateSystem.NineteenHundred;
 
-        private void SetOwnedDateSystem(ExcelDateSystem target) {
-            WithDeferredOpenGate(() => {
+        private bool SetOwnedDateSystem(ExcelDateSystem target) {
+            return WithDeferredOpenGate(() => {
                 ExcelDeferredWorkbook workbook = _deferredWorkbook!;
                 var records = TakeDeferredEdits();
                 bool completed = false;
@@ -46,9 +46,7 @@ namespace OfficeIMO.Excel {
                         foreach ((ExcelSheet sheet, _) in records)
                             NormalizeOwnedImplicitRows(ReadPartRoot(package, sheet.DeferredEntry!.PartName));
                         _deferredSaveDeclineReason = null;
-                        if (records.Length != 0 && !TryApplyOwnedCellEdits(package, workbook, CopyTabularEdits(records), out _)) {
-                            throw new InvalidDataException(_deferredSaveDeclineReason ?? "Unable to update the workbook's recorded cells.");
-                        }
+                        if (records.Length != 0 && !TryApplyOwnedCellEdits(package, workbook, CopyTabularEdits(records), out _)) return false;
 
                         StylesCache styles = ReadDateSystemStyles(package, workbookPartName);
                         if (styles.HasDateStyles) {

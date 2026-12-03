@@ -180,12 +180,17 @@ namespace OfficeIMO.Excel {
                 if (element.Attributes().Any(attribute => attribute.NamespaceUri == RelationshipsNamespaceUri && attribute.Value == relationshipId))
                     references.Add(element);
             }
+            // Every reference is checked before any is removed, so a refused removal leaves the worksheet as it was.
+            var targets = new List<OfficeXmlNode>(references.Count);
             foreach (OfficeXmlNode reference in references) {
                 OfficeXmlNode target = KnownPayloadReferenceRoot(reference);
                 if (target.IsNone) {
                     throw new InvalidOperationException(
                         $"The payload relationship '{relationshipId}' is referenced by unsupported element '{reference.LocalName}'. Replace or extract the payload instead of removing it.");
                 }
+                targets.Add(target);
+            }
+            foreach (OfficeXmlNode target in targets) {
                 if (target.Parent.Exists) target.Remove();
             }
             foreach (OfficeXmlNode container in PayloadDescendants(root).Where(IsEmptyPayloadContainer).ToList()) {

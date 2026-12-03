@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel {
                 _deferredWorkbook = deferred,
                 _deferredPackageBytes = packageBytes,
                 _editableWorkbookPackage = ownedPackage,
-                _deferredLoadSettings = loadSettings,
+                _loadSettings = loadSettings,
                 _deferredReadOnly = readOnly,
                 _sourceStream = sourceStream,
                 _leaveSourceStreamOpen = leaveSourceStreamOpen,

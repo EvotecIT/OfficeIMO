@@ -119,14 +119,15 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Reads a pivot payload as a tree without keeping it as the part's root.</summary>
         internal OfficeXmlNode ReadPivotRoot() {
             if (_part == null || !IsOwnedPivotPart) return default;
-            byte[] bytes = ReadCurrentBytes();
             long maximum = _part.Package.MaxCharactersInPart;
             if (maximum > 0) {
+                // The limit is checked while streaming, before the payload is buffered for parsing.
                 var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, MaxCharactersInDocument = maximum };
-                using var source = new MemoryStream(bytes, writable: false);
+                using Stream source = OpenRead();
                 using var reader = XmlReader.Create(source, settings);
                 while (reader.Read()) { }
             }
+            byte[] bytes = ReadCurrentBytes();
             if (bytes.Length == 0) return default;
             Func<string, bool>? compatibility = ExcelPivotParts.CompatibilityResolver(this);
             OfficeXmlTree tree = OfficeXmlTree.Parse(bytes, bytes.Length, new OfficeXmlNamespaces.Table(), compatibility != null, compatibility);

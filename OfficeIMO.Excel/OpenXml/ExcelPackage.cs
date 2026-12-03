@@ -262,7 +262,7 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>Adds an empty part with this name and relates it from <paramref name="sourcePart"/>.</summary>
         internal ExcelPackagePart AddPartNamed(string? sourcePart, string partName, string contentType, string relationshipType,
             string? id, ExcelPartKind kind) {
-            if (id != null && FindRelationship(sourcePart, id) != null) {
+            if (id != null && _package.HasRelationshipId(sourcePart, id)) {
                 throw new ArgumentException("The relationship id '" + id + "' is already in use.", nameof(id));
             }
             _package.CreateBinaryPart(partName, null, Array.Empty<byte>());
@@ -382,7 +382,7 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>Adds a relationship and returns its id: <paramref name="id"/>, or a new random one as Office writes them.</summary>
         internal string AddRelationship(string? sourcePart, string type, string target, bool external, string? id = null) {
-            if (id != null && FindRelationship(sourcePart, id) != null) {
+            if (id != null && _package.HasRelationshipId(sourcePart, id)) {
                 throw new ArgumentException("The relationship id '" + id + "' is already in use.", nameof(id));
             }
             id ??= NewRelationshipId(sourcePart);
@@ -392,7 +392,8 @@ namespace OfficeIMO.Excel.OpenXml {
         private string NewRelationshipId(string? sourcePart) {
             while (true) {
                 string id = "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
-                if (FindRelationship(sourcePart, id) == null) return id;
+                // The package keeps its id index current as relationships are added, so this does not reread the list.
+                if (!_package.HasRelationshipId(sourcePart, id)) return id;
             }
         }
 

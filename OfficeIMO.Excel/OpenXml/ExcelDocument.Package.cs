@@ -45,7 +45,14 @@ namespace OfficeIMO.Excel {
         private void ForgetKnownWorkbookPart() => _workBookPartValue = default;
 
         /// <summary>The workbook part of the open package, or none when no package is open.</summary>
-        internal ExcelPartRef OpenWorkbookPartOrNone => _packageValue?.MainPart is { } part ? new ExcelPartRef(part) : default;
+        internal ExcelPartRef OpenWorkbookPartOrNone {
+            get {
+                if (_packageValue is not { } package) return default;
+                // A workbook bound by its content type has no office document relationship to find it by.
+                if (_workBookPartValue.Exists && ReferenceEquals(_workBookPartValue.Package, package)) return _workBookPartValue;
+                return package.MainPart is { } part ? new ExcelPartRef(part) : default;
+            }
+        }
 
         private static ExcelPartRef GetWorkbookPartOrThrow(ExcelPackage package) {
             if (package.MainPart is { } main) return new ExcelPartRef(main);
@@ -146,7 +153,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void ReopenMaterializedPackage(Stream source) {
-            _packageValue = ExcelPackage.Open(source, readOnly: false, settings: null, ownsSource: false);
+            _packageValue = ExcelPackage.Open(source, readOnly: false, _loadSettings, ownsSource: false);
             _workBookPartValue = GetWorkbookPartOrThrow(_packageValue);
             _sharedStringPart = default;
             _coreProperties = null;
@@ -288,6 +295,7 @@ namespace OfficeIMO.Excel {
                 ExcelDocument document = CreateDocument(package, filePath, ownedOpenStream: packageStream,
                     packageContentTypesKnownNormalized: normalized, persistenceMode: options.PersistenceMode);
                 document._sourceMaxCharactersInPart = maximum;
+                document._loadSettings = settings;
                 document._usesFileBackedPackage = true;
                 document._readSnapshotAllowed = IsPlainLoadSettings(settings);
                 cancellationToken.ThrowIfCancellationRequested();
@@ -371,6 +379,7 @@ namespace OfficeIMO.Excel {
             }
             document._packageCopyOnWriteStream = retainPackageStream ? null : normalizedStream as OfficeCopyOnWriteStream;
             document._sourceMaxCharactersInPart = ReadMaxCharactersInPart(loadSettings);
+            document._loadSettings = loadSettings;
             // The streaming readers apply neither setting, so those loads read through the package.
             document._readSnapshotAllowed = IsPlainLoadSettings(loadSettings);
             return document;
