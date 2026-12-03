@@ -40,9 +40,12 @@ public sealed partial class PdfRenderingResourceBoundaryTests {
     public void AffineCffMatricesDoNotSilentlyLoseTheirAuthoredTerms(string matrix) {
         byte[] data = Type1(new byte[] { 139, 248, 136, 13, 159, 159, 21, 149, 149, 5, 14 },
             "/FontMatrix [" + matrix + "] def /Encoding StandardEncoding def");
-        PdfFontResource font = ResourceResolver.CreateFontResource("F", Type1Resource(data), new Dictionary<int, PdfIndirectObject>());
+        // Deferred font work holds the object graph weakly, as a document would; the test keeps it alive.
+        var objects = new Dictionary<int, PdfIndirectObject>();
+        PdfFontResource font = ResourceResolver.CreateFontResource("F", Type1Resource(data), objects);
         Assert.Equal("Type1", font.EmbeddedProgramSubtype);
         Assert.Null(font.ForDrawing().DrawingProgram);
+        GC.KeepAlive(objects);
     }
     [Theory]
     [InlineData(false, true)]
@@ -61,8 +64,10 @@ public sealed partial class PdfRenderingResourceBoundaryTests {
         var font = new PdfDictionary(); font.Items["Subtype"] = new PdfName("Type0");
         font.Items["BaseFont"] = new PdfName("Review"); font.Items["Encoding"] = new PdfName("Identity-H");
         font.Items["DescendantFonts"] = descendants;
-        PdfFontResource resource = ResourceResolver.CreateFontResource("F", font, new Dictionary<int, PdfIndirectObject>());
+        var objects = new Dictionary<int, PdfIndirectObject>();
+        PdfFontResource resource = ResourceResolver.CreateFontResource("F", font, objects);
         Assert.Equal(supported, resource.ForDrawing().DrawingProgram != null);
+        GC.KeepAlive(objects);
     }
 
     private static byte[] CffWithTwoFontMatrices(bool affineSecond) {
