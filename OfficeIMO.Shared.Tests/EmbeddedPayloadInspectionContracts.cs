@@ -111,23 +111,23 @@ public sealed class EmbeddedPayloadInspectionContracts {
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, Read(first));
     }
 
-    private static Fixture Create(string format) {
-        if (format == "powerpoint") return CreatePresentation();
+    private static Fixture Create(string format) => format switch {
+        "powerpoint" => CreatePresentation(),
+        "word" => CreateWordDocument(),
+        _ => CreateWorkbook()
+    };
 
-        IDisposable document;
-        OpenXmlPartContainer owner;
-        Func<OfficeEmbeddedPayloadInspectionOptions, CancellationToken, OfficeEmbeddedPayloadInspection> inspect;
-        Func<string, long, CancellationToken, Stream> open;
-        if (format == "word") {
-            WordDocument word = WordDocument.Create(); document = word;
-            owner = word._wordprocessingDocument.MainDocumentPart!;
-            inspect = word.InspectEmbeddedPayloads; open = word.OpenEmbeddedPayload;
-        } else {
-            return CreateWorkbook();
+    private static Fixture CreateWordDocument() {
+        using var bytes = new MemoryStream();
+        using (WordDocument seed = WordDocument.Create()) seed.Save(bytes);
+        bytes.Position = 0;
+        using (var package = WordprocessingDocument.Open(bytes, true)) {
+            MainDocumentPart main = package.MainDocumentPart!;
+            Add(main, "rIdPayload1", new byte[] { 1, 2, 3, 4 });
+            Add(main, "rIdPayload2", new byte[] { 5, 6, 7 });
         }
-        Add(owner, "rIdPayload1", new byte[] { 1, 2, 3, 4 });
-        Add(owner, "rIdPayload2", new byte[] { 5, 6, 7 });
-        return new Fixture(document, inspect, open);
+        var word = WordDocument.Load(new MemoryStream(bytes.ToArray()));
+        return new Fixture(word, word.InspectEmbeddedPayloads, word.OpenEmbeddedPayload);
     }
 
     private static Fixture CreateWorkbook() {
