@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
     private static WordParagraph CreateNativeImplicitRunningParagraph(WordHeaderFooter story) =>
-        story.Document.ParagraphView(WordConverterNodes.CreateDetachedParagraph());
+        story.Document.ParagraphView(WordConverterNodes.CreateDetachedParagraph(story.Node()));
 
     private static void ConfigureNativeImplicitRunningStories(PdfCore.PdfPageBuilder page, WordSection section,
         WordPdfExportOptions? options, NativeFontMap fontMap,

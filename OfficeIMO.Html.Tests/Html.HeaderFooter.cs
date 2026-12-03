@@ -29,6 +29,21 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Header_And_Footer_AddHtml_Find_Their_Section_Without_Opening_The_Sdk_Package() {
+            using WordDocument document = WordDocument.Create();
+            document.Sections.Last().PageSetup.Header.AddHtml(OfficeIMO.Html.HtmlConversionDocument.Parse("<p>Header content</p>"));
+            document.Sections.Last().PageSetup.Footer.AddHtml(OfficeIMO.Html.HtmlConversionDocument.Parse("<p>Footer content</p>"));
+            Assert.Empty(document.OpenXmlSdkFallbacks);
+
+            using var ms = new System.IO.MemoryStream();
+            document.Save(ms);
+            ms.Position = 0;
+            using var docx = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(ms, false);
+            Assert.Contains("Header content", docx.MainDocumentPart!.HeaderParts.Single().RootElement!.InnerText);
+            Assert.Contains("Footer content", docx.MainDocumentPart.FooterParts.Single().RootElement!.InnerText);
+        }
+
+        [Fact]
         public void Footer_AddHtml_PlacesContentInFooter() {
             using WordDocument document = WordDocument.Create();
             document.Sections.Last().PageSetup.Footer.AddHtml(OfficeIMO.Html.HtmlConversionDocument.Parse("<p>Footer content</p>"));

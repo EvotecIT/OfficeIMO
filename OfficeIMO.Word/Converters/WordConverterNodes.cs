@@ -1,11 +1,7 @@
 using System.Runtime.CompilerServices;
-using DocumentFormat.OpenXml;
 using OfficeIMO.Core.Internal.OpenXml;
-using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using W = DocumentFormat.OpenXml.Wordprocessing;
-using Wps = DocumentFormat.OpenXml.Office2010.Word.DrawingShape;
 
 namespace OfficeIMO.Word;
 
@@ -15,39 +11,30 @@ namespace OfficeIMO.Word;
 /// <see cref="OpenXml.WordXml"/> only, so they name no Open XML SDK type.
 /// </summary>
 /// <remarks>
-/// While the model keeps SDK elements, every handle here wraps the SDK element, which opens the SDK package as the
-/// model's own members do; handles from different accessors then compare equal when they are the same element. This
-/// file is the converters' only path to the SDK: it shrinks as the model moves to OfficeIMO's own tree.
+/// Every member reads OfficeIMO's own package while the document holds one. A document the SDK package holds is read
+/// through the <c>Sdk</c> helpers in <c>OpenXmlSdk/WordConverterNodes.OpenXmlSdk.cs</c>, which go with that package.
 /// </remarks>
 internal static partial class WordConverterNodes {
-    // Every adapter wraps the model's SDK element through Wrap. Once the engine holds an element as an OfficeXmlNode,
-    // the overload below turns the old wrapping call into a build error, instead of a node boxed as an SDK element.
-    private static OfficeXmlNode Wrap(object? sdkElement) => OfficeXmlNode.FromSdk(sdkElement);
-
-    [Obsolete("The model already holds this element as an OfficeXmlNode: return it instead of wrapping it.", error: true)]
-    private static OfficeXmlNode Wrap(OfficeXmlNode node) => node;
 
     // ---- Document parts -------------------------------------------------------------------------------------------
 
     /// <summary>The <c>w:document</c> element.</summary>
     internal static OfficeXmlNode DocumentNode(this WordDocument document) =>
-        OwnedModelOf(document) is { } model ? OwnedDocumentNode(model) : Wrap(document._document);
+        OwnedModelOf(document) is { } model ? OwnedDocumentNode(model) : SdkDocumentNode(document);
 
     /// <summary>The <c>w:body</c> element, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode BodyNode(this WordDocument document) =>
-        OwnedModelOf(document) is { } model ? OwnedBodyNode(model) : Wrap(document._document?.Body);
+        OwnedModelOf(document) is { } model ? OwnedBodyNode(model) : SdkBodyNode(document);
 
     /// <summary>The body of the main part's current root, which follows a root the caller replaced, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode MainBodyNode(this WordDocument document) =>
-        OwnedModelOf(document) is { } model ? OwnedBodyNode(model) : Wrap(document.TryGetBodyRoot());
-
-    private static MainDocumentPart? Main(WordDocument? document) => document?._wordprocessingDocument?.MainDocumentPart;
+        OwnedModelOf(document) is { } model ? OwnedBodyNode(model) : SdkMainBodyNode(document);
 
     /// <summary>The <c>w:settings</c> root, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode SettingsNode(this WordDocument? document) =>
         OwnedModelOf(document) != null
             ? OwnedMainPartRoot(document!, WordPackageView.SettingsRelationshipType, WordXml.W, "settings")
-            : Wrap(Main(document)?.DocumentSettingsPart?.Settings);
+            : SdkSettingsNode(document);
 
     /// <summary>
     /// The <c>w:styles</c> root, or <see cref="OfficeXmlNode.None"/>. Reading it loads the whole styles part; style
@@ -57,63 +44,63 @@ internal static partial class WordConverterNodes {
     internal static OfficeXmlNode StylesNode(this WordDocument? document) =>
         OwnedModelOf(document) != null
             ? OwnedMainPartRoot(document!, WordPackageView.StylesRelationshipType, WordXml.W, "styles")
-            : Wrap(Main(document)?.StyleDefinitionsPart?.Styles);
+            : SdkStylesNode(document);
 
     /// <summary>Whether the document has a styles part, without loading it.</summary>
     internal static bool HasStylesPart(this WordDocument? document) => OwnedModelOf(document) != null
         ? OwnedMainHasPart(document!, WordPackageView.StylesRelationshipType)
-        : Main(document)?.StyleDefinitionsPart != null;
+        : SdkHasStylesPart(document);
 
     /// <summary>The <c>w:numbering</c> root, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode NumberingNode(this WordDocument? document) =>
         OwnedModelOf(document) != null
             ? OwnedMainPartRoot(document!, WordPackageView.NumberingRelationshipType, WordXml.W, "numbering")
-            : Wrap(Main(document)?.NumberingDefinitionsPart?.Numbering);
+            : SdkNumberingNode(document);
 
     /// <summary>The <c>w:footnotes</c> root, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode FootnotesNode(this WordDocument? document) =>
         OwnedModelOf(document) != null
             ? OwnedMainPartRoot(document!, WordPackageView.FootnotesRelationshipType, WordXml.W, "footnotes")
-            : Wrap(Main(document)?.FootnotesPart?.Footnotes);
+            : SdkFootnotesNode(document);
 
     /// <summary>The <c>w:endnotes</c> root, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode EndnotesNode(this WordDocument? document) =>
         OwnedModelOf(document) != null
             ? OwnedMainPartRoot(document!, WordPackageView.EndnotesRelationshipType, WordXml.W, "endnotes")
-            : Wrap(Main(document)?.EndnotesPart?.Endnotes);
+            : SdkEndnotesNode(document);
 
     /// <summary>The <c>w:comments</c> root, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode CommentsNode(this WordDocument? document) =>
         OwnedModelOf(document) != null
             ? OwnedMainPartRoot(document!, WordPackageView.CommentsRelationshipType, WordXml.W, "comments")
-            : Wrap(Main(document)?.WordprocessingCommentsPart?.Comments);
+            : SdkCommentsNode(document);
 
     /// <summary>The <c>w:fonts</c> root of the font table, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode FontTableNode(this WordDocument? document) =>
         OwnedModelOf(document) != null
             ? OwnedMainPartRoot(document!, WordPackageView.FontTableRelationshipType, WordXml.W, "fonts")
-            : Wrap(Main(document)?.FontTablePart?.Fonts);
+            : SdkFontTableNode(document);
 
     /// <summary>The <c>a:theme</c> root, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode ThemeNode(this WordDocument? document) =>
         OwnedModelOf(document) != null
             ? OwnedMainPartRoot(document!, WordPackageView.ThemeRelationshipType, WordXml.A, "theme")
-            : Wrap(Main(document)?.ThemePart?.Theme);
+            : SdkThemeNode(document);
 
     // ---- Parts and relationships ----------------------------------------------------------------------------------
 
     /// <summary>The root element of the part that holds <paramref name="element"/>.</summary>
     internal static OfficeXmlNode PartRoot(this OfficeXmlNode element) =>
-        element.Tree != null ? OwnedPartRoot(element) : Wrap((PartOf(element))?.RootElement);
+        element.Tree != null ? OwnedPartRoot(element) : SdkPartRoot(element);
 
     /// <summary>The root element of the part <paramref name="relationshipId"/> names from the part that holds <paramref name="element"/>.</summary>
     internal static OfficeXmlNode RelatedPartRoot(this OfficeXmlNode element, string? relationshipId) =>
-        element.Tree != null ? OwnedRelatedPart(element, relationshipId)?.Root ?? default : Wrap(RelatedPart(element, relationshipId)?.RootElement);
+        element.Tree != null ? OwnedRelatedPart(element, relationshipId)?.Root ?? default : SdkRelatedPartRoot(element, relationshipId);
 
     /// <summary>The root element of the part <paramref name="relationshipId"/> names from the main document part.</summary>
     internal static OfficeXmlNode RelatedPartRoot(this WordDocument document, string? relationshipId) => OwnedModelOf(document) != null
         ? string.IsNullOrEmpty(relationshipId) ? default : WordPackageView.For(document).Main?.GetPartById(relationshipId!)?.Root ?? default
-        : Wrap(TryGetPart(Main(document), relationshipId)?.RootElement);
+        : SdkRelatedPartRoot(document, relationshipId);
 
     /// <summary>
     /// Whether <paramref name="relationshipId"/> names an image part from the part that holds <paramref name="element"/>;
@@ -129,36 +116,7 @@ internal static partial class WordConverterNodes {
             bytes = ReadOwnedPartBytes(ownedPart, maxBytes);
             return true;
         }
-        if (RelatedPart(element, relationshipId) is not ImagePart part) return false;
-        bytes = ReadPartBytes(part, maxBytes);
-        return true;
-    }
-
-    private static byte[]? ReadPartBytes(OpenXmlPart? part, long maxBytes) {
-        if (part == null || maxBytes < 0L) return null;
-        using Stream stream = part.GetStream(FileMode.Open, FileAccess.Read);
-        if (stream.CanSeek && stream.Length > maxBytes) return null;
-        using var copy = new MemoryStream();
-        byte[] buffer = new byte[81920];
-        long total = 0L;
-        int read;
-        while ((read = stream.Read(buffer, 0, buffer.Length)) > 0) {
-            total += read;
-            if (total > maxBytes) return null;
-            copy.Write(buffer, 0, read);
-        }
-        return copy.ToArray();
-    }
-
-    private static OpenXmlPart? PartOf(OfficeXmlNode element) =>
-        element.SdkElement is { } sdk ? OfficeSdkXml.PartOf(sdk) as OpenXmlPart : null;
-
-    private static OpenXmlPart? RelatedPart(OfficeXmlNode element, string? relationshipId) =>
-        TryGetPart(PartOf(element), relationshipId);
-
-    private static OpenXmlPart? TryGetPart(OpenXmlPart? part, string? relationshipId) {
-        if (part == null || string.IsNullOrEmpty(relationshipId)) return null;
-        return part.TryGetPartById(relationshipId!, out OpenXmlPart? related) ? related : null;
+        return SdkTryGetRelatedImagePartBytes(element, relationshipId, maxBytes, out bytes);
     }
 
     // ---- Model objects --------------------------------------------------------------------------------------------
@@ -289,11 +247,6 @@ internal static partial class WordConverterNodes {
 
     // ---- Run content ----------------------------------------------------------------------------------------------
 
-    /// <summary>The run's direct content with the active markup-compatibility branch selected.</summary>
-    internal static IEnumerable<OfficeXmlNode> EffectiveRunContentNodes(this WordParagraph paragraph) {
-        foreach (OpenXmlElement child in paragraph.EnumerateEffectiveRunContent()) yield return Wrap(child);
-    }
-
     /// <summary>The source children a run view projects, or null when it shows the whole source run.</summary>
     internal static IReadOnlyList<OfficeXmlNode>? VisibleRunSourceChildNodes(this WordParagraph paragraph) =>
         paragraph.VisibleRunSourceChildren;
@@ -326,7 +279,7 @@ internal static partial class WordConverterNodes {
     /// </summary>
     internal static bool IsModelElement(this OfficeXmlNode element) {
         if (!element.Exists) return false;
-        if (element.Tree == null) return element.SdkElement is not OpenXmlUnknownElement;
+        if (element.Tree == null) return SdkIsModelElement(element);
         for (OfficeXmlNode current = element; !current.IsNone; current = current.Parent) {
             int namespaceId = current.NamespaceId;
             if (namespaceId != OfficeXmlNamespaces.None && namespaceId < OfficeXmlNamespaces.FirstDynamic) continue;
@@ -337,22 +290,6 @@ internal static partial class WordConverterNodes {
     }
 
     private const string OfficeExtensionNamespacePrefix = "http://schemas.microsoft.com/office/";
-
-    internal static OfficeXmlNode CloneSdkShell(OfficeXmlNode element) =>
-        Wrap(((OpenXmlElement)element.SdkElement!).CloneNode(deep: false));
-
-    internal static bool HasSdkAnnotations(OfficeXmlNode element) =>
-        element.SdkElement is OpenXmlElement sdk && sdk.ChildElements.Any(child => child is OpenXmlMiscNode);
-
-    internal static void UnwrapSdkNode(OfficeXmlNode node) {
-        var element = (OpenXmlElement)node.SdkElement!;
-        OpenXmlElement parent = element.Parent!;
-        foreach (OpenXmlElement child in element.ChildElements.ToArray()) {
-            child.Remove();
-            parent.InsertBefore(child, element);
-        }
-        element.Remove();
-    }
 
     /// <summary>
     /// The <c>w:</c> descendants named <paramref name="localName"/> the model can wrap, in document order: the elements
@@ -367,13 +304,14 @@ internal static partial class WordConverterNodes {
         if (paragraph.Tree is { } tree)
             return WordParagraph.CreateOwned(document, tree, paragraph.Node, bookmark: bookmarkStart.Node);
 
-        WordParagraph view = WordParagraph.Wrap(document, paragraph);
-        if (bookmarkStart.SdkElement is W.BookmarkStart start) view._bookmarkStart = start;
-        return view;
+        return SdkParagraphView(document, paragraph, bookmarkStart);
     }
 
-    /// <summary>A paragraph object over a new, detached, empty <c>w:p</c>.</summary>
-    internal static WordParagraph CreateDetachedParagraphView(this WordDocument document) => new(document, new W.Paragraph());
+    /// <summary>A paragraph object over a new, empty <c>w:p</c> of the document's main part that the part doesn't hold.</summary>
+    internal static WordParagraph CreateDetachedParagraphView(this WordDocument document) =>
+        OwnedModelOf(document) != null
+            ? document.ParagraphView(CreateDetachedParagraph(document.DocumentNode()))
+            : SdkCreateDetachedParagraphView(document);
 
     /// <summary>
     /// A run object over <paramref name="run"/> in <paramref name="paragraph"/>, optionally inside a hyperlink and
@@ -390,18 +328,14 @@ internal static partial class WordConverterNodes {
             view.VisibleRunSourceChildren = visibleRunSourceChildren;
             return view;
         }
-        return new(document, (W.Paragraph)paragraph.SdkElement!, (W.Run)run.SdkElement!) {
-            _hyperlink = (W.Hyperlink?)hyperlink.SdkElement,
-            VisibleRunNode = visibleRun,
-            VisibleRunSourceChildren = visibleRunSourceChildren
-        };
+        return SdkRunView(document, paragraph, run, hyperlink, visibleRun, visibleRunSourceChildren);
     }
 
     /// <summary>A paragraph object over an inline content control in <paramref name="paragraph"/>.</summary>
     internal static WordParagraph SdtRunView(this WordDocument document, OfficeXmlNode paragraph, OfficeXmlNode sdtRun) =>
         paragraph.Tree != null
             ? WordParagraph.WrapContentControl(document, paragraph, sdtRun)
-            : new(document, (W.Paragraph)paragraph.SdkElement!, (W.SdtRun)sdtRun.SdkElement!);
+            : SdkSdtRunView(document, paragraph, sdtRun);
 
     /// <summary>
     /// A paragraph object for the paragraph mark: a detached run that carries a copy of the mark's run properties,
@@ -418,12 +352,7 @@ internal static partial class WordConverterNodes {
             }
             return WordParagraph.CreateOwned(paragraph._document, tree, paragraphNode.Node, run.Node);
         }
-        var properties = new W.RunProperties();
-        W.ParagraphMarkRunProperties? mark = paragraph._paragraph.ParagraphProperties?.ParagraphMarkRunProperties;
-        if (mark != null) {
-            foreach (OpenXmlElement property in mark.ChildElements) properties.Append(property.CloneNode(true));
-        }
-        return new WordParagraph(paragraph._document, paragraph._paragraph, new W.Run(properties));
+        return SdkParagraphMarkRunView(paragraph);
     }
 
     /// <summary>
@@ -431,11 +360,14 @@ internal static partial class WordConverterNodes {
     /// reference localized as the document stores it, for measuring the formatting a style gives.
     /// </summary>
     internal static WordParagraph CreateDetachedStyledParagraph(this WordDocument document, string styleId, string text) {
-        var paragraph = new W.Paragraph(
-            new W.ParagraphProperties(new W.ParagraphStyleId { Val = styleId }),
-            new W.Run(new W.Text(text)));
-        document.LocalizeBuiltInStyleReferences(Wrap(paragraph));
-        return new WordParagraph(document, paragraph, paragraph.GetFirstChild<W.Run>()!);
+        if (OwnedModelOf(document) == null) return SdkCreateDetachedStyledParagraph(document, styleId, text);
+        OfficeXmlNode paragraph = CreateDetachedParagraph(document.DocumentNode());
+        OfficeXmlNode properties = paragraph.Append(paragraph.CreateElement(WordXml.W, "pPr"));
+        properties.Append(properties.CreateElement(WordXml.W, "pStyle")).SetAttribute(WordXml.W, "val", styleId);
+        OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(WordXml.W, "r"));
+        run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText(text);
+        document.LocalizeBuiltInStyleReferences(paragraph);
+        return document.RunView(paragraph, run);
     }
 
     /// <summary>The canonical paragraph views of a <c>w:p</c>, bookmarks included.</summary>
@@ -446,7 +378,7 @@ internal static partial class WordConverterNodes {
         CancellationToken cancellationToken) =>
         paragraph.Tree != null
             ? WordOwnedParagraphs.ProjectParagraph(document, paragraph)
-            : WordSection.ConvertParagraphToWordParagraphs(document, (W.Paragraph)paragraph.SdkElement!, cancellationToken: cancellationToken);
+            : SdkConvertParagraphNodeToWordParagraphs(document, paragraph, cancellationToken);
 
     /// <summary>A table object for a <c>w:tbl</c>.</summary>
     internal static WordTable CreateTable(WordDocument document, OfficeXmlNode table) => new(document, table);
@@ -475,19 +407,36 @@ internal static partial class WordConverterNodes {
 
     // ---- Detached elements ----------------------------------------------------------------------------------------
 
-    /// <summary>A new, detached, empty <c>w:p</c>.</summary>
-    internal static OfficeXmlNode CreateDetachedParagraph() => Wrap(new W.Paragraph());
+    // A detached element is built in the tree of the element it will go under or be read with (context), so inserting it
+    // there moves it rather than copying it, and a paragraph object over it reads the document's own package. Without
+    // a context it is built in a small tree of its own, which an insertion copies into the target part. A context the
+    // SDK holds gets the SDK's typed element, as the SDK expects for its own children.
 
-    /// <summary>A new, detached, empty <c>w:r</c>.</summary>
-    internal static OfficeXmlNode CreateDetachedRun() => Wrap(new W.Run());
+    private static bool IsSdkContext(OfficeXmlNode context) => context.Tree == null && context.Exists;
 
-    /// <summary>A new, detached <c>w:t</c> holding <paramref name="text"/> with spaces preserved.</summary>
-    internal static OfficeXmlNode CreateDetachedPreservedText(string text) =>
-        Wrap(new W.Text(text) { Space = SpaceProcessingModeValues.Preserve });
+    /// <summary>A new, empty <c>w:p</c> in the part that holds <paramref name="context"/>, which the part doesn't hold.</summary>
+    internal static OfficeXmlNode CreateDetachedParagraph(OfficeXmlNode context = default) =>
+        IsSdkContext(context) ? SdkCreateDetachedParagraph() : context.CreateElement(WordXml.W, "p");
+
+    /// <summary>A new, empty <c>w:r</c> in the part that holds <paramref name="context"/>, which the part doesn't hold.</summary>
+    internal static OfficeXmlNode CreateDetachedRun(OfficeXmlNode context = default) =>
+        IsSdkContext(context) ? SdkCreateDetachedRun() : context.CreateElement(WordXml.W, "r");
+
+    /// <summary>
+    /// A new <c>w:t</c> holding <paramref name="text"/> with spaces preserved, in the part that holds
+    /// <paramref name="context"/>, which the part doesn't hold.
+    /// </summary>
+    internal static OfficeXmlNode CreateDetachedPreservedText(string text, OfficeXmlNode context = default) {
+        if (IsSdkContext(context)) return SdkCreateDetachedPreservedText(text);
+        OfficeXmlNode node = context.CreateElement(WordXml.W, "t");
+        node.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
+        node.SetInnerText(text);
+        return node;
+    }
 
     /// <summary>A detached copy of the element with its attributes and no children, as the SDK's <c>CloneNode(false)</c>.</summary>
     internal static OfficeXmlNode CloneShallow(this OfficeXmlNode element) {
-        if (element.SdkElement is OpenXmlElement sdk) return Wrap(sdk.CloneNode(false));
+        if (element.Tree == null && element.Exists) return SdkCloneShallow(element);
         OfficeXmlNode copy = element.Clone();
         for (OfficeXmlNode child = copy.FirstChild; !child.IsNone; child = copy.FirstChild) child.Remove();
         return copy;
@@ -506,8 +455,7 @@ internal static partial class WordConverterNodes {
             WordPartView? part = WordPackageView.PartContaining(document, source);
             return part == null ? NoScope.Instance : WordPackageView.UseDetachedOwner(root, part);
         }
-        return WordPartOwnership.UseDetachedOwner((OpenXmlElement)root.SdkElement!,
-            WordPartOwnership.Resolve(document, (OpenXmlElement)source.SdkElement!));
+        return SdkUseDetachedOwner(root, document, source);
     }
 
     private sealed class NoScope : IDisposable {
@@ -558,15 +506,15 @@ internal static partial class WordConverterNodes {
     /// cell-placeholder checks see those nodes too.
     /// </summary>
     internal static List<OfficeXmlNode> ChildNodesIncludingMarkup(OfficeXmlNode element) =>
-        element.SdkElement is OpenXmlElement sdk ? sdk.ChildElements.Select(child => Wrap(child)).ToList() : element.Elements().ToList();
+        element.Tree == null && element.Exists ? SdkChildNodesIncludingMarkup(element) : element.Elements().ToList();
 
     /// <summary>The first child, an XML comment or processing instruction included.</summary>
     internal static OfficeXmlNode FirstChildIncludingMarkup(OfficeXmlNode element) =>
-        element.SdkElement is OpenXmlElement sdk ? Wrap(sdk.FirstChild) : element.FirstChild;
+        element.Tree == null && element.Exists ? SdkFirstChildIncludingMarkup(element) : element.FirstChild;
 
     /// <summary>The next sibling, an XML comment or processing instruction included.</summary>
     internal static OfficeXmlNode NextSiblingIncludingMarkup(OfficeXmlNode element) =>
-        element.SdkElement is OpenXmlElement sdk ? Wrap(sdk.NextSibling()) : element.NextSibling;
+        element.Tree == null && element.Exists ? SdkNextSiblingIncludingMarkup(element) : element.NextSibling;
 
     /// <summary>
     /// Whether an XML comment or processing instruction sits right before <paramref name="element"/>. The owned tree
@@ -597,15 +545,7 @@ internal static partial class WordConverterNodes {
     /// return, each as the model types it (a <c>w:tab</c> tab stop is not a tab character). Null for anything else.
     /// </summary>
     internal static string? CodeRunChildText(OfficeXmlNode child) {
-        if (child.SdkElement is { } sdk) {
-            return sdk switch {
-                W.Text text => text.Text,
-                W.TabChar => "\t",
-                W.Break lineBreak when lineBreak.Type == null || lineBreak.Type.Value == W.BreakValues.TextWrapping => "\n",
-                W.CarriageReturn => "\n",
-                _ => null
-            };
-        }
+        if (child.Tree == null && child.Exists) return SdkCodeRunChildText(child);
         if (child.NamespaceId != WordXml.W) return null;
         return child.LocalName switch {
             "t" => child.InnerText,
@@ -622,11 +562,11 @@ internal static partial class WordConverterNodes {
     /// leaves out for the PDF converter.
     /// </summary>
     internal static bool IsInlineContentControl(OfficeXmlNode element) =>
-        element.SdkElement is { } sdk ? sdk is W.SdtRun : OpenXml.WordXml.IsRunContentControl(element);
+        element.Tree == null && element.Exists ? SdkIsInlineContentControl(element) : OpenXml.WordXml.IsRunContentControl(element);
 
     /// <summary>Whether the element is a block content control as the model types it (<c>SdtBlock</c>).</summary>
     internal static bool IsBlockContentControl(OfficeXmlNode element) =>
-        element.SdkElement is { } sdk ? sdk is W.SdtBlock : element.ContentControlLevel() == OpenXml.WordContentControlLevel.Block;
+        element.Tree == null && element.Exists ? SdkIsBlockContentControl(element) : element.ContentControlLevel() == OpenXml.WordContentControlLevel.Block;
 
     /// <summary>Whether the element backs the equation, as <see cref="WordEquation.IsBackingElement"/>.</summary>
     internal static bool IsBackingNode(this WordEquation equation, OfficeXmlNode element) =>
@@ -674,17 +614,22 @@ internal static partial class WordConverterNodes {
 
     /// <summary>
     /// The detached default separator (or continuation separator) story Word uses when the part registers none: one
-    /// single-spaced paragraph holding the mark. The package is not changed.
+    /// single-spaced paragraph holding the mark, built in the part that holds <paramref name="context"/>. The package
+    /// is not changed.
     /// </summary>
-    internal static OfficeXmlNode CreateImplicitNoteSeparatorStory(bool endnote, bool continuation) {
-        W.FootnoteEndnoteType story = endnote ? new W.Endnote() : new W.Footnote();
-        story.Type = continuation ? W.FootnoteEndnoteValues.ContinuationSeparator : W.FootnoteEndnoteValues.Separator;
-        story.Id = continuation ? 0 : -1;
-        OpenXmlElement mark = continuation ? new W.ContinuationSeparatorMark() : new W.SeparatorMark();
-        story.Append(new W.Paragraph(
-            new W.ParagraphProperties(new W.SpacingBetweenLines { Line = "240", LineRule = W.LineSpacingRuleValues.Auto }),
-            new W.Run(mark)));
-        return Wrap(story);
+    internal static OfficeXmlNode CreateImplicitNoteSeparatorStory(bool endnote, bool continuation, OfficeXmlNode context = default) {
+        if (IsSdkContext(context)) return SdkCreateImplicitNoteSeparatorStory(endnote, continuation);
+        OfficeXmlNode story = context.CreateElement(WordXml.W, endnote ? "endnote" : "footnote");
+        story.SetAttribute(WordXml.W, "type", continuation ? "continuationSeparator" : "separator");
+        story.SetAttribute(WordXml.W, "id", continuation ? "0" : "-1");
+        OfficeXmlNode paragraph = story.Append(story.CreateElement(WordXml.W, "p"));
+        OfficeXmlNode properties = paragraph.Append(paragraph.CreateElement(WordXml.W, "pPr"));
+        OfficeXmlNode spacing = properties.Append(properties.CreateElement(WordXml.W, "spacing"));
+        spacing.SetAttribute(WordXml.W, "line", "240");
+        spacing.SetAttribute(WordXml.W, "lineRule", "auto");
+        OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(WordXml.W, "r"));
+        run.Append(run.CreateElement(WordXml.W, continuation ? "continuationSeparator" : "separator"));
+        return story;
     }
 
     // ---- Formatting -----------------------------------------------------------------------------------------------
@@ -764,23 +709,12 @@ internal static partial class WordConverterNodes {
     internal static OfficeXmlNode PackageThemeNode(this OfficeXmlNode element) =>
         element.Tree != null
             ? WordPackageView.OwnedPartContaining(element)?.Package.Main?.FirstPart(WordPackageView.ThemeRelationshipType)?.RootNamed(WordXml.A, "theme") ?? default
-            : PartOf(element)?.OpenXmlPackage is WordprocessingDocument document
-            ? Wrap(document.MainDocumentPart?.ThemePart?.Theme)
-            : default;
+            : SdkPackageThemeNode(element);
 
     /// <summary>The <c>w:hdr</c> roots of the header parts, then the <c>w:ftr</c> roots of the footer parts.</summary>
     internal static IReadOnlyList<OfficeXmlNode> HeaderFooterRootNodes(this WordDocument document) {
         if (OwnedModelOf(document) != null) return OwnedHeaderFooterRoots(document).Select(root => root.Root).ToList();
-        var roots = new List<OfficeXmlNode>();
-        MainDocumentPart? main = Main(document);
-        if (main == null) return roots;
-        foreach (HeaderPart part in main.HeaderParts) {
-            if (part.Header is { } header) roots.Add(Wrap(header));
-        }
-        foreach (FooterPart part in main.FooterParts) {
-            if (part.Footer is { } footer) roots.Add(Wrap(footer));
-        }
-        return roots;
+        return SdkHeaderFooterRootsWithRelationshipIds(document).Select(root => root.Root).ToList();
     }
 
     /// <summary>
@@ -789,9 +723,7 @@ internal static partial class WordConverterNodes {
     /// </summary>
     internal static Uri? ExternalHyperlinkTarget(this WordParagraph paragraph, string? relationshipId) {
         if (paragraph.ParagraphNode.Tree != null) return OwnedExternalHyperlinkTarget(paragraph, relationshipId);
-        HyperlinkRelationship? relationship = WordHyperLink.FindHyperlinkRelationship(
-            WordHyperLink.ResolveRelationshipPart(paragraph._document, paragraph._paragraph), relationshipId);
-        return relationship is { IsExternal: true } ? relationship.Uri : null;
+        return SdkExternalHyperlinkTarget(paragraph, relationshipId);
     }
 
     /// <summary>Writes a copy of the document's package to <paramref name="destination"/>, unchanged and without saving.</summary>
@@ -800,52 +732,10 @@ internal static partial class WordConverterNodes {
             model.Save(destination);
             return;
         }
-        using (document._wordprocessingDocument.Clone(destination, true)) {
-        }
-    }
-
-    internal static void ResolveParagraphInsertNodes(WordParagraph anchor, WordParagraph content,
-        out OfficeXmlNode anchorNode, out OfficeXmlNode contentNode) {
-        anchorNode = Wrap(anchor._paragraph);
-        contentNode = Wrap(content._paragraph);
-    }
-
-    /// <summary>Whether a package read failed on a part relationship layout the package reader rejects.</summary>
-    internal static bool IsPackageReadException(Exception exception) => exception is OpenXmlPackageException;
-
-    // ---- Helpers --------------------------------------------------------------------------------------------------
-
-    private static string? EnumToken<T>(T? value) where T : struct, IEnumValue => value.HasValue ? value.Value.Value : null;
-
-    private static List<OfficeXmlNode> ToNodes(IReadOnlyList<OpenXmlElement> elements) {
-        var nodes = new List<OfficeXmlNode>(elements.Count);
-        foreach (OpenXmlElement element in elements) nodes.Add(Wrap(element));
-        return nodes;
-    }
-
-    private static List<OpenXmlElement> ToElements(IReadOnlyList<OfficeXmlNode> nodes) {
-        var elements = new List<OpenXmlElement>(nodes.Count);
-        foreach (OfficeXmlNode node in nodes) elements.Add((OpenXmlElement)node.SdkElement!);
-        return elements;
+        SdkClonePackage(document, destination);
     }
 
     // ---- Word.Html (read) ---
-
-    /// <summary>
-    /// A style and its ancestors of the <c>w:type</c> token <paramref name="type"/> (<c>paragraph</c>, <c>character</c>,
-    /// <c>table</c>, <c>numbering</c>), as <see cref="WordStyleCatalog.EnumerateChain"/> reads them.
-    /// </summary>
-    internal static IEnumerable<OfficeXmlNode> StyleChainNodes(this WordStyleCatalog catalog, string? styleId, string type) {
-        foreach (OfficeXmlNode style in catalog.EnumerateChainNodes(styleId, StyleType(type))) yield return style;
-    }
-
-    private static W.StyleValues StyleType(string type) => type switch {
-        "paragraph" => W.StyleValues.Paragraph,
-        "character" => W.StyleValues.Character,
-        "table" => W.StyleValues.Table,
-        "numbering" => W.StyleValues.Numbering,
-        _ => new W.StyleValues(type)
-    };
 
     /// <summary>The first <c>w:style</c> with this identifier, as <see cref="WordStyleCatalog.FindById"/>.</summary>
     internal static OfficeXmlNode FindStyleNodeById(this WordStyleCatalog catalog, string? styleId) =>
@@ -901,105 +791,27 @@ internal static partial class WordConverterNodes {
             foreach (var owned in OwnedHtmlExportRoots(document, model, includeCustomProperties)) yield return owned;
             yield break;
         }
-        MainDocumentPart? mainPart = Main(document);
-        if (mainPart == null) yield break;
-        CustomFilePropertiesPart? customPropertiesPart = includeCustomProperties ? document._wordprocessingDocument.CustomFilePropertiesPart : null;
-        if (customPropertiesPart?.Properties is OpenXmlElement customProperties) {
-            yield return (Wrap(customProperties), customPropertiesPart.Uri.ToString(), 0);
-        }
-
-        foreach (WordFieldInventory.FieldRoot root in WordFieldInventory.EnumerateFieldRoots(mainPart)) {
-            yield return (Wrap(root.Root), root.PartUri, 0);
-        }
-        var chartUris = new HashSet<Uri>();
-        IEnumerable<OpenXmlPart> stories = new OpenXmlPart[] { mainPart }
-            .Concat(mainPart.HeaderParts).Concat(mainPart.FooterParts);
-        if (mainPart.FootnotesPart != null) stories = stories.Append(mainPart.FootnotesPart);
-        if (mainPart.EndnotesPart != null) stories = stories.Append(mainPart.EndnotesPart);
-        foreach (var story in stories) {
-            foreach (var chart in story.Parts.Select(relationship => relationship.OpenXmlPart)
-                .Where(part => part.ContentType.IndexOf("chart", StringComparison.OrdinalIgnoreCase) >= 0)) {
-                if (chartUris.Add(chart.Uri) && chart.RootElement is OpenXmlElement chartRoot)
-                    yield return (Wrap(chartRoot), chart.Uri.ToString(), 0);
-                foreach (var presentation in chart.Parts.Select(relationship => relationship.OpenXmlPart)
-                    .Where(part => part.ContentType.IndexOf("chart", StringComparison.OrdinalIgnoreCase) >= 0)) {
-                    if (chartUris.Add(presentation.Uri) && presentation.RootElement is OpenXmlElement presentationRoot)
-                        yield return (Wrap(presentationRoot), presentation.Uri.ToString(), 0);
-                }
-            }
-        }
-        if (mainPart.WordprocessingCommentsPart?.Comments is OpenXmlElement comments) {
-            yield return (Wrap(comments), mainPart.WordprocessingCommentsPart.Uri.ToString(), 0);
-        }
-        foreach (StylesPart? stylesPart in new StylesPart?[] { mainPart.StyleDefinitionsPart, mainPart.StylesWithEffectsPart }) {
-            if (stylesPart == null) continue;
-            if (WordStyleDefinitionsReader.TryCountElements(stylesPart) is long count) {
-                yield return (default, stylesPart.Uri.ToString(), count);
-            } else if (stylesPart.Styles is OpenXmlElement styles) {
-                yield return (Wrap(styles), stylesPart.Uri.ToString(), 0);
-            }
-        }
-        if (mainPart.NumberingDefinitionsPart?.Numbering is OpenXmlElement numbering) {
-            yield return (Wrap(numbering), mainPart.NumberingDefinitionsPart.Uri.ToString(), 0);
-        }
-        if (mainPart.ThemePart?.Theme is OpenXmlElement theme) {
-            yield return (Wrap(theme), mainPart.ThemePart.Uri.ToString(), 0);
-        }
-        if (mainPart.FontTablePart?.Fonts is OpenXmlElement fonts) {
-            yield return (Wrap(fonts), mainPart.FontTablePart.Uri.ToString(), 0);
-        }
-        if (mainPart.DocumentSettingsPart?.Settings is OpenXmlElement settings) {
-            yield return (Wrap(settings), mainPart.DocumentSettingsPart.Uri.ToString(), 0);
-        }
-        if (mainPart.WebSettingsPart?.WebSettings is OpenXmlElement webSettings) {
-            yield return (Wrap(webSettings), mainPart.WebSettingsPart.Uri.ToString(), 0);
-        }
+        foreach (var root in SdkHtmlExportRoots(document, includeCustomProperties)) yield return root;
     }
 
     /// <summary>The text of an element the SDK reads as a leaf text element (<c>w:t</c>, <c>w:instrText</c>, <c>m:t</c>, ...), or null for any other element.</summary>
     internal static string? LeafText(this OfficeXmlNode element) => element.Tree != null
         ? IsOwnedLeafText(element) ? element.InnerText : null
-        : element.SdkElement is OpenXmlLeafTextElement text ? text.Text : null;
+        : SdkLeafText(element);
 
     /// <summary>Whether the package holds a digital signature origin part.</summary>
     internal static bool HasDigitalSignatureOriginPart(this WordDocument document) => OwnedModelOf(document) != null
         ? WordPackageView.For(document).OwnedPackage.GetRelatedPartName(null, WordPackageModel.DigitalSignatureOriginRelationshipType) is { } origin &&
             WordPackageView.For(document).OwnedPackage.PartExists(origin)
-        : document._wordprocessingDocument.DigitalSignatureOriginPart != null;
-
-    /// <summary>Puts <paramref name="body"/> in place of the document's <c>w:body</c>.</summary>
-    internal static void SetBodyNode(this WordDocument document, OfficeXmlNode body) => document._document.Body = (W.Body)body.SdkElement!;
-
-    /// <summary>
-    /// Makes <paramref name="replacement"/> the root of the part <paramref name="currentRoot"/> (a <c>w:hdr</c>,
-    /// <c>w:ftr</c>, <c>w:footnotes</c>, <c>w:endnotes</c> or <c>w:comments</c>) belongs to. False when it belongs to none.
-    /// </summary>
-    internal static bool ReplacePartRootNode(OfficeXmlNode currentRoot, OfficeXmlNode replacement) {
-        switch (currentRoot.SdkElement) {
-            case W.Header { HeaderPart: { } part }: part.Header = (W.Header)replacement.SdkElement!; return true;
-            case W.Footer { FooterPart: { } part }: part.Footer = (W.Footer)replacement.SdkElement!; return true;
-            case W.Footnotes { FootnotesPart: { } part }: part.Footnotes = (W.Footnotes)replacement.SdkElement!; return true;
-            case W.Endnotes { EndnotesPart: { } part }: part.Endnotes = (W.Endnotes)replacement.SdkElement!; return true;
-            case W.Comments { WordprocessingCommentsPart: { } part }: part.Comments = (W.Comments)replacement.SdkElement!; return true;
-            default: return false;
-        }
-    }
-
-    /// <summary>Makes the header or footer object read <paramref name="root"/> (a <c>w:hdr</c> or <c>w:ftr</c>).</summary>
-    internal static void SetRootNode(this WordHeaderFooter headerFooter, OfficeXmlNode root) {
-        if (root.SdkElement is W.Header header) headerFooter._header = header;
-        else headerFooter._footer = (W.Footer)root.SdkElement!;
-    }
+        : SdkHasDigitalSignatureOriginPart(document);
 
     /// <summary>
     /// The identifier the main document part gives the header part (<paramref name="header"/>) or footer part of the
     /// story, or null when the story has no such part or the main part doesn't reference it.
     /// </summary>
     internal static string? MainPartRelationshipId(this WordHeaderFooter story, bool header) {
-        MainDocumentPart? main = Main(story.Document);
-        OpenXmlPart? part = header ? story._header?.HeaderPart : story._footer?.FooterPart;
-        if (main == null || part == null || !main.Parts.Any(relationship => ReferenceEquals(relationship.OpenXmlPart, part))) return null;
-        return main.GetIdOfPart(part);
+        if (OwnedModelOf(story.Document) == null) return SdkMainPartRelationshipId(story, header);
+        return OwnedMainPartRelationshipId(story, header);
     }
 
     /// <summary>The run properties the run's formatting reads, its content control's included, or <see cref="OfficeXmlNode.None"/>.</summary>
@@ -1038,7 +850,7 @@ internal static partial class WordConverterNodes {
     /// <summary>Attaches an in-memory annotation object to the element; it isn't written to the document.</summary>
     internal static void AddAnnotation(this OfficeXmlNode element, object annotation) {
         if (element.Tree is not { } tree) {
-            ((OpenXmlElement)element.SdkElement!).AddAnnotation(annotation);
+            SdkAddAnnotation(element, annotation);
             return;
         }
         Dictionary<int, List<object>> annotations = OwnedAnnotations.GetOrCreateValue(tree);
@@ -1053,12 +865,12 @@ internal static partial class WordConverterNodes {
     internal static T? Annotation<T>(this OfficeXmlNode element) where T : class => element.Tree is { } tree
         ? OwnedAnnotations.TryGetValue(tree, out var annotations) && annotations.TryGetValue(element.Node, out var nodeAnnotations)
             ? nodeAnnotations.OfType<T>().FirstOrDefault() : null
-        : (element.SdkElement as OpenXmlElement)?.Annotation<T>();
+        : SdkAnnotation<T>(element);
 
     /// <summary>Removes the element's annotations of type <typeparamref name="T"/>.</summary>
     internal static void RemoveAnnotations<T>(this OfficeXmlNode element) where T : class {
         if (element.Tree is not { } tree) {
-            (element.SdkElement as OpenXmlElement)?.RemoveAnnotations<T>();
+            SdkRemoveAnnotations<T>(element);
         } else if (OwnedAnnotations.TryGetValue(tree, out var annotations) && annotations.TryGetValue(element.Node, out var nodeAnnotations)) {
             nodeAnnotations.RemoveAll(annotation => annotation is T);
             if (nodeAnnotations.Count == 0) annotations.Remove(element.Node);
@@ -1113,12 +925,6 @@ internal static partial class WordConverterNodes {
     internal static OfficeXmlNode HorizontalPositionNode(this WordImage image) => image.PositionNode(horizontal: true, required: true);
 
     // ---- Word.Markdown ---
-
-    /// <summary>
-    /// The identifier of the first default style of the <c>w:type</c> token <paramref name="type"/>, as
-    /// <see cref="WordStyleCatalog.DefaultStyleId"/> reads it.
-    /// </summary>
-    internal static string? DefaultStyleId(this WordStyleCatalog catalog, string type) => catalog.DefaultStyleId(StyleType(type));
 
     /// <summary>
     /// A detached <c>w:style</c> holding the theme's table body or header text defaults, as
@@ -1177,46 +983,32 @@ internal static partial class WordConverterNodes {
     /// </summary>
     internal static IReadOnlyList<(OfficeXmlNode Root, string RelationshipId)> HeaderFooterRootsWithRelationshipIds(this WordDocument document) {
         if (OwnedModelOf(document) != null) return OwnedHeaderFooterRoots(document);
-        var roots = new List<(OfficeXmlNode, string)>();
-        MainDocumentPart? main = Main(document);
-        if (main == null) return roots;
-        foreach (HeaderPart part in main.HeaderParts) {
-            if (part.Header is { } header) roots.Add((Wrap(header), main.GetIdOfPart(part)));
-        }
-        foreach (FooterPart part in main.FooterParts) {
-            if (part.Footer is { } footer) roots.Add((Wrap(footer), main.GetIdOfPart(part)));
-        }
-        return roots;
+        return SdkHeaderFooterRootsWithRelationshipIds(document);
     }
-
-    /// <summary>Adds the section's header of this type, as <see cref="WordHeadersAndFooters.AddHeaderReference"/>.</summary>
-    internal static void AddHeaderReference(WordDocument document, WordSection section, WordHeaderFooterType type) =>
-        WordHeadersAndFooters.AddHeaderReference(document, section, type.ToOpenXml());
-
-    /// <summary>Adds the section's footer of this type, as <see cref="WordHeadersAndFooters.AddFooterReference"/>.</summary>
-    internal static void AddFooterReference(WordDocument document, WordSection section, WordHeaderFooterType type) =>
-        WordHeadersAndFooters.AddFooterReference(document, section, type.ToOpenXml());
 
     /// <summary>The <c>w:styles</c> root, adding the styles part or an empty root when missing; None without a main part.</summary>
     internal static OfficeXmlNode GetOrAddStylesNode(this WordDocument document) {
-        if (OwnedModelOf(document) != null && document.StylesNode() is { Exists: true } owned) return owned;
-        MainDocumentPart? main = Main(document);
-        if (main == null) return default;
-        StyleDefinitionsPart part = main.StyleDefinitionsPart ?? main.AddNewPart<StyleDefinitionsPart>();
-        part.Styles ??= new W.Styles();
-        return Wrap(part.Styles);
+        if (OwnedModelOf(document) is not { } model) return SdkGetOrAddStylesNode(document);
+        if (document.StylesNode() is { Exists: true } styles) return styles;
+        model.StylesRoot(create: true);
+        return document.StylesNode();
     }
 
     /// <summary>A new, detached, empty <c>w:numbering</c> root.</summary>
-    internal static OfficeXmlNode CreateDetachedNumbering() => Wrap(new W.Numbering());
+    internal static OfficeXmlNode CreateDetachedNumbering() => OfficeXmlNode.None.CreateElement(WordXml.W, "numbering");
 
     /// <summary>
-    /// Makes the <c>w:numbering</c> <paramref name="numbering"/> the root of the numbering part, adding the part when
-    /// missing; a root that is already the part's stays as it is.
+    /// Makes the <c>w:numbering</c> <paramref name="numbering"/> the content of the numbering part, adding the part when
+    /// missing; a root that is already the part's stays as it is. The part's root keeps its namespace declarations.
     /// </summary>
     internal static void SetNumberingNode(this WordDocument document, OfficeXmlNode numbering) {
-        MainDocumentPart main = Main(document)!;
-        NumberingDefinitionsPart part = main.NumberingDefinitionsPart ?? main.AddNewPart<NumberingDefinitionsPart>();
-        if (!ReferenceEquals(part.Numbering, numbering.SdkElement)) part.Numbering = (W.Numbering)numbering.SdkElement!;
+        if (OwnedModelOf(document) == null) {
+            SdkSetNumberingNode(document, numbering);
+            return;
+        }
+        OfficeXmlNode root = document.GetNumberingNode(create: true);
+        if (root == numbering) return;
+        for (OfficeXmlNode child = root.FirstChild; !child.IsNone; child = root.FirstChild) child.Remove();
+        for (OfficeXmlNode child = numbering.FirstChild; !child.IsNone; child = child.NextSibling) root.Append(child.Clone());
     }
 }

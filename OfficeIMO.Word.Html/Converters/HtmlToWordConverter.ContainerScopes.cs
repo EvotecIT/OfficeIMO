@@ -215,7 +215,7 @@ namespace OfficeIMO.Word.Html {
 
         private static void InsertPageBreakAdjacentToTable(WordTable table, bool before) {
             OfficeXmlNode tableNode = table.Node();
-            OfficeXmlNode paragraph = CreatePageBreakParagraph();
+            OfficeXmlNode paragraph = CreatePageBreakParagraph(tableNode);
             if (before) {
                 tableNode.Parent.InsertBefore(paragraph, tableNode);
             } else {
@@ -223,9 +223,9 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        /// <summary>A detached <c>w:p</c> holding one run with a page break.</summary>
-        private static OfficeXmlNode CreatePageBreakParagraph() {
-            OfficeXmlNode paragraph = WordConverterNodes.CreateDetachedParagraph();
+        /// <summary>A detached <c>w:p</c> holding one run with a page break, in the part that holds <paramref name="context"/>.</summary>
+        private static OfficeXmlNode CreatePageBreakParagraph(OfficeXmlNode context) {
+            OfficeXmlNode paragraph = WordConverterNodes.CreateDetachedParagraph(context);
             OfficeXmlNode run = paragraph.Append(paragraph.CreateElement(WordXml.W, "r"));
             OfficeXmlNode pageBreak = run.Append(run.CreateElement(WordXml.W, "br"));
             pageBreak.SetAttribute(WordXml.W, "type", "page");

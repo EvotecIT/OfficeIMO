@@ -9,9 +9,11 @@ public static partial class WordPdfConverterExtensions {
     private static (OfficeXmlNode Separator, OfficeXmlNode ContinuationSeparator, OfficeXmlNode ContinuationNotice)
         ResolveNativeEndnoteStories(WordDocument document) {
         ISet<long> registered = GetNativeRegisteredNoteStories(document, "endnotePr", "endnote");
-        IEnumerable<OfficeXmlNode> source = document.EndnotesNode().WElements("endnote");
-        return (ResolveNativeLoadedNoteStory(source, registered, continuation: false, endnote: true),
-            ResolveNativeLoadedNoteStory(source, registered, continuation: true, endnote: true),
+        OfficeXmlNode endnotes = document.EndnotesNode();
+        IEnumerable<OfficeXmlNode> source = endnotes.WElements("endnote");
+        OfficeXmlNode context = endnotes.Exists ? endnotes : document.DocumentNode();
+        return (ResolveNativeLoadedNoteStory(source, registered, continuation: false, endnote: true, context),
+            ResolveNativeLoadedNoteStory(source, registered, continuation: true, endnote: true, context),
             FindNativeLoadedNoteStory(source, registered, "continuationNotice"));
     }
 

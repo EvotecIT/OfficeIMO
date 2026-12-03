@@ -71,7 +71,7 @@ namespace OfficeIMO.Word {
             }
             if (text.IndexOfAny(WordParagraph.SimpleRunUnsupportedCharacters) < 0) {
                 var paragraph = new WordParagraph(this, newParagraph: true, newRun: true);
-                paragraph.InlineRunNode.Append(WordConverterNodes.CreateDetachedPreservedText(text));
+                paragraph.InlineRunNode.Append(WordConverterNodes.CreateDetachedPreservedText(text, paragraph.InlineRunNode));
                 return AddParagraph(paragraph);
             }
 

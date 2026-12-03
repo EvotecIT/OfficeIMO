@@ -167,7 +167,7 @@ namespace OfficeIMO.Word.Markdown {
 
             private OfficeXmlNode InsertParagraphBeforeAnchor() {
                 // Built as a typed paragraph: created from a markup-compatibility branch it would be held untyped.
-                return _anchor.Parent.InsertBefore(WordConverterNodes.CreateDetachedParagraph(), _anchor);
+                return _anchor.Parent.InsertBefore(WordConverterNodes.CreateDetachedParagraph(_anchor), _anchor);
             }
         }
     }

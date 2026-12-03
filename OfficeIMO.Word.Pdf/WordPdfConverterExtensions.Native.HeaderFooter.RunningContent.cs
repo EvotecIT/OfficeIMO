@@ -435,7 +435,7 @@ public static partial class WordPdfConverterExtensions {
                 item.Run, item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
                 string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
-                OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text);
+                OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());
                 runs.Add(CreateNativeRunContentView(source, new[] { textNode }));
             } else if (item.SourceChild.Exists) {
                 runs.Add(CreateNativeRunContentView(source, new[] { item.SourceChild }));
