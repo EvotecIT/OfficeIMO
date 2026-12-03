@@ -384,8 +384,32 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        private static bool SameEntry(OfficeXmlNode first, OfficeXmlNode second) =>
-            first.OuterXml().AsSpan().SequenceEqual(second.OuterXml());
+        /// <summary>Compares two style entries by content; attribute order and namespace declarations do not matter.</summary>
+        private static bool SameEntry(OfficeXmlNode first, OfficeXmlNode second) {
+            if (first.NamespaceUri != second.NamespaceUri || first.LocalName != second.LocalName) return false;
+            List<OfficeXmlAttribute> attributes = SignificantAttributes(first);
+            List<OfficeXmlAttribute> others = SignificantAttributes(second);
+            if (attributes.Count != others.Count) return false;
+            foreach (OfficeXmlAttribute attribute in attributes) {
+                if (!others.Any(other => other.NamespaceUri == attribute.NamespaceUri
+                    && other.LocalName == attribute.LocalName && other.Value == attribute.Value)) return false;
+            }
+
+            List<OfficeXmlNode> children = first.Children().ToList();
+            List<OfficeXmlNode> otherChildren = second.Children().ToList();
+            if (children.Count != otherChildren.Count) return false;
+            if (children.Count == 0) return first.InnerText == second.InnerText;
+            for (int index = 0; index < children.Count; index++) {
+                if (!SameEntry(children[index], otherChildren[index])) return false;
+            }
+            return true;
+
+            static List<OfficeXmlAttribute> SignificantAttributes(OfficeXmlNode node) {
+                List<OfficeXmlAttribute> values = node.Attributes();
+                values.RemoveAll(attribute => attribute.NamespaceUri == "http://www.w3.org/2000/xmlns/");
+                return values;
+            }
+        }
 
         internal void EnsureStylePrimitives() {
             if (_cellStylePrimitivesEnsured) return;
