@@ -228,7 +228,8 @@ namespace OfficeIMO.Access.Tests {
                 for (int slot = 0; slot < count; slot++) {
                     int offset = BitConverter.ToUInt16(bytes, start + 14 + slot * 2) & 0x1fff;
                     int end = slot == 0 ? pageSize : BitConverter.ToUInt16(bytes, start + 12 + slot * 2) & 0x1fff;
-                    byte[] row = bytes.AsSpan(start + offset, end - offset).ToArray();
+                    byte[] row = new byte[end - offset];
+                    Array.Copy(bytes, start + offset, row, 0, row.Length);
                     if (!ContainsText(row, text)) continue;
                     var copy = new byte[pageSize];
                     Buffer.BlockCopy(bytes, start, copy, 0, pageSize);
@@ -247,9 +248,17 @@ namespace OfficeIMO.Access.Tests {
         private static bool ContainsText(byte[] row, string text) {
             byte[] utf16 = System.Text.Encoding.Unicode.GetBytes(text), ascii = System.Text.Encoding.ASCII.GetBytes(text);
             for (int i = 0; i < row.Length; i++) {
-                if (row.AsSpan(i).StartsWith(utf16) || row.AsSpan(i).StartsWith(ascii)) return true;
+                if (StartsWithAt(row, i, utf16) || StartsWithAt(row, i, ascii)) return true;
             }
             return false;
+        }
+
+        private static bool StartsWithAt(byte[] data, int offset, byte[] prefix) {
+            if (offset + prefix.Length > data.Length) return false;
+            for (int i = 0; i < prefix.Length; i++) {
+                if (data[offset + i] != prefix[i]) return false;
+            }
+            return true;
         }
 
         private sealed class EditFixture : IDisposable {
