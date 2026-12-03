@@ -71,6 +71,10 @@ namespace OfficeIMO.Word {
             }
         }
 
+        /// <summary>Whether the paragraph is an element of <paramref name="tree"/> that nothing holds yet.</summary>
+        internal bool IsDetachedIn(OfficeXmlTree tree) =>
+            ReferenceEquals(_ownedTree, tree) && tree.ParentOf(_ownedParagraphNode) == NoNode;
+
         /// <summary>Rebinds a paragraph of a disposed document to the copy its document keeps, for the SDK path to resolve.</summary>
         internal bool TryRebindToDisposedCopy() => _ownedTree != null && _document?.DisposedReadModel is { } disposed
             && (ReferenceEquals(disposed.Document, _ownedTree) || RebindOwned(disposed));

@@ -301,6 +301,8 @@ namespace OfficeIMO.Word {
                 tree = _ownedTree!;
             } else {
                 _document.OpenSdkPackage(null);
+                // A paragraph that was still detached became an SDK paragraph when the package opened.
+                if (_ownedTree == null) return;
             }
             int paragraphNode = _ownedParagraphNode, runNode = _ownedRunNode, bookmarkNode = _ownedBookmarkNode;
             if (_document.FindSdkWordNodeMap(tree) is not { } elements) {
