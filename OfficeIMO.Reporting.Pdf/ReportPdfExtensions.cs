@@ -5,8 +5,8 @@ using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting.Pdf;
 
-/// <summary>Writes prepared report pages through the OfficeIMO PDF engine.</summary>
-public static class ReportPdfExtensions {
+/// <summary>Writes prepared report pages and page images through the OfficeIMO PDF engine.</summary>
+public static partial class ReportPdfExtensions {
     private const double MinimumFixedFieldWidthRatio = .90;
 
     /// <summary>Writes prepared pages to a caller-owned stream, leaving it open.</summary>
@@ -32,17 +32,24 @@ public static class ReportPdfExtensions {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
         report.Require(ReportOutputs.Pdf);
+        using var pdf = CreateDocument(report.Pages, fontFamilies, UsesStandardFonts(report), cancellationToken);
+        pdf.Save(destination, cancellationToken: cancellationToken);
+    }
+
+    private static bool UsesStandardFonts(ReportResult report) => report.Pages.Any(page => page.UseStandardFontMetrics);
+
+    private static PdfDocument CreateDocument(IReadOnlyList<ReportPage> pages,
+        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, bool useStandardFonts, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        bool useStandardFontMetrics = report.Pages.Any(page => page.UseStandardFontMetrics);
         var options = new PdfCreateOptions();
-        if (useStandardFontMetrics) options.EmbedDefaultFonts = false;
+        if (useStandardFonts) options.EmbedDefaultFonts = false;
         foreach (var family in fontFamilies) options.RegisterNamedFontFamily(family);
         var measureNamedPaint = fontFamilies.Count != 0
             ? PdfWriter.CreateDrawingTextPaintMeasure(options, cancellationToken)
             : null;
 
-        using var pdf = PdfDocument.Create(document => {
-            foreach (var page in report.Pages) {
+        return PdfDocument.Create(document => {
+            foreach (var page in pages) {
                 cancellationToken.ThrowIfCancellationRequested();
                 document.Page(builder => builder
                     .Size(OfficeLength.Points(page.Width), OfficeLength.Points(page.Height))
@@ -135,7 +142,6 @@ public static class ReportPdfExtensions {
                     }));
             }
         }, options);
-        pdf.Save(destination, cancellationToken: cancellationToken);
     }
 
     private static PdfStandardFont FontFace(PlacedReportText item) =>

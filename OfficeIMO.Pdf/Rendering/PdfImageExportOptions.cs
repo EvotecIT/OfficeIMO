@@ -21,11 +21,15 @@ public sealed class PdfImageExportOptions : OfficeImageExportOptions {
     /// <summary>Maximum aggregate capability diagnostic characters retained while exporting one page.</summary>
     public int MaxDiagnosticCharactersPerPage { get; set; } = 1 * 1024 * 1024;
 
+    // The authoring caller has supplied approved drawing faces for this standard PDF family.
+    internal (PdfStandardFont Family, string Name)? StandardFontMapping { get; set; }
+
     internal PdfImageExportOptions Clone() {
         PdfImageExportOptions clone = CopyImageExportOptionsTo(new PdfImageExportOptions());
         clone.ThumbnailMaxDimension = ThumbnailMaxDimension;
         clone.MaxDiagnosticsPerPage = MaxDiagnosticsPerPage;
         clone.MaxDiagnosticCharactersPerPage = MaxDiagnosticCharactersPerPage;
+        clone.StandardFontMapping = StandardFontMapping;
         return clone;
     }
 

@@ -16,6 +16,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Csv" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Excel" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Html" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Tests" />
   </ItemGroup>
 </Project>

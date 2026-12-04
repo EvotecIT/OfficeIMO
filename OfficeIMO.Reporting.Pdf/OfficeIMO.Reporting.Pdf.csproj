@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>PDF export for paginated OfficeIMO reports.</Description>
+    <Description>PDF and page image export for paginated OfficeIMO reports.</Description>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
     <LangVersion>latest</LangVersion>
@@ -10,5 +10,8 @@
   <ItemGroup>
     <ProjectReference Include="../OfficeIMO.Reporting/OfficeIMO.Reporting.csproj" />
     <ProjectReference Include="../OfficeIMO.Pdf/OfficeIMO.Pdf.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Html" />
   </ItemGroup>
 </Project>

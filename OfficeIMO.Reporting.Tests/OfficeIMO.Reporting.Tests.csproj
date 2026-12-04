@@ -14,6 +14,7 @@
     <ProjectReference Include="../OfficeIMO.Reporting.Rdl/OfficeIMO.Reporting.Rdl.csproj" />
     <ProjectReference Include="../OfficeIMO.Reporting.Pdf/OfficeIMO.Reporting.Pdf.csproj" />
     <ProjectReference Include="../OfficeIMO.Reporting.Excel/OfficeIMO.Reporting.Excel.csproj" />
+    <ProjectReference Include="../OfficeIMO.Reporting.Html/OfficeIMO.Reporting.Html.csproj" />
     <None Update="Fixtures/RegionalSales.rdlc" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>

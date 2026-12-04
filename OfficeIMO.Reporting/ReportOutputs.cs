@@ -20,4 +20,10 @@ public enum ReportOutputs {
 
     /// <summary>An Excel workbook using the positioned items on each prepared report page.</summary>
     LayoutXlsx = 32,
+
+    /// <summary>PNG images of prepared pages.</summary>
+    Png = 64,
+
+    /// <summary>Self-contained HTML with the original prepared page geometry.</summary>
+    FixedHtml = 128,
 }

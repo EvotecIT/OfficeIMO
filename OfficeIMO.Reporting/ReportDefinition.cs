@@ -5,7 +5,8 @@ namespace OfficeIMO.Reporting;
 
 /// <summary>A report definition with no open data connections or active run state.</summary>
 public sealed class ReportDefinition {
-    internal const ReportOutputs PaginatedOutputs = ReportOutputs.Pdf | ReportOutputs.LayoutXlsx;
+    internal const ReportOutputs PaginatedOutputs =
+        ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Png | ReportOutputs.FixedHtml;
 
     private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyList<ReportSection> _sections;
