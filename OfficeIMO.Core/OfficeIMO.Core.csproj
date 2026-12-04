@@ -105,6 +105,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Reporting" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Crystal" />
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Rdl" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Word" />
     <InternalsVisibleTo Include="OfficeIMO.DocBook" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Opml" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Web" />

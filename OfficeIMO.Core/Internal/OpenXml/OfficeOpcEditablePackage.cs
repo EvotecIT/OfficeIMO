@@ -694,17 +694,24 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal void Save(Stream destination, IReadOnlyDictionary<string, OutputPart>? outputParts) =>
         Save(destination, outputParts, prepareLargeParts: true);
 
-    internal void Save(Stream destination, IReadOnlyDictionary<string, OutputPart>? outputParts, bool prepareLargeParts) {
+    internal void Save(Stream destination, IReadOnlyDictionary<string, OutputPart>? outputParts, bool prepareLargeParts) =>
+        Save(destination, outputParts, prepareLargeParts, CancellationToken.None);
+
+    internal void Save(Stream destination, IReadOnlyDictionary<string, OutputPart>? outputParts, bool prepareLargeParts,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
-        var xml = new OfficeXmlUtf8Writer();
+        cancellationToken.ThrowIfCancellationRequested();
+        var xml = new OfficeXmlUtf8Writer(cancellationToken);
         if (BitConverter.IsLittleEndian) {
             using var zip = new OfficeZipWriter(destination, _modified);
 #if NET8_0_OR_GREATER
             // Large replaced parts are deflated side by side first, then appended in package order.
-            Dictionary<Part, OfficeZipWriter.PreparedEntry>? prepared = prepareLargeParts ? PrepareLargeParts() : null;
+            Dictionary<Part, OfficeZipWriter.PreparedEntry>? prepared = prepareLargeParts && !cancellationToken.CanBeCanceled
+                ? PrepareLargeParts() : null;
             try {
 #endif
                 foreach (Part part in _parts) {
+                    cancellationToken.ThrowIfCancellationRequested();
                     if (part.Deleted || !TryGetOutputPart(part, outputParts, out string member, out OfficeXmlTree? tree)) continue;
 #if NET8_0_OR_GREATER
                     if (tree == null && prepared != null && prepared.TryGetValue(part, out OfficeZipWriter.PreparedEntry? preparedEntry)) {
@@ -721,7 +728,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
                         continue;
                     }
                     using Stream entry = zip.OpenEntry(member, CompressionLevel.Fastest);
-                    WritePart(part, entry, xml, tree);
+                    WritePart(part, entry, xml, tree, cancellationToken);
                 }
 #if NET8_0_OR_GREATER
             } finally {
@@ -735,10 +742,11 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         }
         using var archive = new ZipArchive(destination, ZipArchiveMode.Create, leaveOpen: true);
         foreach (Part part in _parts) {
+            cancellationToken.ThrowIfCancellationRequested();
             if (part.Deleted || !TryGetOutputPart(part, outputParts, out string member, out OfficeXmlTree? tree)) continue;
             ZipArchiveEntry entry = archive.CreateEntry(member, CompressionLevel.Fastest);
             using Stream output = entry.Open();
-            WritePart(part, output, xml, tree);
+            WritePart(part, output, xml, tree, cancellationToken);
         }
     }
 
@@ -784,14 +792,23 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
 
     private void WritePart(Part part, Stream output, OfficeXmlUtf8Writer xml) => WritePart(part, output, xml, part.Tree);
 
-    private void WritePart(Part part, Stream output, OfficeXmlUtf8Writer xml, OfficeXmlTree? tree) {
+    private void WritePart(Part part, Stream output, OfficeXmlUtf8Writer xml, OfficeXmlTree? tree,
+        CancellationToken cancellationToken = default) {
         if (tree != null) {
             xml.Target = output;
             tree.WriteTo(xml);
             xml.Flush();
             xml.Target = null;
         } else if (part.Content != null) {
-            output.Write(part.Content, 0, part.ContentLength);
+            if (!cancellationToken.CanBeCanceled) output.Write(part.Content, 0, part.ContentLength);
+            else {
+                for (int offset = 0; offset < part.ContentLength;) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    int count = Math.Min(81920, part.ContentLength - offset);
+                    output.Write(part.Content, offset, count);
+                    offset += count;
+                }
+            }
         } else if (part.StagedContent is { } staged) {
             using var reader = new SeekableReadWindowStream(staged, 0, staged.Length, preserveSourcePosition: true);
             reader.CopyTo(output);

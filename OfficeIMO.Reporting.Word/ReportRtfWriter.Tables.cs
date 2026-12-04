@@ -19,9 +19,9 @@ internal sealed partial class ReportRtfWriter {
                 }
                 detailTemplate = null;
                 WriteRow(row, target.AddRow(), losses, depth);
-            } else if (TryDetailFields(band, out var fields)) {
+            } else if (ReportEditableDetail.TryGetFields(band, out var fields)) {
                 CheckTableDepth(depth, losses.Location);
-                if (target is null || detailTemplate is null || !SameColumns(detailTemplate, fields)) {
+                if (target is null || detailTemplate is null || !ReportEditableDetail.SameColumns(detailTemplate, fields)) {
                     detailTemplate = fields;
                     target = table(0, fields.Length);
                     WriteDetailHeadings(fields, target.AddRow(), losses.Location);
@@ -51,42 +51,10 @@ internal sealed partial class ReportRtfWriter {
         }
     }
 
-    private static bool TryDetailFields(ReportBand band, out PlacedReportText[] fields) {
-        fields = Array.Empty<PlacedReportText>();
-        if (band.Items.Count < 2 || band.Items.Any(item => item is not (PlacedReportRule
-            or PlacedReportText { FlowLabel.Length: > 0, DependsOnPage: false }))) return false;
-        fields = band.Items.OfType<PlacedReportText>().OrderBy(text => text.Rectangle.Left).ToArray();
-        if (fields.Length < 2) return false;
-        double top = fields[0].Rectangle.Top;
-        double bottom = top + fields[0].Rectangle.Height;
-        double shortest = fields[0].Rectangle.Height;
-        double right = 0;
-        foreach (var field in fields) {
-            var rectangle = field.Rectangle;
-            if (rectangle.Left < right - 0.05) return false;
-            top = Math.Max(top, rectangle.Top);
-            bottom = Math.Min(bottom, rectangle.Top + rectangle.Height);
-            shortest = Math.Min(shortest, rectangle.Height);
-            right = rectangle.Left + rectangle.Width;
-        }
-        return bottom - top >= shortest / 2;
-    }
-
     private static void CheckTableDepth(int depth, string location) {
         if (depth > 15) {
             throw new ReportException("REPORT_RTF_TABLE_DEPTH", location, "The editable RTF profile supports up to 15 table levels.");
         }
-    }
-
-    private static bool SameColumns(PlacedReportText[] first, PlacedReportText[] second) {
-        if (first.Length != second.Length) return false;
-        for (int index = 0; index < first.Length; index++) {
-            var previous = first[index];
-            var current = second[index];
-            if (!StringComparer.Ordinal.Equals(previous.FlowLabel, current.FlowLabel)
-                || previous.Rectangle.Left != current.Rectangle.Left || previous.Rectangle.Width != current.Rectangle.Width) return false;
-        }
-        return true;
     }
 
     private static void WriteDetailHeadings(PlacedReportText[] fields, RtfTableRow row, string location) {

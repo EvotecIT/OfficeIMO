@@ -8,7 +8,7 @@ public sealed class ReportDefinition {
     internal const string CrystalPositionedProfile = "Crystal-Classic-PositionedBands";
     internal const ReportOutputs PaginatedOutputs =
         ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Png | ReportOutputs.FixedHtml;
-    internal const ReportOutputs FlowOutputs = ReportOutputs.FlowHtml | ReportOutputs.Rtf;
+    internal const ReportOutputs FlowOutputs = ReportOutputs.FlowHtml | ReportOutputs.Rtf | ReportOutputs.Docx;
     internal const ReportOutputs PresentationOutputs = PaginatedOutputs | FlowOutputs;
 
     private readonly IReadOnlyList<ReportDataset> _datasets;

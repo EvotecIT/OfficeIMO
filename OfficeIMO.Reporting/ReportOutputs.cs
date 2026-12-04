@@ -32,4 +32,7 @@ public enum ReportOutputs {
 
     /// <summary>An editable rich-text document with evaluated paragraphs and tables.</summary>
     Rtf = 512,
+
+    /// <summary>An editable Word document with evaluated paragraphs and tables.</summary>
+    Docx = 1024,
 }
