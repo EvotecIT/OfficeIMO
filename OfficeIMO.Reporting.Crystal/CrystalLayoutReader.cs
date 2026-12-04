@@ -27,6 +27,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _requiresPrintDate;
     private bool _requiresPageHeaderRecord;
     private bool _requiresReportFooterRecord;
+    private double _inBandPageHeaderBoxRight;
     private bool _footerRequiresPageCount;
     private bool _reportHeaderRequiresPageCount;
     private bool _headerRequiresPageCount;
@@ -124,6 +125,8 @@ internal sealed partial class CrystalLayoutReader {
 
         Require(margins.Length == 4 && width > Points((long)margins[0] + margins[1])
             && height > Points((long)margins[2] + margins[3]), "Missing or invalid paper size");
+        Require(_inBandPageHeaderBoxRight == 0 || HasOneAuthoredBand(0x008d), "In-band box section reference");
+        Require(_inBandPageHeaderBoxRight <= width - Points((long)margins[0] + margins[1]) + .001, "In-band box printable width");
         if (_crossTabs.Count != 0) return MakeCrossTabLayout(width, height, margins);
         Require(Bands(0x0095).Count == 1, "Missing or empty detail area");
         if (_spanningBoxes.Count != 0) {

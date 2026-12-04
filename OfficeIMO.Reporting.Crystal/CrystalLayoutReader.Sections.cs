@@ -47,7 +47,11 @@ internal sealed partial class CrystalLayoutReader {
                     "Section suppression record scope");
                 var objects = new List<ReportItem>();
                 for (int j = 0; j < count; j++) {
-                    if (ReadObject(records, tag) is { } item) objects.Add(item);
+                    if (ReadObject(records, tag, countBefore + i) is { } item) {
+                        Require(item is not ReportFilledBox || item.Rectangle.Top + item.Rectangle.Height <= height + .001,
+                            "In-band box section height");
+                        objects.Add(item);
+                    }
                 }
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,

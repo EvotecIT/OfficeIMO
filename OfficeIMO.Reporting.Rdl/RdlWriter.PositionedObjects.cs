@@ -25,6 +25,7 @@ internal sealed partial class RdlWriter {
             var positioned = item switch {
                 ReportTextItem text => WritePositionedText(text, rectangle, binding, scope),
                 ReportHorizontalRule rule => WritePositionedRule(rule, rectangle),
+                ReportFilledBox box => WritePositionedBox(box, rectangle),
                 ReportImageItem picture => WritePositionedImage(picture, rectangle),
                 _ => throw new ReportException("RDL_EXPORT_CRYSTAL_ITEM", "Crystal band", "The positioned object has no qualified RDL translation.")
             };
@@ -136,6 +137,16 @@ internal sealed partial class RdlWriter {
     private XElement Border(string element, ReportLineStyle style, double width) =>
         new(_ns + element, new XElement(_ns + "Style", style == ReportLineStyle.Double ? "Double" : "Solid"),
             new XElement(_ns + "Color", "Black"), Size("Width", width, element, positive: true));
+
+    private XElement WritePositionedBox(ReportFilledBox box, ReportRectangle rectangle) {
+        string name = AnonymousName("Rectangle");
+        if (box.CornerRadius != 0) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_BOX_ROUNDING", OfficeDiagnosticSeverity.Warning,
+                "The Crystal box is exported with square corners.", name, lossKind: OfficeConversionLossKind.Approximation));
+        }
+        return new XElement(_ns + "Rectangle", new XAttribute("Name", name), WriteRectangle(rectangle, name),
+            new XElement(_ns + "Style", new XElement(_ns + "BackgroundColor", Color(box.FillRgb))));
+    }
 
     private XElement WritePositionedImage(ReportImageItem picture, ReportRectangle rectangle) {
         string name = AnonymousName("Image");

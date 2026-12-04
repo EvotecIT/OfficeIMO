@@ -1,0 +1,22 @@
+namespace OfficeIMO.Reporting.Model;
+
+/// <summary>A filled box positioned within one report band.</summary>
+internal sealed class ReportFilledBox(ReportRectangle rectangle, int fillRgb, double cornerRadius) : ReportItem(rectangle) {
+    internal int FillRgb { get; } = fillRgb;
+    internal double CornerRadius { get; } = cornerRadius;
+
+    internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,
+        double availableBandHeight, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        scope.SpendWork(1);
+        if (Rectangle.Left + Rectangle.Width > availableWidth + .001 || Rectangle.Height > availableBandHeight + .001) {
+            throw new ReportException("REPORT_BAND_OVERFLOW", "Filled box", "The box exceeds its positioned band.");
+        }
+        yield return new ReportBand(Rectangle.Height,
+            [new PlacedReportFilledBox(Rectangle with { Top = 0 }, FillRgb, CornerRadius) {
+                RepeatOnHorizontalPages = RepeatOnHorizontalPages
+            }]);
+    }
+}
+
+internal sealed record PlacedReportFilledBox(ReportRectangle Rectangle, int FillRgb, double CornerRadius) : PlacedReportItem(Rectangle);

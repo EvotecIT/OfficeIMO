@@ -96,6 +96,8 @@ public static partial class ReportExcelExtensions {
                 case PlacedReportRule rule:
                     WriteRule(sheet, rule, location);
                     break;
+                case PlacedReportFilledBox:
+                    throw LayoutError(location, "The worksheet layout cannot represent a positioned box fill.");
                 default:
                     throw LayoutError(location, "This page contains a drawing that has no qualified worksheet representation.");
             }

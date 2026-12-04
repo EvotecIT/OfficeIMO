@@ -16,7 +16,7 @@ internal sealed partial class ReportDocxWriter {
                 case PlacedReportImage image:
                     WritePicture(Append(parent, "p"), image, losses);
                     break;
-                case PlacedReportRule:
+                case PlacedReportRule or PlacedReportFilledBox:
                     losses.Geometry = true;
                     break;
                 default:

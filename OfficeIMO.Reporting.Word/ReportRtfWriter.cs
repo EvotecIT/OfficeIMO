@@ -78,7 +78,7 @@ internal sealed partial class ReportRtfWriter {
         if (source.Footer is { } footer) WriteItems(footer.Items, paragraph, losses);
         if (source.RepeatsPageBands) AddLoss(losses, "REPEATED_BANDS", "Page headers and footers appear once per report section.",
             OfficeConversionLossKind.Approximation);
-        if (losses.Geometry) AddLoss(losses, "DECORATION", "Drawn rules, frames and shadows are omitted.", OfficeConversionLossKind.Omission);
+        if (losses.Geometry) AddLoss(losses, "DECORATION", "Drawn rules, boxes, frames and shadows are omitted.", OfficeConversionLossKind.Omission);
         if (losses.PageFields) AddLoss(losses, "PAGE_FIELDS", "Page-dependent text, including page numbers and page totals, is omitted.",
             OfficeConversionLossKind.Omission);
         if (losses.MaskedText) AddLoss(losses, "MASKED_TEXT", "Text masked by matching foreground and background colors is omitted.",
@@ -112,7 +112,7 @@ internal sealed partial class ReportRtfWriter {
                 case PlacedReportImage image:
                     WritePicture(image, paragraph(null), losses);
                     break;
-                case PlacedReportRule:
+                case PlacedReportRule or PlacedReportFilledBox:
                     losses.Geometry = true;
                     break;
                 default:

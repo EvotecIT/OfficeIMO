@@ -65,7 +65,7 @@ internal sealed class ReportFlowHtmlProjection {
                 case PlacedReportImage image:
                     ValidateImage(image, location, token);
                     break;
-                case PlacedReportRule:
+                case PlacedReportRule or PlacedReportFilledBox:
                     changes.DecorativeGeometry = true;
                     break;
                 default:
@@ -105,7 +105,7 @@ internal sealed class ReportFlowHtmlProjection {
         }
         if (changes.DecorativeGeometry) {
             _diagnostics.Add(new OfficeDiagnostic("REPORT_FLOW_DECORATION", OfficeDiagnosticSeverity.Information,
-                "Drawn rules, frames and shadows are omitted.", location,
+                "Drawn rules, boxes, frames and shadows are omitted.", location,
                 lossKind: OfficeConversionLossKind.Omission));
         }
         if (changes.MaskedText) {

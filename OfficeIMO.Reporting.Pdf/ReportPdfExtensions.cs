@@ -61,6 +61,10 @@ public static partial class ReportPdfExtensions {
                                 PaintRule(canvas, rule.Rectangle, rule.Rectangle.Top, rule.Thickness, rule.Rectangle.Height);
                                 continue;
                             }
+                            if (placed is PlacedReportFilledBox box) {
+                                PaintFilledBox(canvas, box);
+                                continue;
+                            }
                             if (placed is PlacedReportImage image) {
                                 var rectangle = image.Rectangle;
                                 canvas.Image(image.Bytes, OfficeLength.Points(rectangle.Left), OfficeLength.Points(rectangle.Top),
@@ -269,6 +273,15 @@ public static partial class ReportPdfExtensions {
 
     private static OfficeColor? Color(int? rgb) =>
         rgb is int value ? OfficeColor.FromRgb((byte)(value >> 16), (byte)(value >> 8), (byte)value) : null;
+
+    private static void PaintFilledBox(PdfPageCanvas canvas, PlacedReportFilledBox item) {
+        var bounds = item.Rectangle;
+        var shape = item.CornerRadius == 0
+            ? OfficeShape.Rectangle(bounds.Width, bounds.Height)
+            : OfficeShape.RoundedRectangle(bounds.Width, bounds.Height, item.CornerRadius);
+        shape.FillColor = Color(item.FillRgb);
+        canvas.Shape(shape, OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
+    }
 
     private static void DrawRule(PdfPageCanvas canvas, ReportRectangle bounds, double top, ReportLineStyle rule, int inward) {
         int lines = (int)rule;
