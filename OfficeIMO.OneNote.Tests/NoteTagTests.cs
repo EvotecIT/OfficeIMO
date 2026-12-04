@@ -1,5 +1,7 @@
 using OfficeIMO.OneNote.Html;
 using OfficeIMO.OneNote.Markdown;
+using OfficeIMO.OneNote.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.OneNote.Tests;
 
@@ -61,6 +63,16 @@ public sealed class NoteTagTests {
         Assert.Contains("[ ] Todo", text);
         Assert.Contains("[x] Done", text);
         Assert.Contains("[Remember for later] Remember for later", text);
+    }
+
+    [Fact]
+    public void SemanticPdfWritesTagsAsTextSoItDoesNotDependOnInstalledFonts() {
+        PdfDocumentConversionResult result = LoadFixture().ConvertToPdfWithEvidence(new OneNotePdfExportOptions(), default);
+        string text = PdfDocument.Load(new MemoryStream(result.ToBytes())).ExtractText();
+
+        Assert.Contains("[Important] Important", text);
+        Assert.Contains("[Remember for later] Remember for later", text);
+        Assert.DoesNotContain("⭐", text);
     }
 
     [Fact]

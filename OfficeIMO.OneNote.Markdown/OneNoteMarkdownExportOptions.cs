@@ -61,9 +61,16 @@ public sealed class OneNoteMarkdownExportOptions {
             MaxContentDepth = MaxContentDepth,
             AssetUriResolver = AssetUriResolver,
             EmbedImages = EmbedImages,
-            FailOnLoss = FailOnLoss
+            FailOnLoss = FailOnLoss,
+            TextTagMarkers = TextTagMarkers
         };
     }
+
+    /// <summary>
+    /// Writes tags as text markers (<c>[ ]</c>, <c>[x]</c>, <c>[Important]</c>) instead of symbols. PDF output sets it so
+    /// the result does not depend on which fonts on the machine happen to cover the symbols.
+    /// </summary>
+    internal bool TextTagMarkers { get; set; }
 
     private static void ValidateDepth(int value, string parameterName) {
         if (value < 1 || value > OneNoteSaveOptions.MaximumTraversalDepth) {

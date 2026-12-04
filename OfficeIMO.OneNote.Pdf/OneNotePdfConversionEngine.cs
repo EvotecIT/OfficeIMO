@@ -9,6 +9,7 @@ internal static class OneNotePdfConversionEngine {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(section);
         OneNotePdfExportOptions operation = (options ?? new OneNotePdfExportOptions()).CloneForConversion();
+        operation.ProjectionOptions.TextTagMarkers = true;
         OneNoteMarkdownConversionResult projection = section.ConvertToMarkdownWithEvidence(operation.ProjectionOptions);
         return ConvertProjection(projection, operation.MarkdownOptions, cancellationToken);
     }
@@ -17,6 +18,7 @@ internal static class OneNotePdfConversionEngine {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(notebook);
         OneNotePdfExportOptions operation = (options ?? new OneNotePdfExportOptions()).CloneForConversion();
+        operation.ProjectionOptions.TextTagMarkers = true;
         OneNoteMarkdownConversionResult projection = notebook.ConvertToMarkdownWithEvidence(operation.ProjectionOptions);
         return ConvertProjection(projection, operation.MarkdownOptions, cancellationToken);
     }

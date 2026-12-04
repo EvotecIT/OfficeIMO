@@ -62,6 +62,7 @@ public static class OneNoteMarkdownProjection {
     public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(section);
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
+        using TagMarkerScope markers = new TagMarkerScope(operation.TextTagMarkers);
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(section.Name) ? "OneNote section" : section.Name);
@@ -75,6 +76,7 @@ public static class OneNoteMarkdownProjection {
     public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(notebook);
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
+        using TagMarkerScope markers = new TagMarkerScope(operation.TextTagMarkers);
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, operation);
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : notebook.Name);
@@ -331,11 +333,29 @@ public static class OneNoteMarkdownProjection {
         paragraph.Tags.FirstOrDefault(static tag => tag.IsCheckable || tag.IsTask);
 
     // A checkable tag that is not rendered as GFM task syntax keeps its ballot-box symbol.
+    // The projection runs synchronously on one thread, so the marker style is carried in a thread-local scope rather than
+    // through every helper that formats a paragraph.
+    [ThreadStatic] private static bool t_textTagMarkers;
+
+    private readonly struct TagMarkerScope : IDisposable {
+        private readonly bool _previous;
+        internal TagMarkerScope(bool textMarkers) {
+            _previous = t_textTagMarkers;
+            t_textTagMarkers = textMarkers;
+        }
+        public void Dispose() => t_textTagMarkers = _previous;
+    }
+
     private static string MarkdownTagPrefix(OneNoteParagraph paragraph, OneNoteTag? taskSyntax) {
         if (paragraph.Tags.Count == 0) return string.Empty;
         var prefix = new StringBuilder();
         foreach (OneNoteTag tag in paragraph.Tags) {
             if (ReferenceEquals(tag, taskSyntax)) continue;
+            if (t_textTagMarkers) {
+                if (tag.IsCheckable || tag.IsTask) prefix.Append(tag.IsCompleted ? "\\[x\\] " : "\\[ \\] ");
+                else prefix.Append("\\[").Append(Escape(tag.Name)).Append("\\] ");
+                continue;
+            }
             string? marker = tag.Symbol;
             if (marker == null) {
                 if (tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue) continue;
