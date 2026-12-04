@@ -102,6 +102,10 @@ internal static class OneNoteWriteModelValidator {
             if (!_visitedSections.Add(section)) {
                 throw new OneNoteFormatException("ONENOTE_WRITE_SHARED_SECTION", "A OneNote section instance can appear in only one notebook location.");
             }
+            if (section.SensitivityLabelInfo != null) {
+                throw new OneNoteFormatException("ONENOTE_WRITE_SENSITIVITY_LABEL",
+                    "The section was protected by a sensitivity label, which the writer cannot apply. Set SensitivityLabelInfo to null to save it without the label.");
+            }
             if (_validateSectionContent) {
                 if (!section.IsContentComplete) {
                     throw new OneNoteFormatException("ONENOTE_WRITE_INCOMPLETE_SECTION",

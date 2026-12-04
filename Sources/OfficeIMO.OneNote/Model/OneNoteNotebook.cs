@@ -118,6 +118,13 @@ public sealed partial class OneNoteSection : IDisposable {
     /// <summary>Section color encoded as ARGB, when present.</summary>
     public uint? ColorArgb { get; set; }
 
+    /// <summary>
+    /// Sensitivity label metadata (the LabelInfo XML) of a section protected by a label that does not encrypt it, or null.
+    /// Saving writes a section without the label, so the writer refuses a section that still has this value; set it to
+    /// null to save the content without the label.
+    /// </summary>
+    public string? SensitivityLabelInfo { get; set; }
+
     /// <summary>Ordered top-level pages and subpages.</summary>
     public IList<OneNotePage> Pages { get; } = new List<OneNotePage>();
 
