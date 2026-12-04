@@ -10,13 +10,30 @@ public static class ReportPdfExtensions {
     private const double MinimumSubstituteWidthRatio = .90;
 
     /// <summary>Writes prepared pages to a caller-owned stream, leaving it open.</summary>
-    public static void SaveAsPdf(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) {
+    public static void SaveAsPdf(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) =>
+        WritePdf(report, destination, Array.Empty<PdfEmbeddedFontFamily>(), cancellationToken);
+
+    /// <summary>Writes prepared pages with caller-supplied faces that match the report's authored families.</summary>
+    /// <remarks>Registered faces use strict PDF layout checks. Other families use the normal report PDF defaults.</remarks>
+    internal static void SaveAsPdfWithFonts(this ReportResult report, Stream destination,
+        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(fontFamilies);
+        WritePdf(report, destination, fontFamilies, cancellationToken);
+    }
+
+    private static void WritePdf(ReportResult report, Stream destination,
+        IReadOnlyCollection<PdfEmbeddedFontFamily> fontFamilies, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
         report.Require(ReportOutputs.Pdf);
         cancellationToken.ThrowIfCancellationRequested();
         bool useStandardFontMetrics = report.Pages.Any(page => page.UseStandardFontMetrics);
-        PdfCreateOptions? options = useStandardFontMetrics ? new PdfCreateOptions { EmbedDefaultFonts = false } : null;
+        var options = new PdfCreateOptions();
+        if (useStandardFontMetrics) options.EmbedDefaultFonts = false;
+        foreach (var family in fontFamilies) options.RegisterNamedFontFamily(family);
+        var measureNamedPaint = fontFamilies.Count != 0
+            ? PdfWriter.CreateDrawingTextHorizontalPaintMeasure(options, cancellationToken)
+            : null;
 
         using var pdf = PdfDocument.Create(document => {
             foreach (var page in report.Pages) {
@@ -45,9 +62,22 @@ public static class ReportPdfExtensions {
                                 throw new ReportException("REPORT_PDF_LAYOUT", "Textbox", "The horizontal rules exceed the text box height.");
                             }
                             PaintTextBox(canvas, item);
-                            double textLeftInset = page.UseStandardFontMetrics && item.Alignment == ReportTextAlignment.Left
-                                ? StandardLeftInset(item) : 0D;
-                            string text = item.ClipOverflow ? FixedFieldText(item, textLeftInset) : item.Value;
+                            string? authoredFamily = item.Appearance.FontFamily;
+                            bool useNamedFont = options.HasNamedFontFamily(authoredFamily);
+                            bool useSubstituteMetrics = page.UseStandardFontMetrics && !useNamedFont;
+                            double textLeftInset = 0D;
+                            if (item.Alignment == ReportTextAlignment.Left) {
+                                if (useNamedFont && measureNamedPaint is not null) {
+                                    OfficeFontStyle fontStyle = (item.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
+                                        | (item.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
+                                    var paint = measureNamedPaint(item.Value, item.FontSize, authoredFamily, fontStyle);
+                                    textLeftInset = GetLeftInset(-paint.Left, bounds.Width);
+                                } else if (useSubstituteMetrics) {
+                                    textLeftInset = GetLeftInset(PdfWriter.GetStandardTextLeftInset(item.Value, FontFace(item),
+                                        item.FontSize), bounds.Width);
+                                }
+                            }
+                            string text = item.ClipOverflow && !useNamedFont ? FixedFieldText(item, textLeftInset) : item.Value;
                             if (text.Length == 0) {
                                 continue;
                             }
@@ -75,9 +105,10 @@ public static class ReportPdfExtensions {
                                 (false, true) => PdfTextRun.Italicized(text),
                                 _ => PdfTextRun.Normal(text)
                             };
+                            if (useNamedFont) run.SetFontFamily(authoredFamily!);
                             if (item.Decoration.Underline) run.SetUnderline();
                             var runs = new[] { run };
-                            if (page.UseStandardFontMetrics) AdjustSubstituteMetrics(item, text, style, run);
+                            if (useSubstituteMetrics) AdjustSubstituteMetrics(item, text, style, run);
                             canvas.TextBox(runs,
                                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                                 OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height),
@@ -101,10 +132,8 @@ public static class ReportPdfExtensions {
             _ => PdfStandardFont.Helvetica
         };
 
-    private static double StandardLeftInset(PlacedReportText item) {
-        double inset = PdfWriter.GetStandardTextLeftInset(item.Value, FontFace(item), item.FontSize);
-        return inset > 0D && inset + .02 < item.Rectangle.Width / 2 ? inset + .02 : 0D;
-    }
+    private static double GetLeftInset(double overhang, double width) =>
+        overhang > 0D && overhang + .02 < width / 2 ? overhang + .02 : 0D;
 
     private static string FixedFieldText(PlacedReportText item, double textLeftInset) {
         string text = item.Value;

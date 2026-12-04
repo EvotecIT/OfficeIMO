@@ -76,7 +76,9 @@ internal sealed partial class CrystalLayoutReader {
 
         return new ReportTextItem(new ReportRectangle(left, top, width, height), expressions, font.Size,
             alignment, font.Bold, numberFormat, new ReportTextDecoration(font.Underline, border.Top, border.Bottom),
-            isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow), highlights,
+            isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
+                FontFamily = font.Name
+            }, highlights,
             clipOverflow);
     }
 

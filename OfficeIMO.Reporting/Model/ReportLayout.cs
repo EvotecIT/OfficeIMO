@@ -16,6 +16,7 @@ internal enum ReportLineStyle { None, Single, Double }
 
 internal readonly record struct ReportTextDecoration(bool Underline, ReportLineStyle Top, ReportLineStyle Bottom);
 internal readonly record struct ReportTextAppearance(bool Italic, int? TextRgb, int? BackgroundRgb, bool Frame, bool Shadow) {
+    internal string? FontFamily { get; init; }
     internal double ShadowOffset => Shadow ? 2.5 : 0;
 }
 

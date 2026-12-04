@@ -92,6 +92,10 @@ internal static partial class PdfWriter {
         return CreateDrawingTextMetrics(options).MeasureText;
     }
 
+    internal static Func<string?, double, string?, OfficeFontStyle, (double Left, double Right)> CreateDrawingTextHorizontalPaintMeasure(
+        PdfCreateOptions options, System.Threading.CancellationToken cancellationToken) =>
+        CreateDrawingTextMetrics(options, cancellationToken).MeasureHorizontalPaintBounds;
+
     internal static OfficeDrawingTextMetrics CreateDrawingTextMetrics(PdfCreateOptions options, System.Threading.CancellationToken cancellationToken = default) =>
         CreateDrawingTextMetrics(options, null, cancellationToken);
 
