@@ -559,7 +559,7 @@
       "sourceFileCount": 3,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": "/api/drawing-code-glyph-x/",
+      "apiUrl": "/api/code-glyph-x/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.CodeGlyphX",
       "targetFrameworks": [
         "netstandard2.0",
@@ -2614,7 +2614,7 @@
       "sourceFileCount": 3,
       "referencingTestProjectCount": 1,
       "docsUrl": "/docs/reader/",
-      "apiUrl": "/api/reader-notebook/",
+      "apiUrl": "/api/reader-jupyter/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Jupyter",
       "targetFrameworks": [
         "netstandard2.0",
