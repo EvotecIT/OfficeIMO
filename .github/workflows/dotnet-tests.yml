@@ -345,7 +345,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           foreach ($format in 'Fb2', 'Mobi', 'Comic') {
-            $project = "OfficeIMO.$format.Tests/OfficeIMO.$format.Tests.csproj"
+            $project = "Sources/OfficeIMO.$format.Tests/OfficeIMO.$format.Tests.csproj"
             if (Test-Path -LiteralPath $project) {
               dotnet test $project --configuration ${{ env.BUILD_CONFIGURATION }} --framework ${{ matrix.framework }} -m:1 --filter 'Category!=Performance' --logger "trx;LogFileName=ebook-$format.trx" --results-directory TestResults/Workflows
             }
@@ -1958,7 +1958,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $projects = 'Word', 'Html', 'Pdf', 'Markdown', 'CSV', 'Email', 'Security', 'IWork', 'VerifyTests'
           foreach ($name in $projects) {
-            $project = if ($name -eq 'VerifyTests') { 'Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj' } else { "OfficeIMO.$name.Tests/OfficeIMO.$name.Tests.csproj" }
+            $project = if ($name -eq 'VerifyTests') { 'Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj' } else { "Sources/OfficeIMO.$name.Tests/OfficeIMO.$name.Tests.csproj" }
             dotnet restore $project
           }
 
@@ -1969,7 +1969,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $projects = 'Word', 'Html', 'Pdf', 'Markdown', 'CSV', 'Email', 'Security', 'IWork', 'VerifyTests'
           foreach ($name in $projects) {
-            $project = if ($name -eq 'VerifyTests') { 'Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj' } else { "OfficeIMO.$name.Tests/OfficeIMO.$name.Tests.csproj" }
+            $project = if ($name -eq 'VerifyTests') { 'Sources/OfficeIMO.VerifyTests/OfficeIMO.VerifyTests.csproj' } else { "Sources/OfficeIMO.$name.Tests/OfficeIMO.$name.Tests.csproj" }
             dotnet build $project -c $env:BUILD_CONFIGURATION -f $env:OFFICEIMO_SMOKE_FRAMEWORK --no-restore -m:1
           }
 
