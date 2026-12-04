@@ -7,6 +7,8 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     ReportPageBands? PageBands = null, bool UseStandardFontMetrics = false,
     IReadOnlyList<ReportSpanningBox>? SpanningBoxes = null) {
     internal double? DeclaredBodyWidth { get; init; }
+    internal IReadOnlyList<ReportPageVerticalLine>? PageVerticalLines { get; init; }
+    internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
 }
 
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,

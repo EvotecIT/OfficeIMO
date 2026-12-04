@@ -29,6 +29,7 @@ internal static class ReportPaginator {
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var items = new List<PlacedReportItem>();
         var boxes = section.SpanningBoxes is { Count: > 0 } ? new ReportSpanningBoxPlacement(section, pages.Count) : null;
+        var pageLines = section.PageVerticalLines is { Count: > 0 } lines ? new ReportPageVerticalLinePlacement(section, lines) : null;
         bool pageScopeRequired = section.PageBands?.RequiresPageScope == true;
         bool footerNeedsPageCount = section.PageBands?.FooterRequiresPageCount == true;
         int pageNumber = pages.Count + 1;
@@ -61,6 +62,7 @@ internal static class ReportPaginator {
                 if (pages.Count == firstPageIndex) flowSection?.SetFooter(footer, scope, cancellationToken);
                 Append(items, footer, section, bodyBottom, scope, repeat: true);
             }
+            pageLines?.EndPage(items, footer.Height > 0 ? bodyBottom : null, scope, cancellationToken);
             pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics));
             boxes?.EndPage(headerBottom, bodyBottom);
             items.Clear();
@@ -84,16 +86,19 @@ internal static class ReportPaginator {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
                 }
                 Append(items, header, section, 0, scope, repeat: true);
+                pageLines?.Record(header, 0);
                 used = header.Height;
                 headerBottom = header.Height;
             }
             boxes?.Record(band, used, pages.Count);
+            pageLines?.Record(band, used);
             Append(items, band, section, used, scope);
             used += band.Height;
         }
 
         Append(items, firstHeader, section, 0, scope);
         boxes?.Record(firstHeader, 0, pages.Count);
+        pageLines?.Record(firstHeader, 0);
         foreach (var (item, gap) in BodyItems(section, cancellationToken)) {
             if (gap > 0) {
                 Place(ReportBand.Space(gap));

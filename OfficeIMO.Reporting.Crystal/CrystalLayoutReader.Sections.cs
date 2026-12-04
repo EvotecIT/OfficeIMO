@@ -50,7 +50,7 @@ internal sealed partial class CrystalLayoutReader {
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,
                     tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank,
-                    anchorId: tag is 0x008d or 0x008f ? tag : null));
+                    anchorId: tag is 0x008d or 0x008f or 0x0091 or 0x0095 ? tag : null));
             }
         }
         records.ReadRecord(0x008b, Schema);

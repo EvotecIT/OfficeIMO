@@ -179,26 +179,42 @@ internal sealed partial class CrystalLayoutReader {
         return (left, top);
     }
 
-    private ReportHorizontalRule ReadLine(CrystalRecordReader records, CrystalRecordReader source, ushort bandType) {
+    private static readonly byte[] AnchoredObjectFormatTail = [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+
+    private ReportHorizontalRule? ReadLine(CrystalRecordReader records, CrystalRecordReader source, ushort bandType) {
         var drawing = source.ReadRecord(0x00a9, Schema);
         var geometry = drawing.ReadRecord(0x009e, Schema);
         var (width, height) = ReadDrawingSize(geometry);
-        Require(height == 0, "Non-horizontal drawing line");
+        bool vertical = width == 0 && height > 0;
+        Require(height == 0 || vertical, "Non-horizontal drawing line");
         int endSection = drawing.ReadUInt16();
         double right = Points(drawing.ReadWideNarrow());
         double bottom = Points(drawing.ReadWideNarrow());
         var (left, top) = ReadObjectPosition(records);
-        Require((bandType, endSection) is (0x0091, 1) or (0x0095, 2)
-            && bottom == top && right > left && Math.Abs(right - left - width) < .001
-            && drawing.Matches([0, 0]) && source.Matches([0, 1]), "Spanning or extended drawing line");
-        Require(ReadObjectFormat(records, out bool canGrow) == 0 && !canGrow, "Drawing line options");
+        if (vertical) {
+            Require(bandType == 0x0091 && endSection == 2 && right == left
+                && drawing.Matches([0, 0]) && source.Matches([0, 0]), "Vertical line section reference or coordinates");
+        } else {
+            Require((bandType, endSection) is (0x0091, 1) or (0x0095, 2)
+                && bottom == top && right > left && Math.Abs(right - left - width) < .001
+                && drawing.Matches([0, 0]) && source.Matches([0, 1]), "Spanning or extended drawing line");
+        }
+        Require(ReadObjectFormat(records, out bool canGrow, vertical ? AnchoredObjectFormatTail : null,
+            conditionCount: vertical ? 11 : 14) == 0 && !canGrow,
+            "Drawing line options");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
-        Require(border.Consume([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255]), "Customized drawing line");
+        Require(border.Consume(vertical ? [1, 0, 0, 0] : [0, 0, 1, 0])
+            && border.Consume([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 255]), "Customized drawing line");
         int stroke = border.ReadInt32();
         Require(border.Matches([1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), "Extended drawing stroke");
         ReadUnsetReferences(wrapper, 11);
         Require(wrapper.Remaining == 0 && records.ReadRecord(0x00ab, Schema).Remaining == 0, "Conditional drawing line");
+        if (vertical) {
+            Require(stroke > 0, "Vertical line stroke width");
+            _pageVerticalLines.Add(new ReportPageVerticalLine(0x0091, 0x0095, 0x008f, left, top, bottom, Points(stroke)));
+            return null;
+        }
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke));
     }
 
@@ -213,7 +229,7 @@ internal sealed partial class CrystalLayoutReader {
         Require(bandType == 0x008d && endSection == 3 && designHeight > 0 && right > left
             && Math.Abs(right - left - width) < .001 && drawing.Matches([0, 0]) && source.Matches([0, 1]),
             "Spanning box coordinates or section reference");
-        Require(ReadObjectFormat(records, out bool canGrow, [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]) == 0
+        Require(ReadObjectFormat(records, out bool canGrow, AnchoredObjectFormatTail) == 0
             && !canGrow, "Spanning box object options");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
@@ -228,8 +244,9 @@ internal sealed partial class CrystalLayoutReader {
 
     private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry) {
         var size = ReadObjectSize(geometry, signedHeight: true);
-        Require(geometry.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0,
-            255, 255, 255, 255, 255, 255, 255, 255]), "Drawing object metadata");
+        Require(geometry.Consume([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]) &&
+            (size is (0, > 0) ? geometry.Remaining == 0
+                : geometry.Matches([255, 255, 255, 255, 255, 255, 255, 255])), "Drawing object metadata");
         return size;
     }
 

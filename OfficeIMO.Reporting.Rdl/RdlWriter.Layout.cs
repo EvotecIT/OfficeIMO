@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Rdl;
 internal sealed partial class RdlWriter {
     private XElement[] WriteSection(ReportSection section, string location) {
         _token.ThrowIfCancellationRequested();
-        if (section.PageBands is not null || section.UseStandardFontMetrics || section.SpanningBoxes is { Count: > 0 }) {
+        if (section.PageBands is not null || section.UseStandardFontMetrics || section.HasAnchoredDrawings) {
             throw new ReportException("RDL_EXPORT_SECTION", location, "The report section contains page or placement behavior outside the RDL export profile.");
         }
         double bodyWidth = section.DeclaredBodyWidth ?? section.Width - section.LeftMargin - section.RightMargin;

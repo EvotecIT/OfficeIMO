@@ -10,7 +10,8 @@ internal static partial class ReportDefinitionExchange {
     internal static string Write(ReportDefinition definition, Func<ReportExpression, string> expressionLanguage) {
         if (definition.PrintDiagnostic is not null || definition.Parameters.Count != 0
             || definition.Datasets.Any(dataset => dataset.FieldTypes is not null || dataset.Execution is not null)
-            || definition.Sections.Any(section => section.PageBands is not null || section.UseStandardFontMetrics)) {
+            || definition.Sections.Any(section => section.PageBands is not null || section.UseStandardFontMetrics ||
+                section.HasAnchoredDrawings)) {
             throw Invalid(definition.Profile, "The definition contains behavior outside this candidate exchange profile.");
         }
 

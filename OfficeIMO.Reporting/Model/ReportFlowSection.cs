@@ -10,7 +10,7 @@ internal sealed class ReportFlowSection {
         PageSetup = new ReportFlowPageSetup(definition.Width, definition.Height, definition.LeftMargin,
             definition.TopMargin, definition.RightMargin, definition.BottomMargin);
         RepeatsPageBands = definition.PageBands is { } bands && (bands.Header.Count != 0 || bands.Footer.Count != 0);
-        HasSpanningDrawings = definition.SpanningBoxes is { Count: > 0 };
+        HasSpanningDrawings = definition.HasAnchoredDrawings;
     }
 
     internal ReportBand Header { get; }

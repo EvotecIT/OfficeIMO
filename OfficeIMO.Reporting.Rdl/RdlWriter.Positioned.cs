@@ -13,7 +13,7 @@ internal sealed partial class RdlWriter {
         const string location = "Crystal report";
         if (definition.Sections.Count != 1 || definition.Datasets.Count != 1 ||
             definition.Sections[0] is not { PageBands: { } pageBands, Items.Count: > 0 } section ||
-            section.SpanningBoxes is { Count: > 0 }) {
+            section.HasAnchoredDrawings) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
                 "The Crystal report requires a single dataset and positioned section without cross-band drawings.");
         }

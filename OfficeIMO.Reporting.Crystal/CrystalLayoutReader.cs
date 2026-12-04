@@ -20,6 +20,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly Dictionary<ushort, List<ReportPositionedBandItem>> _bands = new();
     private readonly Dictionary<ushort, int> _authoredBandCounts = new();
     private readonly List<ReportSpanningBox> _spanningBoxes = new();
+    private readonly List<ReportPageVerticalLine> _pageVerticalLines = new();
     private int _remainingCharacters;
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
@@ -122,6 +123,12 @@ internal sealed partial class CrystalLayoutReader {
                 "Spanning box section order or visibility");
         }
         var pageHeader = Bands(0x0091);
+        if (_pageVerticalLines.Count != 0) {
+            Require(!_hasGroupBands && HasOneAuthoredBand(0x008d) && HasOneAuthoredBand(0x0091) &&
+                HasOneAuthoredBand(0x0095) && pageHeader.Count == 1, "Vertical line section order or visibility");
+            Require(_pageVerticalLines.All(line => line.StartOffset <= pageHeader[0].Rectangle.Height &&
+                line.EndOffset <= Bands(0x0095)[0].Rectangle.Height), "Vertical line anchored band bounds");
+        }
         var pageBands = new ReportPageBands(Bands(0x008d).Concat(pageHeader).ToArray(), pageHeader, Bands(0x0093),
             _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
         Require(!_footerRequiresPageCount || _betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering,
@@ -139,7 +146,9 @@ internal sealed partial class CrystalLayoutReader {
         }
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, body, pageBands, UseStandardFontMetrics: true,
-            SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray());
+            SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray()) {
+            PageVerticalLines = _pageVerticalLines.Count == 0 ? null : _pageVerticalLines.ToArray()
+        };
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { _dataset },
             new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
     }
