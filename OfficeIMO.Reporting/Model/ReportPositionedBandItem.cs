@@ -51,7 +51,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         }
         if (_suppressIfBlank && items.All(item => item is PlacedReportText { Value.Length: 0, Appearance.Frame: false,
                 Appearance.BackgroundRgb: null, Decoration: var decoration }
-            && decoration == default)) {
+            && decoration == default && (!scope.OmitPageFields || item is PlacedReportText { DependsOnPage: false }))) {
             return ReportBand.Space(0);
         }
         var anchors = _anchorId is int id ? new[] { new ReportBandAnchor(id, 0, Rectangle.Height) } : null;

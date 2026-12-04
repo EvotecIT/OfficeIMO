@@ -13,12 +13,15 @@ internal sealed class ReportTextItem : ReportItem {
     private readonly ReportTextAppearance _appearance;
     private readonly Func<object?, ReportTextAppearance, ReportTextAppearance>? _applyAppearance;
     private readonly bool _clipOverflow;
+    private readonly bool _dependsOnPage;
+    private readonly int _flowRunCount;
+    private readonly string? _flowLabel;
 
     internal ReportTextItem(ReportRectangle rectangle, IEnumerable<ReportExpression> runs, double fontSize,
         ReportTextAlignment alignment = ReportTextAlignment.Left, bool bold = false, string? numberFormat = null,
         ReportTextDecoration decoration = default, bool isFieldHeading = false, ReportTextAppearance appearance = default,
         Func<object?, ReportTextAppearance, ReportTextAppearance>? applyAppearance = null, bool clipOverflow = false,
-        string? name = null)
+        string? name = null, int flowRunCount = 0, string? flowLabel = null)
         : base(rectangle) {
         _runs = runs.ToArray();
         _fontSize = fontSize;
@@ -30,6 +33,9 @@ internal sealed class ReportTextItem : ReportItem {
         _appearance = appearance;
         _applyAppearance = applyAppearance;
         _clipOverflow = clipOverflow;
+        _dependsOnPage = _runs.Any(run => run.DependsOnPage);
+        _flowRunCount = flowRunCount;
+        _flowLabel = flowLabel;
         Name = name;
     }
 
@@ -47,12 +53,13 @@ internal sealed class ReportTextItem : ReportItem {
         if (Rectangle.Height > availableBandHeight + 0.001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Textbox", "A textbox exceeds the available band height.");
         }
-        scope.SpendWork(_runs.Count);
-        var pieces = new string[_runs.Count];
+        int runCount = _dependsOnPage && scope.OmitPageFields ? _flowRunCount : _runs.Count;
+        scope.SpendWork(runCount);
+        var pieces = new string[runCount];
         var alignment = _alignment == ReportTextAlignment.NumericRight ? ReportTextAlignment.Left : _alignment;
         var appearance = _appearance;
         object? scalarValue = null;
-        for (int i = 0; i < _runs.Count; i++) {
+        for (int i = 0; i < runCount; i++) {
             object? item = _runs[i].Evaluate(scope, cancellationToken);
             if (_runs.Count == 1) scalarValue = item;
             if (_applyAppearance is not null && i == 0) appearance = _applyAppearance(item, appearance);
@@ -83,6 +90,10 @@ internal sealed class ReportTextItem : ReportItem {
             new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
                 Appearance = appearance,
                 ClipOverflow = _clipOverflow,
+                DependsOnPage = _dependsOnPage,
+                FlowValue = scope.CaptureFlow && _dependsOnPage && _flowRunCount > 0
+                    ? string.Concat(pieces.Take(_flowRunCount)) : null,
+                FlowLabel = scope.CaptureFlow ? _flowLabel : null,
                 ScalarValue = scalarValue,
                 ScalarFormat = _runs.Count == 1 ? _numberFormat : null
             } });

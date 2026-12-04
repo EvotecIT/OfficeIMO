@@ -46,11 +46,21 @@ public sealed class PreparedReport {
             var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,
                 pair => evaluated.TryGetValue(pair.Key, out var result) ? result.Table : pair.Value, StringComparer.Ordinal);
             IReadOnlyList<ReportPage> pages = Array.Empty<ReportPage>();
-            if ((_outputs & ReportDefinition.PaginatedOutputs) != 0) {
-                var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated, _printDate, _parameters);
-                pages = ReportPaginator.Paginate(_sections, scope, _maxPages, cancellationToken);
+            var flow = (_outputs & ReportOutputs.FlowHtml) != 0 ? new List<ReportFlowSection>() : null;
+            bool paginate = (_outputs & ReportDefinition.PaginatedOutputs) != 0;
+            if (paginate || flow is not null) {
+                var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated, _printDate, _parameters,
+                    captureFlow: flow is not null, omitPageFields: !paginate);
+                if (paginate) {
+                    pages = ReportPaginator.Paginate(_sections, scope, _maxPages, cancellationToken, flow);
+                } else {
+                    foreach (var section in _sections) flow!.Add(ReportFlowSection.Measure(section, scope, cancellationToken));
+                }
             }
-            return new ReportResult(_outputs, pages, tables, evaluated) { Culture = _culture };
+            return new ReportResult(_outputs, pages, tables, evaluated) {
+                Culture = _culture,
+                FlowSections = flow?.ToArray() ?? Array.Empty<ReportFlowSection>()
+            };
         } catch {
             foreach (var result in evaluated.Values) result.Table.Dispose();
             throw;

@@ -1,0 +1,203 @@
+using System.Diagnostics;
+using System.Xml;
+using OfficeIMO.Reporting.Data;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Html;
+
+internal sealed class ReportFlowHtmlWriter {
+    private const string Styles = """
+        :root{font:1rem/1.5 system-ui,sans-serif;color:#172131;background:#fff}
+        body{max-width:72rem;margin:auto;padding:clamp(.75rem,4vw,2rem);overflow-wrap:anywhere}
+        .report-band{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1.25rem}
+        .report-band p{margin:.25rem 0;white-space:pre-wrap;min-width:0}
+        .report-field{min-width:0;margin:.25rem 0}
+        .report-field dt{font-size:.875rem;color:#354454}
+        .report-field dd{margin:0;white-space:pre-wrap}
+        .report-band img{max-width:100%;height:auto;align-self:start}
+        .report-table{overflow-x:auto;margin-block:.75rem}
+        table{width:100%;border-collapse:collapse}
+        th,td{border:1px solid #d5dce3;padding:.25rem .5rem;vertical-align:top}
+        td>.report-table{margin-block:0}
+        header,footer{margin-block:1rem}
+        aside{margin-block-start:2rem;color:#354454}
+        """;
+
+    private readonly XmlWriter _writer;
+    private readonly ReportFlowHtmlProjection _projection;
+    private readonly CancellationToken _token;
+
+    private ReportFlowHtmlWriter(XmlWriter writer, ReportFlowHtmlProjection projection, CancellationToken token) {
+        _writer = writer;
+        _projection = projection;
+        _token = token;
+    }
+
+    internal static OfficeConversionReport Write(ReportResult source, Stream destination, string? outputPath, CancellationToken token) {
+        var timer = Stopwatch.StartNew();
+        token.ThrowIfCancellationRequested();
+        var projection = new ReportFlowHtmlProjection(source.FlowSections, token);
+        string language = source.Culture.Name.Length == 0 ? "en" : source.Culture.Name;
+        using (var writer = XmlWriter.Create(destination, new XmlWriterSettings {
+            Encoding = ReportDataValue.Utf8,
+            OmitXmlDeclaration = true,
+            CloseOutput = false
+        })) {
+            new ReportFlowHtmlWriter(writer, projection, token).WriteDocument(source.FlowSections, language);
+        }
+        return new OfficeConversionReport("Prepared report", "Flow HTML", outputPath,
+            source.FlowSections.Count, timer.Elapsed, projection.Diagnostics);
+    }
+
+    private void WriteDocument(IReadOnlyList<ReportFlowSection> sections, string language) {
+        _writer.WriteDocType("html", null, null, null);
+        _writer.WriteStartElement("html");
+        _writer.WriteAttributeString("lang", language);
+        _writer.WriteStartElement("head");
+        _writer.WriteStartElement("meta");
+        _writer.WriteAttributeString("charset", "utf-8");
+        _writer.WriteEndElement();
+        _writer.WriteStartElement("meta");
+        _writer.WriteAttributeString("name", "viewport");
+        _writer.WriteAttributeString("content", "width=device-width, initial-scale=1");
+        _writer.WriteEndElement();
+        _writer.WriteElementString("title", "Report");
+        _writer.WriteElementString("style", Styles);
+        _writer.WriteFullEndElement();
+        _writer.WriteStartElement("body");
+        _writer.WriteStartElement("main");
+        _writer.WriteAttributeString("aria-label", "Report");
+        foreach (var section in sections) {
+            _token.ThrowIfCancellationRequested();
+            _writer.WriteStartElement("section");
+            WritePageBand("header", section.Header);
+            WriteBands(section.Body);
+            WritePageBand("footer", section.Footer);
+            _writer.WriteFullEndElement();
+        }
+        _writer.WriteFullEndElement();
+        WriteDiagnostics();
+        _writer.WriteFullEndElement();
+        _writer.WriteFullEndElement();
+    }
+
+    private void WritePageBand(string tag, ReportBand? band) {
+        if (band is null || !band.Items.Any(IsVisible)) return;
+        _writer.WriteStartElement(tag);
+        WriteItems(band.Items);
+        _writer.WriteFullEndElement();
+    }
+
+    private void WriteBands(IReadOnlyList<ReportBand> bands) {
+        string? activeTable = null;
+        foreach (var band in bands) {
+            _token.ThrowIfCancellationRequested();
+            string? tableName = band.FlowRow?.TableName;
+            if (!StringComparer.Ordinal.Equals(activeTable, tableName)) {
+                if (activeTable is not null) EndTable();
+                if (tableName is not null) StartTable(tableName);
+                activeTable = tableName;
+            }
+            if (band.FlowRow is { } row) WriteRow(row);
+            else WriteItems(band.Items);
+        }
+        if (activeTable is not null) EndTable();
+    }
+
+    private void StartTable(string name) {
+        _writer.WriteStartElement("div");
+        _writer.WriteAttributeString("class", "report-table");
+        _writer.WriteStartElement("table");
+        _writer.WriteAttributeString("aria-label", name);
+        _writer.WriteStartElement("tbody");
+    }
+
+    private void EndTable() {
+        _writer.WriteFullEndElement();
+        _writer.WriteFullEndElement();
+        _writer.WriteFullEndElement();
+    }
+
+    private void WriteRow(ReportFlowTableRow row) {
+        _writer.WriteStartElement("tr");
+        foreach (var cell in row.Cells) {
+            _token.ThrowIfCancellationRequested();
+            _writer.WriteStartElement("td");
+            WriteBands(cell);
+            _writer.WriteFullEndElement();
+        }
+        _writer.WriteFullEndElement();
+    }
+
+    private void WriteItems(IReadOnlyList<PlacedReportItem> items) {
+        if (!items.Any(IsVisible)) return;
+        _writer.WriteStartElement("div");
+        _writer.WriteAttributeString("class", "report-band");
+        foreach (var item in items.OrderBy(item => item.Rectangle.Top).ThenBy(item => item.Rectangle.Left)) {
+            _token.ThrowIfCancellationRequested();
+            switch (item) {
+                case PlacedReportText text when IsVisible(text):
+                    if (text.FlowLabel is { } label) WriteField(label, text);
+                    else WriteText("p", text);
+                    break;
+                case PlacedReportImage image:
+                    WriteImage(image);
+                    break;
+            }
+        }
+        _writer.WriteFullEndElement();
+    }
+
+    private static bool IsVisible(PlacedReportItem item) => item is PlacedReportImage or PlacedReportText { IsFlowVisible: true };
+
+    private void WriteField(string label, PlacedReportText text) {
+        _writer.WriteStartElement("dl");
+        _writer.WriteAttributeString("class", "report-field");
+        _writer.WriteElementString("dt", label);
+        WriteText("dd", text);
+        _writer.WriteFullEndElement();
+    }
+
+    private void WriteText(string tag, PlacedReportText text) {
+        _writer.WriteStartElement(tag);
+        if (text.Appearance.TextRgb.HasValue || text.Appearance.BackgroundRgb.HasValue || text.Decoration.Underline) {
+            string style = CssColor("color", text.Appearance.TextRgb) + CssColor("background-color", text.Appearance.BackgroundRgb)
+                + (text.Decoration.Underline ? "text-decoration:underline;" : string.Empty);
+            _writer.WriteAttributeString("style", style);
+        }
+        if (text.Bold || text.IsFieldHeading) _writer.WriteStartElement("strong");
+        if (text.Appearance.Italic) _writer.WriteStartElement("em");
+        _writer.WriteString(text.ReadingValue);
+        if (text.Appearance.Italic) _writer.WriteFullEndElement();
+        if (text.Bold || text.IsFieldHeading) _writer.WriteFullEndElement();
+        _writer.WriteFullEndElement();
+    }
+
+    private static string CssColor(string property, int? color) => color is int rgb
+        ? FormattableString.Invariant($"{property}:#{rgb & 0xFFFFFF:X6};") : string.Empty;
+
+    private void WriteImage(PlacedReportImage image) {
+        _writer.WriteStartElement("img");
+        _writer.WriteAttributeString("alt", string.Empty);
+        _writer.WriteAttributeString("style", FormattableString.Invariant($"width:{image.Rectangle.Width:R}pt"));
+        _writer.WriteStartAttribute("src");
+        _writer.WriteString("data:" + _projection.ImageMimeType(image) + ";base64,");
+        _writer.WriteBase64(image.Bytes, 0, image.Bytes.Length);
+        _writer.WriteEndAttribute();
+        _writer.WriteEndElement();
+    }
+
+    private void WriteDiagnostics() {
+        _writer.WriteStartElement("aside");
+        _writer.WriteElementString("h2", "Layout changes");
+        _writer.WriteStartElement("ul");
+        foreach (var diagnostic in _projection.Diagnostics) {
+            _writer.WriteStartElement("li");
+            _writer.WriteAttributeString("data-code", diagnostic.Code);
+            _writer.WriteString(diagnostic.Message);
+            _writer.WriteFullEndElement();
+        }
+        _writer.WriteFullEndElement();
+        _writer.WriteFullEndElement();
+    }
+}

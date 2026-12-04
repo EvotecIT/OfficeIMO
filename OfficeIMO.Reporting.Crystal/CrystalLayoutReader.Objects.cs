@@ -25,6 +25,8 @@ internal sealed partial class CrystalLayoutReader {
         PrintFont font;
         bool isFieldHeading = false;
         bool clipOverflow = false;
+        int flowRunCount = 0;
+        string? flowLabel = null;
         Func<object?, ReportTextAppearance, ReportTextAppearance>? highlights = null;
         if (tag == 0x00a5) {
             source.Skip(8);
@@ -46,6 +48,7 @@ internal sealed partial class CrystalLayoutReader {
                 expressions.Add(ReadPageNumberRun(records, bandType, font));
             } else if (runCount == 4) {
                 ReadPageTotalRuns(records, font, expressions);
+                flowRunCount = 2;
             } else {
                 Require(!canGrow, "Growing text object");
             }
@@ -62,6 +65,7 @@ internal sealed partial class CrystalLayoutReader {
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
             var (expression, fieldType, explicitFormat) = ResolvePrintField(field, bandType);
+            if (bandType == 0x0095) flowLabel = field.Name;
             font = ReadFont(records);
             numberFormat = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger);
             expressions.Add(requiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
@@ -83,7 +87,7 @@ internal sealed partial class CrystalLayoutReader {
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name
             }, highlights,
-            clipOverflow);
+            clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel);
     }
 
     private static ReportTextAlignment TextAlignment(int value) => value switch {
@@ -125,7 +129,8 @@ internal sealed partial class CrystalLayoutReader {
         ReadEmbeddedRun(records, font, "Page N of M", 16, CrystalSavedFieldType.String, null);
         expressions.Add(new CrystalStaticExpression("Page N of M", scope => string.Format(scope.Culture,
             "Page {0} of {1}", scope.PageNumber,
-            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Footer", "The page count is not available."))));
+            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Footer", "The page count is not available.")),
+            dependsOnPage: true));
         _requiresPrintDate = true;
         _footerRequiresPageCount = true;
     }
@@ -265,7 +270,7 @@ internal sealed partial class CrystalLayoutReader {
                 return (new CrystalStaticExpression(title), CrystalSavedFieldType.String, null);
             case 3 when field is ("Page Number", 3, 17) && bandType is 0x0091 or 0x0093:
                 _requiresPageScope = true;
-                return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber), CrystalSavedFieldType.Int32, "0");
+                return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true), CrystalSavedFieldType.Int32, "0");
             case 4 when field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099:
                 return (new CrystalStaticExpression(field.Name, scope => scope.GroupKey
                     ?? throw Unsupported("Missing group name")), CrystalSavedFieldType.String, null);

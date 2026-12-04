@@ -7,6 +7,7 @@ namespace OfficeIMO.Reporting;
 public sealed class ReportDefinition {
     internal const ReportOutputs PaginatedOutputs =
         ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Png | ReportOutputs.FixedHtml;
+    internal const ReportOutputs PresentationOutputs = PaginatedOutputs | ReportOutputs.FlowHtml;
 
     private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyList<ReportSection> _sections;
@@ -42,12 +43,12 @@ public sealed class ReportDefinition {
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
     public ReportPlan Compile(ReportOutputs outputs) {
         const ReportOutputs dataOutputs = ReportOutputs.DataJson | ReportOutputs.DataXml;
-        const ReportOutputs supported = PaginatedOutputs | ReportOutputs.TabularXlsx | ReportOutputs.Csv | dataOutputs;
+        const ReportOutputs supported = PresentationOutputs | ReportOutputs.TabularXlsx | ReportOutputs.Csv | dataOutputs;
         if (outputs == 0 || (outputs & ~supported) != 0) {
             throw new ArgumentOutOfRangeException(nameof(outputs));
         }
 
-        if ((outputs & PaginatedOutputs) != 0 && _printDiagnostic is { } issue) {
+        if ((outputs & PresentationOutputs) != 0 && _printDiagnostic is { } issue) {
             throw new ReportException(issue.Code, issue.Location, issue.Message, issue.InnerException);
         }
 

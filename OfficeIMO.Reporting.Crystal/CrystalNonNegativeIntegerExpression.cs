@@ -4,6 +4,8 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Limits the observed bare integer style to the value range checked against native output.</summary>
 internal sealed class CrystalNonNegativeIntegerExpression(ReportExpression value) : ReportExpression(value.Source) {
+    internal override bool DependsOnPage => value.DependsOnPage;
+
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         var result = value.Evaluate(scope, cancellationToken);
         if (result is int number && number < 0) {

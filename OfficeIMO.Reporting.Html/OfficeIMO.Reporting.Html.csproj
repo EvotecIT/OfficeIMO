@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <Description>Fixed-page HTML export for paginated OfficeIMO reports.</Description>
+    <Description>Fixed-page and responsive HTML export for prepared OfficeIMO reports.</Description>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('Windows'))">$(TargetFrameworks);net472</TargetFrameworks>
     <LangVersion>latest</LangVersion>

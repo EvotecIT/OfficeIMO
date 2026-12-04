@@ -2,17 +2,18 @@ namespace OfficeIMO.Reporting.Model;
 
 internal static class ReportPaginator {
     internal static IReadOnlyList<ReportPage> Paginate(IReadOnlyList<ReportSection> sections, ReportScope scope, int maxPages,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken, List<ReportFlowSection>? flow = null) {
         var pages = new List<ReportPage>();
         var deferredFooters = new List<DeferredFooter>();
         foreach (var section in sections) {
-            AddSection(section, scope, pages, deferredFooters, maxPages, cancellationToken);
+            AddSection(section, scope, pages, deferredFooters, maxPages, cancellationToken, flow);
         }
 
         foreach (var deferred in deferredFooters) {
             cancellationToken.ThrowIfCancellationRequested();
             var footer = MeasurePageBands(deferred.Section.PageBands!.Footer, scope.ForPage(deferred.PageNumber, pages.Count),
                 deferred.AvailableWidth, deferred.AvailableHeight, cancellationToken);
+            deferred.FlowSection?.SetFooter(footer, scope, cancellationToken);
             var page = pages[deferred.PageIndex];
             var items = new List<PlacedReportItem>(page.Items);
             Append(items, footer, deferred.Section, deferred.BodyBottom, scope, repeat: true);
@@ -23,7 +24,7 @@ internal static class ReportPaginator {
     }
 
     private static void AddSection(ReportSection section, ReportScope scope, List<ReportPage> pages,
-        List<DeferredFooter> deferredFooters, int maxPages, CancellationToken cancellationToken) {
+        List<DeferredFooter> deferredFooters, int maxPages, CancellationToken cancellationToken, List<ReportFlowSection>? flow) {
         double width = section.Width - section.LeftMargin - section.RightMargin;
         double height = section.Height - section.TopMargin - section.BottomMargin;
         var items = new List<PlacedReportItem>();
@@ -31,8 +32,11 @@ internal static class ReportPaginator {
         bool pageScopeRequired = section.PageBands?.RequiresPageScope == true;
         bool footerNeedsPageCount = section.PageBands?.FooterRequiresPageCount == true;
         int pageNumber = pages.Count + 1;
+        int firstPageIndex = pages.Count;
         var pageScope = pageScopeRequired ? scope.ForPage(pageNumber) : scope;
         var firstHeader = MeasurePageBands(section.PageBands?.FirstPageHeader, pageScope, width, height, cancellationToken);
+        var flowSection = flow is null ? null : new ReportFlowSection(section, firstHeader, scope, cancellationToken);
+        if (flowSection is not null) flow!.Add(flowSection);
         var header = MeasurePageBands(section.PageBands?.Header, pageScope, width, height, cancellationToken);
         var footer = footerNeedsPageCount
             ? ReportBand.Space(ReserveFooterHeight(section.PageBands!.Footer))
@@ -51,8 +55,10 @@ internal static class ReportPaginator {
                 throw new ReportException("REPORT_PAGE_LIMIT", "Page", $"The report exceeds {maxPages} pages.");
             }
             if (footerNeedsPageCount) {
-                deferredFooters.Add(new DeferredFooter(section, pages.Count, pageNumber, width, height, bodyBottom));
+                deferredFooters.Add(new DeferredFooter(section, pages.Count, pageNumber, width, height, bodyBottom,
+                    pages.Count == firstPageIndex ? flowSection : null));
             } else {
+                if (pages.Count == firstPageIndex) flowSection?.SetFooter(footer, scope, cancellationToken);
                 Append(items, footer, section, bodyBottom, scope, repeat: true);
             }
             pages.Add(new ReportPage(section.Width, section.Height, items.ToArray(), section.UseStandardFontMetrics));
@@ -88,23 +94,17 @@ internal static class ReportPaginator {
 
         Append(items, firstHeader, section, 0, scope);
         boxes?.Record(firstHeader, 0, pages.Count);
-        foreach (var item in section.Items.OrderBy(item => item.Rectangle.Top)) {
-            cancellationToken.ThrowIfCancellationRequested();
-            double top = item.Rectangle.Top;
-            if (top + 0.001 < designBottom) {
-                throw new ReportException("REPORT_OVERLAPPING_BANDS", "Body",
-                    "Overlapping top-level report bands require a different layout profile.");
-            }
-
-            if (top > designBottom) {
-                Place(ReportBand.Space(top - designBottom));
+        foreach (var (item, gap) in BodyItems(section, cancellationToken)) {
+            if (gap > 0) {
+                Place(ReportBand.Space(gap));
             }
 
             foreach (var band in item.Measure(scope, width, Math.Max(bodyCapacity, bodyBottom - firstHeader.Height), cancellationToken)) {
+                flowSection?.Add(band, scope, cancellationToken);
                 Place(band);
             }
 
-            designBottom = top + item.Rectangle.Height;
+            designBottom = item.Rectangle.Top + item.Rectangle.Height;
         }
 
         if (section.BodyHeight > designBottom) {
@@ -113,6 +113,20 @@ internal static class ReportPaginator {
 
         EndPage();
         boxes?.Place(pages, scope, cancellationToken);
+    }
+
+    internal static IEnumerable<(ReportItem Item, double Gap)> BodyItems(ReportSection section, CancellationToken token) {
+        double designBottom = 0;
+        foreach (var item in section.Items.OrderBy(item => item.Rectangle.Top)) {
+            token.ThrowIfCancellationRequested();
+            double top = item.Rectangle.Top;
+            if (top + 0.001 < designBottom) {
+                throw new ReportException("REPORT_OVERLAPPING_BANDS", "Body",
+                    "Overlapping top-level report bands require a different layout profile.");
+            }
+            yield return (item, top - designBottom);
+            designBottom = top + item.Rectangle.Height;
+        }
     }
 
     private static double ReserveFooterHeight(IReadOnlyList<ReportItem> items) {
@@ -139,9 +153,9 @@ internal static class ReportPaginator {
     }
 
     private readonly record struct DeferredFooter(ReportSection Section, int PageIndex, int PageNumber,
-        double AvailableWidth, double AvailableHeight, double BodyBottom);
+        double AvailableWidth, double AvailableHeight, double BodyBottom, ReportFlowSection? FlowSection);
 
-    private static ReportBand MeasurePageBands(IReadOnlyList<ReportItem>? items, ReportScope scope, double width,
+    internal static ReportBand MeasurePageBands(IReadOnlyList<ReportItem>? items, ReportScope scope, double width,
         double height, CancellationToken cancellationToken) {
         if (items is null || items.Count == 0) return ReportBand.Space(0);
         var placedItems = new List<PlacedReportItem>();

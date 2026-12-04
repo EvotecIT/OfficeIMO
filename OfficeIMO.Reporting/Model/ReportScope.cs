@@ -23,10 +23,13 @@ internal sealed class ReportScope {
 
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
         int maximumWork, IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated = null, DateTime? printDate = null,
-        IReadOnlyDictionary<string, object>? parameters = null) =>
-        new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters), Array.Empty<DataRow>(), null, null);
+        IReadOnlyDictionary<string, object>? parameters = null, bool captureFlow = false, bool omitPageFields = false) =>
+        new(new ExecutionState(datasets, culture, maximumWork, evaluated, printDate, parameters, captureFlow, omitPageFields),
+            Array.Empty<DataRow>(), null, null);
 
     internal CultureInfo Culture => _state.Culture;
+    internal bool CaptureFlow => _state.CaptureFlow;
+    internal bool OmitPageFields => _state.OmitPageFields;
     internal DateTime? PrintDate => _state.PrintDate;
     internal int PageNumber { get; }
     internal int? PageCount { get; }
@@ -136,7 +139,8 @@ internal sealed class ReportScope {
 
     private sealed class ExecutionState {
         internal ExecutionState(IReadOnlyDictionary<string, DataTable> tables, CultureInfo culture, int maximumWork,
-            IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated, DateTime? printDate, IReadOnlyDictionary<string, object>? parameters) {
+            IReadOnlyDictionary<string, ReportEvaluatedRecords>? evaluated, DateTime? printDate, IReadOnlyDictionary<string, object>? parameters,
+            bool captureFlow, bool omitPageFields) {
             Datasets = tables.ToDictionary(pair => pair.Key,
                 pair => (IReadOnlyList<DataRow>)pair.Value.Rows.Cast<DataRow>().ToArray(), StringComparer.Ordinal);
             Culture = culture;
@@ -144,12 +148,16 @@ internal sealed class ReportScope {
             Evaluated = evaluated;
             PrintDate = printDate;
             Parameters = parameters;
+            CaptureFlow = captureFlow;
+            OmitPageFields = omitPageFields;
         }
 
         internal IReadOnlyDictionary<string, IReadOnlyList<DataRow>> Datasets { get; }
         internal CultureInfo Culture { get; }
         internal DateTime? PrintDate { get; }
         internal IReadOnlyDictionary<string, object>? Parameters { get; }
+        internal bool CaptureFlow { get; }
+        internal bool OmitPageFields { get; }
         internal int RemainingWork { get; set; }
         internal IReadOnlyDictionary<string, ReportEvaluatedRecords>? Evaluated { get; }
         internal ConditionalWeakTable<IReadOnlyList<DataRow>, Dictionary<ReportExpression, object?>> Aggregates { get; } = new();

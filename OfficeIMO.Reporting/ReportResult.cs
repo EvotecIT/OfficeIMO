@@ -24,6 +24,7 @@ public sealed class ReportResult {
     public int PageCount => Pages.Count;
 
     internal IReadOnlyList<ReportPage> Pages { get; }
+    internal IReadOnlyList<ReportFlowSection> FlowSections { get; init; } = Array.Empty<ReportFlowSection>();
     internal CultureInfo Culture { get; init; } = CultureInfo.InvariantCulture;
 
     internal IEnumerable<DataTable> Tables => _tables.Values;

@@ -112,9 +112,12 @@ internal sealed class ReportTableItem : ReportItem {
         double height = row.Height;
         double left = Rectangle.Left;
         var items = new List<PlacedReportItem>();
+        var cells = scope.CaptureFlow ? new List<IReadOnlyList<ReportBand>>(_columns.Count) : null;
         for (int column = 0; column < _columns.Count; column++) {
             double top = 0;
+            var cell = cells is not null ? new List<ReportBand>() : null;
             foreach (var band in row.Cells[column].Measure(scope, _columns[column], availableBandHeight, cancellationToken)) {
+                cell?.Add(band.ForFlow());
                 CheckBandHeight(top + band.Height, availableBandHeight);
                 foreach (var item in band.Items) {
                     var position = item.Rectangle;
@@ -123,11 +126,12 @@ internal sealed class ReportTableItem : ReportItem {
                 top += band.Height;
             }
 
+            if (cell is not null) cells!.Add(cell);
             height = Math.Max(height, top);
             left += _columns[column];
         }
 
-        return new ReportBand(height, items);
+        return new ReportBand(height, items) { FlowRow = cells is null ? null : new ReportFlowTableRow(_name, cells) };
     }
 
     private void CheckBandHeight(double height, double limit) {

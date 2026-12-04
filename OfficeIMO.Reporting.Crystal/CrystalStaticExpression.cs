@@ -11,7 +11,12 @@ internal sealed class CrystalStaticExpression : ReportExpression {
     internal CrystalStaticExpression(string source, string? field = null, int? sumIndex = null) : base(source) =>
         (_field, _sumIndex) = (field, sumIndex);
 
-    internal CrystalStaticExpression(string source, Func<ReportScope, object?> value) : base(source) => _value = value;
+    internal CrystalStaticExpression(string source, Func<ReportScope, object?> value, bool dependsOnPage = false) : base(source) {
+        _value = value;
+        DependsOnPage = dependsOnPage;
+    }
+
+    internal override bool DependsOnPage { get; }
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();

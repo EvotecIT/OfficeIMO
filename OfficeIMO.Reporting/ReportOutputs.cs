@@ -26,4 +26,7 @@ public enum ReportOutputs {
 
     /// <summary>Self-contained HTML with the original prepared page geometry.</summary>
     FixedHtml = 128,
+
+    /// <summary>Responsive HTML of evaluated report content and tables.</summary>
+    FlowHtml = 256,
 }

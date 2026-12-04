@@ -5,7 +5,7 @@ using OfficeIMO.Reporting.Pdf;
 namespace OfficeIMO.Reporting.Html;
 
 /// <summary>Writes prepared report output as HTML.</summary>
-public static class ReportHtmlExtensions {
+public static partial class ReportHtmlExtensions {
     /// <summary>Writes fixed-page HTML with self-contained page images to a caller-owned stream.</summary>
     /// <remarks>The image DPI controls the preview resolution. Print dimensions come from the prepared pages.</remarks>
     public static void SaveAsFixedHtml(this ReportResult report, Stream destination, double dpi = 144d,

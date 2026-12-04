@@ -27,6 +27,12 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle) {
     internal ReportTextAppearance Appearance { get; init; }
     internal bool ClipOverflow { get; init; }
+    internal bool DependsOnPage { get; init; }
+    internal string? FlowValue { get; init; }
+    internal string? FlowLabel { get; init; }
+    internal bool ReadingTextIsMasked => Appearance.TextRgb is int rgb && Appearance.BackgroundRgb == rgb;
+    internal string ReadingValue => ReadingTextIsMasked ? string.Empty : DependsOnPage ? FlowValue ?? string.Empty : Value;
+    internal bool IsFlowVisible => ReadingValue.Length != 0 || (!DependsOnPage && FlowLabel is { Length: > 0 });
     internal object? ScalarValue { get; init; }
     internal string? ScalarFormat { get; init; }
 }
@@ -41,7 +47,11 @@ internal readonly record struct ReportBandAnchor(int Id, double Top, double Heig
 
 internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
     ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
+    internal ReportFlowTableRow? FlowRow { get; init; }
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
+
+    // A logical table row already owns its content through its cells.
+    internal ReportBand ForFlow() => FlowRow is null ? this : this with { Items = Array.Empty<PlacedReportItem>() };
 }
 
 internal abstract class ReportItem {
