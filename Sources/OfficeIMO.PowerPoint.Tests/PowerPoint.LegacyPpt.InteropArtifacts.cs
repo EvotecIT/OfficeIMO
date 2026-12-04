@@ -69,11 +69,14 @@ namespace OfficeIMO.Tests {
                     .LoadLegacyPptWithReport(path);
                 loaded.EnsureNoImportErrors();
                 // LibreOffice adds legacy ruler fields that the importer preserves
-                // without projecting. Keep that approximation visible while requiring
-                // every authored semantic below and rejecting any other conversion loss.
+                // without projecting, on paragraphs or, depending on how it reads the
+                // embedded theme package, on the master text styles. Keep that
+                // approximation visible while requiring every authored semantic below
+                // and rejecting any other conversion loss.
                 Assert.All(loaded.Diagnostics.Where(diagnostic =>
                     diagnostic.LossKind != OfficeConversionLossKind.None), diagnostic => {
-                    Assert.Equal("ppt-text-paragraph-partial", diagnostic.Code);
+                    Assert.Contains(diagnostic.Code, new[] {
+                        "ppt-text-paragraph-partial", "ppt-text-master-style-partial" });
                     Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
                 });
                 AssertRepresentativeSemantics(loaded.Document, marker);
