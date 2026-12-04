@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -6,6 +5,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using Xunit;
+using static OfficeIMO.Tests.WordTestPackages;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -63,22 +63,6 @@ namespace OfficeIMO.Tests {
 
             using var loaded = WordDocument.Load(filePath);
             Assert.Equal(expected, Assert.Single(loaded.SmartArts).GetPersistedLayoutShapes().Count);
-        }
-
-        private static void RewritePart(string filePath, string partName, Func<string, string> rewrite) =>
-            RewritePart(filePath, name => name == partName, rewrite);
-
-        private static void RewritePart(string filePath, Func<string, bool> match, Func<string, string> rewrite) {
-            using var archive = ZipFile.Open(filePath, ZipArchiveMode.Update);
-            ZipArchiveEntry entry = archive.Entries.Single(e => match(e.FullName));
-            string name = entry.FullName;
-            string xml;
-            using (var reader = new StreamReader(entry.Open(), Encoding.UTF8)) xml = reader.ReadToEnd();
-            string updated = rewrite(xml);
-            Assert.NotEqual(xml, updated);
-            entry.Delete();
-            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-            writer.Write(updated);
         }
     }
 

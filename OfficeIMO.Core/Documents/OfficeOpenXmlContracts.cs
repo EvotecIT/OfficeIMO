@@ -2,9 +2,8 @@ namespace OfficeIMO;
 
 /// <summary>The package-writing behavior a loaded document keeps, named after the Open XML SDK versions that defined it.</summary>
 /// <remarks>
-/// Word passes the level to its package open settings. PowerPoint writes package-rooted relationship targets for parts
-/// it adds or clones, and checks relationship subtypes when it saves an unchanged package, for any level other than
-/// <see cref="Version30"/>. Excel ignores the level.
+/// PowerPoint writes package-rooted relationship targets for parts it adds or clones, and checks relationship subtypes
+/// when it saves an unchanged package, for any level other than <see cref="Version30"/>. Word and Excel ignore the level.
 /// </remarks>
 public enum OfficeOpenXmlCompatibilityLevel {
     /// <summary>The current default behavior.</summary>

@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             using var package = OfficeOpcEditablePackage.Create();
             package.AddDefaultContentType("sigs", "application/vnd.openxmlformats-package.digital-signature-origin");
             package.CreateBinaryPart(origin, null, Array.Empty<byte>());
-            package.CreateBinaryPart(signature, WordPackageSignatureMarkup.SignatureContentType, Array.Empty<byte>());
+            package.CreateBinaryPart(signature, OfficeOpcContentTypes.DigitalSignatureXmlSignature, Array.Empty<byte>());
             package.CreateBinaryPart(certificate, "application/vnd.openxmlformats-package.digital-signature-certificate", new byte[] { 12, 34 });
             package.CreateBinaryPart(custom, "application/octet-stream", Array.Empty<byte>());
             package.AddRelationship(null, signatureRelationships + "origin", "_xmlsignatures/origin." + originExtension);

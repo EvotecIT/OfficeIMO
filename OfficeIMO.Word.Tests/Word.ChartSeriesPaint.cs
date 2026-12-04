@@ -3,6 +3,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Tests;
 
@@ -162,7 +163,7 @@ public sealed class WordChartSeriesPaintTests {
                     new DocumentFormat.OpenXml.Drawing.RgbColorModelHex { Val = "FF0000" }) : new DocumentFormat.OpenXml.Drawing.NoFill(), true);
             }
         });
-        foreach (var embedded in WordChartXml.Part(document, chart).Parts(OfficeIMO.Word.OpenXml.WordPartView.PackageRelationshipType).ToArray()) {
+        foreach (var embedded in WordChartXml.Part(document, chart).Parts(OfficeOpcRelationshipTypes.Package).ToArray()) {
             WordPackageXml.DeletePart(document, embedded);
         }
         Assert.True(chart.TryGetOfficeSnapshot(out var shared));

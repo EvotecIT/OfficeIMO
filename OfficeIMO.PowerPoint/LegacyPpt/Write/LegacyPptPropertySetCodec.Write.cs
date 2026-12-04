@@ -368,14 +368,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 return application;
             }
 
-            private string UniquePartName(string requested) {
-                if (!_package.PartExists(requested)) return requested;
-                string stem = requested.Substring(0, requested.Length - ".xml".Length);
-                for (int index = 2; ; index++) {
-                    string candidate = stem + index.ToString(CultureInfo.InvariantCulture) + ".xml";
-                    if (!_package.PartExists(candidate)) return candidate;
-                }
-            }
+            private string UniquePartName(string requested) =>
+                _package.FreePartName(requested.Substring(0, requested.Length - ".xml".Length), ".xml");
 
             public void ClearMapped() {
                 if (Core(create: false) is { } core) {

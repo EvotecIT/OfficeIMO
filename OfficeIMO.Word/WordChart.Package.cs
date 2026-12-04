@@ -92,7 +92,7 @@ namespace OfficeIMO.Word {
             document._ownedAxisIdsSeeded = true;
             WordPartView? main = WordPackageView.For(document).Main;
             if (main == null) return;
-            RaiseAxisIdSeedAbove(main.Parts(WordOwnedChartPart.ChartRelationshipType)
+            RaiseAxisIdSeedAbove(main.Parts(OfficeOpcRelationshipTypes.Chart)
                 .Select(part => part.RootNamed(NsC, "chartSpace")));
         }
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
@@ -58,10 +57,10 @@ internal sealed partial class WordDocumentMerge {
                 if (link.Part != null && string.Equals(link.Part, copy, StringComparison.OrdinalIgnoreCase)) return link.Id;
             }
             return destination.AddRelationship(destinationPart, source.Type, RelationshipTarget(destinationPart, copy),
-                id: NewRelationshipId());
+                id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
         if (source.External || source.Type == WordPackageView.HyperlinkRelationshipType) {
-            return destination.AddRelationship(destinationPart, source.Type, source.Target, external: source.External, id: NewRelationshipId());
+            return destination.AddRelationship(destinationPart, source.Type, source.Target, external: source.External, id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
         return relationshipId;
     }
@@ -71,8 +70,6 @@ internal sealed partial class WordDocumentMerge {
         string folder = sourcePart.Substring(0, sourcePart.LastIndexOf('/') + 1);
         return part.StartsWith(folder, StringComparison.Ordinal) ? part.Substring(folder.Length) : part;
     }
-
-    private static string NewRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
 
     /// <summary>Copies a source part and everything it relates to, keeping its relationship ids; each part is copied once.</summary>
     private string OwnedClonePart(string sourcePart) {
@@ -116,7 +113,7 @@ internal sealed partial class WordDocumentMerge {
             OfficeXmlTree copy = destination.GetXml(target);
             WordPackageView.CopyGridNormalizationState(new OfficeXmlNode(sourceTree, sourceTree.Root), new OfficeXmlNode(copy, copy.Root));
         }
-        if (contentType == HeaderContentType || contentType == FooterContentType) _ownedImportedStories.Add(target);
+        if (contentType == WordPackageView.HeaderContentType || contentType == WordPackageView.FooterContentType) _ownedImportedStories.Add(target);
 
         foreach (OwnedLink link in OwnedLinks(source, sourcePart)) {
             if (link.Part is { } child) {
@@ -140,15 +137,9 @@ internal sealed partial class WordDocumentMerge {
         if (dot < slash) dot = partName.Length;
         string stem = partName.Substring(0, dot).TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
         if (stem.Length <= slash + 1) stem = partName.Substring(0, dot);
-        string extension = partName.Substring(dot);
-        for (int index = 1; ; index++) {
-            string candidate = stem + index.ToString(CultureInfo.InvariantCulture) + extension;
-            if (!package.PartExists(candidate)) return candidate;
-        }
+        return package.NumberedPartName(stem, partName.Substring(dot));
     }
 
-    private const string HeaderContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml";
-    private const string FooterContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml";
 
     private IEnumerable<OfficeXmlNode> OwnedImportedHeaderFooterRoots() {
         foreach (string part in _ownedImportedStories) {
@@ -166,7 +157,7 @@ internal sealed partial class WordDocumentMerge {
             case WordPackageView.CommentsRelationshipType:
                 WordComment.GetCommentRoot(_destination, extended: false, create: true);
                 break;
-            case CommentsExtendedRelationship:
+            case WordPackageView.CommentsExtendedRelationshipType:
                 WordComment.GetCommentRoot(_destination, extended: true, create: true);
                 break;
             default:
@@ -179,8 +170,8 @@ internal sealed partial class WordDocumentMerge {
     /// <summary>Gives the first imported section its own empty header or footer where the destination has one it would inherit.</summary>
     private void OwnedPreventDestinationHeaderFooterInheritance(OfficeXmlNode destinationBody, OfficeXmlNode firstSourceSection) {
         foreach (string type in new[] { "default", "even", "first" }) {
-            Ensure("headerReference", "header", "hdr", HeaderContentType);
-            Ensure("footerReference", "footer", "ftr", FooterContentType);
+            Ensure("headerReference", "header", "hdr", WordPackageView.HeaderContentType);
+            Ensure("footerReference", "footer", "ftr", WordPackageView.FooterContentType);
 
             void Ensure(string referenceName, string name, string rootName, string contentType) {
                 if (!HasReference(WordXmlNodes.Descendants(destinationBody), referenceName, type) ||
@@ -191,7 +182,7 @@ internal sealed partial class WordDocumentMerge {
                 tree.Append(tree.Root, tree.CreateElement(W, "p"));
                 string mainPart = _destinationView.PartName;
                 string id = package.AddRelationship(mainPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + name,
-                    RelationshipTarget(mainPart, part), id: NewRelationshipId());
+                    RelationshipTarget(mainPart, part), id: OfficeOpcEditablePackage.RandomRelationshipId());
                 OfficeXmlNode reference = firstSourceSection.CreateElement(W, referenceName);
                 reference.SetAttribute(W, "type", type);
                 reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);
@@ -226,7 +217,7 @@ internal sealed partial class WordDocumentMerge {
         MergeOwnedNamespaces(_sourceView.Root, destinationView.Root);
         foreach (string relationship in new[] {
                      WordPackageView.StylesRelationshipType, WordPackageView.NumberingRelationshipType, WordPackageView.FootnotesRelationshipType,
-                     WordPackageView.EndnotesRelationshipType, WordPackageView.CommentsRelationshipType, CommentsExtendedRelationship
+                     WordPackageView.EndnotesRelationshipType, WordPackageView.CommentsRelationshipType, WordPackageView.CommentsExtendedRelationshipType
                  }) {
             if (_sourceView.FirstPart(relationship) is { } source && destinationView.FirstPart(relationship) is { } destination) {
                 MergeOwnedNamespaces(source.Root, destination.Root);

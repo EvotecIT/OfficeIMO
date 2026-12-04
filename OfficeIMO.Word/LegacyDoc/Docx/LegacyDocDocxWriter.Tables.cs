@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
+using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.LegacyDoc.Docx.LegacyDocXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Docx {
@@ -54,23 +55,23 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                     LegacyDocTableAlignment.Right => "right",
                     _ => null
                 };
-                if (alignment != null) Replace(tree, properties, Element(tree, "jc", alignment), TablePropertiesOrder);
+                if (alignment != null) Replace(tree, properties, Element(tree, "jc", alignment), WordXml.TablePropertiesOrder);
             }
 
             int? tableLeftIndentTwips = tableBlock.Rows.Select(row => row.TableLeftIndentTwips).FirstOrDefault(indent => indent.HasValue);
-            if (tableLeftIndentTwips != null) Replace(tree, properties, CreateWidth(tree, "tblInd", tableLeftIndentTwips.Value, "dxa"), TablePropertiesOrder);
+            if (tableLeftIndentTwips != null) Replace(tree, properties, CreateWidth(tree, "tblInd", tableLeftIndentTwips.Value, "dxa"), WordXml.TablePropertiesOrder);
 
             LegacyDocTablePreferredWidth? tablePreferredWidth = tableBlock.Rows.Select(row => row.TablePreferredWidth).FirstOrDefault(width => width.HasValue);
             if (tablePreferredWidth != null) {
                 switch (tablePreferredWidth.Value.Unit) {
                     case LegacyDocTablePreferredWidthUnit.Auto:
-                        Replace(tree, properties, CreateWidth(tree, "tblW", 0, "auto"), TablePropertiesOrder);
+                        Replace(tree, properties, CreateWidth(tree, "tblW", 0, "auto"), WordXml.TablePropertiesOrder);
                         break;
                     case LegacyDocTablePreferredWidthUnit.Percent:
-                        Replace(tree, properties, CreateWidth(tree, "tblW", tablePreferredWidth.Value.Value, "pct"), TablePropertiesOrder);
+                        Replace(tree, properties, CreateWidth(tree, "tblW", tablePreferredWidth.Value.Value, "pct"), WordXml.TablePropertiesOrder);
                         break;
                     case LegacyDocTablePreferredWidthUnit.Dxa:
-                        Replace(tree, properties, CreateWidth(tree, "tblW", tablePreferredWidth.Value.Value, "dxa"), TablePropertiesOrder);
+                        Replace(tree, properties, CreateWidth(tree, "tblW", tablePreferredWidth.Value.Value, "dxa"), WordXml.TablePropertiesOrder);
                         break;
                 }
             }
@@ -80,11 +81,11 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             // DOCX AutoFit default.
             int layout = Element(tree, "tblLayout");
             Set(tree, layout, "type", tableAutofit == true ? "autofit" : "fixed");
-            Replace(tree, properties, layout, TablePropertiesOrder);
+            Replace(tree, properties, layout, WordXml.TablePropertiesOrder);
 
             int? tableCellSpacingTwips = tableBlock.Rows.Select(row => row.DefaultCellSpacingTwips).FirstOrDefault(spacing => spacing.HasValue);
             if (tableCellSpacingTwips != null) {
-                Replace(tree, properties, CreateWidth(tree, "tblCellSpacing", checked((short)tableCellSpacingTwips.Value), "dxa"), TablePropertiesOrder);
+                Replace(tree, properties, CreateWidth(tree, "tblCellSpacing", checked((short)tableCellSpacingTwips.Value), "dxa"), WordXml.TablePropertiesOrder);
             }
 
             for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
@@ -96,7 +97,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                     int cellProperties = Child(tree, cell, "tcPr");
                     AddTableCell(part, cell, sourceRow.Cells[columnIndex], notes, projectNestedTables);
                     if (columnIndex < sourceRow.CellWidthsTwips.Count) {
-                        Replace(tree, cellProperties, CreateWidth(tree, "tcW", sourceRow.CellWidthsTwips[columnIndex], "dxa"), TableCellPropertiesOrder);
+                        Replace(tree, cellProperties, CreateWidth(tree, "tcW", sourceRow.CellWidthsTwips[columnIndex], "dxa"), WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellHorizontalMerges.Count) {
@@ -105,7 +106,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                             LegacyDocTableCellHorizontalMerge.Continue => "continue",
                             _ => null
                         };
-                        if (merge != null) Replace(tree, cellProperties, Element(tree, "hMerge", merge), TableCellPropertiesOrder);
+                        if (merge != null) Replace(tree, cellProperties, Element(tree, "hMerge", merge), WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellVerticalMerges.Count) {
@@ -114,7 +115,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                             LegacyDocTableCellVerticalMerge.Continue => "continue",
                             _ => null
                         };
-                        if (merge != null) Replace(tree, cellProperties, Element(tree, "vMerge", merge), TableCellPropertiesOrder);
+                        if (merge != null) Replace(tree, cellProperties, Element(tree, "vMerge", merge), WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellVerticalAlignments.Count) {
@@ -123,7 +124,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                             LegacyDocTableCellVerticalAlignment.Bottom => "bottom",
                             _ => null
                         };
-                        if (alignment != null) Replace(tree, cellProperties, Element(tree, "vAlign", alignment), TableCellPropertiesOrder);
+                        if (alignment != null) Replace(tree, cellProperties, Element(tree, "vAlign", alignment), WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellTextDirections.Count) {
@@ -134,19 +135,19 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                             LegacyDocTableCellTextDirection.TopToBottomRightToLeftRotated => "tbRlV",
                             _ => null
                         };
-                        if (direction != null) Replace(tree, cellProperties, Element(tree, "textDirection", direction), TableCellPropertiesOrder);
+                        if (direction != null) Replace(tree, cellProperties, Element(tree, "textDirection", direction), WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellFitTexts.Count && sourceRow.CellFitTexts[columnIndex]) {
-                        Replace(tree, cellProperties, Element(tree, "tcFitText", "on"), TableCellPropertiesOrder);
+                        Replace(tree, cellProperties, Element(tree, "tcFitText", "on"), WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellNoWraps.Count && sourceRow.CellNoWraps[columnIndex]) {
-                        Replace(tree, cellProperties, Element(tree, "noWrap"), TableCellPropertiesOrder);
+                        Replace(tree, cellProperties, Element(tree, "noWrap"), WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellHideMarks.Count && sourceRow.CellHideMarks[columnIndex]) {
-                        Replace(tree, cellProperties, Element(tree, "hideMark", "on"), TableCellPropertiesOrder);
+                        Replace(tree, cellProperties, Element(tree, "hideMark", "on"), WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellMargins.Count) ApplyTableCellMargins(tree, cellProperties, sourceRow.CellMargins[columnIndex]);
@@ -154,7 +155,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                         int shading = Element(tree, "shd");
                         Set(tree, shading, "val", "clear");
                         Set(tree, shading, "fill", sourceRow.CellShadings[columnIndex].FillColorHex!);
-                        Replace(tree, cellProperties, shading, TableCellPropertiesOrder);
+                        Replace(tree, cellProperties, shading, WordXml.TableCellPropertiesOrder);
                     }
 
                     if (columnIndex < sourceRow.CellBorders.Count) ApplyTableCellBorders(tree, cellProperties, sourceRow.CellBorders[columnIndex]);
@@ -262,11 +263,11 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
 
         private static void ApplyTableCellMargins(OfficeXmlTree tree, int cellProperties, LegacyDocTableCellMargins margins) {
             if (margins.TopTwips == null && margins.RightTwips == null && margins.BottomTwips == null && margins.LeftTwips == null) return;
-            int cellMargins = GetOrAdd(tree, cellProperties, "tcMar", TableCellPropertiesOrder);
-            if (margins.TopTwips != null) Replace(tree, cellMargins, CreateWidth(tree, "top", checked((short)margins.TopTwips.Value), "dxa"), MarginsOrder);
-            if (margins.RightTwips != null) Replace(tree, cellMargins, CreateWidth(tree, "right", checked((short)margins.RightTwips.Value), "dxa"), MarginsOrder);
-            if (margins.BottomTwips != null) Replace(tree, cellMargins, CreateWidth(tree, "bottom", checked((short)margins.BottomTwips.Value), "dxa"), MarginsOrder);
-            if (margins.LeftTwips != null) Replace(tree, cellMargins, CreateWidth(tree, "left", checked((short)margins.LeftTwips.Value), "dxa"), MarginsOrder);
+            int cellMargins = GetOrAdd(tree, cellProperties, "tcMar", WordXml.TableCellPropertiesOrder);
+            if (margins.TopTwips != null) Replace(tree, cellMargins, CreateWidth(tree, "top", checked((short)margins.TopTwips.Value), "dxa"), WordXml.TableCellMarginsOrder);
+            if (margins.RightTwips != null) Replace(tree, cellMargins, CreateWidth(tree, "right", checked((short)margins.RightTwips.Value), "dxa"), WordXml.TableCellMarginsOrder);
+            if (margins.BottomTwips != null) Replace(tree, cellMargins, CreateWidth(tree, "bottom", checked((short)margins.BottomTwips.Value), "dxa"), WordXml.TableCellMarginsOrder);
+            if (margins.LeftTwips != null) Replace(tree, cellMargins, CreateWidth(tree, "left", checked((short)margins.LeftTwips.Value), "dxa"), WordXml.TableCellMarginsOrder);
         }
 
         private static void ApplyTableCellBorders(OfficeXmlTree tree, int cellProperties, LegacyDocTableCellBorders borders) {
@@ -279,7 +280,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
         private static void ApplyTableCellBorder(OfficeXmlTree tree, int cellProperties, string edge, LegacyDocTableCellBorder border) {
             string? style = TableCellBorderStyleToken(border.Style);
             if (style == null) return;
-            int cellBorders = GetOrAdd(tree, cellProperties, "tcBorders", TableCellPropertiesOrder);
+            int cellBorders = GetOrAdd(tree, cellProperties, "tcBorders", WordXml.TableCellPropertiesOrder);
             // A specified edge replaces the earlier row default as a complete value.
             int element = Element(tree, edge, style);
             if (border.ColorHex != null) Set(tree, element, "color", border.ColorHex);
@@ -316,7 +317,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             AppendTableBorder(tree, borders, "right", source.Right);
             AppendTableBorder(tree, borders, "insideH", source.InsideHorizontal);
             AppendTableBorder(tree, borders, "insideV", source.InsideVertical);
-            Replace(tree, properties, borders, TablePropertiesOrder);
+            Replace(tree, properties, borders, WordXml.TablePropertiesOrder);
 
             // A borderless row does not erase the visible edge supplied by its neighbor.
             LegacyDocTableCellBorder SharedHorizontal(LegacyDocTableCellBorder actual, LegacyDocTableCellBorder adjacent) =>

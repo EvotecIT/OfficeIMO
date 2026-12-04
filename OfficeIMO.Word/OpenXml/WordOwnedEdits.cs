@@ -71,15 +71,8 @@ internal static class WordOwnedEdits {
             return true;
         }
         if (tree.AttributeEquals(element, W, "val", "false") || tree.AttributeEquals(element, W, "val", "0")) return true;
-        string token = tree.GetAttribute(element, W, "val")!;
-        switch (token) {
-            case "true": case "1": case "on":
-                value = true;
-                return true;
-            case "false": case "0": case "off":
-                return true;
-            default:
-                return false;
-        }
+        if (OfficeXmlViewValues.ParseOnOff(tree.GetAttribute(element, W, "val")) is not bool parsed) return false;
+        value = parsed;
+        return true;
     }
 }

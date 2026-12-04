@@ -174,7 +174,7 @@ namespace OfficeIMO.Word {
                 if (!VmlShapeNode.IsNone) VmlShapeNode.SetAttribute("strokeweight", value.HasValue ? FormatVmlLength(value.Value) : null);
                 if (!properties.IsNone) {
                     OfficeXmlNode outline = properties.Child(WordXml.A, "ln");
-                    if (outline.IsNone && emus.HasValue) outline = properties.AddOrdered(WordXml.A, "ln", ShapePropertiesOrder);
+                    if (outline.IsNone && emus.HasValue) outline = properties.AddOrdered(WordXml.A, "ln", DmlShapePropertiesView.Order);
                     if (!outline.IsNone) outline.SetInt32Attribute("w", emus);
                 }
                 MarkShapeChanged();

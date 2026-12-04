@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Word;
 
-/// <summary>Defines values used in Open XML drawing markup.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordBibliographySourceType {
     /// <summary>Represents the Open XML value <c>ArticleInAPeriodical</c>.</summary>
     ArticleInAPeriodical,
@@ -516,7 +516,7 @@ public enum WordBorderStyle {
     ZigZagStitch,
 }
 
-/// <summary>Defines values used in Open XML drawing markup.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordCharacterSpacing {
     /// <summary>Represents the Open XML value <c>doNotCompress</c>.</summary>
     DoNotCompress,
@@ -774,7 +774,7 @@ public enum WordNumberFormat {
     Custom,
 }
 
-/// <summary>Defines values used in Open XML drawing markup.</summary>
+/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordZoomPreset {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -1032,7 +1032,7 @@ public enum WordVerticalCharacterAlignment {
     Auto,
 }
 
-internal static partial class WordOpenXmlValueTypeExtensions {
+internal static class WordOpenXmlValueTypeExtensions {
     private static readonly string[] WordBibliographySourceTypeTokens = {
         "ArticleInAPeriodical",
         "Book",

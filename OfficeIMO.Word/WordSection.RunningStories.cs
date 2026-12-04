@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
@@ -71,17 +70,12 @@ public partial class WordSection {
         }
 
         _ = model.Package.GetRelationships(model.MainPartName);
-        int index = 1;
-        string part;
-        do {
-            part = "/word/" + relationshipName + index.ToString(CultureInfo.InvariantCulture) + ".xml";
-            index++;
-        } while (model.Package.PartExists(part));
+        string part = model.Package.NumberedPartName("/word/" + relationshipName, ".xml");
 
         model.Package.CreateXmlPart(part, RunningStoryContentType(relationshipName), WStory, header ? "hdr" : "ftr");
         string id = model.Package.AddRelationship(model.MainPartName,
             OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + relationshipName, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, part),
-            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            id: OfficeOpcEditablePackage.RandomRelationshipId());
 
         section = EditSectionNode();
         OfficeXmlNode reference = section.CreateElement(WStory, referenceName);
@@ -97,7 +91,7 @@ public partial class WordSection {
     }
 
     private static string RunningStoryContentType(string name) =>
-        "application/vnd.openxmlformats-officedocument.wordprocessingml." + name + "+xml";
+        WordPackageView.WordprocessingMlContentType(name);
 
     internal bool TrySetOwnedOddEvenStories(bool value) {
         const string name = "evenAndOddHeaders";
@@ -145,7 +139,7 @@ public partial class WordSection {
     internal bool TryGetOwnedStorySettings(out OfficeXmlNode settings) {
         settings = default;
         if (_document._ownedModel is not { } model) return false;
-        string? part = WordOwnedSave.RelatedParts(model, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings")
+        string? part = WordOwnedSave.RelatedParts(model, WordPackageView.SettingsRelationshipType)
             .FirstOrDefault();
         if (part == null) return true;
         OfficeXmlTree tree = model.Package.GetXml(part);

@@ -377,44 +377,26 @@ internal static class WordXml {
     /// An on/off attribute value as the SDK's <c>OnOffValue</c> reads it: true, false, or null when missing. A value the
     /// SDK can't parse throws as the SDK does.
     /// </summary>
-    internal static bool? ParseOnOff(string? value) => value switch {
-        null => null,
-        "true" or "1" or "on" => true,
-        "false" or "0" or "off" => false,
-        _ => throw new FormatException("The text value is invalid. It can be only 'true', 'false', 'on', 'off', '0', '1'.")
-    };
+    internal static bool? ParseOnOff(string? value) => OfficeXmlViewValues.ParseOnOffStrict(value);
 
     /// <summary>An on/off attribute, or null when it or the element is missing.</summary>
     internal static bool? OnOffAttr(this OfficeXmlNode element, int namespaceId, string localName) =>
         element.IsNone ? null : ParseOnOff(element.Attribute(namespaceId, localName));
 
     /// <summary>A <c>xsd:boolean</c> attribute as the SDK's <c>BooleanValue</c> reads it, or null.</summary>
-    internal static bool? ParseBoolean(string? value) => value switch {
-        null => null,
-        "true" or "1" => true,
-        "false" or "0" => false,
-        _ => value.Trim() switch {
-            "true" or "1" => true,
-            "false" or "0" => false,
-            _ => null
-        }
-    };
+    internal static bool? ParseBoolean(string? value) => OfficeXmlViewValues.ParseBoolean(value);
 
     /// <summary>An integer as the SDK's <c>Int32Value</c> reads it, or null when missing or not an integer.</summary>
-    internal static int? ParseInt32(string? value) =>
-        value != null && int.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int parsed) ? parsed : null;
+    internal static int? ParseInt32(string? value) => OfficeXmlViewValues.ParseInt32(value);
 
     /// <summary>A short integer as the SDK's <c>Int16Value</c> reads it, or null when missing or out of range.</summary>
-    internal static short? ParseInt16(string? value) =>
-        value != null && short.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out short parsed) ? parsed : null;
+    internal static short? ParseInt16(string? value) => OfficeXmlViewValues.ParseInt16(value);
 
     /// <summary>An unsigned integer as the SDK's <c>UInt32Value</c> reads it, or null.</summary>
-    internal static uint? ParseUInt32(string? value) =>
-        value != null && uint.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out uint parsed) ? parsed : null;
+    internal static uint? ParseUInt32(string? value) => OfficeXmlViewValues.ParseUInt32(value);
 
     /// <summary>A long integer as the SDK's <c>Int64Value</c> reads it, or null.</summary>
-    internal static long? ParseInt64(string? value) =>
-        value != null && long.TryParse(value.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long parsed) ? parsed : null;
+    internal static long? ParseInt64(string? value) => OfficeXmlViewValues.ParseInt64(value);
 
     /// <summary>A double as the SDK's <c>DoubleValue</c> reads it, or null.</summary>
     internal static double? ParseDouble(string? value) => OfficeXmlViewValues.ParseDouble(value);
@@ -437,33 +419,22 @@ internal static class WordXml {
     // ---- Schema orders the converters build in --------------------------------------------------------------------
 
     /// <summary>The children of <c>w:style</c> in schema order.</summary>
-    internal static readonly OfficeXmlChildOrder StyleOrder = WOrder("name", "aliases", "basedOn", "next", "link",
-        "autoRedefine", "hidden", "uiPriority", "semiHidden", "unhideWhenUsed", "qFormat", "locked", "personal",
-        "personalCompose", "personalReply", "rsid", "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
+    internal static readonly OfficeXmlChildOrder StyleOrder = WStyleView.Order;
 
     /// <summary>The children of a numbering level (<c>w:lvl</c>) in schema order.</summary>
-    internal static readonly OfficeXmlChildOrder LevelOrder = WOrder("start", "numFmt", "lvlRestart", "pStyle", "isLgl",
-        "suff", "lvlText", "lvlPicBulletId", "legacy", "lvlJc", "pPr", "rPr");
+    internal static readonly OfficeXmlChildOrder LevelOrder = WLvlView.Order;
 
     /// <summary>The children of <c>w:tblPr</c> in schema order.</summary>
-    internal static readonly OfficeXmlChildOrder TablePropertiesOrder = WOrder("tblStyle", "tblpPr", "tblOverlap",
-        "bidiVisual", "tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc", "tblCellSpacing", "tblInd", "tblBorders",
-        "shd", "tblLayout", "tblCellMar", "tblLook", "tblCaption", "tblDescription", "tblPrChange");
+    internal static readonly OfficeXmlChildOrder TablePropertiesOrder = WTblPrView.Order;
 
-    /// <summary>The children of <c>w:tblCellMar</c> in schema order; <c>left</c>/<c>start</c> and <c>right</c>/<c>end</c> share a place.</summary>
-    internal static readonly OfficeXmlChildOrder TableCellMarginsOrder = new(
-        new[] { W, W, W, W, W, W }, new[] { "top", "left", "start", "bottom", "right", "end" }, new[] { 0, 1, 1, 2, 3, 3 });
+    /// <summary>
+    /// The children of <c>w:tblCellMar</c> and <c>w:tcMar</c> in schema order: <c>start</c> before <c>left</c> and
+    /// <c>end</c> before <c>right</c>.
+    /// </summary>
+    internal static readonly OfficeXmlChildOrder TableCellMarginsOrder = WTblCellMarView.Order;
 
     /// <summary>The children of <c>w:tcPr</c> in schema order.</summary>
-    internal static readonly OfficeXmlChildOrder TableCellPropertiesOrder = WOrder("cnfStyle", "tcW", "gridSpan", "hMerge",
-        "vMerge", "tcBorders", "shd", "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign", "hideMark", "headers",
-        "cellIns", "cellDel", "cellMerge", "tcPrChange");
-
-    private static OfficeXmlChildOrder WOrder(params string[] names) {
-        var namespaces = new int[names.Length];
-        for (int index = 0; index < names.Length; index++) namespaces[index] = W;
-        return new OfficeXmlChildOrder(namespaces, names);
-    }
+    internal static readonly OfficeXmlChildOrder TableCellPropertiesOrder = WTcPrView.Order;
 }
 
 /// <summary>The level of a <c>w:sdt</c> content control, as <see cref="WordXml.ContentControlLevel"/> reads it.</summary>

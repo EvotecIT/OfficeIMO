@@ -193,7 +193,7 @@
       "validate":"Supported",
       "mutate":"Blocked",
       "remove":"Supported",
-      "api":"Word/PowerPoint/Visio: InspectSignatures / SignPackage / ValidateSignatures; Excel: InspectPackageSignatures / SignPackageSignature / ValidatePackageSignatures",
+      "api":"Word/Excel/PowerPoint/Visio: InspectSignatures / SignPackage / ValidateSignatures",
       "limitation":"Changed signed packages require explicit invalidation handling.",
       "unsupportedOperations":[]
     },

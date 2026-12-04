@@ -302,7 +302,7 @@ namespace OfficeIMO.Excel {
             string contentType, string path, string elementName) {
             string? existing = OwnedThreadedParts(package, owner, type).FirstOrDefault().Target;
             if (existing != null) return OwnedThreadedRoot(package, existing);
-            string target = FindUnusedObjectPartName(package, path, ".xml");
+            string target = package.FreePartName(path, ".xml", firstNumber: 1);
             byte[] markup = Encoding.UTF8.GetBytes("<xltc:" + elementName + " xmlns:xltc=\"" + ThreadedNamespace + "\"/>");
             package.CreateBinaryPart(target, contentType, markup);
             package.AddRelationship(owner, type, OfficeOpcPartNames.GetRelativeTarget(owner, target));

@@ -73,7 +73,6 @@ internal static class OfficeOpcPartNames {
     internal static bool IsPartIdentityHexDigit(char value) => value >= '0' && value <= '9'
         || value >= 'a' && value <= 'f' || value >= 'A' && value <= 'F';
 
-    /// <summary>The relationships part of a source part, or of the package when the source is null or <c>/</c>.</summary>
     /// <summary>
     /// The relationship target that leads from <paramref name="sourcePartName"/> to <paramref name="targetPartName"/>:
     /// a path relative to the source part's folder, climbing with <c>..</c> as far as the folders differ.
@@ -95,8 +94,12 @@ internal static class OfficeOpcPartNames {
         return builder.ToString();
     }
 
+    /// <summary>The package's own relationships part.</summary>
+    internal const string PackageRelationshipsPartName = "/_rels/.rels";
+
+    /// <summary>The relationships part of a source part, or of the package when the source is null or <c>/</c>.</summary>
     internal static string GetRelationshipsPartName(string? sourcePartName) {
-        if (sourcePartName == null || sourcePartName == "/") return "/_rels/.rels";
+        if (sourcePartName == null || sourcePartName == "/") return PackageRelationshipsPartName;
         int slash = sourcePartName.LastIndexOf('/');
         return sourcePartName.Substring(0, slash + 1) + "_rels/" + sourcePartName.Substring(slash + 1) + ".rels";
     }

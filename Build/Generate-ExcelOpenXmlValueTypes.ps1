@@ -44,5 +44,4 @@ $sharedTypes = @(
     -OutputPath $OutputPath `
     -GeneratorName 'Build/Generate-ExcelOpenXmlValueTypes.ps1' `
     -EmitTokenParsers `
-    -TokenOnlyTypes (@($types) + @($sharedTypes)) `
-    -TokenOnlyMarkupKind 'spreadsheet'
+    -MarkupKind 'spreadsheet'

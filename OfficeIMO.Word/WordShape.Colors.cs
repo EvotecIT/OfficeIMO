@@ -8,10 +8,6 @@ public partial class WordShape {
     private static readonly HashSet<string> DrawingFillChoices = new(StringComparer.Ordinal) {
         "noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"
     };
-    private static readonly OfficeXmlChildOrder ShapePropertiesOrder = new(
-        new[] { WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A, WordXml.A },
-        new[] { "xfrm", "prstGeom", "custGeom", "noFill", "solidFill", "gradFill", "pattFill", "blipFill", "grpFill", "ln" },
-        new[] { 0, 1, 1, 2, 2, 2, 2, 2, 2, 3 });
 
     internal string FillColorValue => ReadLiteralShapeColor(stroke: false) ?? string.Empty;
     internal string? StrokeColorValue => ReadLiteralShapeColor(stroke: true);
@@ -58,7 +54,7 @@ public partial class WordShape {
             string? name = stroke ? "strokecolor" : VmlShapeNode.LocalName == "line" ? null : "fillcolor";
             if (name != null) VmlShapeNode.SetAttribute(name, "#" + literal.ToRgbHex());
         } else {
-            if (stroke) properties = properties.GetOrAddChild(WordXml.A, "ln", ShapePropertiesOrder);
+            if (stroke) properties = properties.GetOrAddChild(WordXml.A, "ln", DmlShapePropertiesView.Order);
             ReplaceDrawingFill(properties, color, _document, stroke);
         }
         MarkShapeChanged();
@@ -82,7 +78,7 @@ public partial class WordShape {
 
         foreach (OfficeXmlNode fill in parent.Elements().Where(child => child.NamespaceId == WordXml.A &&
                 DrawingFillChoices.Contains(child.LocalName)).ToList()) fill.Remove();
-        if (!stroke) parent.InsertOrdered(selected, ShapePropertiesOrder);
+        if (!stroke) parent.InsertOrdered(selected, DmlShapePropertiesView.Order);
         else parent.InsertBefore(selected, parent.FirstChild);
     }
 
@@ -93,8 +89,7 @@ public partial class WordShape {
             color.Resolve(_document.EffectiveCreationTheme) : color;
 
     private OfficeXmlNode ReadShapeColorScheme() {
-        const string relationship = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "theme";
-        OfficeXmlNode theme = WordPackageView.For(_document).Main?.FirstPart(relationship)?.RootNamed(WordXml.A, "theme") ?? default;
+        OfficeXmlNode theme = WordPackageView.For(_document).Main?.FirstPart(WordPackageView.ThemeRelationshipType)?.RootNamed(WordXml.A, "theme") ?? default;
         return theme.Child(WordXml.A, "themeElements").Child(WordXml.A, "clrScheme");
     }
 }

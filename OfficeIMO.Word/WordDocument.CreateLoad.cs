@@ -419,11 +419,17 @@ namespace OfficeIMO.Word {
             try {
                 OfficePackageSecurityReport? packageReport = OfficePackageLoadSource.InspectInPlace(packageStream,
                     resolved.PackageSecurity, resolved.CaptureSourcePackageSecurity, cancellationToken);
-                // OfficeIMO's own package reads a copy of the stream; the caller's stream is never written or disposed.
                 packageStream.Position = 0;
-                byte[] sourceBytes = OfficeStreamReader.ReadAllBytes(packageStream, cancellationToken);
-                WordDocument ownedDocument = LoadOwned(sourceBytes, resolved, filePath: null, originalStream: null);
-                packageStream.Dispose();
+                WordDocument ownedDocument;
+                if (OfficeCompatibilitySourceCarrier.ContainsPackageCarrier(packageStream)) {
+                    // A package that carries its original source keeps both readable, so it is read as a whole.
+                    byte[] sourceBytes = OfficeStreamReader.ReadAllBytes(packageStream, cancellationToken);
+                    packageStream.Dispose();
+                    ownedDocument = LoadOwned(sourceBytes, resolved, filePath: null, originalStream: null);
+                } else {
+                    // The document reads parts from the view as it needs them and disposes the view, never the caller's stream.
+                    ownedDocument = LoadOwned(packageStream, resolved);
+                }
                 if (cancellationToken.IsCancellationRequested) {
                     ownedDocument.Dispose();
                     cancellationToken.ThrowIfCancellationRequested();

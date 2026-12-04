@@ -830,7 +830,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string DisplayedTarget(WordPartRelationship link) =>
-            link.TargetUri?.ToString() ?? WordPackageView.UriText(link.Target ?? string.Empty);
+            WordPackageView.UriText(link.Target ?? string.Empty);
 
         private static string DescribePart(WordPartView part) => $"{part.PartName} ({part.ContentType})";
 

@@ -388,9 +388,9 @@ namespace OfficeIMO.Word {
             WordPackageSignatureMarkup.Remove(model.Package, firstOriginOnly: true);
             if (model.HasApplicationSignatureMetadata) ApplicationProperties.HasDigitalSignatureMetadata = false;
             edit.Commit();
-            model.HasPackageSignatureMarkup = false;
-            // The rewritten package stops counting declared signature content types.
-            model.AdvertisesXmlSignatures = false;
+            // Only the first chain goes; the flags follow what the package still holds, so a remaining chain keeps the save policy.
+            model.HasPackageSignatureMarkup = WordPackageSignatureMarkup.HasOrigin(model.Package);
+            model.AdvertisesXmlSignatures = model.Package.DeclaresContentType(OfficeOpcContentTypes.DigitalSignatureXmlSignature);
             model.MarkChanged();
         }
     }

@@ -10,7 +10,6 @@ namespace OfficeIMO.Word.OpenXml;
 /// </summary>
 internal sealed class WordOwnedStyles {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
-    private const string StylesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "styles";
 
     private readonly Dictionary<string, Definition> _definitions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _idByBuiltInId = new(StringComparer.Ordinal);
@@ -77,7 +76,7 @@ internal sealed class WordOwnedStyles {
 
     /// <summary>Reads the styles part of <paramref name="model"/>; a package without one has no definitions.</summary>
     internal static WordOwnedStyles Read(WordPackageModel model) {
-        string? part = WordOwnedSave.RelatedParts(model, StylesRelationshipType).FirstOrDefault();
+        string? part = WordOwnedSave.RelatedParts(model, WordPackageView.StylesRelationshipType).FirstOrDefault();
         return new WordOwnedStyles(part == null ? null : model.Package.GetXml(part));
     }
 

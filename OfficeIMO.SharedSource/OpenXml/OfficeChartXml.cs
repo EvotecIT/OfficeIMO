@@ -6,6 +6,8 @@ namespace OfficeIMO.OpenXml.Internal {
     /// Element helpers the shared chart reader and writer use over <see cref="OfficeXmlNode"/>. Typed values read the way
     /// the Open XML SDK reads them: a missing attribute is null and a value that doesn't parse throws
     /// <see cref="FormatException"/> (or <see cref="OverflowException"/>), so a chart reads the same on both paths.
+    /// Every format's chart editing relies on the throw: an edit that can't read a value it has to keep fails before it
+    /// changes anything, instead of treating the value as missing.
     /// </summary>
     internal static class OfficeChartXml {
         internal const int NsC = OfficeXmlNamespaces.Chart;

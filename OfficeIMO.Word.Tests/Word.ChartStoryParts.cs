@@ -19,7 +19,7 @@ public sealed class WordChartStoryPartTests {
         var paragraph = region.AddParagraph();
         var chart = paragraph.AddChart(OfficeChartType.ColumnClustered,Data(9));
         string owner = region.StoryPartName!;
-        Assert.Single(WordPackageView.For(document).OwnedPart(owner).Parts(WordOwnedChartPart.ChartRelationshipType));
+        Assert.Single(WordPackageView.For(document).OwnedPart(owner).Parts(OfficeOpcRelationshipTypes.Chart));
         const string collisionId = "rIdChartCollision";
         ChangeChartReferenceId(document, bodyChart, WordPackageXml.Main(document).PartName, collisionId);
         ChangeChartReferenceId(document, chart, owner, collisionId);

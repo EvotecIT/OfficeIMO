@@ -1,11 +1,11 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
+using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.LegacyDoc.Docx.LegacyDocXml;
 
 namespace OfficeIMO.Word.LegacyDoc.Docx {
     internal sealed partial class LegacyDocDocxWriter {
         private const string NumberingPartName = "/word/numbering.xml";
-        private const string NumberingContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml";
         private OfficeXmlTree? _numbering;
         // The list instance ids the numbering part defines, and the next free abstract list id.
         private readonly HashSet<int> _numberIds = new();
@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                     MergeBuiltInStyleParagraphFormatting(builtInStyle, legacyStyle.ParagraphFormat);
                     MergeBuiltInStyleRunFormatting(builtInStyle, legacyStyle.CharacterFormat, GetParentStyleToggles(legacyStyle, _styleSheet));
                     string? builtInNextStyleId = ResolveNextStyleId(legacyStyle);
-                    if (!string.IsNullOrWhiteSpace(builtInNextStyleId)) Replace(styles, builtInStyle, Element(styles, "next", builtInNextStyleId!), StyleOrder);
+                    if (!string.IsNullOrWhiteSpace(builtInNextStyleId)) Replace(styles, builtInStyle, Element(styles, "next", builtInNextStyleId!), WordXml.StyleOrder);
                     continue;
                 }
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             if (legacyStyle.BasedOnStyleIndex == null || legacyStyle.BasedOnStyleIndex.Value == legacyStyle.Index) return;
             string basedOnStyleId = ResolveBasedOnStyleId(legacyStyle);
             if (string.Equals(basedOnStyleId, Get(_styles, style, "styleId"), StringComparison.OrdinalIgnoreCase)) return;
-            Replace(_styles, style, Element(_styles, "basedOn", basedOnStyleId), StyleOrder);
+            Replace(_styles, style, Element(_styles, "basedOn", basedOnStyleId), WordXml.StyleOrder);
         }
 
         private static readonly string[] TemplateParagraphControls = {
@@ -227,9 +227,9 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
 
         private OfficeXmlTree Numbering() {
             if (_numbering != null) return _numbering;
-            OfficeXmlTree tree = _package.CreateXmlPart(NumberingPartName, NumberingContentType, W, "numbering");
+            OfficeXmlTree tree = _package.CreateXmlPart(NumberingPartName, WordPackageView.NumberingContentType, W, "numbering");
             tree.DeclareNamespace(tree.Root, "w", OfficeXmlNamespaces.KnownUri(W)!);
-            _package.AddRelationship(MainPartName, RelationshipTypePrefix + "numbering", NumberingPartName, id: NextRelationshipId());
+            _package.AddRelationship(MainPartName, WordPackageView.NumberingRelationshipType, NumberingPartName, id: OfficeOpcEditablePackage.RandomRelationshipId());
             return _numbering = tree;
         }
 
@@ -287,22 +287,22 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             int level = Element(numbering, "lvl");
             Set(numbering, level, "ilvl", Text(index));
             Set(numbering, level, "tentative", Text((source.Flags & 128) != 0));
-            Insert(numbering, level, Element(numbering, "start", Text(source.Start)), LevelOrder);
-            Insert(numbering, level, Element(numbering, "numFmt", source.Format.ToXml()), LevelOrder);
-            if ((source.Flags & 8) != 0) Insert(numbering, level, Element(numbering, "lvlRestart", Text(source.RestartLimit)), LevelOrder);
+            Insert(numbering, level, Element(numbering, "start", Text(source.Start)), WordXml.LevelOrder);
+            Insert(numbering, level, Element(numbering, "numFmt", source.Format.ToXml()), WordXml.LevelOrder);
+            if ((source.Flags & 8) != 0) Insert(numbering, level, Element(numbering, "lvlRestart", Text(source.RestartLimit)), WordXml.LevelOrder);
             if (source.StyleIndex.HasValue && _styleSheet.TryGetParagraphStyle(source.StyleIndex.Value, out LegacyDocParagraphStyle style)) {
                 string? styleId = style.BuiltInStyle?.ToStringStyle() ?? style.StyleId;
-                if (!string.IsNullOrEmpty(styleId)) Insert(numbering, level, Element(numbering, "pStyle", styleId!), LevelOrder);
+                if (!string.IsNullOrEmpty(styleId)) Insert(numbering, level, Element(numbering, "pStyle", styleId!), WordXml.LevelOrder);
             }
 
-            if ((source.Flags & 4) != 0) Insert(numbering, level, Element(numbering, "isLgl"), LevelOrder);
-            Insert(numbering, level, Element(numbering, "suff", source.Follow == 0 ? "tab" : source.Follow == 1 ? "space" : "nothing"), LevelOrder);
-            Insert(numbering, level, Element(numbering, "lvlText", source.Text), LevelOrder);
-            Insert(numbering, level, Element(numbering, "lvlJc", (source.Flags & 3) == 2 ? "right" : (source.Flags & 3) == 1 ? "center" : "left"), LevelOrder);
+            if ((source.Flags & 4) != 0) Insert(numbering, level, Element(numbering, "isLgl"), WordXml.LevelOrder);
+            Insert(numbering, level, Element(numbering, "suff", source.Follow == 0 ? "tab" : source.Follow == 1 ? "space" : "nothing"), WordXml.LevelOrder);
+            Insert(numbering, level, Element(numbering, "lvlText", source.Text), WordXml.LevelOrder);
+            Insert(numbering, level, Element(numbering, "lvlJc", (source.Flags & 3) == 2 ? "right" : (source.Flags & 3) == 1 ? "center" : "left"), WordXml.LevelOrder);
             int paragraph = CreateStyleParagraphProperties(numbering, source.ParagraphFormat);
-            if (paragraph != OfficeXmlTree.NoNode) Insert(numbering, level, paragraph, LevelOrder);
+            if (paragraph != OfficeXmlTree.NoNode) Insert(numbering, level, paragraph, WordXml.LevelOrder);
             int run = CreateStyleRunProperties(numbering, source.CharacterFormat);
-            if (run != OfficeXmlTree.NoNode) Insert(numbering, level, run, LevelOrder);
+            if (run != OfficeXmlTree.NoNode) Insert(numbering, level, run, WordXml.LevelOrder);
             return level;
         }
 
@@ -349,8 +349,5 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             Append(numbering, numberingInstance, Element(numbering, "abstractNumId", Text(nextAbstractId)));
             Append(numbering, numbering.Root, numberingInstance);
         }
-
-        /// <summary>A relationship id in the form the Open XML SDK generates for parts and hyperlinks it adds.</summary>
-        private static string NextRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
     }
 }

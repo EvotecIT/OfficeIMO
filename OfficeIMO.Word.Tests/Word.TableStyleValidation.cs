@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.True(document.ValidateDocument().Count == 0,
-                    Word.FormatValidationErrors(document.ValidateDocument()));
+                    FormatValidationErrors(document.ValidateDocument()));
             }
         }
 
@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
             using MemoryStream stream = new System.IO.MemoryStream(document.ToBytes());
             using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
             var errors = new OpenXmlValidator().Validate(package).ToList();
-            Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+            Assert.True(errors.Count == 0, FormatValidationErrors(errors));
         }
 
         [Fact]
@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
             using (MemoryStream stream = new MemoryStream(document.ToBytes()))
             using (WordprocessingDocument package = WordprocessingDocument.Open(stream, false)) {
                 var errors = new OpenXmlValidator().Validate(package).ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
                 var look = package.MainDocumentPart!.Document.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.TableLook>().Single();
                 Assert.Equal("07C0", look.Val!.Value);
                 Assert.Null(look.FirstRow);
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
                 using var stream = new MemoryStream(document.ToBytes());
                 using WordprocessingDocument package = WordprocessingDocument.Open(stream, false);
                 var errors = new OpenXmlValidator(version).Validate(package).ToList();
-                Assert.True(errors.Count == 0, Word.FormatValidationErrors(errors));
+                Assert.True(errors.Count == 0, FormatValidationErrors(errors));
             }
         }
     }

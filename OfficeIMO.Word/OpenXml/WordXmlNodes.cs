@@ -92,23 +92,6 @@ internal static class WordXmlNodes {
         return OfficeXmlNamespaces.TryGetKnownId(namespaceUri, out int id) ? id : tree.Namespaces.GetId(namespaceUri);
     }
 
-    /// <summary>The namespace a prefix is bound to at the element, or null.</summary>
-    internal static string? LookupNamespace(OfficeXmlNode element, string prefix) {
-        if (element.IsNone) return null;
-        if (element.Tree is OfficeXmlTree tree) {
-            for (int node = element.Node; node != OfficeXmlTree.NoNode; node = tree.ParentOf(node)) {
-                int count = tree.AttributeCountOf(node);
-                for (int index = 0; index < count; index++) {
-                    string value = tree.GetAttributeAt(node, index, out OfficeXmlName name);
-                    if (name.NamespaceId == OfficeXmlNamespaces.Xmlns && string.Equals(name.LocalName, prefix, StringComparison.Ordinal)) return value;
-                    if (prefix.Length == 0 && name.NamespaceId == OfficeXmlNamespaces.None && string.Equals(name.LocalName, "xmlns", StringComparison.Ordinal)) return value;
-                }
-            }
-            return null;
-        }
-        return null;
-    }
-
     /// <summary>
     /// The text of the element as the SDK's <c>InnerText</c> reads it: the text of its leaf elements, in document order.
     /// Whitespace between child elements is not text.

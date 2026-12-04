@@ -13,7 +13,6 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
         internal const string MainPartName = "/word/document.xml";
         private const string StylesPartName = "/word/styles.xml";
         private const string SettingsPartName = "/word/settings.xml";
-        private const string RelationshipTypePrefix = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix;
 
         private readonly OfficeOpcEditablePackage _package;
         private readonly LegacyDocDocument _source;
@@ -182,13 +181,6 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
         private static void DeclareWordNamespaces(OfficeXmlTree tree) {
             tree.DeclareNamespace(tree.Root, "w", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.WordprocessingML)!);
             tree.DeclareNamespace(tree.Root, "r", OfficeXmlNamespaces.KnownUri(OfficeXmlNamespaces.Relationships)!);
-        }
-
-        private string NextPartName(string prefix, string extension) {
-            for (int index = 1; ; index++) {
-                string name = prefix + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
-                if (!_package.PartExists(name)) return name;
-            }
         }
     }
 

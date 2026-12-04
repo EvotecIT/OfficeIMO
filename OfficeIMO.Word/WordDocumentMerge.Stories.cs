@@ -6,7 +6,6 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 namespace OfficeIMO.Word;
 
 internal sealed partial class WordDocumentMerge {
-    private const string CommentsExtendedRelationship = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
 
     private List<OfficeXmlNode> ImportNotes(OfficeXmlNode staging) {
         var imported = new List<OfficeXmlNode>();
@@ -81,7 +80,7 @@ internal sealed partial class WordDocumentMerge {
             anchor.SetAttribute(W, "id", newId);
         }
 
-        OfficeXmlNode extensions = _sourceView.FirstPart(CommentsExtendedRelationship)?.Root ?? default;
+        OfficeXmlNode extensions = _sourceView.FirstPart(WordPackageView.CommentsExtendedRelationshipType)?.Root ?? default;
         if (extensions.Exists) {
             var importedParagraphIds = new HashSet<string>(imported.SelectMany(ParagraphIds), StringComparer.OrdinalIgnoreCase);
             bool changed;
@@ -117,7 +116,7 @@ internal sealed partial class WordDocumentMerge {
         comment.WElements("p").Select(node => WordXmlNodes.Attribute(node, W14, "paraId")).OfType<string>();
 
     private void ImportCommentExtensions(List<OfficeXmlNode> comments, Dictionary<string, string> ids) {
-        OfficeXmlNode source = _sourceView.FirstPart(CommentsExtendedRelationship)?.Root ?? default;
+        OfficeXmlNode source = _sourceView.FirstPart(WordPackageView.CommentsExtendedRelationshipType)?.Root ?? default;
         if (source.IsNone || comments.Count == 0) return;
         var extensions = new Dictionary<string, OfficeXmlNode>(StringComparer.OrdinalIgnoreCase);
         foreach (OfficeXmlNode node in source.Elements(W15, "commentEx")) {
@@ -135,7 +134,7 @@ internal sealed partial class WordDocumentMerge {
             if (WordXmlNodes.Attribute(clone, W15, "paraIdParent") is string parent && ids.TryGetValue(parent, out string? replacement))
                 WordXmlNodes.SetAttribute(clone, "w15", W15, "paraIdParent", replacement);
 
-            if (destination.IsNone) destination = EnsureDestinationStory(CommentsExtendedRelationship).Root;
+            if (destination.IsNone) destination = EnsureDestinationStory(WordPackageView.CommentsExtendedRelationshipType).Root;
             destination.InsertBefore(clone, WordTableXml.TerminalExtension(destination));
         }
     }

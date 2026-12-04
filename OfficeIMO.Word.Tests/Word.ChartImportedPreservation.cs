@@ -5,6 +5,7 @@ using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Tests;
 
@@ -331,7 +332,7 @@ public sealed class WordChartImportedPreservationTests {
         new OfficeSeries("Rates", new[] { 10d, 20d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
 
     private static IReadOnlyList<WordPartView> EmbeddedWorkbooks(WordDocument document, WordChart chart) =>
-        WordChartXml.Part(document, chart).Parts(WordPartView.PackageRelationshipType).ToList();
+        WordChartXml.Part(document, chart).Parts(OfficeOpcRelationshipTypes.Package).ToList();
 
     private static void DropEmbeddedWorkbook(WordDocument document, WordChart chart) {
         WordChartXml.Edit(document, chart, space => space.GetFirstChild<C.ExternalData>()!.Remove());

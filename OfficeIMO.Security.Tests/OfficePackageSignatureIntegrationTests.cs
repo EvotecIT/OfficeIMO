@@ -210,7 +210,7 @@ public sealed partial class OfficePackageSignatureIntegrationTests {
 
     private static OfficePackageSigningResult Sign(string path, string extension, X509Certificate2 certificate) => extension switch {
         "docx" => WordDocument.SignPackage(path, OfficeSecurityProvider.Default, certificate, new OfficePackageSigningOptions()),
-        "xlsx" => ExcelDocument.SignPackageSignature(path, OfficeSecurityProvider.Default, certificate),
+        "xlsx" => ExcelDocument.SignPackage(path, OfficeSecurityProvider.Default, certificate),
         "pptx" => PowerPointDocument.SignPackage(path, OfficeSecurityProvider.Default, certificate),
         "vsdx" => VisioDocument.SignPackage(path, OfficeSecurityProvider.Default, certificate),
         _ => throw new ArgumentOutOfRangeException(nameof(extension))
@@ -228,7 +228,7 @@ public sealed partial class OfficePackageSignatureIntegrationTests {
         var options = new OfficePackageSignatureValidationOptions { ValidateCertificateTrust = false };
         return extension switch {
             "docx" => WordDocument.ValidateSignatures(path, OfficeSecurityProvider.Default, options),
-            "xlsx" => ExcelDocument.ValidatePackageSignatures(path, OfficeSecurityProvider.Default, options),
+            "xlsx" => ExcelDocument.ValidateSignatures(path, OfficeSecurityProvider.Default, options),
             "pptx" => PowerPointDocument.ValidateSignatures(path, OfficeSecurityProvider.Default, options),
             "vsdx" => VisioDocument.ValidateSignatures(path, OfficeSecurityProvider.Default, options),
             _ => throw new ArgumentOutOfRangeException(nameof(extension))

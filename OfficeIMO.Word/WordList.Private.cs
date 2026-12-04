@@ -308,7 +308,7 @@ public partial class WordList : WordElement {
         const string prefix = "w15";
         const int mc = OfficeXmlNamespaces.MarkupCompatibility;
         string? ignorable = numbering.Attribute(mc, "Ignorable");
-        if (WordXmlNodes.LookupNamespace(numbering, prefix) == null) numbering.DeclareNamespace(prefix, WordXml.W15);
+        if (numbering.LookupNamespace(prefix) == null) numbering.DeclareNamespace(prefix, WordXml.W15);
         if (ignorable?.Split(' ').Contains(prefix) == true) return;
         numbering.SetAttribute(mc, "Ignorable", string.IsNullOrEmpty(ignorable) ? prefix : ignorable + " " + prefix);
     }

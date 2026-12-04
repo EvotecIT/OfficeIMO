@@ -17,7 +17,7 @@ public partial class WordDocument {
 
     private static byte[] OwnedPackageBytes(WordPackageModel model) {
         if (!model.IsChanged) return model.SourceBytes;
-        using var buffer = new MemoryStream(model.SourceBytes.Length + 4096);
+        using var buffer = new MemoryStream(model.SaveCapacity);
         model.Save(buffer);
         return buffer.ToArray();
     }

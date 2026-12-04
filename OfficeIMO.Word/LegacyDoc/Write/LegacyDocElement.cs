@@ -430,11 +430,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
     /// <summary>Reads WordprocessingML simple values the way the Open XML SDK parsed them for the writer.</summary>
     internal static class LegacyDocValues {
         /// <summary>An on/off value: true, 1 and on are on; false, 0 and off are off.</summary>
-        internal static bool ParseOnOff(string value) => value switch {
-            "true" or "1" or "on" => true,
-            "false" or "0" or "off" => false,
-            _ => throw new FormatException("'" + value + "' is not a valid on/off value.")
-        };
+        internal static bool ParseOnOff(string value) => OfficeXmlViewValues.ParseOnOffStrict(value)!.Value;
 
         /// <summary>An on/off property element: on when present without a value.</summary>
         internal static bool IsOn(LegacyDocElement element) => element.Val is not { } value || ParseOnOff(value);

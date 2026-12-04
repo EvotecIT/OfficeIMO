@@ -81,7 +81,7 @@ public class WordImageOptimizationTests {
         byte[] signed;
         using (WordDocument source = WordDocument.Create()) {
             Insert(source.AddParagraph(), 96, 48);
-            WordPackageXml.AddPart(source, null, WordPackageModel.DigitalSignatureOriginRelationshipType,
+            WordPackageXml.AddPart(source, null, OfficeOpcRelationshipTypes.DigitalSignatureOrigin,
                 "application/vnd.openxmlformats-package.digital-signature-origin", "/_xmlsignatures/origin.sigs", Array.Empty<byte>());
             signed = source.ToBytes();
         }

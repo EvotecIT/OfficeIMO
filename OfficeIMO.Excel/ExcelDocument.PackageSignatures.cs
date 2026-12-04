@@ -12,7 +12,7 @@ public partial class ExcelDocument {
 
 #pragma warning disable RS0026 // The required first parameter selects a file path or stream; both retain the default validation policy.
     /// <summary>Validates a saved XLSX/XLSM package through an explicitly supplied security provider.</summary>
-    public static OfficePackageSignatureValidationReport ValidatePackageSignatures(
+    public static OfficePackageSignatureValidationReport ValidateSignatures(
         string filePath,
         IOfficeSecurityProvider securityProvider,
         OfficePackageSignatureValidationOptions? options = null) =>
@@ -28,7 +28,7 @@ public partial class ExcelDocument {
     /// including when validation fails. Non-seekable streams are read forward from their current position.
     /// The configured package byte limit is enforced while reading.
     /// </remarks>
-    public static OfficePackageSignatureValidationReport ValidatePackageSignatures(
+    public static OfficePackageSignatureValidationReport ValidateSignatures(
         Stream source,
         IOfficeSecurityProvider securityProvider,
         OfficePackageSignatureValidationOptions? options = null) =>
@@ -36,7 +36,7 @@ public partial class ExcelDocument {
 #pragma warning restore RS0026
 
     /// <summary>Creates and validates an OPC signature in a saved XLSX/XLSM package.</summary>
-    public static OfficePackageSigningResult SignPackageSignature(
+    public static OfficePackageSigningResult SignPackage(
         string filePath,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,
@@ -44,7 +44,7 @@ public partial class ExcelDocument {
         OfficePackageSignatureService.Sign(filePath, securityProvider, signingCertificate, options);
 
     /// <summary>Attempts OPC signature creation without throwing for an ordinary signing failure.</summary>
-    public static OfficePackageSigningResult TrySignPackageSignature(
+    public static OfficePackageSigningResult TrySignPackage(
         string filePath,
         IOfficeSecurityProvider securityProvider,
         X509Certificate2 signingCertificate,

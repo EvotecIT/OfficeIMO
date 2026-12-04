@@ -83,7 +83,7 @@ internal static class WordOwnedCoreProperties {
         OfficeXmlTree tree = model.Package.GetXml(name);
         if (model.Package.GetContentType(name) != contentType) model.Package.SetOverride(name, contentType);
         model.Package.AddRelationship(null, OfficeOpcPackage.CorePropertiesRelationshipType, name,
-            id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            id: OfficeOpcEditablePackage.RandomRelationshipId());
         return new OfficeXmlNode(tree, tree.Root);
     }
 
@@ -148,7 +148,7 @@ internal static class WordOwnedCoreProperties {
             string type = attributes[0].Value;
             int colon = type.IndexOf(':');
             if (colon > 0 && type.Substring(colon + 1) == "W3CDTF" &&
-                WordXmlNodes.LookupNamespace(property, type.Substring(0, colon)) == terms) return;
+                property.LookupNamespace(type.Substring(0, colon)) == terms) return;
         }
         throw new XmlException($"Core property '{property.LocalName}' requires a Dublin Core timestamp type.");
     }

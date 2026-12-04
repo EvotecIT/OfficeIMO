@@ -58,8 +58,8 @@ namespace OfficeIMO.Word {
         private static OfficeEmbeddedPayloadKind? ClassifyPayload(string? relationshipType, string partName, string? contentType) {
             string type = relationshipType == null ? string.Empty : OfficeXmlNamespaces.NormalizeRelationshipType(relationshipType);
             contentType ??= string.Empty;
-            if (type == WordPartView.PackageRelationshipType) return OfficeEmbeddedPayloadKind.EmbeddedPackage;
-            if (type == OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "oleObject" ||
+            if (type == OfficeOpcRelationshipTypes.Package) return OfficeEmbeddedPayloadKind.EmbeddedPackage;
+            if (type == OfficeOpcRelationshipTypes.OleObject ||
                 contentType.IndexOf("oleObject", StringComparison.OrdinalIgnoreCase) >= 0) return OfficeEmbeddedPayloadKind.OleObject;
             if (partName.IndexOf("/activeX/", StringComparison.OrdinalIgnoreCase) >= 0 ||
                 contentType.IndexOf("activeX", StringComparison.OrdinalIgnoreCase) >= 0) return OfficeEmbeddedPayloadKind.ActiveX;

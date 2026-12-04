@@ -27,6 +27,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     private bool _poolTrees;
     private long _maximumPartXmlCharacters;
     private Action<string, OfficeXmlTree>? _processXmlPart;
+    private bool _savesProcessedXml;
     private Func<string, bool>? _understandsCompatibilityNamespace;
     // Part identity to its Override element, built on first use.
     private Dictionary<string, int>? _overrides;
@@ -44,7 +45,13 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     internal OfficeXmlNamespaces.Table Namespaces { get; } = new();
 
     /// <summary>Sets a projection applied when an XML part is first parsed from the package.</summary>
-    internal void SetXmlPartProcessor(Action<string, OfficeXmlTree> processor) => _processXmlPart = processor;
+    /// <param name="processor">The projection, given the part name and its tree.</param>
+    /// <param name="savesProcessedXml">Whether a part the projection changed saves in its projected form. By default
+    /// a part saves its original markup until something else edits it.</param>
+    internal void SetXmlPartProcessor(Action<string, OfficeXmlTree> processor, bool savesProcessedXml = false) {
+        _processXmlPart = processor;
+        _savesProcessedXml = savesProcessedXml;
+    }
 
     /// <summary>
     /// Parses XML parts with markup-compatibility processing from now on: alternate content keeps the first branch whose
@@ -110,6 +117,22 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     }
 
     internal bool PartExists(string partName) => _byIdentity.TryGetValue(OfficeOpcPackage.GetPartIdentity(partName), out Part? part) && !part.Deleted;
+
+    /// <summary><paramref name="stem"/> + <paramref name="extension"/> when no part has that name, otherwise the first
+    /// free name with a number between them, counting from <paramref name="firstNumber"/>.</summary>
+    internal string FreePartName(string stem, string extension, int firstNumber = 2) {
+        string name = stem + extension;
+        return PartExists(name) ? NumberedPartName(stem, extension, firstNumber) : name;
+    }
+
+    /// <summary>The first free part name <paramref name="stem"/> + number + <paramref name="extension"/>, counting
+    /// from <paramref name="firstNumber"/>.</summary>
+    internal string NumberedPartName(string stem, string extension, int firstNumber = 1) {
+        for (int number = firstNumber; ; number++) {
+            string name = stem + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
+            if (!PartExists(name)) return name;
+        }
+    }
 
     /// <summary>Checks whether the effective contents differ from the package opened for editing.</summary>
     internal bool HasContentChanges() {
@@ -248,8 +271,9 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
             ? OfficeXmlTree.Parse(data, length, Namespaces, processMarkupCompatibility: true, understands)
             : _poolTrees ? OfficeXmlTree.ParsePooled(data, length, Namespaces) : OfficeXmlTree.Parse(data, length, Namespaces);
         try {
+            int parsedVersion = tree.Version;
             _processXmlPart?.Invoke(part.Name, tree);
-            part.ProcessedXmlVersion = tree.Version;
+            part.ProcessedXmlVersion = _savesProcessedXml ? parsedVersion : tree.Version;
             tree.Package = this;
             return tree;
         } catch {
@@ -511,6 +535,18 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         return null;
     }
 
+    /// <summary>Whether the content types catalog declares <paramref name="contentType"/> as a default or an override.</summary>
+    internal bool DeclaresContentType(string contentType) {
+        OfficeXmlTree types = ContentTypes;
+        for (int child = types.FirstChildOf(types.Root); child != OfficeXmlTree.NoNode; child = types.NextSiblingOf(child)) {
+            if (types.KindOf(child) == OfficeXmlTreeNodeKind.Element &&
+                string.Equals(types.GetAttribute(child, OfficeXmlNamespaces.None, "ContentType"), contentType, StringComparison.OrdinalIgnoreCase)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>How many parts have a content type, optionally including parts that were deleted.</summary>
     internal int CountParts(string contentType, bool includeDeleted = true) {
         int count = 0;
@@ -636,6 +672,33 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         tree.Append(tree.Root, relationship);
         ids.Version = tree.Version;
         return id;
+    }
+
+    /// <summary>A relationship id that relationships copied between packages are unlikely to share: <c>R</c> and 16
+    /// hexadecimal digits.</summary>
+    internal static string RandomRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
+
+    /// <summary>
+    /// The relationships of a source part, or of the package for null, in the order its relationships part lists
+    /// them; empty when it has none. Relationships without an id or type are skipped, a missing target reads as
+    /// empty, and strict relationship types read as their transitional spelling.
+    /// </summary>
+    internal List<OfficeOpcRelationship> ReadRelationships(string? sourcePartName) {
+        var relationships = new List<OfficeOpcRelationship>();
+        string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(sourcePartName);
+        if (!PartExists(relationshipsPart)) return relationships;
+        OfficeXmlTree tree = GetXml(relationshipsPart);
+        string? sourceDirectory = OfficeOpcPartNames.GetRelationshipSourceDirectory(relationshipsPart);
+        for (int node = tree.FindChild(tree.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship"); node != OfficeXmlTree.NoNode;
+            node = tree.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+            string? id = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Id");
+            string? type = tree.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
+            if (id == null || type == null) continue;
+            bool external = string.Equals(tree.GetAttribute(node, OfficeXmlNamespaces.None, "TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
+            relationships.Add(new OfficeOpcRelationship(sourceDirectory, id, OfficeXmlNamespaces.NormalizeRelationshipType(type),
+                tree.GetAttribute(node, OfficeXmlNamespaces.None, "Target") ?? string.Empty, external));
+        }
+        return relationships;
     }
 
     /// <summary>Whether the source part, or the package for null, already has a relationship with <paramref name="id"/>.</summary>

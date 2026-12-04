@@ -1121,9 +1121,4 @@ internal static class ExcelOpenXmlValueTypeExtensions {
         return tokens[index];
     }
 
-    private static int FindToken(string token, string[] tokens, string enumName) {
-        int index = Array.IndexOf(tokens, token);
-        if (index < 0) throw new ArgumentOutOfRangeException(nameof(token), token, $"Unsupported {enumName} token.");
-        return index;
-    }
 }

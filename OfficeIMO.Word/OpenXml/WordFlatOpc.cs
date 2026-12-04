@@ -84,7 +84,6 @@ internal static class WordFlatOpc {
     }
 
     private static HashSet<string> FindAlternateChunks(OfficeOpcEditablePackage package) {
-        const string chunk = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "aFChunk";
         const int relationships = OfficeXmlNamespaces.PackageRelationships;
         var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string name in package.PartNames) {
@@ -95,7 +94,7 @@ internal static class WordFlatOpc {
             var root = new OfficeXmlNode(tree, tree.Root);
             foreach (OfficeXmlNode relationship in root.Children(relationships, "Relationship")) {
                 string? type = relationship.Attribute("Type");
-                if (type == null || OfficeXmlNamespaces.NormalizeRelationshipType(type) != chunk ||
+                if (type == null || OfficeXmlNamespaces.NormalizeRelationshipType(type) != WordPackageView.AlternativeFormatRelationshipType ||
                     relationship.Attribute("TargetMode") == "External") continue;
                 string? target = OfficeOpcPartNames.ResolveRelationshipTarget(name, relationship.Attribute("Target"));
                 if (target != null) targets.Add(target);

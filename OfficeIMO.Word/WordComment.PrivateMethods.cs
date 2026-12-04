@@ -1,13 +1,11 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using System.Globalization;
 
 namespace OfficeIMO.Word {
     // A wrapper for Word document comments.
     public partial class WordComment {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
-        internal const string ExtendedRelationship = "http://schemas.microsoft.com/office/2011/relationships/commentsExtended";
 
         private WordComment(WordDocument document, OfficeXmlNode comment, OfficeXmlNode extension) {
             _document = document;
@@ -36,7 +34,7 @@ namespace OfficeIMO.Word {
         }
 
         internal static OfficeXmlNode GetCommentRoot(WordDocument document, bool extended, bool create) {
-            string type = extended ? ExtendedRelationship : WordPackageView.CommentsRelationshipType;
+            string type = extended ? WordPackageView.CommentsExtendedRelationshipType : WordPackageView.CommentsRelationshipType;
             WordPartView? part = WordPackageView.For(document).Main?.FirstPart(type);
             if (part != null) {
                 OfficeXmlNode root = part.Root;
@@ -50,13 +48,11 @@ namespace OfficeIMO.Word {
             WordPackageModel model = document.Model;
 
             string name = extended ? "commentsExtended" : "comments";
-            string path = "/word/" + name + ".xml";
-            for (int suffix = 2; model.Package.PartExists(path); suffix++)
-                path = "/word/" + name + suffix.ToString(CultureInfo.InvariantCulture) + ".xml";
+            string path = model.Package.FreePartName("/word/" + name, ".xml");
 
             int ns = extended ? model.Namespaces.GetId(WordXml.W15, out _) : W;
             OfficeXmlTree tree = model.Package.CreateXmlPart(path,
-                "application/vnd.openxmlformats-officedocument.wordprocessingml." + name + "+xml",
+                WordPackageView.WordprocessingMlContentType(name),
                 ns, extended ? "commentsEx" : "comments");
             OfficeXmlNode created = new OfficeXmlNode(tree, tree.Root);
             if (extended) {
@@ -67,7 +63,7 @@ namespace OfficeIMO.Word {
                 created.SetAttribute(OfficeXmlNamespaces.MarkupCompatibility, "Ignorable", "w14");
                 document.RegisterRunningStory(path, tree);
             }
-            model.Package.AddRelationship(model.MainPartName, type, path, id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+            model.Package.AddRelationship(model.MainPartName, type, path, id: OfficeOpcEditablePackage.RandomRelationshipId());
             model.MarkChanged();
             return created;
         }

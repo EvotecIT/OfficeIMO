@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
@@ -176,14 +177,12 @@ namespace OfficeIMO.Word {
 
         internal OfficeXmlNode AddTableRowProperties() => this.Node().GetOrPrependChild(W, "trPr");
 
-        /// <summary>Reads an on/off row flag. An omitted value enables an existing flag.</summary>
-        internal static bool ReadOnOff(OfficeXmlNode flag) {
-            if (flag.IsNone) return false;
-            string? value = flag.WAttr("val");
-            return !string.Equals(value, "0", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase) &&
-                !string.Equals(value, "off", StringComparison.OrdinalIgnoreCase);
-        }
+        /// <summary>
+        /// Reads an on/off row flag. An omitted value enables an existing flag; a value that is not an on/off value
+        /// leaves it off.
+        /// </summary>
+        internal static bool ReadOnOff(OfficeXmlNode flag) =>
+            !flag.IsNone && (flag.WAttr("val") is not { } value || OfficeXmlViewValues.ParseOnOff(value) == true);
 
         /// <summary>
         /// Merges cells starting from the specified column across subsequent rows.

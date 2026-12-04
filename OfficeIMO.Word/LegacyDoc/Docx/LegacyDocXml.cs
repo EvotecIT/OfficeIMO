@@ -16,29 +16,12 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
         internal static readonly OfficeXmlChildOrder SectionPropertiesOrder = WSectPrView.Order;
         internal static readonly OfficeXmlChildOrder ParagraphOrder = WPView.Order;
 
-        internal static readonly OfficeXmlChildOrder StyleOrder = Order(
-            "name", "aliases", "basedOn", "next", "link", "autoRedefine", "hidden", "uiPriority", "semiHidden", "unhideWhenUsed",
-            "qFormat", "locked", "personal", "personalCompose", "personalReply", "rsid", "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
-
-        internal static readonly OfficeXmlChildOrder LevelOrder = Order(
-            "start", "numFmt", "lvlRestart", "pStyle", "isLgl", "suff", "lvlText", "lvlPicBulletId", "legacy", "lvlJc", "pPr", "rPr");
-
-        internal static readonly OfficeXmlChildOrder TablePropertiesOrder = Order(
-            "tblStyle", "tblpPr", "tblOverlap", "bidiVisual", "tblStyleRowBandSize", "tblStyleColBandSize", "tblW", "jc", "tblCellSpacing",
-            "tblInd", "tblBorders", "shd", "tblLayout", "tblCellMar", "tblLook", "tblCaption", "tblDescription", "tblPrChange");
-
         internal static readonly OfficeXmlChildOrder TableRowPropertiesOrder = Order(
             "cnfStyle", "divId", "gridBefore", "gridAfter", "wBefore", "wAfter", "cantSplit", "trHeight", "tblHeader", "tblCellSpacing",
             "jc", "hidden", "ins", "del", "trPrChange");
 
-        internal static readonly OfficeXmlChildOrder TableCellPropertiesOrder = Order(
-            "cnfStyle", "tcW", "gridSpan", "hMerge", "vMerge", "tcBorders", "shd", "noWrap", "tcMar", "textDirection", "tcFitText", "vAlign",
-            "hideMark", "headers", "cellIns", "cellDel", "cellMerge", "tcPrChange");
-
         internal static readonly OfficeXmlChildOrder BordersOrder = Order(
             "top", "left", "start", "bottom", "right", "end", "insideH", "insideV", "tl2br", "tr2bl", "between", "bar");
-
-        internal static readonly OfficeXmlChildOrder MarginsOrder = Order("top", "left", "start", "bottom", "right", "end");
 
         internal static readonly OfficeXmlChildOrder SettingsOrder = Order(
             "writeProtection", "view", "zoom", "removePersonalInformation", "removeDateAndTime", "doNotDisplayPageBoundaries",
@@ -163,7 +146,6 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             }
             return children;
         }
-
 
         internal static bool HasElements(OfficeXmlTree tree, int parent) {
             for (int child = tree.FirstChildOf(parent); child != OfficeXmlTree.NoNode; child = tree.NextSiblingOf(child)) {

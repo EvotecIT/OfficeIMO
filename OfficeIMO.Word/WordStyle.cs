@@ -37,9 +37,6 @@ public enum WordThemeFont {
 /// </remarks>
 public sealed partial class WordStyle {
     private const int W = OfficeXmlNamespaces.WordprocessingML;
-    internal static readonly OfficeXmlChildOrder StyleOrder = WordXml.ChildOrder(W, "name", "aliases", "basedOn", "next", "link",
-        "autoRedefine", "hidden", "uiPriority", "semiHidden", "unhideWhenUsed", "qFormat", "locked", "personal",
-        "personalCompose", "personalReply", "rsid", "pPr", "rPr", "tblPr", "trPr", "tcPr", "tblStylePr");
 
     private readonly WordDocument _document;
 

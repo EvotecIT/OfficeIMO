@@ -50,7 +50,7 @@ public sealed partial class OfficePackageSignatureIntegrationTests {
         options.Inspection.MaxPackageBytes = 32;
 
         Assert.Throws<InvalidDataException>(() =>
-            ExcelDocument.ValidatePackageSignatures(source, OfficeSecurityProvider.Default, options));
+            ExcelDocument.ValidateSignatures(source, OfficeSecurityProvider.Default, options));
 
         Assert.True(source.CanRead);
         Assert.Equal(seekable ? 0 : 33, source.BytesRead);
@@ -62,7 +62,7 @@ public sealed partial class OfficePackageSignatureIntegrationTests {
         using var source = new SignatureValidationSource(new byte[128], seekable: true);
 
         Assert.Throws<InvalidDataException>(() =>
-            ExcelDocument.ValidatePackageSignatures(source, OfficeSecurityProvider.Default));
+            ExcelDocument.ValidateSignatures(source, OfficeSecurityProvider.Default));
 
         Assert.Equal(128, source.BytesRead);
         Assert.True(source.CanRead);
@@ -72,7 +72,7 @@ public sealed partial class OfficePackageSignatureIntegrationTests {
     private static OfficePackageSignatureValidationReport ValidateStream(Stream source, string extension) {
         var options = new OfficePackageSignatureValidationOptions { ValidateCertificateTrust = false };
         return extension switch {
-            "xlsx" => ExcelDocument.ValidatePackageSignatures(source, OfficeSecurityProvider.Default, options),
+            "xlsx" => ExcelDocument.ValidateSignatures(source, OfficeSecurityProvider.Default, options),
             "pptx" => PowerPointDocument.ValidateSignatures(source, OfficeSecurityProvider.Default, options),
             _ => throw new ArgumentOutOfRangeException(nameof(extension))
         };

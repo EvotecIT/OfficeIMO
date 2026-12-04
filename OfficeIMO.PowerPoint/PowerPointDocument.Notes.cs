@@ -143,6 +143,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         // A relationship id as the SDK makes them: R and sixteen hex digits.
-        internal static string NewRelationshipId() => "R" + Guid.NewGuid().ToString("N").Substring(0, 16);
+        internal static string NewRelationshipId() => OfficeOpcEditablePackage.RandomRelationshipId();
     }
 }

@@ -11,25 +11,42 @@ namespace OfficeIMO.Word.OpenXml;
 /// </summary>
 internal sealed class WordPackageModel : IDisposable {
     internal const string DocumentMainContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
-    internal const string DigitalSignatureOriginRelationshipType = "http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/origin";
-    internal const string CustomPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
-    internal const string ExtendedPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties";
-    private const string XmlSignatureContentType = "application/vnd.openxmlformats-package.digital-signature-xmlsignature+xml";
 
-    private readonly MemoryStream _source;
+    private readonly Stream _source;
+    private byte[]? _sourceBytes;
+    private byte[]? _encodedSourceBytes;
     private OfficeXmlTree? _document;
     private OfficeXmlTree? _settings;
     private int _body = OfficeXmlTree.NoNode;
 
-    private WordPackageModel(byte[] sourceBytes, MemoryStream source, OfficeOpcEditablePackage package, string mainPartName) {
-        SourceBytes = sourceBytes;
+    private WordPackageModel(byte[]? sourceBytes, Stream source, OfficeOpcEditablePackage package, string mainPartName) {
+        _sourceBytes = sourceBytes;
         _source = source;
         Package = package;
         MainPartName = mainPartName;
     }
 
-    /// <summary>The bytes the package was loaded from.</summary>
-    internal byte[] SourceBytes { get; }
+    /// <summary>
+    /// The bytes the package was loaded from. A package opened over a stream reads them from it on first use, so a
+    /// document that never needs the whole package never holds a copy of it.
+    /// </summary>
+    internal byte[] SourceBytes => _sourceBytes ??= ReadSource(_source);
+
+    /// <summary>The length of the package the model was loaded from, without reading it.</summary>
+    internal long SourceLength => _sourceBytes?.LongLength ?? _source.Length;
+
+    /// <summary>A buffer capacity for writing the package again.</summary>
+    internal int SaveCapacity => (int)Math.Min(int.MaxValue - 4096, SourceLength) + 4096;
+
+    private static byte[] ReadSource(Stream source) {
+        long position = source.Position;
+        try {
+            source.Position = 0;
+            return OfficeStreamReader.ReadAllBytes(source, CancellationToken.None);
+        } finally {
+            source.Position = position;
+        }
+    }
 
     /// <summary>The configured limit on characters in one XML part, or zero for none.</summary>
     internal long MaximumCharactersInPart { get; private init; }
@@ -43,9 +60,9 @@ internal sealed class WordPackageModel : IDisposable {
     internal void EnsureWithinCharacterLimit(bool atSave) {
         if (MaximumCharactersInPart <= 0) return;
         IEnumerable<string> parts = atSave
-            ? PackageRelatedParts(Package, ExtendedPropertiesRelationshipType)
+            ? PackageRelatedParts(Package, OfficeOpcRelationshipTypes.ExtendedProperties)
                 .Concat(MainRelatedParts(Package, MainPartName, RelationshipType("numbering")))
-            : new[] { MainPartName }.Concat(PackageRelatedParts(Package, CustomPropertiesRelationshipType))
+            : new[] { MainPartName }.Concat(PackageRelatedParts(Package, OfficeOpcRelationshipTypes.CustomProperties))
                 .Concat(MainRelatedParts(Package, MainPartName, RelationshipType("settings"), RelationshipType("header"),
                     RelationshipType("footer"), RelationshipType("chart")));
         foreach (string part in parts) {
@@ -87,7 +104,7 @@ internal sealed class WordPackageModel : IDisposable {
     /// The bytes as they were stored, which signatures cover: the same as <see cref="SourceBytes"/> except for a Strict
     /// document, which loads in its Transitional form.
     /// </summary>
-    internal byte[] EncodedSourceBytes { get; private init; } = Array.Empty<byte>();
+    internal byte[] EncodedSourceBytes => _encodedSourceBytes ?? SourceBytes;
 
     internal OfficeOpcEditablePackage Package { get; }
 
@@ -158,7 +175,7 @@ internal sealed class WordPackageModel : IDisposable {
     }
 
     /// <summary>Whether the package has a settings part.</summary>
-    internal bool HasSettings => WordOwnedSave.RelatedParts(this, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings").Any();
+    internal bool HasSettings => WordOwnedSave.RelatedParts(this, WordPackageView.SettingsRelationshipType).Any();
 
     /// <summary>Whether hidden-data removal took out the revision identifiers, so saving must not add new ones.</summary>
     internal bool RevisionIdentifiersRemoved { get; set; }
@@ -174,19 +191,19 @@ internal sealed class WordPackageModel : IDisposable {
     internal bool HasSignatureMarkup => HasApplicationSignatureMetadata || HasPackageSignatureMarkup || AdvertisesXmlSignatures;
 
     internal OfficeXmlNode ApplicationPropertiesRoot(bool create) =>
-        PackagePropertyRoot(ExtendedPropertiesRelationshipType, "/docProps/app.xml",
-            "application/vnd.openxmlformats-officedocument.extended-properties+xml",
+        PackagePropertyRoot(OfficeOpcRelationshipTypes.ExtendedProperties, "/docProps/app.xml",
+            OfficeOpcContentTypes.ExtendedProperties,
             OfficeXmlNamespaces.ExtendedProperties, "Properties", create);
 
     /// <summary>The application (extended) properties part, or null when the package has none.</summary>
     internal string? ApplicationPropertiesPartName =>
-        WordOwnedSave.RelatedParts(this, null, new[] { ExtendedPropertiesRelationshipType }).FirstOrDefault();
+        WordOwnedSave.RelatedParts(this, null, new[] { OfficeOpcRelationshipTypes.ExtendedProperties }).FirstOrDefault();
 
-    internal bool HasCustomProperties => WordOwnedSave.RelatedParts(this, null, new[] { CustomPropertiesRelationshipType }).Any();
+    internal bool HasCustomProperties => WordOwnedSave.RelatedParts(this, null, new[] { OfficeOpcRelationshipTypes.CustomProperties }).Any();
 
     internal OfficeXmlNode CustomPropertiesRoot(bool create) =>
-        PackagePropertyRoot(CustomPropertiesRelationshipType, "/docProps/custom.xml",
-            "application/vnd.openxmlformats-officedocument.custom-properties+xml",
+        PackagePropertyRoot(OfficeOpcRelationshipTypes.CustomProperties, "/docProps/custom.xml",
+            OfficeOpcContentTypes.CustomProperties,
             OfficeXmlNamespaces.CustomProperties, "Properties", create);
 
     private OfficeXmlNode PackagePropertyRoot(string relationshipType, string partName, string contentType,
@@ -198,11 +215,7 @@ internal sealed class WordPackageModel : IDisposable {
         }
         if (!create) return default;
 
-        string candidate = partName;
-        for (int index = 2; Package.PartExists(candidate); index++) {
-            candidate = partName.Substring(0, partName.Length - 4)
-                + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
-        }
+        string candidate = Package.FreePartName(partName.Substring(0, partName.Length - ".xml".Length), ".xml");
         OfficeXmlTree created = Package.CreateXmlPart(candidate, contentType, namespaceId, rootName);
         Package.AddRelationship(null, relationshipType, candidate.Substring(1));
         MarkChanged();
@@ -229,13 +242,9 @@ internal sealed class WordPackageModel : IDisposable {
         string? part = WordOwnedSave.RelatedParts(this, relationship).FirstOrDefault();
         if (part != null) return Package.GetXml(part);
         if (!create) return null;
-        string fileName = name + ".xml";
-        for (int index = 2; Package.PartExists("/word/" + fileName); index++) {
-            fileName = name + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".xml";
-        }
-        string partName = "/word/" + fileName;
+        string partName = Package.FreePartName("/word/" + name, ".xml");
         OfficeXmlTree tree = Package.CreateXmlPart(partName,
-            "application/vnd.openxmlformats-officedocument.wordprocessingml." + name + "+xml",
+            WordPackageView.WordprocessingMlContentType(name),
             OfficeXmlNamespaces.WordprocessingML, name);
         Package.AddRelationship(MainPartName, relationship, OfficeOpcPartNames.GetRelativeTarget(MainPartName, partName));
         MarkChanged();
@@ -244,7 +253,7 @@ internal sealed class WordPackageModel : IDisposable {
 
     /// <summary>Whether the settings part has a top-level element named <paramref name="localName"/>.</summary>
     internal bool SettingsHave(string localName) {
-        foreach (string part in WordOwnedSave.RelatedParts(this, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "settings")) {
+        foreach (string part in WordOwnedSave.RelatedParts(this, WordPackageView.SettingsRelationshipType)) {
             OfficeXmlTree settings = Package.GetXml(part);
             if (settings.FindChild(settings.Root, OfficeXmlNamespaces.WordprocessingML, localName) != OfficeXmlTree.NoNode) return true;
         }
@@ -326,12 +335,22 @@ internal sealed class WordPackageModel : IDisposable {
     /// malformed package, and a part that isn't well-formed XML with <see cref="XmlException"/>.
     /// </summary>
     internal static WordPackageModel Open(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings = null) =>
-        Open(bytes, maximumCharactersInPart, settings, encodedSourceBytes: null);
+        Open(new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true), bytes,
+            maximumCharactersInPart, settings, encodedSourceBytes: null);
 
-    private static WordPackageModel Open(byte[] bytes, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings,
-        byte[]? encodedSourceBytes) {
-        if (bytes.Length < 4) throw Malformed("The package is too short to be a Word document.");
-        var source = new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
+    /// <summary>
+    /// Opens the package over <paramref name="source"/>, a readable, seekable stream the model takes and disposes. Parts
+    /// are read from it as they are used; the stream must stay readable and unchanged until the model is disposed.
+    /// </summary>
+    internal static WordPackageModel Open(Stream source, long maximumCharactersInPart, OfficeOpenXmlLoadSettings? settings = null) =>
+        Open(source, bytes: null, maximumCharactersInPart, settings, encodedSourceBytes: null);
+
+    private static WordPackageModel Open(Stream source, byte[]? bytes, long maximumCharactersInPart,
+        OfficeOpenXmlLoadSettings? settings, byte[]? encodedSourceBytes) {
+        if (source.Length < 4) {
+            source.Dispose();
+            throw Malformed("The package is too short to be a Word document.");
+        }
         OfficeOpcEditablePackage? editable = null;
         WordPackageModel? model = null;
         try {
@@ -343,15 +362,18 @@ internal sealed class WordPackageModel : IDisposable {
                 using OfficeOpcPackage package = OfficeOpcPackage.Open(source, leaveOpen: true);
                 main = FindMainPart(package, maximumCharactersInPart, out hasPackageSignatures, out advertisesSignatures, out hasApplicationSignature);
                 source.Position = 0;
-                editable = OfficeOpcEditablePackage.Open(source, leaveOpen: true, poolTrees: true);
+                // Every XML part read later, such as notes and comments, is held to the same limit.
+                editable = OfficeOpcEditablePackage.Open(source, maximumCharactersInPart, leaveOpen: true, poolTrees: true);
             } catch (Exception exception) when (IsPackageReadFailure(exception)) {
                 throw Malformed("The package can't be opened as a Word document: " + exception.Message);
             }
             WordMarkupCompatibility.Apply(editable, main, settings);
             model = new WordPackageModel(bytes, source, editable, main) {
-                EncodedSourceBytes = encodedSourceBytes ?? bytes,
+                _encodedSourceBytes = encodedSourceBytes,
                 MaximumCharactersInPart = maximumCharactersInPart,
-                _sharesSourceStyles = settings == null || settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.NoProcess,
+                // Styles are shared by key of the source bytes, which a package read over a stream doesn't hold.
+                _sharesSourceStyles = bytes != null
+                    && (settings == null || settings.MarkupCompatibilityMode == OfficeOpenXmlMarkupCompatibilityMode.NoProcess),
                 HasPackageSignatureMarkup = hasPackageSignatures,
                 AdvertisesXmlSignatures = advertisesSignatures,
                 HasApplicationSignatureMetadata = hasApplicationSignature
@@ -364,11 +386,13 @@ internal sealed class WordPackageModel : IDisposable {
             }
             if (document.UriIdOf(document.Root) != OfficeXmlNamespaces.TransitionalUriId(OfficeXmlNamespaces.WordprocessingML)) {
                 // A Strict document is edited and saved in its Transitional form; signatures still check the bytes read.
+                byte[] strict = model.SourceBytes;
                 model.Dispose();
                 model = null;
-                byte[]? transitional = encodedSourceBytes == null ? WordStrictPackage.Translate(bytes) : null;
+                byte[]? transitional = encodedSourceBytes == null ? WordStrictPackage.Translate(strict) : null;
                 if (transitional == null) throw Malformed("The Strict document can't be read in its Transitional form.");
-                return Open(transitional, maximumCharactersInPart, settings, bytes);
+                return Open(new MemoryStream(transitional, 0, transitional.Length, writable: false, publiclyVisible: true),
+                    transitional, maximumCharactersInPart, settings, strict);
             }
             _ = model.Body;
             return model;
@@ -395,17 +419,17 @@ internal sealed class WordPackageModel : IDisposable {
         hasApplicationSignature = false;
         hasPackageSignatures = false;
         // Content types that declare XML signatures keep the signature save policy even when no origin holds them.
-        advertisesSignatures = package.DeclaresContentType(XmlSignatureContentType);
+        advertisesSignatures = package.DeclaresContentType(OfficeOpcContentTypes.DigitalSignatureXmlSignature);
         foreach (var relationship in package.GetRelationships(null)) {
-            if (relationship.Type != DigitalSignatureOriginRelationshipType || relationship.IsExternal) continue;
+            if (relationship.Type != OfficeOpcRelationshipTypes.DigitalSignatureOrigin || relationship.IsExternal) continue;
             // A signature chain that names a part the package lacks, or a part of another type, is not a package
             // Word opens.
-            if (!IsTargetOfType(package, relationship.TargetPartName, WordPackageSignatureMarkup.OriginContentType)) {
+            if (!IsTargetOfType(package, relationship.TargetPartName, OfficeOpcContentTypes.DigitalSignatureOrigin)) {
                 throw Malformed("The digital signature origin relationship does not point to a signature origin part.");
             }
             foreach (var signature in package.GetRelationships(relationship.TargetPartName)) {
-                if (signature.Type == WordPackageSignatureMarkup.SignatureRelationshipType && !signature.IsExternal &&
-                    !IsTargetOfType(package, signature.TargetPartName, XmlSignatureContentType)) {
+                if (signature.Type == OfficeOpcRelationshipTypes.DigitalSignature && !signature.IsExternal &&
+                    !IsTargetOfType(package, signature.TargetPartName, OfficeOpcContentTypes.DigitalSignatureXmlSignature)) {
                     throw Malformed("A digital signature relationship does not point to an XML signature part.");
                 }
             }
@@ -416,7 +440,7 @@ internal sealed class WordPackageModel : IDisposable {
         if (WordFormatCatalog.GetOpenXmlDescriptor(package.GetContentType(main)) == null) {
             throw Malformed("The main part's content type '" + package.GetContentType(main) + "' is not a Word document type.");
         }
-        string? application = package.GetRelatedPartName(null, ExtendedPropertiesRelationshipType);
+        string? application = package.GetRelatedPartName(null, OfficeOpcRelationshipTypes.ExtendedProperties);
         if (application != null && package.PartExists(application)) {
             hasApplicationSignature = HasDigitalSignatureFlag(package, application);
         }
@@ -443,7 +467,7 @@ internal sealed class WordPackageModel : IDisposable {
     /// <summary>The package as it stands: the loaded bytes when nothing changed, otherwise the package written again.</summary>
     internal byte[] ToBytes() {
         if (!IsChanged) return SourceBytes;
-        using var output = new MemoryStream(SourceBytes.Length + 4096);
+        using var output = new MemoryStream(SaveCapacity);
         Package.Save(output);
         return output.ToArray();
     }

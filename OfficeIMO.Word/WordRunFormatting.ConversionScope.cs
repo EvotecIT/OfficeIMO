@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
@@ -60,7 +61,7 @@ internal static partial class WordRunFormatting {
         IEnumerable<OfficeXmlNode> definitions = styles.SelectedChildren().Where(node => node.Is(WordXml.W, "style"));
         if (string.IsNullOrWhiteSpace(styleId)) {
             styleId = definitions.FirstOrDefault(style => style.WAttr("type") == expectedType &&
-                ParseOnOff(style.WAttr("default")) == true).WAttr("styleId");
+                OfficeXmlViewValues.ParseOnOff(style.WAttr("default")) == true).WAttr("styleId");
         }
         var visited = new HashSet<string>(StringComparer.Ordinal);
         while (!string.IsNullOrWhiteSpace(styleId) && visited.Add(styleId!)) {
@@ -147,10 +148,4 @@ internal static partial class WordRunFormatting {
             return conditional.WChild("rPr").FirstChild.Exists || !cell.WChild("shd").IsNone || !cell.WChild("tcBorders").IsNone;
         }
     }
-
-    private static bool? ParseOnOff(string? value) => value switch {
-        "1" or "true" or "on" => true,
-        "0" or "false" or "off" => false,
-        _ => null
-    };
 }

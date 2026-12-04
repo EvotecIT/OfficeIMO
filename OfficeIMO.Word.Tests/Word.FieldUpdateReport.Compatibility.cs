@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using System.Xml;
 using System.Xml.Linq;
 using OfficeIMO.Word;
@@ -164,21 +163,8 @@ namespace OfficeIMO.Tests {
                 });
         }
 
-        private static byte[] EditFieldFixturePart(byte[] bytes, Func<string, bool> part, Action<XElement> edit) {
-            using var output = new MemoryStream();
-            output.Write(bytes, 0, bytes.Length);
-            using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
-                ZipArchiveEntry entry = Assert.Single(archive.Entries, item => part(item.FullName));
-                XDocument xml;
-                using (Stream input = entry.Open()) xml = XDocument.Load(input);
-                edit(xml.Root!);
-                string name = entry.FullName;
-                entry.Delete();
-                using Stream replacement = archive.CreateEntry(name).Open();
-                xml.Save(replacement, SaveOptions.DisableFormatting);
-            }
-            return output.ToArray();
-        }
+        private static byte[] EditFieldFixturePart(byte[] bytes, Func<string, bool> part, Action<XElement> edit) =>
+            PackageEntries.RewriteXml(bytes, Assert.Single(PackageEntries.Names(bytes), name => part(name)), edit);
 
         private static void SetFieldFixtureIgnorableNamespace(XElement root) {
             root.SetAttributeValue(XNamespace.Xmlns + "v", FieldFixtureVendor.NamespaceName);

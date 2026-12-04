@@ -1,6 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.OpenXml;
-using System.Globalization;
 using System.Text;
 
 namespace OfficeIMO.Word;
@@ -12,14 +11,11 @@ public partial class WordDocument {
         if (main.FirstPart(WordPackageView.ThemeRelationshipType) is { } existing && existing.Root.Exists) return existing;
         {
             WordPackageModel model = Model;
-            string name = "/word/theme/theme1.xml";
-            for (int index = 2; model.Package.PartExists(name); index++) {
-                name = "/word/theme/theme" + index.ToString(CultureInfo.InvariantCulture) + ".xml";
-            }
+            string name = model.Package.NumberedPartName("/word/theme/theme", ".xml");
             using Stream resource = WordEmbeddedMarkup.OpenDefaultPart("theme.xml");
             using var content = new MemoryStream();
             resource.CopyTo(content);
-            model.Package.CreateBinaryPart(name, "application/vnd.openxmlformats-officedocument.theme+xml", content.ToArray());
+            model.Package.CreateBinaryPart(name, OfficeOpcContentTypes.Theme, content.ToArray());
             model.Package.AddRelationship(main.PartName, WordPackageView.ThemeRelationshipType,
                 OfficeOpcPartNames.GetRelativeTarget(main.PartName, name));
             model.MarkChanged();
@@ -33,10 +29,7 @@ public partial class WordDocument {
             WordPackageModel model = Model;
             const string stem = "/word/media/image";
             string extension = Path.GetExtension(image.PartName);
-            string name = stem + extension;
-            for (int index = 2; model.Package.PartExists(name); index++) {
-                name = stem + index.ToString(CultureInfo.InvariantCulture) + extension;
-            }
+            string name = model.Package.FreePartName(stem, extension);
             model.Package.CreateBinaryPart(name, contentType, image.ReadBytes());
             model.MarkChanged();
             return model.Package.AddRelationship(target.PartName, WordPackageView.ImageRelationshipType,

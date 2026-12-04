@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Word {
     // Represents an image contained in a WordDocument and provides
@@ -237,9 +238,7 @@ namespace OfficeIMO.Word {
         internal static string StoreOwnedImage(WordPackageModel model, string owner, Stream content,
             OfficeImageFormat format, string directory) {
             string extension = OfficeImageInfo.GetDefaultExtension(format);
-            string path = directory + "image" + extension;
-            for (int suffix = 2; model.Package.PartExists(path); suffix++)
-                path = directory + "image" + suffix.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
+            string path = model.Package.FreePartName(directory + "image", extension);
 
             byte[] image = OfficeStreamReader.ReadRemainingBytes(content);
             string contentType = OfficeImageInfo.GetMimeType(format);
@@ -247,7 +246,7 @@ namespace OfficeIMO.Word {
             model.Package.CreateBinaryPart(path,
                 model.Package.GetContentType(path) == contentType ? null : contentType, image);
             string relationshipId = model.Package.AddRelationship(owner, WordPackageView.ImageRelationshipType, path,
-                id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                id: OfficeOpcEditablePackage.RandomRelationshipId());
             model.MarkChanged();
             return relationshipId;
         }

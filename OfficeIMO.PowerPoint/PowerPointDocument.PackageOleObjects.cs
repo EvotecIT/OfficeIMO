@@ -27,7 +27,7 @@ namespace OfficeIMO.PowerPoint {
             string id;
             try {
                 id = package.AddRelationship(slide, EmbeddedObjectRelationshipType, name,
-                    id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                    id: OfficeOpcEditablePackage.RandomRelationshipId());
             } catch {
                 package.DeletePart(name);
                 throw;

@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Vml.Office;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -201,7 +202,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(mainPart.GetPartById(oleObject.Id!.Value!));
 
             Assert.True(mainPart.Parts(OfficeIMO.Word.OpenXml.WordPackageView.ImageRelationshipType).Any());
-            Assert.True(mainPart.Parts(OfficeIMO.Word.OpenXml.WordPartView.PackageRelationshipType).Any());
+            Assert.True(mainPart.Parts(OfficeOpcRelationshipTypes.Package).Any());
         }
     }
 

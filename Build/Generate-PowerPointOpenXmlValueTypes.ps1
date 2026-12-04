@@ -41,5 +41,4 @@ $sharedTypes = @(
     -ExtensionClassName 'PowerPointOpenXmlValueTypeExtensions' `
     -OutputPath $OutputPath `
     -GeneratorName 'Build/Generate-PowerPointOpenXmlValueTypes.ps1' `
-    -EmitTokenParsers `
-    -TokenOnlyTypes (@($types) + @($sharedTypes))
+    -EmitTokenParsers

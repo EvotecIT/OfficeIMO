@@ -216,9 +216,9 @@ namespace OfficeIMO.PowerPoint {
                 package.AddRelationship(slidePart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesSlide",
                     rootedTargets ? notesPart : OfficeOpcPartNames.GetRelativeTarget(slidePart, notesPart), id: notesRelationship);
                 package.AddRelationship(notesPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "slide",
-                    rootedTargets ? slidePart : OfficeOpcPartNames.GetRelativeTarget(notesPart, slidePart), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                    rootedTargets ? slidePart : OfficeOpcPartNames.GetRelativeTarget(notesPart, slidePart), id: OfficeOpcEditablePackage.RandomRelationshipId());
                 package.AddRelationship(notesPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "notesMaster",
-                    rootedTargets ? master : OfficeOpcPartNames.GetRelativeTarget(notesPart, master), id: "R" + Guid.NewGuid().ToString("N").Substring(0, 16));
+                    rootedTargets ? master : OfficeOpcPartNames.GetRelativeTarget(notesPart, master), id: OfficeOpcEditablePackage.RandomRelationshipId());
                 edit?.Commit();
                 _pendingRelationships = null;
                 _pendingEdits = true;

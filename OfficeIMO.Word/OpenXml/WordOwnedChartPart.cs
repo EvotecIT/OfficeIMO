@@ -5,9 +5,6 @@ namespace OfficeIMO.Word.OpenXml;
 
 /// <summary>A chart part of OfficeIMO's own Word package, for the shared chart reader and writer.</summary>
 internal sealed class WordOwnedChartPart : IOfficeChartPart {
-    internal const string ChartRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "chart";
-    private const string ChartStyleRelationshipType = "http://schemas.microsoft.com/office/2011/relationships/chartStyle";
-    private const string PackageRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "package";
 
     private readonly WordPartView _part;
     private readonly WordDocument _document;
@@ -21,7 +18,7 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
     internal static WordOwnedChartPart? Resolve(WordDocument document, OfficeXmlNode drawing, string? relationshipId) {
         if (string.IsNullOrWhiteSpace(relationshipId)) return null;
         WordPartView? owner = WordPackageView.OwnedPartContaining(drawing);
-        if (owner == null || !string.Equals(owner.PartRelationshipType(relationshipId!), ChartRelationshipType, StringComparison.Ordinal)) return null;
+        if (owner == null || !string.Equals(owner.PartRelationshipType(relationshipId!), OfficeOpcRelationshipTypes.Chart, StringComparison.Ordinal)) return null;
         WordPartView? part = owner.GetPartById(relationshipId!);
         if (part == null) return null;
         var chartPart = new WordOwnedChartPart(part, document);
@@ -36,10 +33,10 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
     /// </summary>
     internal static (string RelationshipId, WordOwnedChartPart Part) Create(WordDocument document, WordPartView owner) {
         OfficeOpcEditablePackage package = owner.Package.OwnedPackage;
-        string partName = NextPartName(package, "/word/charts/chart", ".xml");
-        OfficeXmlTree tree = package.CreateXmlPart(partName, ChartContentType, OfficeXmlNamespaces.Chart, "chartSpace");
+        string partName = package.NumberedPartName("/word/charts/chart", ".xml");
+        OfficeXmlTree tree = package.CreateXmlPart(partName, OfficeOpcContentTypes.Chart, OfficeXmlNamespaces.Chart, "chartSpace");
         DeclareChartNamespaces(new OfficeXmlNode(tree, tree.Root));
-        string id = package.AddRelationship(owner.PartName, ChartRelationshipType, partName);
+        string id = package.AddRelationship(owner.PartName, OfficeOpcRelationshipTypes.Chart, partName);
         document._ownedModel?.MarkChanged();
         var chartPart = new WordOwnedChartPart(owner.Package.OwnedPart(partName), document);
         OfficeOpenXmlChartTextReader.AttachChartPart(tree, chartPart);
@@ -60,9 +57,9 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
     /// <summary>Adds an empty embedded package of <paramref name="contentType"/> to the chart part and returns its relationship id.</summary>
     internal string AddEmbeddedPackage(string contentType, string extension) {
         OfficeOpcEditablePackage package = _part.Package.OwnedPackage;
-        string partName = NextPartName(package, "/word/embeddings/Microsoft_Excel_Worksheet", extension);
+        string partName = package.NumberedPartName("/word/embeddings/Microsoft_Excel_Worksheet", extension);
         package.CreateBinaryPart(partName, contentType, Array.Empty<byte>());
-        string id = package.AddRelationship(PartName, PackageRelationshipType, partName);
+        string id = package.AddRelationship(PartName, OfficeOpcRelationshipTypes.Package, partName);
         MarkEdited();
         return id;
     }
@@ -75,19 +72,10 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
         MarkEdited();
     }
 
-    private const string ChartContentType = "application/vnd.openxmlformats-officedocument.drawingml.chart+xml";
-
     private static void DeclareChartNamespaces(OfficeXmlNode space) {
         space.DeclareNamespace("c", "http://schemas.openxmlformats.org/drawingml/2006/chart");
         space.DeclareNamespace("a", "http://schemas.openxmlformats.org/drawingml/2006/main");
         space.DeclareNamespace("r", "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
-    }
-
-    private static string NextPartName(OfficeOpcEditablePackage package, string stem, string extension) {
-        for (int index = 1; ; index++) {
-            string partName = stem + index.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
-            if (!package.PartExists(partName)) return partName;
-        }
     }
 
     public OfficeXmlNode ChartSpace => _part.RootNamed(OfficeXmlNamespaces.Chart, "chartSpace");
@@ -95,7 +83,7 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
     public IReadOnlyList<Func<Stream>> ChartStyles(int limit) {
         var styles = new List<Func<Stream>>();
         if (limit <= 0) return styles;
-        foreach (WordPartView style in _part.Parts(ChartStyleRelationshipType)) {
+        foreach (WordPartView style in _part.Parts(OfficeOpcRelationshipTypes.ChartStyle)) {
             styles.Add(style.OpenRead);
             if (styles.Count >= limit) break;
         }
@@ -121,7 +109,7 @@ internal sealed class WordOwnedChartPart : IOfficeChartPart {
         var packages = new List<IOfficeChartEmbeddedPackage>();
         foreach (WordPartRelationship relationship in _part.Relationships) {
             if (packages.Count >= limit) break;
-            if (!string.Equals(relationship.Type, PackageRelationshipType, StringComparison.Ordinal)) continue;
+            if (!string.Equals(relationship.Type, OfficeOpcRelationshipTypes.Package, StringComparison.Ordinal)) continue;
             if (_part.GetPartById(relationship.Id) is { } package) packages.Add(new EmbeddedPackage(relationship.Id, package));
         }
         return packages;

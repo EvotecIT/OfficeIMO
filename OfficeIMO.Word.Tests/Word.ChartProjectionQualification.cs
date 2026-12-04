@@ -7,6 +7,7 @@ using A = DocumentFormat.OpenXml.Drawing;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
 using S = DocumentFormat.OpenXml.Spreadsheet;
 using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.Tests;
 
@@ -335,7 +336,7 @@ public sealed class WordChartProjectionQualificationTests {
         worksheet.Descendants<S.Row>().Single(row => row.RowIndex?.Value == index);
 
     private static void EditEmbeddedWorksheet(WordDocument document, WordChart chart, Action<S.Worksheet> edit) {
-        WordPartView embedded = WordChartXml.Part(document, chart).Parts(WordPartView.PackageRelationshipType).Single();
+        WordPartView embedded = WordChartXml.Part(document, chart).Parts(OfficeOpcRelationshipTypes.Package).Single();
         using var bytes = new MemoryStream();
         byte[] content = embedded.ReadBytes();
         bytes.Write(content, 0, content.Length);
