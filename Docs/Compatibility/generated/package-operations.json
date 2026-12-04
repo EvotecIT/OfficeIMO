@@ -1274,7 +1274,7 @@
       "evidence":"A Microsoft-compiled book matches an independent decoder byte-for-byte across every entry. Contract fixtures cover contents, index, encodings, bounded reads, topic links, rich Reader results and reopened PDF/EPUB output.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".chm"],
-      "limitation":"ITSF 2/3 with uncompressed or standard LZX storage. ActiveX, scripts, merged-help books, the compiled search engine and Windows viewer behavior are not reproduced. Reflow can change CSS scope; multi-topic PDF is untagged and does not rebuild cross-topic links or the keyword index. See Sources/OfficeIMO.Chm/SUPPORT.md."
+      "limitation":"ITSF 2/3 with uncompressed or standard LZX storage. ActiveX, scripts, merged-help books, the compiled search engine and Windows viewer behavior are not reproduced. Reflow can change CSS scope; multi-topic PDF is untagged and does not rebuild cross-topic links or the keyword index. See OfficeIMO.Chm/SUPPORT.md."
     },
     {
       "id":"conversion:chm-markdown",
@@ -1288,7 +1288,7 @@
       "evidence":"A Microsoft-compiled book matches an independent decoder byte-for-byte across every entry. Contract fixtures cover contents, index, encodings, bounded reads, topic links, rich Reader results and reopened PDF/EPUB output.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".chm"],
-      "limitation":"ITSF 2/3 with uncompressed or standard LZX storage. ActiveX, scripts, merged-help books, the compiled search engine and Windows viewer behavior are not reproduced. Reflow can change CSS scope; multi-topic PDF is untagged and does not rebuild cross-topic links or the keyword index. See Sources/OfficeIMO.Chm/SUPPORT.md."
+      "limitation":"ITSF 2/3 with uncompressed or standard LZX storage. ActiveX, scripts, merged-help books, the compiled search engine and Windows viewer behavior are not reproduced. Reflow can change CSS scope; multi-topic PDF is untagged and does not rebuild cross-topic links or the keyword index. See OfficeIMO.Chm/SUPPORT.md."
     },
     {
       "id":"conversion:chm-pdf",
@@ -1302,7 +1302,7 @@
       "evidence":"A Microsoft-compiled book matches an independent decoder byte-for-byte across every entry. Contract fixtures cover contents, index, encodings, bounded reads, topic links, rich Reader results and reopened PDF/EPUB output.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".chm"],
-      "limitation":"ITSF 2/3 with uncompressed or standard LZX storage. ActiveX, scripts, merged-help books, the compiled search engine and Windows viewer behavior are not reproduced. Reflow can change CSS scope; multi-topic PDF is untagged and does not rebuild cross-topic links or the keyword index. See Sources/OfficeIMO.Chm/SUPPORT.md."
+      "limitation":"ITSF 2/3 with uncompressed or standard LZX storage. ActiveX, scripts, merged-help books, the compiled search engine and Windows viewer behavior are not reproduced. Reflow can change CSS scope; multi-topic PDF is untagged and does not rebuild cross-topic links or the keyword index. See OfficeIMO.Chm/SUPPORT.md."
     },
     {
       "id":"conversion:confluence-html",
@@ -2226,7 +2226,7 @@
       "evidence":"Archival text and geometry, independent scanned-page comparisons, bounded malformed-input tests, and searchable PDF/OCR artifacts qualify the managed profile.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".djv",".djvu"],
-      "limitation":"JB2, MMR, IW44 1.2, palettes and managed JPEG profiles only. Annotations are reported without active rendering; indirect components require an explicit native resolver. OCR is caller-supplied and absent/empty-text-only. See Sources/OfficeIMO.DjVu/SUPPORT.md."
+      "limitation":"JB2, MMR, IW44 1.2, palettes and managed JPEG profiles only. Annotations are reported without active rendering; indirect components require an explicit native resolver. OCR is caller-supplied and absent/empty-text-only. See OfficeIMO.DjVu/SUPPORT.md."
     },
     {
       "id":"native:docbook-native:create",
@@ -22162,7 +22162,7 @@
       "evidence":"Independent TAR, 7z and RAR producer fixtures exercise the CBZ route. The emitted ZIP is reopened independently and its page paths, bytes and ComicInfo are checked.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cb7"],
-      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cb7-epub",
@@ -22176,7 +22176,7 @@
       "evidence":"A 7-Zip-produced solid archive verifies numeric page order, ComicInfo metadata, bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cb7"],
-      "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cb7-html",
@@ -22190,7 +22190,7 @@
       "evidence":"A 7-Zip-produced solid archive verifies numeric page order, ComicInfo metadata, bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cb7"],
-      "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cb7-markdown",
@@ -22204,7 +22204,7 @@
       "evidence":"A 7-Zip-produced solid archive verifies numeric page order, ComicInfo metadata, bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cb7"],
-      "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cb7-pdf",
@@ -22218,7 +22218,7 @@
       "evidence":"A 7-Zip-produced solid archive verifies numeric page order, ComicInfo metadata, bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cb7"],
-      "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted 7z comic archives with Copy, LZMA or LZMA2 and supported raster pages. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-cbz",
@@ -22232,7 +22232,7 @@
       "evidence":"Independent TAR, 7z and RAR producer fixtures exercise the CBZ route. The emitted ZIP is reopened independently and its page paths, bytes and ComicInfo are checked.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-epub",
@@ -22246,7 +22246,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-html",
@@ -22260,7 +22260,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-markdown",
@@ -22274,7 +22274,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbr-pdf",
@@ -22288,7 +22288,7 @@
       "evidence":"A RARLAB-produced comic verifies numeric page order, ComicInfo bookmarks, cover selection and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbr"],
-      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads unencrypted, single-volume RAR 5 comics with stored or version-0 compressed pages, including solid groups. Compressed reads support dictionaries through 64 MiB. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbt-cbz",
@@ -22302,7 +22302,7 @@
       "evidence":"Independent TAR, 7z and RAR producer fixtures exercise the CBZ route. The emitted ZIP is reopened independently and its page paths, bytes and ComicInfo are checked.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbt"],
-      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Exports supported raster pages and valid root ComicInfo. Other members are reported as omitted. The source comic container's existing support limits apply. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbt-epub",
@@ -22316,7 +22316,7 @@
       "evidence":"An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbt"],
-      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbt-html",
@@ -22330,7 +22330,7 @@
       "evidence":"An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbt"],
-      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbt-markdown",
@@ -22344,7 +22344,7 @@
       "evidence":"An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbt"],
-      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbt-pdf",
@@ -22358,7 +22358,7 @@
       "evidence":"An independent TAR fixture verifies numeric page order, ComicInfo metadata, cover, bookmarks and fixed EPUB and PDF page sizes.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbt"],
-      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads supported TAR profiles with raster pages and root ComicInfo. A TAR link or special file selected as a page or ComicInfo fails the conversion. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbz-epub",
@@ -22372,7 +22372,7 @@
       "evidence":"An Info-ZIP fixture exercises numbered image order, ComicInfo metadata and bookmarks, cover selection and EPUB page canvases.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbz"],
-      "limitation":"Reads ZIP comic archives with supported raster pages. RAR and 7z comic archives are outside this profile. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads ZIP comic archives with supported raster pages. RAR and 7z comic archives are outside this profile. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbz-html",
@@ -22386,7 +22386,7 @@
       "evidence":"An Info-ZIP fixture exercises numbered image order, ComicInfo metadata and bookmarks, cover selection and EPUB page canvases.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbz"],
-      "limitation":"Reads ZIP comic archives with supported raster pages. RAR and 7z comic archives are outside this profile. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads ZIP comic archives with supported raster pages. RAR and 7z comic archives are outside this profile. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbz-markdown",
@@ -22400,7 +22400,7 @@
       "evidence":"An Info-ZIP fixture exercises numbered image order, ComicInfo metadata and bookmarks, cover selection and EPUB page canvases.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbz"],
-      "limitation":"Reads ZIP comic archives with supported raster pages. RAR and 7z comic archives are outside this profile. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads ZIP comic archives with supported raster pages. RAR and 7z comic archives are outside this profile. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-cbz-pdf",
@@ -22414,7 +22414,7 @@
       "evidence":"An Info-ZIP fixture exercises numbered image order, ComicInfo metadata and bookmarks, cover selection and EPUB page canvases.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".cbz"],
-      "limitation":"Reads ZIP comic archives with supported raster pages. RAR and 7z comic archives are outside this profile. See Sources/OfficeIMO.Comic/SUPPORT.md."
+      "limitation":"Reads ZIP comic archives with supported raster pages. RAR and 7z comic archives are outside this profile. See OfficeIMO.Comic/SUPPORT.md."
     },
     {
       "id":"conversion:docx-azw3",
@@ -22428,7 +22428,7 @@
       "evidence":"Reopens standalone KF8 and exercises chapter order, metadata, cover, embedded resources and navigation. Calibre can inspect the resulting ebook independently.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".docx"],
-      "limitation":"Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See Sources/OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:docx-epub",
@@ -22456,7 +22456,7 @@
       "evidence":"Reopens standalone KF8 and exercises chapter order, metadata, cover, embedded resources and navigation. Calibre can inspect the resulting ebook independently.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".epub"],
-      "limitation":"Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See Sources/OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:epub-docx",
@@ -22498,7 +22498,7 @@
       "evidence":"Calibre FB2 and Info-ZIP fixtures exercise metadata, cover, images and links, with separate note and entity controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".fb2",".fb2.zip"],
-      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See Sources/OfficeIMO.Fb2/SUPPORT.md."
+      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See OfficeIMO.Fb2/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-fb2-html",
@@ -22512,7 +22512,7 @@
       "evidence":"Calibre FB2 and Info-ZIP fixtures exercise metadata, cover, images and links, with separate note and entity controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".fb2",".fb2.zip"],
-      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See Sources/OfficeIMO.Fb2/SUPPORT.md."
+      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See OfficeIMO.Fb2/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-fb2-markdown",
@@ -22526,7 +22526,7 @@
       "evidence":"Calibre FB2 and Info-ZIP fixtures exercise metadata, cover, images and links, with separate note and entity controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".fb2",".fb2.zip"],
-      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See Sources/OfficeIMO.Fb2/SUPPORT.md."
+      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See OfficeIMO.Fb2/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-fb2-pdf",
@@ -22540,7 +22540,7 @@
       "evidence":"Calibre FB2 and Info-ZIP fixtures exercise metadata, cover, images and links, with separate note and entity controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".fb2",".fb2.zip"],
-      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See Sources/OfficeIMO.Fb2/SUPPORT.md."
+      "limitation":"Single FictionBook 2 XML document or a ZIP with one FB2 member. Uses static semantic markup and embedded raster images. Unsupported styling is reported. See OfficeIMO.Fb2/SUPPORT.md."
     },
     {
       "id":"conversion:html-azw3",
@@ -22554,7 +22554,7 @@
       "evidence":"Reopens standalone KF8 and exercises chapter order, metadata, cover, embedded resources and navigation. Calibre can inspect the resulting ebook independently.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".htm",".html"],
-      "limitation":"Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See Sources/OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:html-epub",
@@ -22582,7 +22582,7 @@
       "evidence":"Reopens standalone KF8 and exercises chapter order, metadata, cover, embedded resources and navigation. Calibre can inspect the resulting ebook independently.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".markdown",".md"],
-      "limitation":"Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See Sources/OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reflowable standalone KF8 with PalmDOC compression, bounded CSS, raster images and sfnt fonts. Scripts, media overlays, vector SVG and fixed-layout presentation produce fidelity findings. Physical Kindle testing remains open. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:markdown-epub",
@@ -22624,7 +22624,7 @@
       "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See Sources/OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-html",
@@ -22638,7 +22638,7 @@
       "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See Sources/OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-markdown",
@@ -22652,7 +22652,7 @@
       "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See Sources/OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:ebook-mobi-pdf",
@@ -22666,7 +22666,7 @@
       "evidence":"Calibre and KindleGen fixtures exercise stored, PalmDOC and HUFF/CDIC text, navigation, shared resources and KF8 presentation in EPUB. Encryption rejection has separate controls.",
       "sourceCatalog":"OfficeConversionCapabilityCatalog",
       "extensions":[".azw",".azw3",".mobi",".pdb",".prc"],
-      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See Sources/OfficeIMO.Mobi/SUPPORT.md."
+      "limitation":"Reads unencrypted PalmDOC, legacy MOBI and KF8. The EPUB output retains supported CSS, static SVG, embedded fonts within size limits and fixed-layout metadata. Other targets report destination-specific losses. Kindle scripting, panel view and pop-ups are outside the profile. See OfficeIMO.Mobi/SUPPORT.md."
     },
     {
       "id":"conversion:odt-epub",
@@ -22932,7 +22932,7 @@
       "evidence":"OfficeIMO.Xps.Tests XpsDocumentTests, XpsContentEditingTests, NativeSaveLifecycleTests, XpsInterleavingTests, XpsLogicalStructureTests and XpsMicrosoftProducerTests::Create",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oxps",".xps"],
-      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See Sources/OfficeIMO.Xps/SUPPORT.md."
+      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See OfficeIMO.Xps/SUPPORT.md."
     },
     {
       "id":"native:xps-native:read",
@@ -22946,7 +22946,7 @@
       "evidence":"OfficeIMO.Xps.Tests XpsDocumentTests, XpsContentEditingTests, NativeSaveLifecycleTests, XpsInterleavingTests, XpsLogicalStructureTests and XpsMicrosoftProducerTests::Read",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oxps",".xps"],
-      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See Sources/OfficeIMO.Xps/SUPPORT.md."
+      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See OfficeIMO.Xps/SUPPORT.md."
     },
     {
       "id":"native:xps-native:edit",
@@ -22960,7 +22960,7 @@
       "evidence":"OfficeIMO.Xps.Tests XpsDocumentTests, XpsContentEditingTests, NativeSaveLifecycleTests, XpsInterleavingTests, XpsLogicalStructureTests and XpsMicrosoftProducerTests::Edit",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oxps",".xps"],
-      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See Sources/OfficeIMO.Xps/SUPPORT.md."
+      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See OfficeIMO.Xps/SUPPORT.md."
     },
     {
       "id":"native:xps-native:preserve",
@@ -22974,7 +22974,7 @@
       "evidence":"OfficeIMO.Xps.Tests XpsDocumentTests, XpsContentEditingTests, NativeSaveLifecycleTests, XpsInterleavingTests, XpsLogicalStructureTests and XpsMicrosoftProducerTests::Preserve",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oxps",".xps"],
-      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See Sources/OfficeIMO.Xps/SUPPORT.md."
+      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See OfficeIMO.Xps/SUPPORT.md."
     },
     {
       "id":"native:xps-native:inspect",
@@ -22988,7 +22988,7 @@
       "evidence":"OfficeIMO.Xps.Tests XpsDocumentTests, XpsContentEditingTests, NativeSaveLifecycleTests, XpsInterleavingTests, XpsLogicalStructureTests and XpsMicrosoftProducerTests::Inspect",
       "sourceCatalog":"OfficeIMO.NativeLifecycle",
       "extensions":[".oxps",".xps"],
-      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See Sources/OfficeIMO.Xps/SUPPORT.md."
+      "limitation":"Microsoft XPS and OpenXPS are loaded fully into memory; protected packages cannot be loaded. Creation is a bounded fixed-page profile; edits cover page and document insertion, reordering and removal, resource replacement and story fragments. Saves keep the original dialect and opaque parts, but ZIP metadata and XML bytes may change, interleaved parts are normalized and signed or protected packages cannot be rewritten. See OfficeIMO.Xps/SUPPORT.md."
     },
     {
       "id":"conversion:xps-pdf",
