@@ -78,6 +78,46 @@ public sealed class ScopedReportTests {
     }
 
     [Fact]
+    public void OnePreparedResultReplacesBothReportFilesWithCompleteOutputs() {
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(GetFixture()));
+        var result = RdlReport.Load(source).Compile(ReportOutputs.Pdf | ReportOutputs.TabularXlsx).Prepare(CreateBindings()).Run();
+        using var directory = new DestinationDirectory();
+        string pdfPath = Path.Combine(directory.Path, "sales.pdf");
+        string xlsxPath = Path.Combine(directory.Path, "sales.xlsx");
+        File.WriteAllText(pdfPath, "Previous PDF");
+        File.WriteAllText(xlsxPath, "Previous workbook");
+
+        result.SaveAsPdf(pdfPath);
+        result.SaveAsTabularXlsx(xlsxPath);
+
+        using var pdf = PdfDocument.Load(pdfPath);
+        using var workbook = ExcelDocument.Load(xlsxPath);
+        Assert.Equal(1, result.PageCount);
+        Assert.Equal("Regional sales North 37.5 South 7.5 Grand total 45.0",
+            Regex.Replace(pdf.ExtractText(), @"\s+", " ").Trim());
+        Assert.Equal(27.5m, workbook.GetSheet("Sales").Cell("B4").GetValue<decimal>());
+        Assert.Equal(new[] { pdfPath, xlsxPath }, Directory.GetFileSystemEntries(directory.Path).OrderBy(path => path, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void StrictPdfClippingPreservesTheExistingFile() {
+        string fixture = GetFixture().Replace("<Top>0in</Top><Left>0in</Left><Height>0.25in</Height>",
+            "<Top>0in</Top><Left>0in</Left><Height>1pt</Height>");
+        using var source = new MemoryStream(Encoding.UTF8.GetBytes(fixture));
+        var result = RdlReport.Load(source).Compile(ReportOutputs.Pdf).Prepare(CreateBindings()).Run();
+        using var directory = new DestinationDirectory();
+        string path = Path.Combine(directory.Path, "sales.pdf");
+        byte[] existing = { 12, 34, 56, 78 };
+        File.WriteAllBytes(path, existing);
+
+        var error = Assert.Throws<ReportException>(() => result.SaveAsPdf(path));
+
+        Assert.Equal("REPORT_PDF_LAYOUT", error.Code);
+        Assert.Equal(existing, File.ReadAllBytes(path));
+        Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(directory.Path)));
+    }
+
+    [Fact]
     public void UnsupportedPrintBehaviorIsDiagnosedDuringCompile() {
         string unsupported = GetFixture().Replace("<Textbox Name=\"Heading\">", "<Textbox Name=\"Heading\"><CanGrow>1</CanGrow>");
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(unsupported));
@@ -218,6 +258,24 @@ public sealed class ScopedReportTests {
         output.Position = 0;
         Assert.ThrowsAny<ArgumentException>(() => result.SaveAsTabularXlsx(output));
         Assert.Equal(existing, output.ToArray());
+
+        using var directory = new DestinationDirectory();
+        string path = Path.Combine(directory.Path, "sales.xlsx");
+        File.WriteAllBytes(path, existing);
+        Assert.ThrowsAny<ArgumentException>(() => result.SaveAsTabularXlsx(path));
+        Assert.Equal(existing, File.ReadAllBytes(path));
+        Assert.Equal(path, Assert.Single(Directory.GetFileSystemEntries(directory.Path)));
+    }
+
+    private sealed class DestinationDirectory : IDisposable {
+        internal DestinationDirectory() {
+            Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-report-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path);
+        }
+
+        internal string Path { get; }
+
+        public void Dispose() => Directory.Delete(Path, recursive: true);
     }
 
     private static string GetFixture() =>

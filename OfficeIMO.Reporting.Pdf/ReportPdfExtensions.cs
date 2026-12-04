@@ -13,6 +13,12 @@ public static class ReportPdfExtensions {
     public static void SaveAsPdf(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) =>
         WritePdf(report, destination, Array.Empty<PdfEmbeddedFontFamily>(), cancellationToken);
 
+    /// <summary>Writes prepared pages to a file and replaces an existing destination only after a successful export.</summary>
+    public static void SaveAsPdf(this ReportResult report, string path, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(report);
+        report.WriteFile(path, ReportOutputs.Pdf, stream => report.SaveAsPdf(stream, cancellationToken), cancellationToken);
+    }
+
     /// <summary>Writes prepared pages with caller-supplied faces that match the report's authored families.</summary>
     /// <remarks>Registered faces use strict PDF layout checks. Other families use the normal report PDF defaults.</remarks>
     internal static void SaveAsPdfWithFonts(this ReportResult report, Stream destination,

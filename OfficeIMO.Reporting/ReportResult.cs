@@ -1,4 +1,5 @@
 using System.Data;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Model;
 
 namespace OfficeIMO.Reporting;
@@ -25,6 +26,12 @@ public sealed class ReportResult {
 
     internal IEnumerable<DataTable> Tables => _tables.Values;
     internal IReadOnlyDictionary<string, ReportEvaluatedRecords> EvaluatedRecords { get; }
+
+    /// <summary>Publishes a prepared output only after its exporter has completed successfully.</summary>
+    internal void WriteFile(string path, ReportOutputs output, Action<Stream> write, CancellationToken cancellationToken) {
+        Require(output);
+        OfficeFileCommit.WriteAtomically(path, write, cancellationToken);
+    }
 
     internal void Require(ReportOutputs output) {
         if ((Outputs & output) == 0) {

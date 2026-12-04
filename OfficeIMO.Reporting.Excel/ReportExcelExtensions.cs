@@ -5,6 +5,12 @@ namespace OfficeIMO.Reporting.Excel;
 
 /// <summary>Projects prepared report datasets into an Excel workbook.</summary>
 public static class ReportExcelExtensions {
+    /// <summary>Writes the prepared workbook to a file and replaces an existing destination only after a successful export.</summary>
+    public static void SaveAsTabularXlsx(this ReportResult report, string path, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(report);
+        report.WriteFile(path, ReportOutputs.TabularXlsx, stream => report.SaveAsTabularXlsx(stream, cancellationToken), cancellationToken);
+    }
+
     /// <summary>Writes one worksheet per prepared dataset to a caller-owned stream.</summary>
     public static void SaveAsTabularXlsx(this ReportResult report, Stream destination,
         CancellationToken cancellationToken = default) {
