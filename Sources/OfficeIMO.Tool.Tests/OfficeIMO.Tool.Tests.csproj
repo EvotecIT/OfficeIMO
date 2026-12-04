@@ -40,6 +40,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../OfficeIMO.OneNote.Tests/Fixtures/testOneNoteEmbeddedWordDoc.one" Link="Fixtures/OneNote/testOneNoteEmbeddedWordDoc.one" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Access.Tests/Fixtures/Application/objects-ace12.accdb" Link="Fixtures/Access/objects-ace12.accdb" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../OfficeIMO.Archives.Tests/Fixtures/IndependentZipVolumePrefix/native-classic/classic.z*"
           Link="Fixtures/Archive/NativeSplitZip/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

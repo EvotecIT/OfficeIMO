@@ -1,0 +1,76 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+using OfficeIMO.Tool.Agent;
+using Xunit;
+
+namespace OfficeIMO.Tool.Tests;
+
+public sealed class OneNoteCommandTests {
+    private static readonly string Fixture = Path.Combine(AppContext.BaseDirectory, "Fixtures", "OneNote", "testOneNoteEmbeddedWordDoc.one");
+
+    [Fact]
+    public async Task CliAndMcpWriteTheEmbeddedFileUnderItsSha256AndReportIt() {
+        string directory = Path.Combine(Path.GetTempPath(), "officeimo-tool-onenote-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            string input = Path.Combine(directory, "section.one");
+            File.Copy(Fixture, input);
+            byte[] original = File.ReadAllBytes(input);
+            string cliOutput = Path.Combine(directory, "cli");
+
+            (int exitCode, string output) = await RunAsync("onenote", "extract-files", input, "--output", cliOutput);
+
+            Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
+            string written;
+            using (JsonDocument json = JsonDocument.Parse(output)) {
+                JsonElement root = json.RootElement;
+                Assert.Equal("officeimo.onenote.extract-files.v1", root.GetProperty("schema").GetString());
+                JsonElement file = Assert.Single(root.GetProperty("files").EnumerateArray());
+                Assert.Equal("attachment", file.GetProperty("kind").GetString());
+                written = Assert.Single(Directory.GetFiles(cliOutput));
+                AssertContentAddressed(written, file);
+                Assert.Equal(written, file.GetProperty("outputPath").GetString());
+                Assert.Equal(1, root.GetProperty("totals").GetProperty("uniqueFiles").GetInt32());
+            }
+            Assert.Equal(original, File.ReadAllBytes(input));
+            Assert.Equal((int)OfficeImoToolExitCode.Usage, (await RunAsync("onenote", "extract-files", input, "--output", cliOutput, "--include", "pictures")).ExitCode);
+
+            var serverOptions = new StdioClientTransportOptions {
+                Name = "officeimo-onenote-test", Command = "dotnet", Arguments = [typeof(OfficeImoToolApp).Assembly.Location, "mcp", "serve", "--stdio"],
+                WorkingDirectory = directory,
+                EnvironmentVariables = new Dictionary<string, string?> { [AgentPathPolicy.AllowedRootsEnvironmentVariable] = directory }
+            };
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            await using McpTestServer server = await McpTestServer.StartAsync(serverOptions, timeout.Token);
+            string mcpOutput = Path.Combine(directory, "mcp");
+            CallToolResult result = await server.Client.CallToolAsync("officeimo_extract_onenote_files",
+                new Dictionary<string, object?> { ["path"] = input, ["outputDirectory"] = mcpOutput }, cancellationToken: timeout.Token);
+            Assert.False(result.IsError, string.Join(" | ", result.Content.OfType<TextContentBlock>().Select(item => item.Text)));
+            JsonElement mcpFile = Assert.Single(result.StructuredContent!.Value.GetProperty("files").EnumerateArray());
+            string mcpWritten = Assert.Single(Directory.GetFiles(mcpOutput));
+            AssertContentAddressed(mcpWritten, mcpFile);
+            Assert.Equal(File.ReadAllBytes(written), File.ReadAllBytes(mcpWritten));
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static void AssertContentAddressed(string path, JsonElement file) {
+        byte[] bytes = File.ReadAllBytes(path);
+        string sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        Assert.Equal(sha256, file.GetProperty("sha256").GetString());
+        Assert.Equal(bytes.LongLength, file.GetProperty("length").GetInt64());
+        Assert.Equal(Path.GetFileName(path), file.GetProperty("outputName").GetString());
+        Assert.StartsWith(sha256, Path.GetFileName(path), StringComparison.Ordinal);
+    }
+
+    private static async Task<(int ExitCode, string Output)> RunAsync(params string[] args) {
+        await using var output = new MemoryStream();
+        using var error = new StringWriter();
+        int exitCode = await OfficeImoToolApp.RunAsync(args, Stream.Null, output, error);
+        return (exitCode, Encoding.UTF8.GetString(output.ToArray()) + error);
+    }
+}

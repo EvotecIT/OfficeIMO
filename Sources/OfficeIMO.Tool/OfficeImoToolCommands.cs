@@ -10,6 +10,7 @@ using OfficeIMO.Tool.Commands.Invoice;
 using OfficeIMO.Tool.Commands.Mailbox;
 using OfficeIMO.Tool.Commands.Markup;
 using OfficeIMO.Tool.Commands.Mcp;
+using OfficeIMO.Tool.Commands.OneNote;
 using OfficeIMO.Tool.Commands.Pdf;
 using OfficeIMO.Tool.Commands.Provenance;
 using OfficeIMO.Tool.Commands.Query;
@@ -253,6 +254,24 @@ internal static class OfficeImoToolCommands {
             InputFormats = static () => ["mdb", "accdb"],
             OutputFormats = static () => ["csv", "xlsx"],
             ResultFormats = ["json"]
+        },
+        new() {
+            Id = "onenote",
+            Title = "OneNote",
+            Summary = "Write the files embedded in OneNote sections, notebooks and packages to a folder, named by their SHA-256.",
+            Synopsis = "<command> [options]",
+            Run = static (args, _, output, error, token) => OfficeImoToolApp.WithWriterAsync(output, writer => OneNoteCommand.RunAsync(args, writer, error, token)),
+            Help = [OneNoteCommand.Usage],
+            Subcommands = new Dictionary<string, string> {
+                ["extract-files"] = "Write attachments, and optionally pictures and recordings, to a folder and list each one."
+            },
+            KeyOptions = [
+                new("--output", "Folder for the extracted files; existing files with the same name are kept."),
+                new("--include", "Kinds to extract: attachments, images, media or all."),
+                new("--max-file-bytes", "List larger files as skipped instead of writing them.")
+            ],
+            InputFormats = static () => OneNoteFileExtraction.InputFormats,
+            ResultFormats = ["json", "text"]
         },
         new() {
             Id = "mailbox",

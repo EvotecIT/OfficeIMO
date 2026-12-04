@@ -86,6 +86,7 @@ public sealed class OfficeImoToolAppTests {
     [InlineData("officeimo invoice batch inspect|validate", "invoice", "batch", "validate", "--help")]
     [InlineData("officeimo hidden-data inspect", "hidden-data", "inspect", "--help")]
     [InlineData("officeimo hidden-data remove", "hidden-data", "remove", "-h")]
+    [InlineData("officeimo onenote extract-files", "onenote", "extract-files", "--output", "--help")]
     [InlineData("officeimo mcp serve --stdio", "mcp", "serve", "--help")]
     [InlineData("officeimo yaml lint", "yaml", "lint", "--format", "--help")]
     [InlineData("officeimo yaml format", "yaml", "format", "-h")]
