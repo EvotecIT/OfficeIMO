@@ -9,14 +9,14 @@ public sealed class PageHistoryTests {
         IReadOnlyList<OneNoteRevision> revisions = section.GetPageRevisions(page);
 
         Assert.Equal(5, revisions.Count);
-        Assert.True(revisions[^1].IsCurrent);
+        Assert.True(revisions[revisions.Count - 1].IsCurrent);
         Assert.Single(revisions, revision => revision.IsCurrent);
         for (int index = 2; index < revisions.Count; index++) Assert.Equal(revisions[index - 1].Id, revisions[index].BaseRevisionId);
         string[] titles = revisions.Skip(1).Select(revision => section.LoadPageRevision(page, revision).Title).ToArray();
         Assert.Equal(new[] { "", "Note-ccn-t", "Note-ccn-test-mmmm", "Note-ssn-test-mmmm" }, titles);
         OneNotePage earlier = section.LoadPageRevision(page, revisions[2]);
         Assert.Empty(earlier.Outlines);
-        Assert.Equal(revisions[2].Id, earlier.Revisions[^1].Id);
+        Assert.Equal(revisions[2].Id, earlier.Revisions[earlier.Revisions.Count - 1].Id);
         Assert.Equal("Note-ssn-test-mmmm", page.Title);
     }
 
@@ -29,7 +29,7 @@ public sealed class PageHistoryTests {
 
         OneNoteFormatException missing = Assert.Throws<OneNoteFormatException>(() => section.LoadPageRevision(page, first));
         Assert.Equal("ONENOTE_PAGE_REVISION_UNAVAILABLE", missing.Code);
-        Assert.Throws<ArgumentException>(() => section.LoadPageRevision(page, other.GetPageRevisions(other.Pages[0])[^1]));
+        Assert.Throws<ArgumentException>(() => section.LoadPageRevision(page, other.GetPageRevisions(other.Pages[0]).Last()));
     }
 
     [Fact]
