@@ -98,12 +98,19 @@ internal sealed partial class CrystalReportProgram {
         Require(metadata.ReadInt32() == 1 && metadata.ReadNarrow() == 0, "Declarative formula value metadata");
         int bytes = metadata.ReadInt32();
         Require(metadata.Remaining == 0 && (type switch {
-            CrystalSavedFieldType.String when stringLength is { } exact => width == exact && bytes == 2 * width,
-            CrystalSavedFieldType.String => width > 0 && (bytes == 2 * width || (width == 255 && bytes == 0x1fffe)),
+            CrystalSavedFieldType.String => IsTextFormulaWidth(width, bytes, stringLength),
             CrystalSavedFieldType.Number or CrystalSavedFieldType.DateTime => width == 8 && bytes == 8,
             _ => false
         }), "Declarative formula value width");
         return type;
+    }
+
+    private static bool IsTextFormulaWidth(int width, int bytes, int? literalWidth) {
+        // The text capacity includes the terminator. Some writers cap the short width at 255.
+        int characters = bytes / 2;
+        return (bytes & 1) == 0 && characters >= 1 && characters <= CrystalFormulaTokens.MaximumStringCharacters + 1
+            && (width == characters || (width == byte.MaxValue && characters > byte.MaxValue))
+            && (literalWidth is null || characters == literalWidth);
     }
 
     private static bool IsWord(Token token, string word) =>
@@ -197,7 +204,8 @@ internal sealed partial class CrystalReportProgram {
                     _ => field.Type
                 };
                 return new CrystalDeclarativeFormula.Operand(type, true, (scope, _) =>
-                    ReportScope.Field(scope.Rows.SingleOrDefault(), field.Name) switch { short value => (double)value, int value => (double)value, var value => value });
+                    ReportScope.Field(scope.Rows.SingleOrDefault(), field.Name) switch { short value => (double)value, int value => (double)value, var value => value },
+                    IsInteger: field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32);
             case 1:
                 var calculated = bindFormula(reference.Index);
                 Require(reference.Name == "@" + calculated.Name && calculated.Expression is not null,
@@ -207,14 +215,14 @@ internal sealed partial class CrystalReportProgram {
                 var formula = calculated.Expression as CrystalDeclarativeFormula;
                 int depth = formula is null ? 1 : 1 + formula.Depth;
                 return new CrystalDeclarativeFormula.Operand(calculated.Type, detail, calculated.Expression!.Evaluate, depth,
-                    formula?.PageUsage ?? CrystalDeclarativeFormula.PageFields.None);
+                    formula?.PageUsage ?? CrystalDeclarativeFormula.PageFields.None, IsInteger: formula?.IsInteger == true);
             case 3 when reference is ("Page Number", 3, 17):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.PageNumber,
-                    PageUsage: CrystalDeclarativeFormula.PageFields.Number);
+                    PageUsage: CrystalDeclarativeFormula.PageFields.Number, IsInteger: true);
             case 3 when reference is ("Total Page Count", 3, 15):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)(scope.PageCount
                     ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", reference.Name, "The final page count is not available.")),
-                    PageUsage: CrystalDeclarativeFormula.PageFields.Total);
+                    PageUsage: CrystalDeclarativeFormula.PageFields.Total, IsInteger: true);
             case 5:
                 Require((uint)reference.Index < (uint)_parameters.Count, "Unresolved declarative parameter");
                 var parameter = _parameters[reference.Index];

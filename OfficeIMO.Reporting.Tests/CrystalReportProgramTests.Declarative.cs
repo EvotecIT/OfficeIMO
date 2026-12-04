@@ -105,7 +105,7 @@ public sealed partial class CrystalReportProgramTests {
                 longText: true, fieldEvaluation: true),
             .. Calculated("Caption with label", "If ({Items.Code} = 4) Then 'ID ' + {@Choice} Else ' ' + {@Long description}",
                 CrystalSavedFieldType.String, false, true, [Reference("Items.Code", 0, 0), Reference("@Choice", 1, 8), Reference("@Long description", 1, 7)],
-                longText: true, fieldEvaluation: true),
+                longText: true, fieldEvaluation: true, textBytes: 712),
             .. Calculated("Optional label", "If ({Items.Code} = 4) Then 'Independent' Else ' ' + {@Long description}",
                 CrystalSavedFieldType.String, false, true, [Reference("Items.Code", 0, 0), Reference("@Long description", 1, 7)],
                 longText: true, fieldEvaluation: true),
@@ -156,6 +156,70 @@ public sealed partial class CrystalReportProgramTests {
 
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
         Assert.Contains("Declarative formula attributes", error.Message);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(508)]
+    [InlineData(711)]
+    [InlineData(131072)]
+    public void CappedTextWidthsRequireConsistentUtf16Capacity(int bytes) {
+        var formula = Calculated("Invalid address", "{Items.Label} + Chr(13)", CrystalSavedFieldType.String, false, true,
+            [Reference("Items.Label", 0, 1)], longText: true, textBytes: bytes);
+        var error = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16));
+
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Equal("Invalid address", error.Location);
+        Assert.Contains("value width", error.Message);
+    }
+
+    [Fact]
+    public void ALongLiteralMatchesItsStoredCapacityEvenWhenTheShortWidthIsCapped() {
+        string value = new string('Æ', 300);
+        string source = "'" + value + "'";
+        var literal = Calculated("Literal", source, CrystalSavedFieldType.String, false, false, [], longText: true, textBytes: 602);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: literal), promptLength: 16);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+
+        Assert.Equal(value, compiled.ComputedFields[7].Expression!.Evaluate(scope, default));
+        var invalid = Calculated("Literal", source, CrystalSavedFieldType.String, false, false, [], longText: true, textBytes: 600);
+        var error = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(extraFormulas: invalid), promptLength: 16));
+        Assert.Equal("Literal", error.Location);
+        Assert.Contains("value width", error.Message);
+    }
+
+    [Fact]
+    public void IntegerToTextKeepsSignedDigitsZeroAndMissingValues() {
+        byte[] formulas = [
+            .. Calculated("Document number", "ToText({Items.Code},'#')", CrystalSavedFieldType.String, false, true,
+                [Reference("Items.Code", 0, 0)]),
+            .. Calculated("From alias", "ToText({@Price},'#')", CrystalSavedFieldType.String, true, true, [Reference("@Price", 1, 2)]),
+            .. Calculated("From literal", "ToText(-1234,'#') + '/' + ToText(0,'#')", CrystalSavedFieldType.String, false, false, [])
+        ];
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Int32), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(int));
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("de-DE"), 1000);
+        foreach (var (value, expected) in new (object Value, string? Text)[] { (1234, "1234"), (0, "0"), (-1234, "-1234"), (DBNull.Value, null) }) {
+            var detail = scope.Child(null, [rows.Rows.Add(value, "Other field")]);
+            Assert.Equal(expected, compiled.ComputedFields[7].Expression!.Evaluate(detail, default));
+            Assert.Equal(expected, compiled.ComputedFields[8].Expression!.Evaluate(detail, default));
+        }
+        Assert.Equal("-1234/0", compiled.ComputedFields[9].Expression!.Evaluate(scope, default));
+    }
+
+    [Theory]
+    [InlineData(true, "#", "whole integer operand")]
+    [InlineData(false, "0.00", "'#'")]
+    public void IntegerToTextRejectsOtherNumericProfiles(bool floating, string mask, string diagnostic) {
+        var formula = Calculated("Document number", $"ToText({{Items.Code}},'{mask}')", CrystalSavedFieldType.String, false, true,
+            [Reference("Items.Code", 0, 0)]);
+        var error = Assert.Throws<ReportException>(() => Compile(
+            DeclarativeDefinition(extraFormulas: formula, codeType: floating ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Int32), promptLength: 16));
+
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains(diagnostic, error.Message);
     }
 
     [Fact]
@@ -244,9 +308,10 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Calculated(string name, string expression, CrystalSavedFieldType type, bool hasFormula, bool hasField,
-        byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false, bool printPhase = false) {
+        byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false, bool printPhase = false,
+        int? textBytes = null) {
         int width = longText ? 255 : type == CrystalSavedFieldType.String ? 20 : 8;
-        int size = longText ? 0x1fffe : type == CrystalSavedFieldType.String ? 2 * width : width;
+        int size = textBytes ?? (longText ? 0x1fffe : type == CrystalSavedFieldType.String ? 2 * width : width);
         var flags = new byte[19];
         if (hasField) flags[2] = 1;
         if (hasFormula) flags[10] = 1;

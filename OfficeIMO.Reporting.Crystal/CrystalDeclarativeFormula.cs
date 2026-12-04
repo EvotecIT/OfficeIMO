@@ -14,10 +14,12 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
     internal enum PageFields { None = 0, Number = 1, Total = 2 }
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
-        Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PageFields PageUsage = PageFields.None);
+        Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PageFields PageUsage = PageFields.None,
+        bool IsInteger = false);
 
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
+    internal bool IsInteger => result.IsInteger;
     internal PageFields PageUsage => result.PageUsage;
     internal override bool DependsOnPage => PageUsage != PageFields.None;
     internal bool RequiresPageCount => (PageUsage & PageFields.Total) != 0;
@@ -109,25 +111,34 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
                 Expect(TokenKind.Symbol, ")");
                 return Constant(CrystalSavedFieldType.String, ((char)code).ToString());
             }
-            if (Take(TokenKind.Word, "ToText")) return ReadPageNumberText();
+            if (Take(TokenKind.Word, "ToText")) return ReadIntegerText();
             return Constant(CrystalSavedFieldType.String, Read(TokenKind.String));
         }
 
-        private Operand ReadPageNumberText() {
+        private Operand ReadIntegerText() {
             Expect(TokenKind.Symbol, "(");
-            Require(_current.Kind == TokenKind.Word, "Only Crystal page counters have a qualified ToText binding.");
-            string function = Read(TokenKind.Word);
-            bool usesTotal = function.Equals("TotalPageCount", StringComparison.OrdinalIgnoreCase);
-            Require(usesTotal || function.Equals("PageNumber", StringComparison.OrdinalIgnoreCase),
-                "Only Crystal page counters have a qualified ToText binding.");
-            var input = _resolve(usesTotal ? "Total Page Count" : "Page Number", true);
-            Require(input.PageUsage == (usesTotal ? PageFields.Total : PageFields.Number) && input.Type == CrystalSavedFieldType.Number,
-                "ToText requires the declared Crystal page counter.");
+            var input = _current.Kind switch {
+                TokenKind.Word => ReadPageCounter(),
+                TokenKind.Field => ReadReference(),
+                _ => IntegerConstant(ReadInteger())
+            };
+            Require(input.Type == CrystalSavedFieldType.Number && input.IsInteger, "The qualified ToText format requires a whole integer operand.");
             Expect(TokenKind.Symbol, ",");
             Expect(TokenKind.String, "#");
             Expect(TokenKind.Symbol, ")");
-            return new Operand(CrystalSavedFieldType.String, false,
-                (scope, token) => ((double)input.Value(scope, token)!).ToString("0", scope.Culture), 1 + input.Depth, input.PageUsage);
+            return new Operand(CrystalSavedFieldType.String, input.RequiresDetailRows,
+                (scope, token) => (input.Value(scope, token) as double?)?.ToString("0", scope.Culture), 1 + input.Depth, input.PageUsage);
+        }
+
+        private Operand ReadPageCounter() {
+            string function = Read(TokenKind.Word);
+            bool usesTotal = function.Equals("TotalPageCount", StringComparison.OrdinalIgnoreCase);
+            Require(usesTotal || function.Equals("PageNumber", StringComparison.OrdinalIgnoreCase),
+                "The special field is outside the qualified ToText binding.");
+            var input = _resolve(usesTotal ? "Total Page Count" : "Page Number", true);
+            Require(input.PageUsage == (usesTotal ? PageFields.Total : PageFields.Number) && input.Type == CrystalSavedFieldType.Number,
+                "ToText requires the declared Crystal page counter.");
+            return input;
         }
 
         private Operand ReadSwitch(int depth) {
@@ -184,11 +195,14 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
             bool negative = Take(TokenKind.Symbol, "-");
             string digits = Read(TokenKind.Integer);
             Require(int.TryParse(negative ? "-" + digits : digits, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture,
-                out int number), "The numeric comparison literal exceeds the signed integer range.");
+                out int number), "The integer literal exceeds the signed integer range.");
             return number;
         }
 
         private static Operand Constant(CrystalSavedFieldType type, object value) => new(type, false, (_, _) => value);
+
+        private static Operand IntegerConstant(int value) => new(CrystalSavedFieldType.Number, false, (_, _) => (double)value,
+            IsInteger: true);
 
         private Operand ReadReference() {
             var reference = _resolve(Read(TokenKind.Field), false);
