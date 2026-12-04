@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace OfficeIMO.Reporting.Model;
 
 internal readonly record struct ReportRectangle(double Left, double Top, double Width, double Height);
@@ -13,7 +15,9 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
 
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
     IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,
-    bool FooterRequiresPageCount = false, bool FirstPageHeaderRequiresPageCount = false, bool HeaderRequiresPageCount = false);
+    bool FooterRequiresPageCount = false, bool FirstPageHeaderRequiresPageCount = false, bool HeaderRequiresPageCount = false) {
+    internal string? HeaderRecordDataset { get; init; }
+}
 
 internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics) {
     internal int LeadingAnchoredDrawings { get; init; }
@@ -57,6 +61,7 @@ internal readonly record struct ReportBandAnchor(int Id, double Top, double Heig
 internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
     ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
     internal ReportFlowTableRow? FlowRow { get; init; }
+    internal DataRow? Record { get; init; }
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
 
     // A logical table row already owns its content through its cells.

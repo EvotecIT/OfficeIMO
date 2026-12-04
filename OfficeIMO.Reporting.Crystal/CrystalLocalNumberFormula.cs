@@ -36,7 +36,7 @@ internal sealed class CrystalLocalNumberFormula : ReportExpression {
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        string? value = (string?)ReportScope.Field(scope.Rows.SingleOrDefault(), _field);
+        string? value = (string?)scope.CurrentRecordField(_field);
         var state = new Invocation(_name, value, new double[_localCount], scope, cancellationToken);
         try {
             Execute(_statements, state);

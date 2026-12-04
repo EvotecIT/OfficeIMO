@@ -8,39 +8,54 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     private readonly string? _detailDataset;
     private readonly bool _suppressIfBlank;
     private readonly int? _anchorId;
+    private readonly ReportExpression? _suppress;
+    private readonly bool _suppressedByDefault;
+    private readonly string? _lastRecordDataset;
 
     internal ReportPositionedBandItem(ReportRectangle rectangle, IReadOnlyList<ReportItem> items,
-        string? detailDataset = null, bool suppressIfBlank = false, int? anchorId = null) : base(rectangle) {
+        string? detailDataset = null, bool suppressIfBlank = false, int? anchorId = null,
+        ReportExpression? suppress = null, bool suppressedByDefault = false, string? lastRecordDataset = null) : base(rectangle) {
         _items = items;
         _detailDataset = detailDataset;
         _suppressIfBlank = suppressIfBlank;
         _anchorId = anchorId;
+        _suppress = suppress;
+        _suppressedByDefault = suppressedByDefault;
+        _lastRecordDataset = lastRecordDataset;
     }
 
-    internal ReportPositionedBandItem AtDesignTop(double top) =>
-        new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank, _anchorId);
+    internal ReportPositionedBandItem AtDesignTop(double top, string? lastRecordDataset = null) =>
+        new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank, _anchorId,
+            _suppress, _suppressedByDefault, lastRecordDataset ?? _lastRecordDataset);
 
-    internal bool HasFixedHeight => _detailDataset is null && !_suppressIfBlank;
+    internal bool CanReserveHeight => _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;
+    internal bool HasSectionSuppression => _suppress is not null || _suppressedByDefault;
+    internal bool UsesLastRecord => _lastRecordDataset is not null;
     internal IReadOnlyList<ReportItem> Items => _items;
     internal string? DetailDataset => _detailDataset;
     internal bool SuppressesIfBlank => _suppressIfBlank;
     internal ReportBandAnchor? AnchorAt(double top) => _anchorId is int id ? new ReportBandAnchor(id, top, Rectangle.Height) : null;
 
+    internal bool IsSuppressed(ReportScope scope, CancellationToken token) =>
+        _suppress?.Evaluate(scope, token) as bool? ?? _suppressedByDefault;
+
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
         if (_detailDataset is null) {
-            yield return MeasureOnce(scope, availableWidth, availableBandHeight, cancellationToken);
+            var record = _lastRecordDataset is { } dataset ? scope.Dataset(dataset).LastOrDefault() : null;
+            yield return MeasureOnce(scope.WithRecord(record), availableWidth, availableBandHeight, cancellationToken) with { Record = record };
             yield break;
         }
 
         foreach (DataRow row in scope.Dataset(_detailDataset)) {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return MeasureOnce(scope.Child(null, new[] { row }), availableWidth, availableBandHeight, cancellationToken);
+            yield return MeasureOnce(scope.WithRecord(row), availableWidth, availableBandHeight, cancellationToken) with { Record = row };
         }
     }
 
     internal ReportBand MeasureOnce(ReportScope scope, double width, double availableBandHeight, CancellationToken token) {
         token.ThrowIfCancellationRequested();
+        if (IsSuppressed(scope, token)) return ReportBand.Space(0);
         if (Rectangle.Height > availableBandHeight + 0.001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A positioned report band is taller than the available page area.");
         }

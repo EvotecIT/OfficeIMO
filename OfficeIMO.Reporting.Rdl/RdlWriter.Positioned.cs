@@ -17,6 +17,10 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
                 "The Crystal report requires a single dataset and positioned section without cross-band drawings.");
         }
+        if (pageBands.HeaderRecordDataset is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
+                "A Crystal header that depends on the first record on its page has no qualified RDL translation.");
+        }
 
         var dataset = definition.Datasets[0];
         RegisterName(dataset.Name, "Dataset");
@@ -174,7 +178,7 @@ internal sealed partial class RdlWriter {
     }
 
     private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope) {
-        if (item is not ReportPositionedBandItem band ||
+        if (item is not ReportPositionedBandItem band || band.HasSectionSuppression || band.UsesLastRecord ||
             (band.SuppressesIfBlank && !band.Items.OfType<ReportTextItem>().Any(text =>
                 text.Runs.All(run => !run.DependsOnPage) &&
                 text.Runs.Any(run => run.Definition is ReportExpressionDefinition.Literal { Text.Length: > 0 }))) ||

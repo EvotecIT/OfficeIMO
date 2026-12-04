@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace OfficeIMO.Reporting.Model;
 
 internal static partial class ReportPaginator {
@@ -25,6 +27,10 @@ internal static partial class ReportPaginator {
         var boxes = section.SpanningBoxes is { Count: > 0 } ? new ReportSpanningBoxPlacement(section, pages.Count) : null;
         var pageLines = section.PageVerticalLines is { Count: > 0 } lines ? new ReportPageVerticalLinePlacement(section, lines) : null;
         var pageBands = section.PageBands;
+        string? headerDataset = pageBands?.HeaderRecordDataset;
+        bool headerUsesRecord = headerDataset is not null;
+        DataRow? headerRecord = headerDataset is null ? null : scope.Dataset(headerDataset).FirstOrDefault();
+        DataRow? lastRecord = headerRecord;
         bool pageScopeRequired = pageBands?.RequiresPageScope == true;
         bool footerNeedsPageCount = pageBands?.FooterRequiresPageCount == true;
         int pageNumber = ++logicalPages;
@@ -32,14 +38,15 @@ internal static partial class ReportPaginator {
         bool firstLogicalPage = true;
         int firstPageIndex = pages.Count;
         var pageScope = pageScopeRequired ? scope.ForPage(pageNumber) : scope;
+        var firstHeaderScope = pageScope.WithRecord(headerRecord);
         var reservedFirstHeader = pageBands?.FirstPageHeaderRequiresPageCount == true
-            ? ReserveFixedBands(pageBands.FirstPageHeader, "Header", scope, cancellationToken) : null;
-        var reservedHeader = pageBands?.HeaderRequiresPageCount == true
+            ? ReserveFixedBands(pageBands.FirstPageHeader, "Header", firstHeaderScope, cancellationToken) : null;
+        var reservedHeader = !headerUsesRecord && pageBands?.HeaderRequiresPageCount == true
             ? ReserveFixedBands(pageBands.Header, "Header", scope, cancellationToken) : null;
-        var firstHeader = reservedFirstHeader ?? MeasurePageBands(pageBands?.FirstPageHeader, pageScope, width, height, cancellationToken);
+        var firstHeader = reservedFirstHeader ?? MeasurePageBands(pageBands?.FirstPageHeader, firstHeaderScope, width, height, cancellationToken);
         var flowSection = flow is null ? null : new ReportFlowSection(section, firstHeader, scope, cancellationToken);
         if (flowSection is not null) flow!.Add(flowSection);
-        var header = reservedHeader ?? MeasurePageBands(pageBands?.Header, pageScope, width, height, cancellationToken);
+        var header = headerUsesRecord ? firstHeader : reservedHeader ?? MeasurePageBands(pageBands?.Header, pageScope, width, height, cancellationToken);
         var footer = footerNeedsPageCount
             ? ReserveFixedBands(pageBands!.Footer, "Footer", scope, cancellationToken)
             : MeasurePageBands(pageBands?.Footer, pageScope, width, height, cancellationToken);
@@ -61,11 +68,11 @@ internal static partial class ReportPaginator {
         void EndPage() {
             bool isFirstPage = pages.Count == firstPageIndex;
             var headerDefinition = firstLogicalPage
-                ? (reservedFirstHeader is null ? null : pageBands!.FirstPageHeader)
-                : (reservedHeader is null ? null : pageBands!.Header);
+                ? (pageBands?.FirstPageHeaderRequiresPageCount == true ? pageBands.FirstPageHeader : null)
+                : (pageBands?.HeaderRequiresPageCount == true ? pageBands.Header : null);
             if (headerDefinition is not null || footerNeedsPageCount) {
                 deferredBands.Add(new DeferredPageBands(section, pages.Count, pageNumber, horizontalPage, width, height, bodyBottom,
-                    headerDefinition, footerNeedsPageCount, isFirstPage, isFirstPage ? flowSection : null));
+                    headerDefinition, headerRecord, footerNeedsPageCount, isFirstPage, isFirstPage ? flowSection : null));
             }
             if (!footerNeedsPageCount) {
                 if (isFirstPage) flowSection?.SetFooter(footer, scope, cancellationToken);
@@ -80,7 +87,7 @@ internal static partial class ReportPaginator {
             items.Clear();
         }
 
-        void StartPage(int horizontal = 1, bool restartNumbering = false) {
+        void StartPage(int horizontal = 1, bool restartNumbering = false, DataRow? record = null) {
             EndPage();
             RequirePageAvailable();
             horizontalPage = horizontal;
@@ -88,6 +95,7 @@ internal static partial class ReportPaginator {
                 logicalPages++;
                 pageNumber = restartNumbering ? 1 : pageNumber + 1;
                 firstLogicalPage = false;
+                if (headerUsesRecord) headerRecord = record ?? lastRecord;
             }
             if (pageScopeRequired) pageScope = scope.ForPage(pageNumber, horizontal: horizontal);
             if (!footerNeedsPageCount && pageScopeRequired) {
@@ -95,10 +103,7 @@ internal static partial class ReportPaginator {
             }
             bodyBottom = height - footer.Height;
             var reservation = firstLogicalPage ? reservedFirstHeader : reservedHeader;
-            var nextHeader = reservation ?? (pageScopeRequired
-                ? MeasurePageBands(firstLogicalPage ? pageBands?.FirstPageHeader : pageBands?.Header,
-                    pageScope, width, height, cancellationToken)
-                : firstLogicalPage ? firstHeader : header);
+            var nextHeader = ResolveHeader();
             if (horizontal > 1) nextHeader = HorizontalFurniture(nextHeader);
             if (horizontal == 1) {
                 header = nextHeader;
@@ -110,12 +115,27 @@ internal static partial class ReportPaginator {
             Append(items, nextHeader, section, 0, scope, repeat: true);
             pageLines?.Record(nextHeader, 0);
             used = headerBottom = nextHeader.Height;
+
+            ReportBand ResolveHeader() {
+                if (reservation is not null) return reservation;
+                if (headerUsesRecord) {
+                    var headerScope = pageScope.WithRecord(headerRecord);
+                    var entries = firstLogicalPage ? pageBands!.FirstPageHeader : pageBands!.Header;
+                    bool deferred = firstLogicalPage ? pageBands.FirstPageHeaderRequiresPageCount : pageBands.HeaderRequiresPageCount;
+                    return deferred ? ReserveFixedBands(entries, "Header", headerScope, cancellationToken)
+                        : MeasurePageBands(entries, headerScope, width, height, cancellationToken);
+                }
+                return pageScopeRequired
+                    ? MeasurePageBands(firstLogicalPage ? pageBands?.FirstPageHeader : pageBands?.Header,
+                        pageScope, width, height, cancellationToken)
+                    : firstLogicalPage ? firstHeader : header;
+            }
         }
 
         void Place(ReportBand band) {
             scope.SpendWork(1);
             if (horizontalPage > 1 || band.PageBreak != ReportPageBreak.None || used + band.Height > bodyBottom + 0.001) {
-                StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering);
+                StartPage(restartNumbering: band.PageBreak == ReportPageBreak.BeforeBandAndRestartNumbering, record: band.Record);
                 if (band.Height > bodyCapacity + 0.001) {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "A report band is taller than the available page area.");
                 }
@@ -124,6 +144,7 @@ internal static partial class ReportPaginator {
             pageLines?.Record(band, used);
             Append(items, band, section, used, scope);
             used += band.Height;
+            if (headerUsesRecord && band.Record is { } placedRecord) lastRecord = placedRecord;
         }
 
         void PlaceCrossTab(ReportCrossTabItem matrix) {
@@ -184,7 +205,8 @@ internal static partial class ReportPaginator {
             if (item is ReportCrossTabItem matrix) {
                 PlaceCrossTab(matrix);
             } else {
-                foreach (var band in item.Measure(scope, width, Math.Max(bodyCapacity, bodyBottom - firstHeader.Height), cancellationToken)) {
+                double measuringHeight = headerUsesRecord ? height : Math.Max(bodyCapacity, bodyBottom - firstHeader.Height);
+                foreach (var band in item.Measure(scope, width, measuringHeight, cancellationToken)) {
                     flowSection?.Add(band, scope, cancellationToken);
                     Place(band);
                 }

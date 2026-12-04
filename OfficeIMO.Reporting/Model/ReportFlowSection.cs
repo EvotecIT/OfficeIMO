@@ -59,7 +59,9 @@ internal sealed class ReportFlowSection {
         token.ThrowIfCancellationRequested();
         const double noPageLimit = double.PositiveInfinity;
         double width = section.Width - section.LeftMargin - section.RightMargin;
-        var header = ReportPaginator.MeasurePageBands(section.PageBands?.FirstPageHeader, scope, width, noPageLimit, token);
+        var headerScope = section.PageBands?.HeaderRecordDataset is { } dataset
+            ? scope.WithRecord(scope.Dataset(dataset).FirstOrDefault()) : scope;
+        var header = ReportPaginator.MeasurePageBands(section.PageBands?.FirstPageHeader, headerScope, width, noPageLimit, token);
         var result = new ReportFlowSection(section, header, scope, token);
         foreach (var (item, _) in ReportPaginator.BodyItems(section, token)) {
             foreach (var band in item.Measure(scope, width, noPageLimit, token)) {

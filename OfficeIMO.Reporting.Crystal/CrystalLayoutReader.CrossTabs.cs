@@ -178,8 +178,9 @@ internal sealed partial class CrystalLayoutReader {
     private ReportDefinition MakeCrossTabLayout(double width, double height, int[] margins) {
         var headers = Bands(0x008d);
         Require(_crossTabs.Count == 1 && headers.Count == 1 && headers[0].Items.Count == 1
-            && !headers[0].SuppressesIfBlank && !_hasGroupBands && Bands(0x0095).Count == 0
+            && !headers[0].SuppressesIfBlank && !headers[0].HasSectionSuppression && !_hasGroupBands && Bands(0x0095).Count == 0
             && Bands(0x0091).Count == 0 && Bands(0x008f).Count == 0
+            && !_requiresPageHeaderRecord && !_requiresReportFooterRecord
             && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0, "Cross-tab report sections");
         if (headers[0].Items[0] is not ReportCrossTabItem matrix) {
             throw Unsupported("The authored cross-tab was not placed in the printable report header.");

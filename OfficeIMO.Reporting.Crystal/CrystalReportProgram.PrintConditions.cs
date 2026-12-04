@@ -11,6 +11,7 @@ internal sealed partial class CrystalReportProgram {
             (2, "Back_Color") => CrystalPrintProperty.BackgroundColor,
             (22, "New_Page_Before") => CrystalPrintProperty.NewPageBefore,
             (22, "Object_Visibility") => CrystalPrintProperty.ObjectVisibility,
+            (22, "Section_Visibility") => CrystalPrintProperty.SectionVisibility,
             _ => throw Unsupported($"Print condition '{name}'")
         };
         Require(wrapper.Matches([0, 0, 0, 0]) && body.Remaining == 18, "Print condition record shape");
@@ -31,6 +32,7 @@ internal sealed partial class CrystalReportProgram {
                     && (references.Length == 0 ? IsAttributes() : IsAttributes(1)), "Conditional font attributes");
                 break;
             case CrystalPrintProperty.ObjectVisibility:
+            case CrystalPrintProperty.SectionVisibility:
                 Require(metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) &&
                     (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1) || IsAttributes(1, 3)
                         || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)), "Conditional object visibility attributes");
@@ -43,7 +45,8 @@ internal sealed partial class CrystalReportProgram {
         foreach (int ordinal in _printConditions.Keys.ToArray()) {
             token.ThrowIfCancellationRequested();
             var condition = _printConditions[ordinal];
-            if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.FontColor)) continue;
+            if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.SectionVisibility
+                or CrystalPrintProperty.FontColor)) continue;
             try {
                 _printConditions[ordinal] = BindPrintCondition(condition);
             } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED") {

@@ -1,0 +1,116 @@
+using System.Data;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void CrystalHeaderVisibilityUsesEachPagesFirstRecordAndReservesOnlyVisibleHeight() {
+        byte[] formulas = [
+            .. Calculated("Opening", "{Items.Open}", CrystalSavedFieldType.Number, false, true, [Reference("Items.Open", 0, 2)]),
+            .. PrintCondition("Section_Visibility", 22, "{@Opening} = 0", [Reference("@Opening", 1, 7)], 1),
+            .. Calculated("Page", "ToText(PageNumber,'#') + '/' + ToText(TotalPageCount,'#')", CrystalSavedFieldType.String,
+                true, true, [Reference("Page Number", 3, 17), Reference("Total Page Count", 3, 15)], printPhase: true),
+            .. Calculated("Last label", "{Items.Label}", CrystalSavedFieldType.String, false, true, [Reference("Items.Label", 0, 1)])
+        ];
+        byte[] flags = new byte[19];
+        flags[2] = flags[10] = 1;
+        byte[] selection = Formula("Record Selection", 1, "{Items.Filter} = \"Yes\"",
+            dependency: Reference("Items.Filter", 0, 3), flags: flags);
+        byte[] layout = RecordScopedPageLayout();
+        byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, recordSelection: selection,
+            extraFields: [.. Field("Open", CrystalSavedFieldType.Number), .. Field("Filter", CrystalSavedFieldType.String)]), .. layout];
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var compiled = CrystalReportProgram.Read(source, fields, 16, limits, default);
+        var definition = CrystalLayoutReader.Read(layout, fields, compiled, null!, 200, limits, default);
+        using var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(0, "excluded", 100d, "No");
+        rows.Rows.Add(1, "A1", 0d, "Yes");
+        rows.Rows.Add(2, "A2", 100d, "Yes");
+        rows.Rows.Add(3, "A3", 0d, "Yes");
+        rows.Rows.Add(4, "B1", 100d, "Yes");
+        rows.Rows.Add(5, "B2", 0d, "Yes");
+        rows.Rows.Add(6, "C1", 0d, "Yes");
+        rows.Rows.Add(7, "C2", 100d, "Yes");
+        rows.Rows.Add(8, "C3", 100d, "Yes");
+        var options = new ReportRunOptions();
+        options.Data.Add("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+
+        var combined = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        Assert.Collection(combined.Pages,
+            first => Check(first, ["A1", "A2", "A3"], [10, 35, 60]),
+            second => Check(second, ["2/4", "B1", "B2"], [10, 30, 55]),
+            third => Check(third, ["C1", "C2", "C3"], [10, 35, 60]),
+            last => Check(last, ["4/4", "C3"], [10, 30]));
+        var flowOnly = definition.Compile(ReportOutputs.FlowHtml).Prepare(options).Run();
+        foreach (var report in new[] { combined, flowOnly }) {
+            var flow = Assert.Single(report.FlowSections);
+            Assert.Empty(flow.Header.Items);
+            Assert.Equal("C3", Assert.IsType<PlacedReportText>(Assert.Single(flow.Body.Last().Items)).Value);
+        }
+
+        using var filtered = rows.Clone();
+        filtered.ImportRow(rows.Rows[0]);
+        options.Data["Records"] = filtered;
+        var empty = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        Assert.All(Assert.Single(empty.Pages).Items.OfType<PlacedReportText>(), item => Assert.Equal(string.Empty, item.Value));
+        Assert.Empty(Assert.Single(empty.FlowSections).Header.Items);
+
+        using var rdl = new MemoryStream();
+        var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, rdl, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT" &&
+            item.Message.IndexOf("first record", StringComparison.Ordinal) >= 0);
+        Assert.Equal(0, rdl.Length);
+
+        static void Check(ReportPage page, string[] value, double[] top) {
+            var text = page.Items.OfType<PlacedReportText>().ToArray();
+            Assert.Equal(value, text.Select(item => item.Value));
+            Assert.Equal(top, text.Select(item => item.Rectangle.Top));
+        }
+    }
+
+    private static byte[] RecordScopedPageLayout() {
+        var unset = Reference(string.Empty, 0, 0xffff);
+        byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
+        byte[] Format(byte area, bool conditional = false) => Record(0x00ff,
+            Record(0x00fe, [area], Word(0), Word(0), Word(conditional ? 0 : 1), Word(1), new byte[14], Dword(-1),
+                new byte[8], Name(string.Empty), new byte[7], Dword(0)),
+            conditional ? [.. Reference("@Section_Visibility", 1, 8), .. Unset(13)] : Unset(14));
+        byte[] Area(byte area, ushort tag = 0, int height = 0, byte[]? field = null, bool conditional = false) {
+            byte[] band = field is null ? [] : [.. Record(tag, Record(0x008c, Dword(height), Word(0), Word(1))), .. Record(0x009d),
+                .. Format(area, conditional), .. field, .. Record((ushort)(tag + 1))];
+            return [.. Record(0x008a, Dword(0), Word(field is null ? 0 : 1)), .. Record(0x009c), .. Format(area),
+                .. band, .. Record(0x008b)];
+        }
+        byte[] Text(string field, byte pool, int ordinal) => [
+            .. Record(0x009f, Record(0x009e, Dword(5000), Dword(250), new byte[8], Name(string.Empty), Dword(-1),
+                Record(0x0151), Record(0x0165), Name(string.Empty)), Reference(field, pool, ordinal), new byte[6], Word(ordinal), [pool]),
+            .. Record(0x00be, Word(0), Word(0)),
+            .. Record(0x00fd, Record(0x00fc, Word(1), [1, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
+                Word(0), Name(string.Empty)), Unset(14)),
+            .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
+                [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
+            .. Record(0x0101, Record(0x0100, Dword(0)), Unset(6)),
+            .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
+            .. Record(0x0102), .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
+            .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5),
+            .. Record(0x00fb, Record(0x00fa, [1], new byte[16], Dword(65536), Dword(0), [0]), Unset(7)),
+            .. Record(0x00eb), .. Record(0x00a0)
+        ];
+        return [
+            .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
+            .. Record(0x018e, Dword(9000), Dword(2100), Unset(4), Word(1)),
+            .. Record(0x0082), .. Record(0x009b, [2], Word(0)), .. Area(2),
+            .. Area(2, 0x008f, 400, Text("@Last label", 1, 10)), .. Record(0x0083),
+            .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
+            .. Area(1, 0x0091, 400, Text("@Page", 1, 9), conditional: true), .. Area(1), .. Record(0x0085),
+            .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
+            .. Area(4, 0x0095, 500, Text("Items.Label", 0, 1)), .. Area(4), .. Record(0x0087)
+        ];
+    }
+}

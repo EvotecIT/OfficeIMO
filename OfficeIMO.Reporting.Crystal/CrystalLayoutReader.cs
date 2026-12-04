@@ -25,6 +25,8 @@ internal sealed partial class CrystalLayoutReader {
     private int _remainingCharacters;
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
+    private bool _requiresPageHeaderRecord;
+    private bool _requiresReportFooterRecord;
     private bool _footerRequiresPageCount;
     private bool _reportHeaderRequiresPageCount;
     private bool _headerRequiresPageCount;
@@ -136,10 +138,15 @@ internal sealed partial class CrystalLayoutReader {
             Require(_pageVerticalLines.All(line => line.StartOffset <= pageHeader[0].Rectangle.Height &&
                 line.EndOffset <= Bands(0x0095)[0].Rectangle.Height), "Vertical line anchored band bounds");
         }
+        Require(!_spanningBoxes.Any(box => HasSectionSuppression(box.StartBand) || HasSectionSuppression(box.EndBand))
+            && !_pageVerticalLines.Any(line => HasSectionSuppression(line.StartBand) || HasSectionSuppression(line.EndBand)
+                || HasSectionSuppression(line.ReportFooterBand)), "Conditionally suppressed drawing anchors");
         var pageBands = new ReportPageBands(Bands(0x008d).Concat(pageHeader).ToArray(), pageHeader, Bands(0x0093),
             _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount,
             FirstPageHeaderRequiresPageCount: _reportHeaderRequiresPageCount || _headerRequiresPageCount,
-            HeaderRequiresPageCount: _headerRequiresPageCount);
+            HeaderRequiresPageCount: _headerRequiresPageCount) {
+            HeaderRecordDataset = _requiresPageHeaderRecord ? DatasetName : null
+        };
         Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount)
             || _betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering,
             "Page totals with group numbering resets");
@@ -151,7 +158,7 @@ internal sealed partial class CrystalLayoutReader {
         var body = new List<ReportItem> { detailBody };
         double bodyHeight = detailBody.Rectangle.Height;
         foreach (var band in Bands(0x008f)) {
-            body.Add(band.AtDesignTop(bodyHeight));
+            body.Add(band.AtDesignTop(bodyHeight, _requiresReportFooterRecord ? DatasetName : null));
             bodyHeight += band.Rectangle.Height;
         }
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
@@ -165,6 +172,22 @@ internal sealed partial class CrystalLayoutReader {
 
     private IReadOnlyList<ReportPositionedBandItem> Bands(ushort tag) =>
         _bands.TryGetValue(tag, out var values) ? values : Array.Empty<ReportPositionedBandItem>();
+
+    private bool HasSectionSuppression(int tag) => Bands((ushort)tag).Any(band => band.HasSectionSuppression);
+
+    private bool BindRecordScope(ushort bandType) {
+        switch (bandType) {
+            case 0x008d:
+            case 0x0091:
+                _requiresPageHeaderRecord = true;
+                return true;
+            case 0x008f:
+                _requiresReportFooterRecord = true;
+                return true;
+            default:
+                return bandType == 0x0095;
+        }
+    }
 
     private bool HasOneAuthoredBand(ushort tag) => _authoredBandCounts.TryGetValue(tag, out int count) && count == 1;
 

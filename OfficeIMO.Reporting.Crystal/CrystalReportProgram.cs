@@ -350,7 +350,7 @@ internal sealed partial class CrystalReportProgram {
             throw Unsupported("Calculated number formula");
         }
         var expression = new CrystalStaticExpression(name, scope => {
-            object? value = ReportScope.Field(scope.Rows.SingleOrDefault(), field.Name);
+            object? value = scope.CurrentRecordField(field.Name);
             if (value is not double numeric) return null;
             double result = numeric * multiplier / divisor;
             if (double.IsNaN(result) || double.IsInfinity(result)) {

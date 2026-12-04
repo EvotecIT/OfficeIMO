@@ -1,3 +1,5 @@
+using System.Data;
+
 namespace OfficeIMO.Reporting.Model;
 
 internal static partial class ReportPaginator {
@@ -8,9 +10,10 @@ internal static partial class ReportPaginator {
         List<ReportBandAnchor>? anchors = null;
         foreach (var item in items) {
             token.ThrowIfCancellationRequested();
-            if (item is not ReportPositionedBandItem { HasFixedHeight: true } positioned) {
+            if (item is not ReportPositionedBandItem { CanReserveHeight: true } positioned) {
                 throw new ReportException("REPORT_PAGE_TOTAL_LAYOUT", location, "Page bands that use the final page count must have a fixed height.");
             }
+            if (positioned.IsSuppressed(scope, token)) continue;
             if (positioned.AnchorAt(height) is { } anchor) (anchors ??= new List<ReportBandAnchor>()).Add(anchor);
             height += item.Rectangle.Height;
         }
@@ -24,7 +27,8 @@ internal static partial class ReportPaginator {
         var page = pages[deferred.PageIndex];
         var items = new List<PlacedReportItem>();
         if (deferred.Header is { } headerItems) {
-            var header = MeasurePageBands(headerItems, pageScope, deferred.AvailableWidth, deferred.AvailableHeight, token);
+            var header = MeasurePageBands(headerItems, pageScope.WithRecord(deferred.HeaderRecord),
+                deferred.AvailableWidth, deferred.AvailableHeight, token);
             if (deferred.HorizontalPage > 1) header = HorizontalFurniture(header);
             deferred.FlowSection?.SetHeader(header, scope, token);
             items.AddRange(page.Items.Take(page.LeadingAnchoredDrawings));
@@ -45,5 +49,5 @@ internal static partial class ReportPaginator {
 
     private readonly record struct DeferredPageBands(ReportSection Section, int PageIndex, int PageNumber, int HorizontalPage,
         double AvailableWidth, double AvailableHeight, double BodyBottom, IReadOnlyList<ReportItem>? Header,
-        bool Footer, bool IsFirstPage, ReportFlowSection? FlowSection);
+        DataRow? HeaderRecord, bool Footer, bool IsFirstPage, ReportFlowSection? FlowSection);
 }

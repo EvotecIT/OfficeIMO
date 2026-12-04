@@ -99,15 +99,15 @@ internal sealed partial class CrystalLayoutReader {
             conditions: conditions);
     }
 
-    private static ReportTextConditions? BindTextConditions(ObjectVisibility visibility, CrystalPrintCondition? color,
+    private ReportTextConditions? BindTextConditions(ObjectVisibility visibility, CrystalPrintCondition? color,
         CrystalSavedFieldType fieldType, ushort bandType) {
         var suppress = visibility.Condition;
         if (suppress is null && color is null && !visibility.Suppressed) return null;
         bool suppressIfZero = suppress?.SuppressesZero == true;
         Require(!suppressIfZero || fieldType is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
             or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32, "Current-field suppression on a non-numeric field");
-        Require(bandType == 0x0095 || (suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true),
-            "Detail-dependent formatting outside a detail band");
+        Require((suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true) || BindRecordScope(bandType),
+            "Conditional formatting record scope");
         return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);
     }
 
@@ -276,7 +276,7 @@ internal sealed partial class CrystalLayoutReader {
         ushort bandType) {
         switch (field.Pool) {
             case 0:
-                Require(bandType == 0x0095 && field.Index < _fields.Count, "Unresolved detail field");
+                Require(field.Index < _fields.Count && BindRecordScope(bandType), "Unresolved record field");
                 var detail = _fields[field.Index];
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
                 Require(detail.Type != CrystalSavedFieldType.Memo, "Native memo field layout");
@@ -288,8 +288,8 @@ internal sealed partial class CrystalLayoutReader {
                 if (calculation.Expression is not { } expression) {
                     throw Unsupported(calculation.UnavailableReason ?? "Unqualified or empty calculated field.");
                 }
-                if (bandType != 0x0095 && expression.Definition is not ReportExpressionDefinition.Literal &&
-                    expression is not CrystalDeclarativeFormula { RequiresDetailRows: false }) {
+                if (expression.Definition is not ReportExpressionDefinition.Literal &&
+                    expression is not CrystalDeclarativeFormula { RequiresDetailRows: false } && !BindRecordScope(bandType)) {
                     throw Unsupported("Unqualified calculated field or scope.");
                 }
                 if (expression is CrystalDeclarativeFormula { DependsOnPage: true } pageFormula) {
@@ -332,7 +332,7 @@ internal sealed partial class CrystalLayoutReader {
                 return (new CrystalStaticExpression(field.Name, scope => scope.GroupKey
                     ?? throw Unsupported("Missing group name"), definition: new ReportExpressionDefinition.GroupKey()), CrystalSavedFieldType.String, null);
             case 9:
-                Require(bandType == 0x0095 && field.Index < _runningSums.Count, "Unresolved running sum scope");
+                Require(field.Index < _runningSums.Count && BindRecordScope(bandType), "Unresolved running sum scope");
                 var runningSum = _runningSums[field.Index];
                 Require(field.Name == runningSum.Expression.Source, "Conflicting running sum name");
                 return (runningSum.Expression, runningSum.Type, null);

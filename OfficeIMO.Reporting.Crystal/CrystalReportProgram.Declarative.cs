@@ -251,7 +251,7 @@ internal sealed partial class CrystalReportProgram {
                     _ => field.Type
                 };
                 return new CrystalDeclarativeFormula.Operand(type, true, (scope, _) =>
-                    ReportScope.Field(scope.Rows.SingleOrDefault(), field.Name) switch { short value => (double)value, int value => (double)value, var value => value },
+                    scope.CurrentRecordField(field.Name) switch { short value => (double)value, int value => (double)value, var value => value },
                     IsInteger: field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32);
             case 1:
                 var calculated = bindFormula(reference.Index);

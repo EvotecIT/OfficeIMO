@@ -29,6 +29,6 @@ internal sealed class CrystalStaticExpression : ReportExpression {
         cancellationToken.ThrowIfCancellationRequested();
         if (_value is not null) return _value(scope);
         if (_sumIndex is int index) return scope.RecordSummary(CrystalLayoutReader.DatasetName, index);
-        return _field is null ? Source : ReportScope.Field(scope.Rows.SingleOrDefault(), _field);
+        return _field is null ? Source : scope.CurrentRecordField(_field);
     }
 }

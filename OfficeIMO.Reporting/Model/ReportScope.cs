@@ -43,6 +43,10 @@ internal sealed class ReportScope {
     internal ReportScope Child(string? name, IReadOnlyList<DataRow> rows) =>
         new(_state, rows, name, this);
 
+    internal ReportScope WithRecord(DataRow? row) => row is null ? this : Child(null, [row]);
+
+    internal object? CurrentRecordField(string name) => Rows.SingleOrDefault() is { } row ? Field(row, name) : null;
+
     internal ReportScope ForGroup(ReportGroupResult group) => new(_state, group.Rows, null, this, group);
 
     internal ReportScope ForPage(int number, int? count = null, int horizontal = 1) =>

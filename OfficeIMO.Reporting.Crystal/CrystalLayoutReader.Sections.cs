@@ -38,11 +38,13 @@ internal sealed partial class CrystalLayoutReader {
                 Require(height > 0 && band.Remaining == 0, "Invalid band height");
                 records.ReadRecord(0x009d, Schema);
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
-                if (areaFormat.Suppressed || sectionFormat.Suppressed) {
+                if (areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null)) {
                     for (int j = 0; j < count; j++) ReadSuppressedObject(records);
                     ReadBandEnd(records, (ushort)(tag + 1));
                     continue;
                 }
+                Require(sectionFormat.Suppression?.RequiresDetailRows != true || BindRecordScope(tag),
+                    "Section suppression record scope");
                 var objects = new List<ReportItem>();
                 for (int j = 0; j < count; j++) {
                     if (ReadObject(records, tag) is { } item) objects.Add(item);
@@ -50,7 +52,8 @@ internal sealed partial class CrystalLayoutReader {
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,
                     tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank,
-                    anchorId: tag is 0x008d or 0x008f or 0x0091 or 0x0095 ? tag : null));
+                    anchorId: tag is 0x008d or 0x008f or 0x0091 or 0x0095 ? tag : null,
+                    suppress: sectionFormat.Suppression, suppressedByDefault: sectionFormat.Suppressed));
             }
         }
         records.ReadRecord(0x008b, Schema);
@@ -89,7 +92,7 @@ internal sealed partial class CrystalLayoutReader {
         throw new InvalidDataException("A Crystal band is missing its end record.");
     }
 
-    private readonly record struct SectionFormat(bool Suppressed, bool SuppressIfBlank);
+    private readonly record struct SectionFormat(bool Suppressed, bool SuppressIfBlank, CrystalDeclarativeFormula? Suppression);
 
     private SectionFormat ReadSectionFormat(CrystalRecordReader records, bool populated, ushort? band, bool areaLevel) {
         var wrapper = records.ReadRecord(0x00ff, Schema);
@@ -111,8 +114,6 @@ internal sealed partial class CrystalLayoutReader {
             Require(areaKind == 3 && headerFlag == (groupHeader ? 1 : 0) && sectionFlag == (areaLevel ? 0 : 1)
                 && visible == 1 && show == 1 && keepTogether == (areaLevel ? 0 : 1), "Group band properties");
         }
-        bool suppressed = populated && visible == 0 && show == 1 && !areaLevel && band is 0x0091 or 0x008f;
-        Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
         Require((before == 0 || (areaLevel && band == 0x008d && before == 1))
             && (after == 0 || (areaLevel && (band is 0x008f or 0x0093) && after == 1))
             || (groupBreak && after == 0), "Explicit page breaks");
@@ -130,6 +131,7 @@ internal sealed partial class CrystalLayoutReader {
             format.Skip(7);
             Require(format.ReadInt32() == 0, "Per-page record limit");
         }
+        CrystalPrintCondition? visibility = null;
         if (groupBreak) {
             ReadUnsetReferences(wrapper, 2);
             var reference = ReadFieldReference(wrapper);
@@ -139,10 +141,15 @@ internal sealed partial class CrystalLayoutReader {
                 "Conditional group page break");
             _betweenGroups = reset == 1 ? ReportPageBreak.BeforeBandAndRestartNumbering : ReportPageBreak.BeforeBand;
             ReadUnsetReferences(wrapper, 11);
-        } else {
+        } else if (areaLevel) {
             ReadUnsetReferences(wrapper, 14);
+        } else {
+            visibility = ReadPrintProperty(wrapper, CrystalPrintProperty.SectionVisibility);
+            ReadUnsetReferences(wrapper, 13);
         }
         Require(wrapper.Remaining == 0, "Extra conditional band properties");
-        return new SectionFormat(suppressed, suppressBlank == 1);
+        bool suppressed = populated && visible == 0 && show == 1 && !areaLevel && (visibility is not null || band is 0x0091 or 0x008f);
+        Require(!populated || suppressed || (visible == 1 && show == 1), "Suppressed band");
+        return new SectionFormat(suppressed, suppressBlank == 1, visibility?.Formula);
     }
 }
