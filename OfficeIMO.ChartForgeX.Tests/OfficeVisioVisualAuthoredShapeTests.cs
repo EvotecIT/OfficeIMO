@@ -42,7 +42,16 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         double Cell(XElement row, string name) =>
             XmlConvert.ToDouble(Assert.Single(row.Elements(ns + "Cell"), cell => (string?)cell.Attribute("N") == name).Attribute("V")!.Value);
 
-        Assert.Contains(Outline("Ellipse"), point => point.X > 1D && point.X < 2D && point.Y > .5D && point.Y < 1D);
+        // The ellipse is a native Ellipse row inscribed in the shape: centre, then a point on each axis.
+        var ellipseShape = Assert.Single(pageXml.Root!.Element(ns + "Shapes")!.Elements(ns + "Shape"),
+            element => (string?)element.Attribute("NameU") == "Ellipse");
+        var ellipse = Assert.Single(Assert.Single(ellipseShape.Elements(ns + "Section"), element => (string?)element.Attribute("N") == "Geometry")
+            .Elements(ns + "Row"), row => (string?)row.Attribute("T") == "Ellipse");
+        Assert.True(Cell(ellipse, "X") > 0D && Cell(ellipse, "Y") > 0D);
+        Assert.Equal(2D * Cell(ellipse, "X"), Cell(ellipse, "A"), 6);
+        Assert.Equal(Cell(ellipse, "Y"), Cell(ellipse, "B"), 6);
+        Assert.Equal(Cell(ellipse, "X"), Cell(ellipse, "C"), 6);
+        Assert.Equal(2D * Cell(ellipse, "Y"), Cell(ellipse, "D"), 6);
         var diamond = Outline("Diamond");
         Assert.Contains((1D, 0D), diamond);
         Assert.Contains((2D, .5D), diamond);
