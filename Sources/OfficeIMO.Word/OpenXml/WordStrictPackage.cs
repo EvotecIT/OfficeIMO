@@ -55,7 +55,7 @@ internal static class WordStrictPackage {
         foreach (XElement relationship in root.Elements(relationshipName)) {
             XAttribute? type = relationship.Attribute("Type");
             if (type == null) continue;
-            string transitional = TransitionalRelationshipType(type.Value);
+            string transitional = OfficeXmlNamespaces.NormalizeRelationshipType(type.Value);
             if (transitional == type.Value) continue;
             type.Value = transitional;
             translated.Add(relationship);
@@ -139,17 +139,6 @@ internal static class WordStrictPackage {
             }
         }
         return changed ? output.ToArray() : null;
-    }
-
-    // The property-part relationships are the Strict types whose names differ from their Transitional ones.
-    private static string TransitionalRelationshipType(string type) {
-        string transitional = OfficeXmlNamespaces.NormalizeRelationshipType(type);
-        if (ReferenceEquals(transitional, type)) return type;
-        return transitional switch {
-            OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extendedProperties" => OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extended-properties",
-            OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "customProperties" => OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties",
-            _ => transitional
-        };
     }
 
     // Strict paragraph indentation is read under its Transitional start and end names.

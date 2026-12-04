@@ -75,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
         private bool TryGetPackagePropertyRoot(bool core, bool edit, bool create, out OfficeXmlNode root) {
             root = default;
             if (GetPackage(edit) is not { } package) return false;
-            if (!TryReadPropertyPartNames(package, out string? applicationPart, out string? corePart, exactType: _strictSource)) return false;
+            if (!TryReadPropertyPartNames(package, out string? applicationPart, out string? corePart)) return false;
             if ((core ? corePart : applicationPart) is { } name) {
                 if (GetPackageXml(name, enforceCharacterLimit: !core) is not { } tree) return false;
                 root = new OfficeXmlNode(tree, tree.Root);

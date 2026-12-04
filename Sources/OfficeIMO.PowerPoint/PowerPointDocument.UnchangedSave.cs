@@ -32,7 +32,6 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
 
-            // Strict packages read the root application relationship in its original spelling.
             if (_strictSource && GetPackage(edit: false) == null) return false;
             UnchangedSaveValues values;
             packageStream.Position = 0;
@@ -41,7 +40,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeOpcPackage package = loaded ?? OfficeOpcPackage.Open(packageStream, leaveOpen: true);
             try {
                 if (!TryReadUnchangedSaveValues(package, _maximumSlideXmlCharacters, _pendingPackage,
-                    _packageNotesAdded, _strictSource, out values)) return false;
+                    _packageNotesAdded, out values)) return false;
             } finally {
                 if (loaded == null) package.Dispose();
             }
@@ -76,7 +75,7 @@ namespace OfficeIMO.PowerPoint {
                     stripVba, out projection)) return false;
                 if (!TryGetSavePropertyRoots(editable, values.CorePart, values.ApplicationPart,
                     _strictSource, out OfficeXmlNode core, out OfficeXmlNode application)) return false;
-                if (_strictSource) NormalizeStrictMainRelationship(editable);
+                if (_strictSource) NormalizeStrictRootRelationships(editable);
 
                 if (values.HasLegacySlideVisibility) NormalizePackageSlideVisibility(editable, values.MainPart);
 
@@ -182,13 +181,13 @@ namespace OfficeIMO.PowerPoint {
         /// so the save can move them onto the corresponding slides.
         /// </summary>
         private static bool TryReadUnchangedSaveValues(OfficeOpcPackage package, long maximumSlideXmlCharacters,
-            OfficeOpcEditablePackage? parsed, bool notesAdded, bool exactRootPropertyType, out UnchangedSaveValues values) {
+            OfficeOpcEditablePackage? parsed, bool notesAdded, out UnchangedSaveValues values) {
             values = default;
             string? main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType);
             if (main == null) return false;
             string? application, core;
             bool validProperties = parsed != null
-                ? TryReadPropertyPartNames(parsed, out application, out core, exactType: exactRootPropertyType)
+                ? TryReadPropertyPartNames(parsed, out application, out core)
                 : TryReadPropertyPartNames(package, out application, out core);
             if (!validProperties) return false;
             if (!HasSavePropertyPart(package, parsed, application) || !HasSavePropertyPart(package, parsed, core)) return false;

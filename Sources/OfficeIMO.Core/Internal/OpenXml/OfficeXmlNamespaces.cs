@@ -147,10 +147,18 @@ internal static class OfficeXmlNamespaces {
     }
 
     /// <summary>Rewrites a Strict relationship type to its transitional spelling; other types are returned unchanged.</summary>
-    internal static string NormalizeRelationshipType(string type) =>
-        type.StartsWith(StrictRelationshipTypePrefix, StringComparison.Ordinal)
-            ? TransitionalRelationshipTypePrefix + type.Substring(StrictRelationshipTypePrefix.Length)
-            : type;
+    /// <remarks>Most Strict types differ only in their prefix. The document-property and thumbnail types are also named
+    /// differently, and the transitional thumbnail type lives under the package prefix.</remarks>
+    internal static string NormalizeRelationshipType(string type) {
+        if (!type.StartsWith(StrictRelationshipTypePrefix, StringComparison.Ordinal)) return type;
+        string name = type.Substring(StrictRelationshipTypePrefix.Length);
+        return name switch {
+            "extendedProperties" => TransitionalRelationshipTypePrefix + "extended-properties",
+            "customProperties" => TransitionalRelationshipTypePrefix + "custom-properties",
+            "metadata/thumbnail" => "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail",
+            _ => TransitionalRelationshipTypePrefix + name
+        };
+    }
 
     /// <summary>The exact URI id of a namespace's transitional spelling; for a namespace that is not listed, its own id.</summary>
     internal static int TransitionalUriId(int namespaceId) {
