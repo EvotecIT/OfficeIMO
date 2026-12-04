@@ -192,6 +192,7 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.Field field when scope == PositionedScope.Detail => FieldValue(binding, field.Name),
             ReportExpressionDefinition.Field field when scope is PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord =>
                 PositionedPageField(binding, field.Name, scope),
+            ReportExpressionDefinition.DateParameter date => $"CDate({ParameterValue(binding, date.Name)}).Date",
             ReportExpressionDefinition.NonNegativeIntegerField field when scope == PositionedScope.Detail =>
                 WriteNonNegativeIntegerField(field, binding, location),
             ReportExpressionDefinition.Sum sum when !IsPositionedPageScope(scope) => PositionedSum(sum, binding, scope),

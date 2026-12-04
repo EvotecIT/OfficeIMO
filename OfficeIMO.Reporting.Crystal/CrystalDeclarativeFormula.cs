@@ -15,13 +15,14 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
 
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
         Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PageFields PageUsage = PageFields.None,
-        bool IsInteger = false);
+        bool IsInteger = false, ReportExpressionDefinition? Definition = null);
 
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
     internal bool IsInteger => result.IsInteger;
     internal PageFields PageUsage => result.PageUsage;
     internal override bool DependsOnPage => PageUsage != PageFields.None;
+    internal override ReportExpressionDefinition? Definition => result.Definition;
     internal bool RequiresPageCount => (PageUsage & PageFields.Total) != 0;
 
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,

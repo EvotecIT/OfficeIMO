@@ -1,7 +1,9 @@
 using System.Data;
 using System.Globalization;
+using System.Xml.Linq;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
 
 namespace OfficeIMO.Reporting.Tests;
 
@@ -60,6 +62,37 @@ public sealed partial class CrystalReportProgramTests {
 
         object?[] Values() => plan.Prepare(run).Run().Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
             .Select(text => text.ScalarValue).ToArray();
+    }
+
+    [Fact]
+    public void CrystalDateParameterAliasesExportWithCalendarDaySemantics() {
+        const string cutoff = "Cutoff day";
+        byte[] formulas = [
+            .. Calculated("Cutoff", "{?Cutoff day}", CrystalSavedFieldType.Date, false, false, [Reference("?Cutoff day", 5, 1)]),
+            .. Calculated("Used cutoff", "({@Cutoff})", CrystalSavedFieldType.Date, false, false, [Reference("@Cutoff", 1, 7)])
+        ];
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formulas, additionalParameter: DateParameter(cutoff, 1),
+            codeType: CrystalSavedFieldType.Number), promptLength: 16);
+        var dateText = new ReportTextItem(new ReportRectangle(0, 0, 150, 16), [compiled.ComputedFields[8].Expression!],
+            10, numberFormat: "yyyy-MM-dd HH:mm:ss");
+        var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 20), [dateText], detailDataset: "Records");
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [compiled.Dataset], [
+            new ReportSection(300, 450, 15, 15, 15, 15, 20, [detail],
+                new ReportPageBands([], [], []), UseStandardFontMetrics: true)
+        ], CultureInfo.GetCultureInfo("en-US"), parameters: compiled.Parameters);
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+
+        XNamespace rdl = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+        var rdlReport = XDocument.Load(output);
+        var dateParameter = Assert.Single(rdlReport.Descendants(rdl + "ReportParameter"),
+            declaration => declaration.Element(rdl + "Prompt")?.Value == cutoff);
+        Assert.Equal("DateTime", dateParameter.Element(rdl + "DataType")?.Value);
+        string alias = (string)dateParameter.Attribute("Name")!;
+        Assert.Equal("Cutoff_day", alias);
+        var run = Assert.Single(rdlReport.Descendants(rdl + "TextRun"));
+        Assert.Equal($"=CDate(Parameters!{alias}.Value).Date", run.Element(rdl + "Value")?.Value);
+        Assert.Equal("yyyy-MM-dd HH:mm:ss", run.Element(rdl + "Style")?.Element(rdl + "Format")?.Value);
     }
 
     [Fact]

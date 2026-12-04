@@ -69,8 +69,12 @@ internal sealed partial class RdlWriter {
         var declared = new XElement(_ns + "ReportParameters");
         foreach (var parameter in parameters) {
             _token.ThrowIfCancellationRequested();
-            string type = parameter.ValueType == typeof(double) ? "Float" : parameter.ValueType == typeof(string) ? "String" :
-                throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name, "The parameter type has no qualified RDL representation.");
+            string type;
+            if (parameter.ValueType == typeof(double)) type = "Float";
+            else if (parameter.ValueType == typeof(string)) type = "String";
+            else if (parameter.ValueType == typeof(DateTime) && parameter.Choices.Count == 0) type = "DateTime";
+            else throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name,
+                "The parameter type or choices have no qualified RDL representation.");
             var item = new XElement(_ns + "ReportParameter", new XAttribute("Name", binding.Parameters[parameter.Name]),
                 new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", parameter.Name));
             if (type == "String" && parameter.AcceptsValue(string.Empty)) item.Add(new XElement(_ns + "AllowBlank", true));

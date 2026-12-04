@@ -328,7 +328,8 @@ internal sealed partial class CrystalReportProgram {
                 var formula = calculated.Expression as CrystalDeclarativeFormula;
                 int depth = formula is null ? 1 : 1 + formula.Depth;
                 return new CrystalDeclarativeFormula.Operand(calculated.Type, detail, calculated.Expression!.Evaluate, depth,
-                    formula?.PageUsage ?? CrystalDeclarativeFormula.PageFields.None, IsInteger: formula?.IsInteger == true);
+                    formula?.PageUsage ?? CrystalDeclarativeFormula.PageFields.None, IsInteger: formula?.IsInteger == true,
+                    Definition: formula?.Definition);
             case 3 when reference is ("Page Number", 3, 17):
                 return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.PageNumber,
                     PageUsage: CrystalDeclarativeFormula.PageFields.Number, IsInteger: true);
@@ -342,7 +343,8 @@ internal sealed partial class CrystalReportProgram {
                 Require(reference.Name == "?" + parameter.Name, "Conflicting declarative parameter name");
                 if (parameter.ValueType == typeof(DateTime)) {
                     return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Date, false,
-                        (scope, _) => scope.Parameter<DateTime>(parameter.Name).Date);
+                        (scope, _) => scope.Parameter<DateTime>(parameter.Name).Date,
+                        Definition: new ReportExpressionDefinition.DateParameter(parameter.Name));
                 }
                 return parameter.ValueType == typeof(double)
                     ? new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.Parameter<double>(parameter.Name))
