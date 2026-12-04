@@ -67,7 +67,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         RememberColumnSourceStyle(element, style);
         if (style.Display == "none") return;
-        ReportUnrenderedEmbeddedContent(element);
+        ReportUnrenderedEmbeddedContent(element, style);
         if (tag == "table") flattenInternalTableBoxes = style.Display == "inline";
         bool isBlock = HtmlRenderStyleResolver.IsBlockElement(element, style)
             && !(flattenInternalTableBoxes && IsInternalTableDisplay(style.Display));
