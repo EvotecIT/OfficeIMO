@@ -9,7 +9,7 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Provides inert inspection of native Crystal report candidates.</summary>
-public static class CrystalReportImport {
+public static partial class CrystalReportImport {
     /// <summary>Inspects the compound container of a Crystal report candidate.</summary>
     /// <remarks>This operation reads directory metadata and the plaintext definition header.</remarks>
     public static CrystalReportContainer InspectContainer(string path, OfficeLegacyImportLimits? limits = null,
@@ -36,9 +36,7 @@ public static class CrystalReportImport {
             var contents = streams.FirstOrDefault(entry => string.Equals(entry.Path, "Contents", StringComparison.OrdinalIgnoreCase));
             CrystalDefinitionEnvelope? envelope = contents is null ? null : ReadDefinitionEnvelope(container, contents, settings, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            using var sha256 = SHA256.Create();
-            string digest = BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
-            return new CrystalReportContainer(digest, streams, envelope);
+            return new CrystalReportContainer(GetSha256(bytes), streams, envelope);
         } catch (OfficeCompoundStreamLimitExceededException exception) {
             throw new OfficeInspectionResourceLimitException("crystal-report-container", exception.LimitName,
                 exception.MaximumValue, exception);
@@ -103,39 +101,56 @@ public static class CrystalReportImport {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
             byte[] data = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-            using Stream? manager = TryOpenRootStream(compound, "DataSourceManager", indexed: true);
-            if (manager is null && useSavedData) {
-                throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
-            }
-            CrystalSavedIndexCatalog? catalog = null;
-            int decodedBytes = data.Length;
-            if (manager is not null) {
-                byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
-                    schema: 0x0701, remainingBytes: settings.MaxResourceBytes - decodedBytes);
-                catalog = CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken);
-                decodedBytes += metadata.Length;
-            }
-            IReadOnlyList<CrystalDatabaseField> fields = catalog is null
-                ? CrystalDatabaseField.ReadPushedFields(data, settings, cancellationToken)
-                : catalog.Fields;
-            using Stream? prompts = TryOpenRootStream(compound, "PromptManager");
-            var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length ?? 0, settings, cancellationToken);
-            if (useSavedData && compiled.RecordSelectionUsesParameters) {
-                throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
-                    "Supply fresh application rows when binding a Crystal record selection parameter.");
-            }
-            ReportDefinition definition;
-            var resources = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken);
-            try {
-                definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken);
-            } catch (Exception exception) when (exception is NotSupportedException || exception is ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }) {
-                var printDiagnostic = new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", exception.Message, exception);
-                definition = new ReportDefinition("Crystal-Classic-Records", new[] { compiled.Dataset }, Array.Empty<ReportSection>(),
-                    CultureInfo.GetCultureInfo("en-US"), printDiagnostic, compiled.Parameters);
-            }
-            var saved = useSavedData ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead, formatKey, settings, cancellationToken) : null;
-            return (definition, saved);
+            var report = CompileReport(compound, data, inspectedRecords, formatKey, useSavedData,
+                defaultPrintMarginTwips, settings, cancellationToken);
+            return (report.Definition, report.SavedData);
         });
+
+    private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
+        int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
+        OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        using Stream? manager = TryOpenRootStream(compound, "DataSourceManager", indexed: true);
+        if (manager is null && useSavedData) {
+            throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
+        }
+
+        CrystalSavedIndexCatalog? catalog = null;
+        int decodedBytes = data.Length;
+        if (manager is not null) {
+            byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
+                schema: 0x0701, remainingBytes: settings.MaxResourceBytes - decodedBytes);
+            catalog = CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken);
+            decodedBytes += metadata.Length;
+        }
+
+        IReadOnlyList<CrystalDatabaseField> fields = catalog is null
+            ? CrystalDatabaseField.ReadPushedFields(data, settings, cancellationToken)
+            : catalog.Fields;
+        using Stream? prompts = TryOpenRootStream(compound, "PromptManager");
+        var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length ?? 0, settings, cancellationToken);
+        if (useSavedData && compiled.RecordSelectionUsesParameters) {
+            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
+                "Supply fresh application rows when binding a Crystal record selection parameter.");
+        }
+
+        ReportDefinition definition;
+        var resources = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken);
+        try {
+            definition = CrystalLayoutReader.Read(data, fields, compiled, resources, defaultPrintMarginTwips, settings, cancellationToken);
+        } catch (Exception exception) when (exception is NotSupportedException || exception is ReportException { Code: "CRYSTAL_PRINT_UNSUPPORTED" }) {
+            var printDiagnostic = new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", exception.Message, exception);
+            definition = new ReportDefinition("Crystal-Classic-Records", new[] { compiled.Dataset }, Array.Empty<ReportSection>(),
+                CultureInfo.GetCultureInfo("en-US"), printDiagnostic, compiled.Parameters);
+        }
+
+        var saved = useSavedData
+            ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead, formatKey!, settings, cancellationToken)
+            : null;
+        return new CrystalReportCompilation(definition, saved, catalog?.RecordCount, compiled.RecordSelectionUsesParameters);
+    }
+
+    private readonly record struct CrystalReportCompilation(ReportDefinition Definition, DataTable? SavedData,
+        int? DeclaredSavedRows, bool RecordSelectionUsesParameters);
 
     private static (byte[] Definition, CrystalSavedIndexCatalog Catalog, int DecodedBytes) ReadDefinitionAndCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
@@ -160,6 +175,11 @@ public static class CrystalReportImport {
         CancellationToken cancellationToken, Func<OfficeCompoundFileReader.ReadSession, OfficeLegacyImportLimits, TResult> read) {
         OfficeLegacyImportLimits settings = limits?.Clone() ?? new OfficeLegacyImportLimits();
         byte[] bytes = OfficeLegacyImportBuffer.ReadAll(source, settings, cancellationToken);
+        return ReadFromCompound(bytes, settings, resource, cancellationToken, read);
+    }
+
+    private static TResult ReadFromCompound<TResult>(byte[] bytes, OfficeLegacyImportLimits settings, string resource,
+        CancellationToken cancellationToken, Func<OfficeCompoundFileReader.ReadSession, OfficeLegacyImportLimits, TResult> read) {
         using var container = new MemoryStream(bytes, writable: false);
         try {
             using var compound = new OfficeCompoundFileReader.ReadSession(container, CompoundOptions(settings),
@@ -206,4 +226,9 @@ public static class CrystalReportImport {
     private static OfficeCompoundReadOptions CompoundOptions(OfficeLegacyImportLimits settings) => new(
         maxDirectoryEntries: settings.MaxCompoundStreams, maxStreamCount: settings.MaxCompoundStreams,
         maxStreamBytes: settings.MaxInputBytes, maxTotalStreamBytes: settings.MaxInputBytes, preserveResourceLimits: true);
+
+    private static string GetSha256(byte[] bytes) {
+        using var sha256 = SHA256.Create();
+        return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+    }
 }
