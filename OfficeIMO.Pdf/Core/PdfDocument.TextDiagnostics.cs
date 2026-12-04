@@ -682,7 +682,7 @@ public sealed partial class PdfDocument {
                 continue;
             }
 
-            foreach (PdfTextRun run in options.ResolvePlannedNamedFallbackRuns(sourceRun)) {
+            foreach (PdfTextRun run in PdfMathAlphanumericFallback.Expand(new[] { sourceRun }, options, defaultFont).SelectMany(options.ResolvePlannedNamedFallbackRuns)) {
                 PdfStandardFont runFont = ResolveDiagnosticRunFont(defaultFont, run);
                 AddTextShapingDiagnostics(options,
                     PdfTextDiagnostics.AnalyzeAdvancedTextLayout(run.Text, source),

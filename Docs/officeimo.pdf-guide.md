@@ -8,6 +8,8 @@ Embedded fonts follow their OS/2 `fsType` licence, read the least restrictive wa
 
 Color emoji fonts keep their color. Text in a run with COLR glyphs (Segoe UI Emoji) or CBDT/sbix PNG glyphs (Noto Color Emoji, Apple Color Emoji) is written as invisible, searchable text, and each glyph's color layers or image are painted at the same position, so extraction and `ActualText` return the exact source. The artwork follows the text's rotation and skew, including in text watermarks, and translucent palette colors keep their alpha. COLR v1 gradients are painted as solid layers, and SVG glyphs are reported by the text encoding preflight.
 
+Mathematical letters and digits (U+1D400–U+1D7FF, such as `𝑎` or `𝐁`) that no available font covers are written as the base letter or digit in italic or bold, the way the character is styled, so an equation's linear text doesn't stop the document. A font that covers them keeps the original characters.
+
 ## Read a few pages of a large PDF
 
 For a large, stable PDF when you only need a few pages, use `PdfDocument.LoadSeekable(...)`.

@@ -66,13 +66,33 @@ public sealed class NoteTagTests {
     }
 
     [Fact]
-    public void SemanticPdfWritesTagsAsTextSoItDoesNotDependOnInstalledFonts() {
-        PdfDocumentConversionResult result = LoadFixture().ConvertToPdfWithEvidence(new OneNotePdfExportOptions(), default);
-        string text = PdfDocument.Load(new MemoryStream(result.ToBytes())).ExtractText();
+    public void SemanticPdfWritesTagsAsTextWhenNoFontCoversTheirSymbol() {
+        var options = new OneNotePdfExportOptions();
+        options.MarkdownOptions.TextFallbacks = PdfTextFallbackFeatures.None;
+
+        string text = PdfSectionText(options);
 
         Assert.Contains("[Important] Important", text);
-        Assert.Contains("[Remember for later] Remember for later", text);
         Assert.DoesNotContain("⭐", text);
+    }
+
+    [Fact]
+    public void SemanticPdfKeepsTagSymbolsAFontCovers() {
+        var options = new OneNotePdfExportOptions();
+        options.MarkdownOptions.TextFallbacks = PdfTextFallbackFeatures.None;
+        options.MarkdownOptions.PdfOptions = new PdfCreateOptions().RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Noto Emoji", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "NotoEmoji-VariableFont_wght.ttf")))
+        }));
+
+        string text = PdfSectionText(options);
+
+        Assert.Contains("⭐ Important", text);
+        Assert.DoesNotContain("[Important]", text);
+    }
+
+    private static string PdfSectionText(OneNotePdfExportOptions options) {
+        PdfDocumentConversionResult result = LoadFixture().ConvertToPdfWithEvidence(options, default);
+        return PdfDocument.Load(new MemoryStream(result.ToBytes())).ExtractText();
     }
 
     [Fact]

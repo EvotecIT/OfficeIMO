@@ -183,7 +183,7 @@ foreach (OneNoteParagraph paragraph in outline.Children.OfType<OneNoteParagraph>
 
 All color properties in the model are ARGB. Native files store COLORREF values; the reader converts them and the writer converts them back, so `0xFFFF0000` is red in both directions.
 
-Semantic HTML renders a checkable tag as `<input type="checkbox" disabled>` (`checked` when done) inside a `span` with `data-onenote-tag` (the kind, such as `to-do`), `data-onenote-tag-name` and `data-onenote-tag-checked`. Other tags show their symbol in the same `span`, and highlight tags wrap the paragraph text in `<mark>`. Markdown writes To Do paragraphs as GitHub task-list items (`- [ ]` and `- [x]`), other tags as their symbol, and highlight tags as `<mark>`. Plain text uses `[ ]`, `[x]`, the symbol, or `[Name]`. Semantic PDF draws To Do items as check boxes and writes other tags as `[Name]`, so the output doesn't depend on which fonts cover the symbols.
+Semantic HTML renders a checkable tag as `<input type="checkbox" disabled>` (`checked` when done) inside a `span` with `data-onenote-tag` (the kind, such as `to-do`), `data-onenote-tag-name` and `data-onenote-tag-checked`. Other tags show their symbol in the same `span`, and highlight tags wrap the paragraph text in `<mark>`. Markdown writes To Do paragraphs as GitHub task-list items (`- [ ]` and `- [x]`), other tags as their symbol, and highlight tags as `<mark>`. Plain text uses `[ ]`, `[x]`, the symbol, or `[Name]`. Semantic PDF draws To Do items as check boxes and keeps other tag symbols; a tag whose symbol no available font covers is written as `[Name]` instead.
 
 ## Deliberate write boundaries
 

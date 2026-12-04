@@ -62,7 +62,7 @@ public static class OneNoteMarkdownProjection {
     public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(section);
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
-        using TagMarkerScope markers = new TagMarkerScope(operation.TextTagMarkers);
+        using TagMarkerScope markers = new TagMarkerScope(operation.TextMarkerTagSymbols, operation.WrittenTagSymbols);
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(section.Name) ? "OneNote section" : section.Name);
@@ -76,7 +76,7 @@ public static class OneNoteMarkdownProjection {
     public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(notebook);
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
-        using TagMarkerScope markers = new TagMarkerScope(operation.TextTagMarkers);
+        using TagMarkerScope markers = new TagMarkerScope(operation.TextMarkerTagSymbols, operation.WrittenTagSymbols);
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, operation);
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : notebook.Name);
@@ -335,15 +335,22 @@ public static class OneNoteMarkdownProjection {
     // A checkable tag that is not rendered as GFM task syntax keeps its ballot-box symbol.
     // The projection runs synchronously on one thread, so the marker style is carried in a thread-local scope rather than
     // through every helper that formats a paragraph.
-    [ThreadStatic] private static bool t_textTagMarkers;
+    [ThreadStatic] private static ISet<string>? t_textMarkerSymbols;
+    [ThreadStatic] private static ISet<string>? t_writtenSymbols;
 
     private readonly struct TagMarkerScope : IDisposable {
-        private readonly bool _previous;
-        internal TagMarkerScope(bool textMarkers) {
-            _previous = t_textTagMarkers;
-            t_textTagMarkers = textMarkers;
+        private readonly ISet<string>? _previousMarkers;
+        private readonly ISet<string>? _previousWritten;
+        internal TagMarkerScope(ISet<string>? textMarkerSymbols, ISet<string>? writtenSymbols) {
+            _previousMarkers = t_textMarkerSymbols;
+            _previousWritten = t_writtenSymbols;
+            t_textMarkerSymbols = textMarkerSymbols;
+            t_writtenSymbols = writtenSymbols;
         }
-        public void Dispose() => t_textTagMarkers = _previous;
+        public void Dispose() {
+            t_textMarkerSymbols = _previousMarkers;
+            t_writtenSymbols = _previousWritten;
+        }
     }
 
     private static string MarkdownTagPrefix(OneNoteParagraph paragraph, OneNoteTag? taskSyntax) {
@@ -351,15 +358,17 @@ public static class OneNoteMarkdownProjection {
         var prefix = new StringBuilder();
         foreach (OneNoteTag tag in paragraph.Tags) {
             if (ReferenceEquals(tag, taskSyntax)) continue;
-            if (t_textTagMarkers) {
+            string? marker = tag.Symbol;
+            if (marker != null && t_textMarkerSymbols?.Contains(marker) == true) {
                 if (tag.IsCheckable || tag.IsTask) prefix.Append(tag.IsCompleted ? "\\[x\\] " : "\\[ \\] ");
                 else prefix.Append("\\[").Append(Escape(tag.Name)).Append("\\] ");
                 continue;
             }
-            string? marker = tag.Symbol;
             if (marker == null) {
                 if (tag.HighlightColorArgb.HasValue || tag.TextColorArgb.HasValue) continue;
                 marker = "\\[" + Escape(tag.Name) + "\\]";
+            } else {
+                t_writtenSymbols?.Add(marker);
             }
             prefix.Append(marker).Append(' ');
         }

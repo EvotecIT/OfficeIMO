@@ -165,6 +165,14 @@ internal static partial class PdfWriter {
         if (run.InlineElement != null) {
             return null;
         }
+        if (options != null && PdfMathAlphanumericFallback.TrySplit(run, options, baseFont) is { } mathParts) {
+            // The parts no longer hold uncovered mathematical letters, so each resolves without splitting again.
+            var expanded = new System.Collections.Generic.List<PdfTextRun>(mathParts.Count);
+            foreach (PdfTextRun part in mathParts) {
+                expanded.AddRange(ResolveRunFallbackExpansion(part, baseFont, options) ?? new[] { part });
+            }
+            return expanded;
+        }
         if (options != null) {
             System.Collections.Generic.IReadOnlyList<PdfTextRun> resolved = options.ResolvePlannedNamedFallbackRuns(run);
             if (resolved.Count != 1 || !ReferenceEquals(resolved[0], run)) return resolved;

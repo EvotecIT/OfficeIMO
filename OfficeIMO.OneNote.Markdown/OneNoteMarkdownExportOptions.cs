@@ -62,15 +62,19 @@ public sealed class OneNoteMarkdownExportOptions {
             AssetUriResolver = AssetUriResolver,
             EmbedImages = EmbedImages,
             FailOnLoss = FailOnLoss,
-            TextTagMarkers = TextTagMarkers
+            TextMarkerTagSymbols = TextMarkerTagSymbols,
+            WrittenTagSymbols = WrittenTagSymbols
         };
     }
 
     /// <summary>
-    /// Writes tags as text markers (<c>[ ]</c>, <c>[x]</c>, <c>[Important]</c>) instead of symbols. PDF output sets it so
-    /// the result does not depend on which fonts on the machine happen to cover the symbols.
+    /// Tag symbols written as text markers (<c>[ ]</c>, <c>[x]</c>, <c>[Important]</c>) instead. PDF output sets it to the
+    /// symbols no available font covers.
     /// </summary>
-    internal bool TextTagMarkers { get; set; }
+    internal ISet<string>? TextMarkerTagSymbols { get; set; }
+
+    /// <summary>Collects the tag symbols the projection writes, when set.</summary>
+    internal ISet<string>? WrittenTagSymbols { get; set; }
 
     private static void ValidateDepth(int value, string parameterName) {
         if (value < 1 || value > OneNoteSaveOptions.MaximumTraversalDepth) {
