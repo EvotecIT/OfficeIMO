@@ -17,9 +17,9 @@ public static partial class CrystalReportImport {
             var result = new CrystalReportInspection(GetSha256(sourceBytes), GetSha256(data), features);
             cancellationToken.ThrowIfCancellationRequested();
             try {
-                var (catalog, decodedBytes) = ReadSavedCatalog(compound, data, inspectedRecords, formatKey, options, cancellationToken);
+                var (catalog, decodedBytes) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, options, cancellationToken);
                 result = result with { DeclaredSavedRows = catalog?.RecordCount };
-                var report = CompileReport(compound, data, catalog, decodedBytes, formatKey, useSavedData: false,
+                var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData: false,
                     defaultPrintMarginTwips, options, cancellationToken);
                 return result with {
                     Definition = report.Definition,

@@ -84,6 +84,11 @@ internal sealed partial class RdlWriter {
                     "Supply a value within the original Crystal bounds. The RDL parameter omits those bounds.",
                     parameter.Name, lossKind: OfficeConversionLossKind.Omission));
             }
+            if (parameter.SavedValue is not null) {
+                _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SAVED_PARAMETER_CONTEXT", OfficeDiagnosticSeverity.Warning,
+                    "Supply an application parameter value. The RDL parameter omits the saved record snapshot context.",
+                    parameter.Name, lossKind: OfficeConversionLossKind.Omission));
+            }
             declared.Add(item);
         }
         if (binding.PrintDateName is { } printDate) {

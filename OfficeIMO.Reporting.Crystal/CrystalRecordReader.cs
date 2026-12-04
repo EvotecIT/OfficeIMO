@@ -53,6 +53,18 @@ internal sealed class CrystalRecordReader {
     internal int ReadSignedInt32() => unchecked((int)ReadUnsigned(4));
     internal int ReadUInt16() => (int)ReadUnsigned(2);
 
+    internal double ReadNumberInHundredths() {
+        long bits = ((long)ReadSignedInt32() << 32) | (uint)ReadSignedInt32();
+        return BitConverter.Int64BitsToDouble(bits) / 100;
+    }
+
+    internal byte[] ReadBytes(int count) {
+        EnsureAvailable(count);
+        var result = new byte[count];
+        for (int i = 0; i < result.Length; i++) result[i] = (byte)(_bytes[_position++] ^ _mask);
+        return result;
+    }
+
     internal bool Matches(byte[] expected) {
         return Remaining == expected.Length && Consume(expected);
     }
@@ -105,8 +117,7 @@ internal sealed class CrystalRecordReader {
     }
 
     private string ReadFormulaText(int byteCount) {
-        var source = new byte[byteCount];
-        for (int i = 0; i < source.Length; i++) source[i] = (byte)(_bytes[_position++] ^ _mask);
+        byte[] source = ReadBytes(byteCount);
         if (ReadUnsigned(1) != 0) throw new InvalidDataException("A Crystal formula is missing its terminator.");
         string text;
         try {

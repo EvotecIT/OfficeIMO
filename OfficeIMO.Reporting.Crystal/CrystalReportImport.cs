@@ -101,14 +101,14 @@ public static partial class CrystalReportImport {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
             byte[] data = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-            var (catalog, decodedBytes) = ReadSavedCatalog(compound, data, inspectedRecords, formatKey, settings, cancellationToken);
-            var report = CompileReport(compound, data, catalog, decodedBytes, formatKey, useSavedData,
+            var (catalog, decodedBytes) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken);
+            var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData,
                 defaultPrintMarginTwips, settings, cancellationToken);
             return (report.Definition, report.SavedData);
         });
 
     private static (CrystalSavedIndexCatalog? Catalog, int DecodedBytes) ReadSavedCatalog(
-        OfficeCompoundFileReader.ReadSession compound, byte[] data, int inspectedRecords, byte[]? formatKey,
+        OfficeCompoundFileReader.ReadSession compound, byte[] data, ref int inspectedRecords, byte[]? formatKey,
         OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
         using Stream? manager = TryOpenRootStream(compound, "DataSourceManager", indexed: true);
         if (manager is null) return (null, data.Length);
@@ -119,7 +119,7 @@ public static partial class CrystalReportImport {
     }
 
     private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
-        CrystalSavedIndexCatalog? catalog, int decodedBytes, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
+        CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
         OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
         if (catalog is null && useSavedData) {
             throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records.");
@@ -135,8 +135,10 @@ public static partial class CrystalReportImport {
                 "Supply fresh application rows when binding a Crystal record selection parameter.");
         }
         if (useSavedData && compiled.CommandUsesParameters) {
-            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Data Command",
-                "Supply fresh application rows when binding a Crystal data command parameter.");
+            var (parameters, parameterBytes) = ReadCapturedParameters(compound, compiled, formatKey, settings,
+                catalog!.StreamId, inspectedRecords, decodedBytes, cancellationToken);
+            compiled = compiled with { Parameters = parameters };
+            decodedBytes += parameterBytes;
         }
 
         ReportDefinition definition;
@@ -158,12 +160,36 @@ public static partial class CrystalReportImport {
     private readonly record struct CrystalReportCompilation(ReportDefinition Definition, DataTable? SavedData,
         bool RecordSelectionUsesParameters, bool CommandUsesParameters);
 
+    private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
+        OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
+        OfficeLegacyImportLimits settings, int savedRowsId, int inspectedRecords, int decodedBytes, CancellationToken token) {
+        try {
+            // This root capture profile uses one catalog with saved rows in the third subsequent stream slot.
+            string expectedCatalog = "DataSourceManager " + (savedRowsId - 3).ToString(CultureInfo.InvariantCulture) + "l";
+            string? catalog = FindRootStreamPath(compound, "DataSourceManager", indexed: true);
+            if (savedRowsId < 3 || !string.Equals(catalog, expectedCatalog, StringComparison.OrdinalIgnoreCase)) {
+                throw CrystalSavedReportParameters.Unsupported("The saved catalog and record stream do not use the qualified root profile.");
+            }
+            string? capture = FindRootStreamPath(compound, "ReportParametersStream", indexed: true);
+            if (!string.Equals(capture, "ReportParametersStream 0l", StringComparison.OrdinalIgnoreCase)) {
+                throw CrystalSavedReportParameters.Unsupported("The file must contain one root saved parameter stream.");
+            }
+            using Stream source = compound.OpenStream(capture!);
+            byte[] values = CrystalDefinitionPayload.Read(source, settings, formatKey, token, ref inspectedRecords,
+                remainingBytes: settings.MaxResourceBytes - decodedBytes);
+            var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token);
+            return (parameters, values.Length);
+        } catch (Exception ex) when (ex is NotSupportedException or InvalidDataException) {
+            throw CrystalSavedReportParameters.Unsupported(ex.Message, ex);
+        }
+    }
+
     private static (byte[] Definition, CrystalSavedIndexCatalog Catalog, int DecodedBytes) ReadDefinitionAndCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
         using Stream contents = OpenRootStream(compound, "Contents");
         int inspectedRecords = 0;
         byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-        var (catalog, decodedBytes) = ReadSavedCatalog(compound, definition, inspectedRecords, formatKey, settings, cancellationToken);
+        var (catalog, decodedBytes) = ReadSavedCatalog(compound, definition, ref inspectedRecords, formatKey, settings, cancellationToken);
         return (definition, catalog ?? throw new InvalidDataException("The Crystal report must have one root DataSourceManager stream."),
             decodedBytes);
     }
@@ -201,14 +227,17 @@ public static partial class CrystalReportImport {
         TryOpenRootStream(compound, name)
             ?? throw new InvalidDataException($"The Crystal report must have one root {name} stream.");
 
-    private static Stream? TryOpenRootStream(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false) {
+    private static Stream? TryOpenRootStream(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false) =>
+        FindRootStreamPath(compound, name, indexed) is { } path ? compound.OpenStream(path) : null;
+
+    private static string? FindRootStreamPath(OfficeCompoundFileReader.ReadSession compound, string name, bool indexed = false) {
         var matches = compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback && entry.Path.IndexOf('/') < 0
             && (indexed ? entry.Path.StartsWith(name + " ", StringComparison.OrdinalIgnoreCase)
                 : string.Equals(entry.Path, name, StringComparison.OrdinalIgnoreCase))).Take(2).ToArray();
         if (matches.Length > 1) {
             throw new InvalidDataException($"The Crystal report must have one root {name} stream.");
         }
-        return matches.Length == 0 ? null : compound.OpenStream(matches[0].Path);
+        return matches.Length == 0 ? null : matches[0].Path;
     }
 
     private static CrystalDefinitionEnvelope? ReadDefinitionEnvelope(Stream container, CrystalContainerStream contents,

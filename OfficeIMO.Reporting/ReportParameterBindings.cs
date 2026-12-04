@@ -17,7 +17,10 @@ public sealed class ReportParameterBindings {
         foreach (var parameter in parameters) {
             token.ThrowIfCancellationRequested();
             if (!_values.TryGetValue(parameter.Name, out var value)) {
-                throw new ReportException("REPORT_PARAMETER_MISSING", parameter.Name, "Supply a value for this report parameter.");
+                if (parameter.SavedValue is not { } saved) {
+                    throw new ReportException("REPORT_PARAMETER_MISSING", parameter.Name, "Supply a value for this report parameter.");
+                }
+                value = saved.Value;
             }
             if (parameter.ValueType == typeof(double) && value is int or uint or short or ushort or byte or sbyte or float) {
                 value = Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture);
@@ -25,6 +28,10 @@ public sealed class ReportParameterBindings {
             if (value is null || !parameter.ValueType.IsInstanceOfType(value)) {
                 throw new ReportException("REPORT_PARAMETER_TYPE", parameter.Name,
                     $"Supply a non-null value compatible with {parameter.ValueType.Name}.");
+            }
+            if (parameter.SavedValue is { IsFixed: true } fixedValue && !Equals(value, fixedValue.Value)) {
+                throw new ReportException("REPORT_SAVED_PARAMETER_REFRESH_REQUIRED", parameter.Name,
+                    "Load the report for application data and supply fresh rows to change a parameter used to fetch the saved records.");
             }
             if (!parameter.AcceptsValue(value)) {
                 throw new ReportException("REPORT_PARAMETER_RANGE", parameter.Name,

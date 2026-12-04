@@ -2,11 +2,11 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads caller-bound scalar report parameters from the recognized native declaration shape.</summary>
 internal static class CrystalParameterReader {
-    internal static (ReportParameter Parameter, bool UsesCommandBinding) Read(CrystalRecordReader record,
+    internal static (ReportParameter Parameter, CrystalParameterBinding Binding) Read(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters, ref int remainingItems) {
         var declaration = ReadDeclaration(record, fields, limits, ref remainingCharacters, ref remainingItems,
             out bool usesCommandBinding, allowLinkedProfile: false);
-        return (declaration.Parameter, usesCommandBinding);
+        return (declaration.Parameter, new CrystalParameterBinding(declaration.Identifier, usesCommandBinding));
     }
 
     internal static (int Identifier, ReportParameter Parameter) ReadDeclaration(CrystalRecordReader record,
@@ -41,9 +41,8 @@ internal static class CrystalParameterReader {
         var uniqueChoices = new HashSet<double>();
         for (int i = 0; i < choices.Length; i++) {
             Require(record.ReadInt32() == 8, "Numeric parameter choice size");
-            long bits = ((long)record.ReadSignedInt32() << 32) | (uint)record.ReadSignedInt32();
             // Like a saved Number column, the static choice payload stores hundredths.
-            double choice = BitConverter.Int64BitsToDouble(bits) / 100;
+            double choice = record.ReadNumberInHundredths();
             Require(choice is >= -float.MaxValue and <= float.MaxValue && uniqueChoices.Add(choice), "Numeric parameter choice");
             choices[i] = choice;
         }

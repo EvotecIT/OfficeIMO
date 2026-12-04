@@ -20,6 +20,7 @@ internal sealed partial class CrystalReportProgram {
     private (string Field, int Ordinal)? _orderGuard;
     private int _groupOrderOrdinal;
     private readonly List<ReportParameter> _parameters = new();
+    private readonly List<CrystalParameterBinding> _parameterBindings = new();
     private readonly HashSet<string> _parameterNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<int, CrystalComputedField> _computedFields = new();
     private readonly HashSet<string> _computedNames = new(StringComparer.OrdinalIgnoreCase);
@@ -30,7 +31,6 @@ internal sealed partial class CrystalReportProgram {
     private Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private ReportRecordSelection? _selection;
     private bool _recordSelectionUsesParameters;
-    private bool _commandUsesParameters;
     private int _remainingCharacters;
     private int _remainingParameterItems;
 
@@ -106,11 +106,11 @@ internal sealed partial class CrystalReportProgram {
                     promptOptions = true;
                     break;
                 case 0x007a when schema == 0x0701:
-                    var (parameter, commandBinding) = CrystalParameterReader.Read(record, _fields, _limits,
+                    var (parameter, binding) = CrystalParameterReader.Read(record, _fields, _limits,
                         ref _remainingCharacters, ref _remainingParameterItems);
                     Require(_parameterNames.Add(parameter.Name), "Duplicate report parameter");
                     _parameters.Add(parameter);
-                    _commandUsesParameters |= commandBinding;
+                    _parameterBindings.Add(binding);
                     break;
                 case 0x0116 when _printCounterVariable is not null:
                     ReadPrintCounterDeclaration(record, records);
@@ -148,7 +148,7 @@ internal sealed partial class CrystalReportProgram {
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
-            _parameters, _computedFields, _recordSelectionUsesParameters, _commandUsesParameters, _printConditions, _sums, _runningSums,
+            _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, _runningSums,
             BindCrossTabs());
     }
 

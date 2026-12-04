@@ -25,6 +25,10 @@ public sealed class ReportParameter {
     internal double? Maximum { get; }
     internal int? MaxLength { get; }
     internal IReadOnlyList<ReportParameterChoice> Choices { get; }
+    internal (object Value, bool IsFixed)? SavedValue { get; private init; }
+
+    internal ReportParameter WithSavedValue(object value, bool isFixed) =>
+        new(Name, ValueType, Minimum, Maximum, MaxLength, Choices) { SavedValue = (value, isFixed) };
 
     internal bool AcceptsValue(object value) {
         if (value is double number && (double.IsNaN(number) || double.IsInfinity(number)

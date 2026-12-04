@@ -91,13 +91,16 @@ public sealed class CrystalRdlExportTests {
         var positioned = Definition(dataset, Band(new CrystalStaticExpression("Title")),
             Band(new CrystalStaticExpression("Heading")), Band(new CrystalStaticExpression("Footer")), detail);
         var definition = new ReportDefinition(positioned.Profile, positioned.Datasets, positioned.Sections, positioned.DefaultCulture,
-            parameters: new[] { new ReportParameter("Scale", typeof(double), choices: new[] { new ReportParameterChoice(value, "Factor") }) });
+            parameters: new[] { new ReportParameter("Scale", typeof(double), choices: new[] { new ReportParameterChoice(value, "Factor") })
+                .WithSavedValue(value, isFixed: true) });
         using var output = new MemoryStream();
         var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE"
             && item.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT"
             && item.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_SAVED_PARAMETER_CONTEXT"
+            && item.LossKind == OfficeConversionLossKind.Omission);
         var xml = XDocument.Load(output);
         var expression = Assert.Single(xml.Descendants(Rdl + "TextRun").Select(run => run.Element(Rdl + "Value")!),
             item => item.Value.StartsWith("=", StringComparison.Ordinal));
