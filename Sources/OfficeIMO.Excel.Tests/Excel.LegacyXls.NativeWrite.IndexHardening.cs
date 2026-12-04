@@ -189,9 +189,9 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             foreach ((string name, int firstValue) in sheets) {
                 ExcelSheet sheet = document.AddSheet(name);
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 for (int row = 2; row <= 256; row++) {
-                    sheet.Cell(row, 1).SetValue(firstValue + row - 2);
+                    sheet.Cell(row, 1).Value(firstValue + row - 2);
                 }
             }
 

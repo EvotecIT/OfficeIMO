@@ -1,6 +1,7 @@
 namespace OfficeIMO.Excel;
 
 /// <summary>Resource limits for the explicit XML Spreadsheet 2003 data interchange profile.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelSpreadsheetXmlOptions {
     /// <summary>Maximum input bytes, or maximum materialized XLSX snapshot bytes on export. Default: 16 MiB.</summary>
     public int MaxInputBytes { get; set; } = 16 * 1024 * 1024;

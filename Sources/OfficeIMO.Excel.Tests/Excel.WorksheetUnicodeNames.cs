@@ -12,8 +12,8 @@ public sealed class ExcelWorksheetUnicodeNamesTests {
         string requested = new string('A', prefixLength) + "😀common";
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet first = document.AddSheet(requested);
-        first.Cell(1, 1).SetValue("First");
-        document.AddSheet(requested).Cell(1, 1).SetValue("Second");
+        first.Cell(1, 1).Value("First");
+        document.AddSheet(requested).Cell(1, 1).Value("Second");
         Assert.Equal("First", document.GetOrCreateSheet(requested, ExcelSheetNameValidationMode.Sanitize)
             .Cell(1, 1).GetValue<string>());
         using var saved = new MemoryStream();

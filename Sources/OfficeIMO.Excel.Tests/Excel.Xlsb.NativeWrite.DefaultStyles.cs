@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             if (multipleSheets) {
-                sheet.Cell(1, 1).SetValue("Text");
-                sheet.Cell(2, 1).SetValue("value");
-                document.AddSheet("Other").Cell(1, 1).SetValue("other");
+                sheet.Cell(1, 1).Value("Text");
+                sheet.Cell(2, 1).Value("value");
+                document.AddSheet("Other").Cell(1, 1).Value("other");
             } else {
                 sheet.WriteData(new[] { "value" }, includeHeaders: true, row: 1, ("Text", static value => value));
             }

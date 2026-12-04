@@ -14,7 +14,7 @@ public sealed class SpreadsheetDefaultFontConversionTests {
     [InlineData("14pt", 14D)]
     public void RelativeDefaultFontSizesUseTheOpenDocumentCascade(string lexical, double expectedPoints) {
         using var original = ExcelDocument.Create();
-        original.AddSheet("Default font").Cell(1, 1).SetValue("Visible cell");
+        original.AddSheet("Default font").Cell(1, 1).Value("Visible cell");
         OdsDocument source = original.ToOpenDocument();
         source.Styles.GetOrCreateDefault(OdfStyleFamily.TableCell).FontSize = OdfLength.Parse(lexical);
         using var serialized = new MemoryStream();
@@ -35,8 +35,8 @@ public sealed class SpreadsheetDefaultFontConversionTests {
         using var package = new MemoryStream();
         using (var created = ExcelDocument.Create()) {
             var sheet = created.AddSheet("Metrics");
-            sheet.Cell(1, 1).SetValue("Visible cell");
-            sheet.Cell(1, 1).SetFontFamily("Cell Face");
+            sheet.Cell(1, 1).Value("Visible cell");
+            sheet.Cell(1, 1).FontFamily("Cell Face");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(24));
             byte[] saved = created.ToBytes();
             package.Write(saved, 0, saved.Length);

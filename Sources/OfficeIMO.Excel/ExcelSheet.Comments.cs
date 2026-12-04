@@ -40,6 +40,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Filters worksheet comments by author, text, and A1 range.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelCommentFilter {
         /// <summary>Only match comments whose author equals this value, ignoring case.</summary>
         public string? Author { get; set; }

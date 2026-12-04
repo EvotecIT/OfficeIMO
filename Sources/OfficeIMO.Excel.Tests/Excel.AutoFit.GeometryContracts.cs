@@ -11,7 +11,7 @@ public class ExcelAutoFitGeometryContractTests {
     public void AutoFitStackedTextMeasuresGraphemesInsteadOfUtf16Units() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Stacked");
-        sheet.Cell(1, 1).SetValue("A😀B").SetFontFamily("Calibri").SetTextRotation(255);
+        sheet.Cell(1, 1).Value("A😀B").FontFamily("Calibri").TextRotation(255);
         sheet.AutoFitColumns();
         sheet.AutoFitRows();
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
@@ -34,7 +34,7 @@ public class ExcelAutoFitGeometryContractTests {
         const string text = "Wide rotated text WWWWWW";
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Rotation");
-        sheet.Cell(1, 1).SetValue(text).SetFontFamily("Calibri").SetTextRotation(rotation);
+        sheet.Cell(1, 1).Value(text).FontFamily("Calibri").TextRotation(rotation);
         sheet.AutoFitColumns();
         sheet.AutoFitRows();
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
@@ -62,8 +62,8 @@ public class ExcelAutoFitGeometryContractTests {
         using var source = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
             var sheet = document.AddSheet("Indent");
-            sheet.Cell(1, 1).SetValue("Indented text").SetFontFamily("Calibri");
-            sheet.Cell(1, 2).SetValue("Indented text").SetFontFamily("Calibri");
+            sheet.Cell(1, 1).Value("Indented text").FontFamily("Calibri");
+            sheet.Cell(1, 2).Value("Indented text").FontFamily("Calibri");
             document.Save(source);
         }
         source.Position = 0;
@@ -95,8 +95,8 @@ public class ExcelAutoFitGeometryContractTests {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Text");
         const string prefix = "A long displayed prefix: ";
-        sheet.Cell(1, 1).SetValue("abc").SetNumberFormat("0;0;0;\"" + prefix + "\"@");
-        sheet.Cell(1, 2).SetValue(prefix + "abc");
+        sheet.Cell(1, 1).Value("abc").NumberFormat("0;0;0;\"" + prefix + "\"@");
+        sheet.Cell(1, 2).Value(prefix + "abc");
         sheet.AutoFitColumns();
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
         var columns = package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<Columns>()!.Elements<Column>().ToArray();

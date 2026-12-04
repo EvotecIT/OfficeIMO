@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             var replacement = OfficeVbaProject.Create();
             replacement.AddModule("Replacement", "' Replacement project\r\n");
 
-            document.SetVbaProject(replacement);
+            document.VbaProject(replacement);
             document.Save(path, new ExcelSaveOptions { DisableFastPackageWriter = true });
 
             Assert.Throws<InvalidOperationException>(stale.Remove);
@@ -38,15 +38,15 @@ namespace OfficeIMO.Tests {
                 document.SheetCachingEnabled = false;
                 ExcelSheet sheet = document.AddSheet("Report");
                 ExcelSheet alias = document.Sheets[0];
-                sheet.Cell(1, 1).SetValue("Before format change");
+                sheet.Cell(1, 1).Value("Before format change");
                 var options = new ExcelSaveOptions { DisableFastPackageWriter = standardWriter };
                 if (previouslySaved) {
                     using var initial = new MemoryStream();
                     document.Save(initial, options);
                 }
                 document.Save(path, options);
-                sheet.Cell(2, 1).SetValue("After format change");
-                alias.Cell(2, 1).SetWrapText();
+                sheet.Cell(2, 1).Value("After format change");
+                alias.Cell(2, 1).WrapText();
                 document.Save(path, options);
 
                 using var saved = ExcelDocument.Load(path);
@@ -67,15 +67,15 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Report");
             document.AddSheet("Keep");
-            sheet.Cell(1, 1).SetValue("Before promotion");
+            sheet.Cell(1, 1).Value("Before promotion");
             var project = OfficeVbaProject.Create();
             project.AddModule("Helpers", "' Inert worksheet lifetime fixture\r\n");
-            if (nativeProject) document.SetVbaProject(project);
+            if (nativeProject) document.VbaProject(project);
             else document.AddMacro(project.Write().GetBytes());
             Assert.Empty(sheet.GetTables());
-            sheet.Cell(2, 1).SetValue("After promotion");
-            sheet.Cell(2, 1).SetWrapText();
-            sheet.SetHidden(true);
+            sheet.Cell(2, 1).Value("After promotion");
+            sheet.Cell(2, 1).WrapText();
+            sheet.Hidden(true);
             document.Save(stream);
 
             using var saved = ExcelDocument.Load(stream);
@@ -94,11 +94,11 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create();
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Before conversion");
+                sheet.Cell(1, 1).Value("Before conversion");
                 if (encrypted) document.SaveEncrypted(path, "inert-test-password");
                 else await document.SaveAsync(path);
-                sheet.Cell(2, 1).SetValue("After conversion");
-                sheet.Cell(2, 1).SetWrapText();
+                sheet.Cell(2, 1).Value("After conversion");
+                sheet.Cell(2, 1).WrapText();
                 if (encrypted) document.SaveEncrypted(path, "inert-test-password");
                 else await document.SaveAsync(path);
 

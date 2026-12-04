@@ -66,7 +66,7 @@ public class ExcelProducerRoundTripBenchmarks {
     public byte[] OfficeIMO_Open_Edit_Save() {
         using var output = new MemoryStream();
         using (var document = ExcelDocument.Load(new MemoryStream(_input, writable: false))) {
-            document.Sheets[0].Cell(_lastRow + 1, 1).SetValue(EditedText);
+            document.Sheets[0].Cell(_lastRow + 1, 1).Value(EditedText);
             document.Save(output);
         }
         return output.ToArray();

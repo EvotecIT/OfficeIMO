@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Bounded");
-            sheet.Cell(1, 1).SetValue("Composed Excel raster export");
+            sheet.Cell(1, 1).Value("Composed Excel raster export");
             sheet.PageSetup.Header.Center.Text = "Header";
             sheet.PageSetup.Footer.Center.Text = "Footer";
             var options = new ExcelImageExportOptions {
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("BoundedSvg");
             FillPageBreakGrid(sheet);
-            sheet.Cell(3, 1).SetValue(new string('\u754c', 10_000));
+            sheet.Cell(3, 1).Value(new string('\u754c', 10_000));
             sheet.PageSetup.Header.Center.Text = "Bounded header";
             sheet.PageSetup.Footer.Center.Text = "Bounded footer";
             sheet.AddManualRowPageBreak(2, save: false);
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("BoundedDirectSvg");
             for (int row = 1; row <= 100; row++) {
-                sheet.Cell(row, 1).SetValue("Bounded direct SVG row " + row.ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 1).Value("Bounded direct SVG row " + row.ToString(CultureInfo.InvariantCulture));
             }
             var options = new ExcelImageExportOptions {
                 Range = "A1:A100",
@@ -592,7 +592,7 @@ namespace OfficeIMO.Tests {
             FillPageBreakGrid(sheet);
             for (int row = 3; row <= 4; row++) {
                 for (int column = 1; column <= 4; column++) {
-                    sheet.Cell(row, column).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
+                    sheet.Cell(row, column).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
                 }
             }
             sheet.PageSetup.Header.Left.Text = "Prepared";
@@ -660,7 +660,7 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.PageSetup.Header.Center.Text = "Prepared";
             sheet.PageSetup.Footer.Center.Text = "Internal";
-            sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
+            sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
             sheet.AddManualRowPageBreak(2, save: false);
 
             OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
@@ -680,8 +680,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
             byte[] logo = CreateHeaderFooterLogoPng();
-            sheet.PageSetup.Header.Center.SetImage(logo, "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
-            sheet.PageSetup.Footer.Right.SetImage(logo, "image/png", width: OfficeLength.Points(24D), height: OfficeLength.Points(12D));
+            sheet.PageSetup.Header.Center.Image(logo, "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Footer.Right.Image(logo, "image/png", width: OfficeLength.Points(24D), height: OfficeLength.Points(12D));
             sheet.AddManualRowPageBreak(2, save: false);
 
             var options = new ExcelImageExportOptions {
@@ -713,7 +713,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.Header.Center.SetImage(CreateHeaderFooterLogoPng(), "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Header.Center.Image(CreateHeaderFooterLogoPng(), "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
 
             OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
@@ -734,7 +734,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
             byte[] logo = CreateHeaderFooterLogoPng();
-            sheet.PageSetup.Header.Center.SetImage(logo, "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Header.Center.Image(logo, "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddImage(1, 1, logo, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -760,7 +760,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.Header.Center.SetImage(CreateHeaderFooterLogoBmp(), "image/bmp", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Header.Center.Image(CreateHeaderFooterLogoBmp(), "image/bmp", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
 
             var options = new ExcelImageExportOptions {
@@ -790,7 +790,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.Header.Center.SetImage(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Header.Center.Image(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
 
             OfficeImageExportResult result = sheet.ToImages(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
@@ -812,7 +812,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.Header.Center.SetImage(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Header.Center.Image(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
             var codec = new HeaderImageCodec();
 
@@ -835,7 +835,7 @@ namespace OfficeIMO.Tests {
         private static void FillPageBreakGrid(ExcelSheet sheet, int rows = 4) {
             for (int row = 1; row <= rows; row++) {
                 for (int column = 1; column <= 4; column++) {
-                    sheet.Cell(row, column).SetValue(ExcelA1.CellReference(row, column));
+                    sheet.Cell(row, column).Value(ExcelA1.CellReference(row, column));
                 }
             }
         }

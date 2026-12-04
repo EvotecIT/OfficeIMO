@@ -7,15 +7,15 @@ namespace OfficeIMO.Tests {
         public void Test_AutoFilterState_ReadsValuesCustomBlankAndTopCriteria() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(1, 3).SetValue("Rank");
-            sheet.Cell(2, 1).SetValue("EU");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(2, 3).SetValue(1);
-            sheet.Cell(3, 1).SetValue("US");
-            sheet.Cell(3, 2).SetValue(20);
-            sheet.Cell(3, 3).SetValue(2);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(1, 3).Value("Rank");
+            sheet.Cell(2, 1).Value("EU");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(2, 3).Value(1);
+            sheet.Cell(3, 1).Value("US");
+            sheet.Cell(3, 2).Value(20);
+            sheet.Cell(3, 3).Value(2);
             sheet.Range("A1:C3").AutoFilter();
             sheet.Range("A1:C3").AutoFilter().Column("Region").Equals(new[] { "EU", "US" });
             sheet.Range("A1:C3").AutoFilter().Column("Amount").Between(10, 20);

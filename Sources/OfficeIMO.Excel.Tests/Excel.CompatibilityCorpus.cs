@@ -54,15 +54,15 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Region");
-                    sheet.Cell(1, 2).SetValue("Amount");
-                    sheet.Cell(1, 3).SetValue("Status");
-                    sheet.Cell(2, 1).SetValue("North");
-                    sheet.Cell(2, 2).SetValue(10d);
-                    sheet.Cell(2, 3).SetValue("Open");
-                    sheet.Cell(3, 1).SetValue("South");
-                    sheet.Cell(3, 2).SetValue(20d);
-                    sheet.Cell(3, 3).SetValue("Closed");
+                    sheet.Cell(1, 1).Value("Region");
+                    sheet.Cell(1, 2).Value("Amount");
+                    sheet.Cell(1, 3).Value("Status");
+                    sheet.Cell(2, 1).Value("North");
+                    sheet.Cell(2, 2).Value(10d);
+                    sheet.Cell(2, 3).Value("Open");
+                    sheet.Cell(3, 1).Value("South");
+                    sheet.Cell(3, 2).Value(20d);
+                    sheet.Cell(3, 3).Value("Closed");
                 }, rewriteAppContentTypeToXml: true);
 
                 byte[] workbookBytes = File.ReadAllBytes(filePath);
@@ -99,18 +99,18 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Value");
-                    sheet.Cell(1, 2).SetValue("  Value  ");
-                    sheet.Cell(1, 3).SetValue("");
-                    sheet.Cell(1, 4).SetValue("value");
-                    sheet.Cell(1, 5).SetValue("Value_2");
-                    sheet.Cell(1, 6).SetValue("Value_2");
-                    sheet.Cell(2, 1).SetValue("A");
-                    sheet.Cell(2, 2).SetValue("B");
-                    sheet.Cell(2, 3).SetValue("C");
-                    sheet.Cell(2, 4).SetValue("D");
-                    sheet.Cell(2, 5).SetValue("E");
-                    sheet.Cell(2, 6).SetValue("F");
+                    sheet.Cell(1, 1).Value("Value");
+                    sheet.Cell(1, 2).Value("  Value  ");
+                    sheet.Cell(1, 3).Value("");
+                    sheet.Cell(1, 4).Value("value");
+                    sheet.Cell(1, 5).Value("Value_2");
+                    sheet.Cell(1, 6).Value("Value_2");
+                    sheet.Cell(2, 1).Value("A");
+                    sheet.Cell(2, 2).Value("B");
+                    sheet.Cell(2, 3).Value("C");
+                    sheet.Cell(2, 4).Value("D");
+                    sheet.Cell(2, 5).Value("E");
+                    sheet.Cell(2, 6).Value("F");
                 });
 
                 using var reader = ExcelDocumentReader.Open(filePath);
@@ -152,12 +152,12 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("");
-                    sheet.Cell(1, 2).SetValue("Column1");
-                    sheet.Cell(1, 3).SetValue("");
-                    sheet.Cell(2, 1).SetValue("GeneratedLeft");
-                    sheet.Cell(2, 2).SetValue("Explicit");
-                    sheet.Cell(2, 3).SetValue("GeneratedRight");
+                    sheet.Cell(1, 1).Value("");
+                    sheet.Cell(1, 2).Value("Column1");
+                    sheet.Cell(1, 3).Value("");
+                    sheet.Cell(2, 1).Value("GeneratedLeft");
+                    sheet.Cell(2, 2).Value("Explicit");
+                    sheet.Cell(2, 3).Value("GeneratedRight");
                 });
 
                 using var reader = ExcelDocumentReader.Open(filePath);
@@ -190,12 +190,12 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("");
-                    sheet.Cell(1, 2).SetValue("Column1");
-                    sheet.Cell(1, 3).SetValue("Column1_2");
-                    sheet.Cell(2, 1).SetValue("Generated");
-                    sheet.Cell(2, 2).SetValue("ExplicitBase");
-                    sheet.Cell(2, 3).SetValue("ExplicitSuffix");
+                    sheet.Cell(1, 1).Value("");
+                    sheet.Cell(1, 2).Value("Column1");
+                    sheet.Cell(1, 3).Value("Column1_2");
+                    sheet.Cell(2, 1).Value("Generated");
+                    sheet.Cell(2, 2).Value("ExplicitBase");
+                    sheet.Cell(2, 3).Value("ExplicitSuffix");
                 });
 
                 using var reader = ExcelDocumentReader.Open(filePath);
@@ -228,12 +228,12 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(2, 2).SetValue("");
-                    sheet.Cell(2, 3).SetValue("Column1");
-                    sheet.Cell(2, 4).SetValue("Column1_2");
-                    sheet.Cell(3, 2).SetValue("Generated");
-                    sheet.Cell(3, 3).SetValue("ExplicitBase");
-                    sheet.Cell(3, 4).SetValue("ExplicitSuffix");
+                    sheet.Cell(2, 2).Value("");
+                    sheet.Cell(2, 3).Value("Column1");
+                    sheet.Cell(2, 4).Value("Column1_2");
+                    sheet.Cell(3, 2).Value("Generated");
+                    sheet.Cell(3, 3).Value("ExplicitBase");
+                    sheet.Cell(3, 4).Value("ExplicitSuffix");
                 });
 
                 using var reader = ExcelDocumentReader.Open(filePath);
@@ -260,12 +260,12 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Value");
-                    sheet.Cell(1, 2).SetValue("  Value  ");
-                    sheet.Cell(1, 3).SetValue("");
-                    sheet.Cell(2, 1).SetValue("A");
-                    sheet.Cell(2, 2).SetValue("B");
-                    sheet.Cell(2, 3).SetValue("C");
+                    sheet.Cell(1, 1).Value("Value");
+                    sheet.Cell(1, 2).Value("  Value  ");
+                    sheet.Cell(1, 3).Value("");
+                    sheet.Cell(2, 1).Value("A");
+                    sheet.Cell(2, 2).Value("B");
+                    sheet.Cell(2, 3).Value("C");
                 });
 
                 var options = new ExcelReaderOptions { NormalizeHeaders = false };
@@ -300,12 +300,12 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("First Name");
-                    sheet.Cell(1, 2).SetValue("First Name");
-                    sheet.Cell(1, 3).SetValue("Total Amount 2");
-                    sheet.Cell(2, 1).SetValue("Alice");
-                    sheet.Cell(2, 2).SetValue("Bob");
-                    sheet.Cell(2, 3).SetValue(42);
+                    sheet.Cell(1, 1).Value("First Name");
+                    sheet.Cell(1, 2).Value("First Name");
+                    sheet.Cell(1, 3).Value("Total Amount 2");
+                    sheet.Cell(2, 1).Value("Alice");
+                    sheet.Cell(2, 2).Value("Bob");
+                    sheet.Cell(2, 3).Value(42);
                 });
 
                 using var reader = ExcelDocumentReader.Open(filePath);
@@ -336,12 +336,12 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("First Name");
-                    sheet.Cell(1, 2).SetValue("Status Code");
-                    sheet.Cell(1, 3).SetValue("Total %");
-                    sheet.Cell(2, 1).SetValue("Alice");
-                    sheet.Cell(2, 2).SetValue("OK");
-                    sheet.Cell(2, 3).SetValue(97);
+                    sheet.Cell(1, 1).Value("First Name");
+                    sheet.Cell(1, 2).Value("Status Code");
+                    sheet.Cell(1, 3).Value("Total %");
+                    sheet.Cell(2, 1).Value("Alice");
+                    sheet.Cell(2, 2).Value("OK");
+                    sheet.Cell(2, 3).Value(97);
                 });
 
                 using var reader = ExcelDocumentReader.Open(filePath);
@@ -374,8 +374,8 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(header);
-                    sheet.Cell(2, 1).SetValue(97);
+                    sheet.Cell(1, 1).Value(header);
+                    sheet.Cell(2, 1).Value(97);
                 });
 
                 using var reader = ExcelDocumentReader.Open(filePath);
@@ -401,15 +401,15 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("QuotedDays");
-                    sheet.Cell(1, 2).SetValue("Duration");
-                    sheet.Cell(1, 3).SetValue("EscapedHours");
-                    sheet.Cell(2, 1).SetValue(3d);
-                    sheet.Cell(2, 2).SetValue(1.5d);
-                    sheet.Cell(2, 3).SetValue(7d);
-                    sheet.ColumnStyleByHeader("QuotedDays").SetNumberFormat("0 \"days\"");
-                    sheet.ColumnStyleByHeader("Duration").SetNumberFormat("[h]:mm");
-                    sheet.ColumnStyleByHeader("EscapedHours").SetNumberFormat("0\\h");
+                    sheet.Cell(1, 1).Value("QuotedDays");
+                    sheet.Cell(1, 2).Value("Duration");
+                    sheet.Cell(1, 3).Value("EscapedHours");
+                    sheet.Cell(2, 1).Value(3d);
+                    sheet.Cell(2, 2).Value(1.5d);
+                    sheet.Cell(2, 3).Value(7d);
+                    sheet.ColumnStyleByHeader("QuotedDays").NumberFormat("0 \"days\"");
+                    sheet.ColumnStyleByHeader("Duration").NumberFormat("[h]:mm");
+                    sheet.ColumnStyleByHeader("EscapedHours").NumberFormat("0\\h");
                 });
 
                 using var reader = ExcelDocumentReader.Open(filePath);
@@ -437,12 +437,12 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(1, 2).SetValue("Score");
-                    sheet.Cell(2, 1).SetValue("First");
-                    sheet.Cell(2, 2).SetValue(10);
-                    sheet.Cell(3, 1).SetValue("Second");
-                    sheet.Cell(3, 2).SetValue(20);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(1, 2).Value("Score");
+                    sheet.Cell(2, 1).Value("First");
+                    sheet.Cell(2, 2).Value(10);
+                    sheet.Cell(3, 1).Value("Second");
+                    sheet.Cell(3, 2).Value(20);
                 });
 
                 ExcelCompatibilityCorpusBuilder.RewriteWorksheetXml(filePath, "xl/worksheets/sheet1.xml", worksheet => {

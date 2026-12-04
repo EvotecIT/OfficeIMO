@@ -17,9 +17,9 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Vertical_alignment_stays_bottom_unless_the_format_sets_another() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Wrapped");
-            sheet.Cell(1, 1).SetWrapText();
-            sheet.Cell(2, 1).SetValue("Top");
+            sheet.Cell(1, 1).Value("Wrapped");
+            sheet.Cell(1, 1).WrapText();
+            sheet.Cell(2, 1).Value("Top");
         });
         uint topFormat = 0U;
         xlsx = EditXlsx(xlsx, package => {
@@ -46,8 +46,8 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Wrapped_unmerged_format_from_xlsb_saves_without_a_merge_cell_flag() {
         byte[] xlsb = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Wrapped");
-            sheet.Cell(1, 1).SetWrapText();
+            sheet.Cell(1, 1).Value("Wrapped");
+            sheet.Cell(1, 1).WrapText();
             sheet.SetComment("B1", "Note", "Alice");
         }), out _, out _);
 
@@ -64,7 +64,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     [Fact]
     public void Built_in_and_custom_cell_styles_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
-            document.AddSheet("Data").Cell(1, 1).SetValue("Styled");
+            document.AddSheet("Data").Cell(1, 1).Value("Styled");
         });
         xlsx = EditXlsx(xlsx, package => {
             Stylesheet styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
@@ -93,13 +93,13 @@ public sealed class ExcelXlsbModelFidelityTests {
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet other = document.AddSheet("Other");
             ExcelSheet third = document.AddSheet("Third");
-            data.Cell(1, 1).SetValue(1);
-            other.Cell(1, 1).SetValue(2);
-            third.Cell(1, 1).SetValue(3);
+            data.Cell(1, 1).Value(1);
+            other.Cell(1, 1).Value(2);
+            third.Cell(1, 1).Value(3);
             document.SetNamedRange("Inputs", "Other!$A$1:$A$1");
-            data.Cell(2, 1).SetFormula("Other!A1*2");
-            data.Cell(3, 1).SetFormula("SUM(Data:Third!A1)");
-            data.Cell(4, 1).SetFormula("SUM(Inputs)+Third!A1");
+            data.Cell(2, 1).Formula("Other!A1*2");
+            data.Cell(3, 1).Formula("SUM(Data:Third!A1)");
+            data.Cell(4, 1).Formula("SUM(Inputs)+Third!A1");
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
@@ -116,7 +116,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     [Fact]
     public void Sheet_view_settings_and_selection_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
-            document.AddSheet("Data").Cell(1, 1).SetValue(0);
+            document.AddSheet("Data").Cell(1, 1).Value(0);
         });
         xlsx = EditXlsx(xlsx, package => {
             SheetView view = package.WorkbookPart!.WorksheetParts.Single().Worksheet!.GetFirstChild<SheetViews>()!.GetFirstChild<SheetView>()!;
@@ -159,7 +159,7 @@ public sealed class ExcelXlsbModelFidelityTests {
                 new ExcelRichTextRun(" then "),
                 new ExcelRichTextRun("italic") { Italic = true, FontFamily = "Arial", FontSize = OfficeLength.Points(14) }
             };
-            sheet.Cell(1, 1).SetRichText(runs);
+            sheet.Cell(1, 1).RichText(runs);
         });
         if (sharedString) xlsx = MoveInlineTextToSharedStrings(xlsx);
 
@@ -179,9 +179,9 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Explicit_rich_text_survives_when_its_font_matches_the_cell_font() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold run") { Bold = true });
-            sheet.Cell(1, 1).SetBold();
-            sheet.Cell(2, 1).SetValue("Plain text").SetBold();
+            sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Bold run") { Bold = true });
+            sheet.Cell(1, 1).Bold();
+            sheet.Cell(2, 1).Value("Plain text").Bold();
         });
 
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
@@ -197,9 +197,9 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Rich_text_runs_without_a_typeface_or_size_keep_the_cell_font() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
-            sheet.Cell(1, 1).SetFontFamily("Arial");
-            sheet.Cell(1, 1).SetFontSize(OfficeLength.Points(20));
+            sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
+            sheet.Cell(1, 1).FontFamily("Arial");
+            sheet.Cell(1, 1).FontSize(OfficeLength.Points(20));
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
@@ -214,13 +214,13 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Reading_native_rich_text_allows_an_unrelated_edit_to_be_saved() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
+            sheet.Cell(2, 1).Value(1);
         });
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
         ExcelSheet sheet = document["Data"];
         Assert.True(sheet.Cell(1, 1).GetRichText()[0].Bold);
-        sheet.Cell(2, 1).SetValue(2);
+        sheet.Cell(2, 1).Value(2);
 
         using var saved = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         using ExcelDocument reopened = ExcelDocument.Load(saved);
@@ -236,9 +236,9 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Equivalent_rich_text_run_fonts_share_one_native_font() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("One") { Bold = true });
-            sheet.Cell(2, 1).SetRichText(new ExcelRichTextRun("Two") { Bold = true });
-            sheet.Cell(3, 1).SetRichText(new ExcelRichTextRun("Three") { Italic = true });
+            sheet.Cell(1, 1).RichText(new ExcelRichTextRun("One") { Bold = true });
+            sheet.Cell(2, 1).RichText(new ExcelRichTextRun("Two") { Bold = true });
+            sheet.Cell(3, 1).RichText(new ExcelRichTextRun("Three") { Italic = true });
             ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.Reference == "A2");
             OfficeXmlNode second = cell.InlineString.Descendants(OfficeXmlNamespaces.SpreadsheetML, "b").Single();
             second.DeclareNamespace("alias", second.NamespaceUri);
@@ -319,8 +319,8 @@ public sealed class ExcelXlsbModelFidelityTests {
         const string part = "xl/tables/table1.bin";
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(2, 1).Value(1);
             sheet.AddTable("A1:A2", hasHeader: true, name: "Amounts");
         });
         byte[] xlsb = RewriteBinaryPart(SaveAsXlsb(xlsx, out _, out _), part, (records, output) => {
@@ -337,7 +337,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         ExcelSheet sheet = document["Data"];
         OfficeXmlNode table = sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.Table).Root;
         table.DeclareNamespace("alias", table.NamespaceUri);
-        sheet.Cell(2, 1).SetValue(2);
+        sheet.Cell(2, 1).Value(2);
 
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(saved));
@@ -360,8 +360,8 @@ public sealed class ExcelXlsbModelFidelityTests {
                 FontFamilyClassification = 3,
                 FontCharacterSet = 161
             };
-            sheet.Cell(1, 1).SetRichText(run, new ExcelRichTextRun(" plain"));
-            sheet.Cell(1, 1).SetFontFamily("Arial");
+            sheet.Cell(1, 1).RichText(run, new ExcelRichTextRun(" plain"));
+            sheet.Cell(1, 1).FontFamily("Arial");
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
@@ -376,7 +376,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void A_shared_string_index_with_surrounding_spaces_keeps_its_runs() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
+            sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
         });
         xlsx = MoveInlineTextToSharedStrings(xlsx, loaded => {
             ExcelGridCell cell = ExcelWorksheetScan.Cells(loaded.Sheets[0].GetOrCreateSheetData()).Single();
@@ -394,8 +394,8 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void A_text_literal_that_looks_like_an_external_reference_does_not_block_native_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            document.AddSheet("Other").Cell(1, 1).SetValue(2);
-            sheet.Cell(1, 1).SetFormula("\"'[Book.xlsx]Sheet1'!A1\"&Other!A1");
+            document.AddSheet("Other").Cell(1, 1).Value(2);
+            sheet.Cell(1, 1).Formula("\"'[Book.xlsx]Sheet1'!A1\"&Other!A1");
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx, out _, out _)));
@@ -406,7 +406,7 @@ public sealed class ExcelXlsbModelFidelityTests {
     [Fact]
     public void A_cell_style_with_extensions_is_refused() {
         byte[] xlsx = CreateXlsx(document => {
-            document.AddSheet("Data").Cell(1, 1).SetValue(1);
+            document.AddSheet("Data").Cell(1, 1).Value(1);
         });
         xlsx = EditXlsx(xlsx, package => {
             CellStyle normal = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellStyles!.Elements<CellStyle>().First();
@@ -425,20 +425,20 @@ public sealed class ExcelXlsbModelFidelityTests {
     public void Run_edits_with_unchanged_text_in_a_loaded_xlsb_are_refused(bool sourceHasRuns) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            if (sourceHasRuns) sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
-            else sheet.Cell(1, 1).SetValue("Bold plain");
-            sheet.Cell(2, 1).SetRichText(new ExcelRichTextRun("Kept") { Italic = true }, new ExcelRichTextRun(" runs"));
+            if (sourceHasRuns) sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Bold = true }, new ExcelRichTextRun(" plain"));
+            else sheet.Cell(1, 1).Value("Bold plain");
+            sheet.Cell(2, 1).RichText(new ExcelRichTextRun("Kept") { Italic = true }, new ExcelRichTextRun(" runs"));
         });
         byte[] xlsb = SaveAsXlsb(xlsx, out _, out _);
 
         using (ExcelDocument unchanged = ExcelDocument.Load(new MemoryStream(xlsb))) {
-            unchanged["Data"].Cell(3, 1).SetValue("edit elsewhere");
+            unchanged["Data"].Cell(3, 1).Value("edit elsewhere");
             using ExcelDocument resaved = ExcelDocument.Load(new MemoryStream(unchanged.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })));
             Assert.True(resaved["Data"].Cell(2, 1).GetRichText()[0].Italic);
         }
 
         using ExcelDocument edited = ExcelDocument.Load(new MemoryStream(xlsb));
-        edited["Data"].Cell(1, 1).SetRichText(new ExcelRichTextRun("Bold") { Italic = true }, new ExcelRichTextRun(" plain"));
+        edited["Data"].Cell(1, 1).RichText(new ExcelRichTextRun("Bold") { Italic = true }, new ExcelRichTextRun(" plain"));
         NotSupportedException refused = Assert.Throws<NotSupportedException>(() =>
             edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("rich text runs", refused.Message);
@@ -449,7 +449,7 @@ public sealed class ExcelXlsbModelFidelityTests {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             for (int row = 1; row <= 4; row++) {
-                sheet.Cell(row, 1).SetRichText(new ExcelRichTextRun("A") { Bold = true }, new ExcelRichTextRun("B"), new ExcelRichTextRun("C") { Italic = true });
+                sheet.Cell(row, 1).RichText(new ExcelRichTextRun("A") { Bold = true }, new ExcelRichTextRun("B"), new ExcelRichTextRun("C") { Italic = true });
             }
         });
         byte[] xlsb = SaveAsXlsb(xlsx, out _, out _);

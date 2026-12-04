@@ -173,7 +173,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         rows.Rows[0]["Cost"] = 4d;
         rows.Rows[1]["Cost"] = 8d;
         ExcelTable table = sheet.AddTable(rows, new ExcelTableOptions { Name = "Sales", IncludeHeaders = false }, row: 4, column: 3);
-        table.Resize("C4:E6").SetTotals(new Dictionary<string, ExcelTableTotalsFunction> {
+        table.Resize("C4:E6").Totals(new Dictionary<string, ExcelTableTotalsFunction> {
             ["Revenue"] = ExcelTableTotalsFunction.Sum, ["Cost"] = ExcelTableTotalsFunction.Sum
         });
         var authored = sheet.AddChart(OfficeChartType.Column3DClustered, "Sales", new ExcelChartOptions { IncludeCachedData = cache });
@@ -205,7 +205,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         using var rows = Sales();
         sheet.WriteData(rows);
         var chart = sheet.AddChart(OfficeChartType.Column, "A1:B3", new ExcelChartOptions { IncludeCachedData = cache });
-        sheet.Cell(1, 2).SetValue("Updated revenue");
+        sheet.Cell(1, 2).Value("Updated revenue");
         Assert.True(chart.TryGetData(out var current));
         Assert.Equal("Updated revenue", Assert.Single(current.Series).Name);
     }

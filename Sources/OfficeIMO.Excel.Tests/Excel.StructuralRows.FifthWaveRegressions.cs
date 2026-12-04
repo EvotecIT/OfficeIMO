@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MapsAnchoredFormulaTargetsIndependentlyFromRuleAnchors() {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalSheet = original.AddSheet("Data");
-            originalSheet.Cell(1, 1).SetValue(1);
-            originalSheet.Cell(3, 1).SetValue(3);
+            originalSheet.Cell(1, 1).Value(1);
+            originalSheet.Cell(3, 1).Value(3);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Data").Worksheet.Append(new DataValidations(
                     new DataValidation(new Formula1("A3>0")) {
@@ -52,8 +52,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("数据");
             ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(3, 1).SetValue(3);
-            summary.Cell(1, 1).SetFormula("数据!A3");
+            data.Cell(3, 1).Value(3);
+            summary.Cell(1, 1).Formula("数据!A3");
 
             data.InsertRows(3);
 
@@ -65,8 +65,8 @@ namespace OfficeIMO.Tests {
             using var original = ExcelDocument.Create(new MemoryStream());
             ExcelSheet originalData = original.AddSheet("Data");
             original.AddSheet("Summary");
-            originalData.Cell(5, 1).SetValue(5);
-            originalData.Cell(6, 1).SetValue(6);
+            originalData.Cell(5, 1).Value(5);
+            originalData.Cell(6, 1).Value(6);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Summary").Worksheet.Append(
                     new DataConsolidate(new DataReferences(
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_ShiftsAndRemovesCellWatches() {
             using var original = ExcelDocument.Create(new MemoryStream());
-            original.AddSheet("Data").Cell(5, 1).SetValue(5);
+            original.AddSheet("Data").Cell(5, 1).Value(5);
             using var document = SdkPackageSnapshot.EditAndLoad(original, package =>
                 GetWorksheetPartByName(package, "Data").Worksheet.Append(new CellWatches(new CellWatch { CellReference = "A5" })));
             ExcelSheet sheet = document["Data"];

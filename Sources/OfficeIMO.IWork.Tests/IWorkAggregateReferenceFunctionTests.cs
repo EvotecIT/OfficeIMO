@@ -24,11 +24,11 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(name + "('" + target + "'!$A$1:$B$2)", reopened.Sheets[0].GetFormulaText(1, 1));
         Assert.Equal(13d, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
         var data = reopened.Sheets[1];
-        data.Cell(1, 1).SetValue(3d); data.Cell(1, 2).SetValue(4d);
-        data.Cell(2, 1).SetValue("7");
+        data.Cell(1, 1).Value(3d); data.Cell(1, 2).Value(4d);
+        data.Cell(2, 1).Value("7");
         Assert.True(reopened.Calculate() > 0);
         Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
-        data.Cell(2, 2).SetValue(2d);
+        data.Cell(2, 2).Value(2d);
         Assert.True(reopened.Calculate() > 0);
         Assert.Equal(edited, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
         Assert.Empty(reopened.ValidateOpenXml());

@@ -15,7 +15,7 @@ public partial class Excel {
         string xls = Path.ChangeExtension(xlsx, ".xls");
         using (var created = ExcelDocument.Create(xlsx, new ExcelCreateOptions { FirstSheetName = "Print" })) {
             ExcelSheet sheet = created.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Cached fit dimensions");
+            sheet.Cell(1, 1).Value("Cached fit dimensions");
             sheet.PageSetup.FitToWidth = 2; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.Scale = 85;
             using ExcelDocument workbook = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, worksheet =>
                 worksheet.GetFirstChild<SheetProperties>()!.GetFirstChild<PageSetupProperties>()!.FitToPage = fitEnabled);

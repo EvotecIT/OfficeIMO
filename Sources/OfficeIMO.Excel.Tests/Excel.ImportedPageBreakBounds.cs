@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
         public void ImportedUnsignedPageBreaksStayInPackageAndDoNotOverflowStructuralEdits() {
             string path = Path.Combine(_directoryWithFiles, "UnsignedPageBreaks.xlsx");
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Data");
+                document.AddSheet("Data").Cell(1, 1).Value("Data");
                 document.Save();
             }
             string unknownRowXml;

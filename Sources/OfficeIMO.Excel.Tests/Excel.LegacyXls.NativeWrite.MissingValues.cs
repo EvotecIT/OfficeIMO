@@ -20,9 +20,9 @@ namespace OfficeIMO.Tests {
         public void NativeBinarySave_ClearedTrailingCellsRetainOnlyIntentionalBlanks(ExcelFileFormat format, bool styled, bool clearAll) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Keep");
-            sheet.Cell(5, 4).SetValue(42);
-            if (styled) sheet.Range("D5:D5").SetNumberFormat("0.0000");
+            sheet.Cell(1, 1).Value("Keep");
+            sheet.Cell(5, 4).Value(42);
+            if (styled) sheet.Range("D5:D5").NumberFormat("0.0000");
             sheet.Range("D5:D5").Clear(clearAll ? ExcelClearOptions.All : ExcelClearOptions.Values);
 
             ExcelGridCell cleared = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D5");
@@ -79,8 +79,8 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_PresentEmptyTextExtendsUsedRangeWithoutStyle(string storage) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Keep");
-            sheet.Cell(5, 4).SetValue(string.Empty);
+            sheet.Cell(1, 1).Value("Keep");
+            sheet.Cell(5, 4).Value(string.Empty);
             using ExcelDocument? sharedStringDocument = storage == "SharedString"
                 ? SdkPackageSnapshot.EditAndLoad(document, package => {
                     WorkbookPart workbookPart = package.WorkbookPart!;
@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.WriteData(table);
-            sheet.ColumnStyleByHeader("Amount").SetNumberFormat("0.0000");
+            sheet.ColumnStyleByHeader("Amount").NumberFormat("0.0000");
             byte[] bytes = document.ToBytes(format, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
             using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(bytes);
             Assert.Equal(3, reader.FieldCount);
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_MissingReplacementKeepsDefaultPresenceUntilStylesAreCleared() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Replace");
+            sheet.Cell(1, 1).Value("Replace");
             DataTable table = new DataTable();
             table.Columns.Add("A", typeof(string));
             table.Columns.Add("B", typeof(string));

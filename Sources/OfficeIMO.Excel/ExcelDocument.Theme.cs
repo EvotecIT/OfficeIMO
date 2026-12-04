@@ -37,7 +37,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Replaces or creates the workbook theme part with caller-supplied DrawingML theme XML.
         /// </summary>
-        public ExcelDocument SetWorkbookThemeXml(string themeXml) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelDocument SetWorkbookThemeXml(string themeXml) {
             ArgumentException.ThrowIfNullOrWhiteSpace(themeXml);
 
             XDocument.Parse(themeXml);
@@ -61,7 +62,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the workbook theme name while preserving the rest of the theme XML.
         /// </summary>
-        public ExcelDocument SetWorkbookThemeName(string name) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelDocument SetWorkbookThemeName(string name) {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
             string xml = GetWorkbookThemeXml() ?? Encoding.UTF8.GetString(DefaultThemeBytes.Value);

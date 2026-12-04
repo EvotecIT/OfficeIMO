@@ -49,7 +49,7 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal(cache.GetDouble(), destination.Cell(row, 5).GetValue<double>(), precision: 12);
             }
             Assert.InRange(destination.Cell(8, 5).GetValue<double>(), 1d, 10d);
-            destination.Cell(4, 1).SetValue(20d); reopened.Calculate();
+            destination.Cell(4, 1).Value(20d); reopened.Calculate();
             Assert.Equal(20d, destination.Cell(5, 5).GetValue<double>());
             Assert.Equal(24d, destination.Cell(6, 5).GetValue<double>());
             Assert.Equal(0d, destination.Cell(2, 5).GetValue<double>());

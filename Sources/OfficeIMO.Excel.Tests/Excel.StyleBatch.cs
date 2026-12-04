@@ -10,15 +10,15 @@ namespace OfficeIMO.Tests {
         public void Style_changes_reach_the_styles_part_before_the_package_is_handed_out() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Styled");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 1).SetFillColor(OfficeColor.Parse("#C00000"));
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 1).FillColor(OfficeColor.Parse("#C00000"));
 
             WorkbookStylesPart stylesPart = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!;
             using (var reader = new StreamReader(stylesPart.GetStream(FileMode.Open, FileAccess.Read))) {
                 Assert.Contains("FFC00000", reader.ReadToEnd());
             }
 
-            sheet.Cell(2, 1).SetFillColor(OfficeColor.Parse("#00B050"));
+            sheet.Cell(2, 1).FillColor(OfficeColor.Parse("#00B050"));
             stylesPart = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!;
             using (var reader = new StreamReader(stylesPart.GetStream(FileMode.Open, FileAccess.Read))) {
                 Assert.Contains("FF00B050", reader.ReadToEnd());
@@ -31,9 +31,9 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(path)) {
                 var first = document.AddSheet("First");
                 var second = document.AddSheet("Second");
-                first.Cell(1, 1).SetValue("First value");
-                second.Cell(1, 1).SetValue("Second value");
-                first.Batch(_ => second.Cell(1, 1).SetWrapText());
+                first.Cell(1, 1).Value("First value");
+                second.Cell(1, 1).Value("Second value");
+                first.Batch(_ => second.Cell(1, 1).WrapText());
                 document.Save();
             }
             using var reopened = ExcelDocument.Load(path);
@@ -50,12 +50,12 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Styled");
                 var selected = Enumerable.Range(1, 64).Select(row => (Row: row, Column: row % 2 == 0 ? 3 : 1)).ToArray();
                 foreach (var cell in selected) {
-                    sheet.Cell(cell.Row, cell.Column).SetValue(cell.Row);
-                    sheet.Cell(cell.Row, cell.Column).SetBold();
-                    sheet.Cell(cell.Row, cell.Column).SetNumberFormat("0.00");
+                    sheet.Cell(cell.Row, cell.Column).Value(cell.Row);
+                    sheet.Cell(cell.Row, cell.Column).Bold();
+                    sheet.Cell(cell.Row, cell.Column).NumberFormat("0.00");
                 }
                 Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
-                sheet.Batch(batch => { foreach (var cell in selected) batch.Cell(cell.Row, cell.Column).SetWrapText(); });
+                sheet.Batch(batch => { foreach (var cell in selected) batch.Cell(cell.Row, cell.Column).WrapText(); });
                 // The batch keeps its style edits in the workbook's stylesheet; the document save writes the styles part.
                 Assert.Equal(0, saves());
                 document.Save();
@@ -81,16 +81,16 @@ namespace OfficeIMO.Tests {
                         string color = row.ToString("X6");
                         string format = "0.00\"" + row + "\"";
                         for (int column = 1; column <= 2; column++) {
-                            sheet.Cell(row, column).SetValue(row);
-                            sheet.Cell(row, column).SetFillColor(OfficeColor.Parse(color));
-                            sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, OfficeColor.Parse(color));
-                            sheet.Cell(row, column).SetFontFamily("Bounded Font");
-                            sheet.Cell(row, column).SetNumberFormat(format);
+                            sheet.Cell(row, column).Value(row);
+                            sheet.Cell(row, column).FillColor(OfficeColor.Parse(color));
+                            sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, OfficeColor.Parse(color));
+                            sheet.Cell(row, column).FontFamily("Bounded Font");
+                            sheet.Cell(row, column).NumberFormat(format);
                         }
                     }
-                    second.Cell(1, 1).SetValue(7);
-                    second.Cell(1, 1).SetFillColor(OfficeColor.Parse("ABCDEF"));
-                    second.Cell(1, 1).SetNumberFormat("0.00\"other\"");
+                    second.Cell(1, 1).Value(7);
+                    second.Cell(1, 1).FillColor(OfficeColor.Parse("ABCDEF"));
+                    second.Cell(1, 1).NumberFormat("0.00\"other\"");
                 }
                 document.Save();
             }

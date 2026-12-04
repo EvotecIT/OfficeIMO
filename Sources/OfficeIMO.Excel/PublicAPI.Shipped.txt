@@ -4763,3 +4763,5 @@ static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Import(byte[]! data, Off
 static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Import(string! path, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult!
 virtual OfficeIMO.Excel.ExcelCustomFormulaFunction.Invoke(OfficeIMO.Excel.ExcelCustomFormulaFunctionContext! context, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelFormulaValue>! arguments) -> OfficeIMO.Excel.ExcelFormulaValue?
 virtual OfficeIMO.Excel.ExcelTemplateValueFormatter.Invoke(object? value, System.IFormatProvider? provider) -> string!
+static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, System.DateOnly value) -> OfficeIMO.Excel.ExcelCell
+static OfficeIMO.Excel.ExcelCellFluent.Value(this OfficeIMO.Excel.ExcelCell excelCell, System.TimeOnly value) -> OfficeIMO.Excel.ExcelCell

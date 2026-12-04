@@ -165,11 +165,11 @@ public sealed class SetOfficeExcelColumnCommand : PSCmdlet {
             var (_, _, last, _) = ExcelA1.ParseRange(sheet.UsedRange.Address);
             target = ExcelA1.CellReference(1, column) + ":" + ExcelA1.CellReference(Math.Max(Math.Max(1, last), Values == null ? 1 : checked(StartRow + Values.Length - 1)), column);
         }
-        if (Values != null) for (int index = 0; index < Values.Length; index++) sheet.Cell(StartRow + index, column).SetValue(PowerShellObjectNormalizer.NormalizeCellValueForTable(Values[index]) ?? string.Empty);
+        if (Values != null) for (int index = 0; index < Values.Length; index++) sheet.Cell(StartRow + index, column).Value(PowerShellObjectNormalizer.NormalizeCellValueForTable(Values[index]) ?? string.Empty);
         if (Width.HasValue) sheet.SetColumnWidth(column, Width.Value);
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Hidden))) sheet.SetColumnHidden(column, Hidden);
         var range = sheet.Range(target);
-        if (NumberFormat != null) range.SetNumberFormat(NumberFormat);
+        if (NumberFormat != null) range.NumberFormat(NumberFormat);
         if (Style.HasValue) {
             string format = Style.Value switch {
                 OfficeExcelColumnStylePreset.Integer => ExcelNumberFormats.Get(ExcelNumberPreset.Integer), OfficeExcelColumnStylePreset.Text => ExcelNumberFormats.Get(ExcelNumberPreset.Text), OfficeExcelColumnStylePreset.Percent => ExcelNumberFormats.Get(ExcelNumberPreset.Percent, Decimals),
@@ -179,21 +179,21 @@ public sealed class SetOfficeExcelColumnCommand : PSCmdlet {
                 OfficeExcelColumnStylePreset.NumberFormat => NumberFormat ?? throw new PSArgumentException("NumberFormat is required for the NumberFormat preset."),
                 _ => ExcelNumberFormats.Get(ExcelNumberPreset.Decimal, Decimals)
             };
-            range.SetNumberFormat(format);
+            range.NumberFormat(format);
         }
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Bold))) range.SetBold(Bold);
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(WrapText))) range.SetWrapText(WrapText);
-        if (BackgroundColor.HasValue) range.SetFillColor(BackgroundColor.Value);
-        if (Color.HasValue) range.SetColor(Color.Value);
-        if (Alignment.HasValue) range.SetHorizontalAlignment(Alignment == OfficeExcelColumnAlignment.Left ? ExcelHorizontalAlignment.Left : Alignment == OfficeExcelColumnAlignment.Right ? ExcelHorizontalAlignment.Right : ExcelHorizontalAlignment.Center);
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Bold))) range.Bold(Bold);
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(WrapText))) range.WrapText(WrapText);
+        if (BackgroundColor.HasValue) range.FillColor(BackgroundColor.Value);
+        if (Color.HasValue) range.Color(Color.Value);
+        if (Alignment.HasValue) range.HorizontalAlignment(Alignment == OfficeExcelColumnAlignment.Left ? ExcelHorizontalAlignment.Left : Alignment == OfficeExcelColumnAlignment.Right ? ExcelHorizontalAlignment.Right : ExcelHorizontalAlignment.Center);
         if (BackgroundByText != null || ColorByText != null || BoldByText != null) {
             var (first, _, last, _) = ExcelA1.ParseRange(target);
             for (int row = first; row <= last; row++) {
                 var cell = sheet.Cell(row, column);
                 string text = cell.GetFormattedText();
-                ApplyColorMap(BackgroundByText, text, color => cell.SetFillColor(color));
-                ApplyColorMap(ColorByText, text, color => cell.SetColor(color));
-                if (BoldByText?.Contains(text, CaseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase) == true) cell.SetBold();
+                ApplyColorMap(BackgroundByText, text, color => cell.FillColor(color));
+                ApplyColorMap(ColorByText, text, color => cell.Color(color));
+                if (BoldByText?.Contains(text, CaseSensitive ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase) == true) cell.Bold();
             }
         }
         if (AutoFit) sheet.AutoFitColumn(column);

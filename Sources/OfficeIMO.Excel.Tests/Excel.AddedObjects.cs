@@ -44,7 +44,7 @@ public partial class Excel {
         XDocument original = ReadSecondWorksheet(source.ToArray());
         using var document = ExcelDocument.Load(source);
         ExcelSheet sheet = document.Sheets[1];
-        sheet.Cell(2, 2).SetValue("Pending");
+        sheet.Cell(2, 2).Value("Pending");
         ExcelPageBreak row = sheet.AddManualRowPageBreak(4, save: false);
         ExcelPageBreak column = sheet.AddManualColumnPageBreak(4, save: false);
         sheet.InsertRows(2);
@@ -97,7 +97,7 @@ public partial class Excel {
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
         ExcelSheet sheet = document.Sheets[1];
         Assert.True(document.IsPackageDeferred);
-        sheet.Cell(2, 2).SetValue("Pending");
+        sheet.Cell(2, 2).Value("Pending");
         ExcelPageBreak first = sheet.AddManualRowPageBreak(10, save: false);
         ExcelPageBreak duplicate = sheet.AddManualRowPageBreak(10, save: false);
         Assert.Equal(10, first.Index);

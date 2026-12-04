@@ -15,7 +15,7 @@ public partial class HtmlOfficeAdapters {
     public void ExcelHtml_RoundTripsRadialGeometry(OfficeChartType kind) {
         using ExcelDocument document = ExcelDocument.Create();
         document.AddSheet("Results").AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 7d, 3d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 })
-            .SetRadialLayout(new OfficeChartRadialLayout(135, 75));
+            .RadialLayout(new OfficeChartRadialLayout(135, 75));
         using ExcelDocument restored = HtmlConversionDocument.Parse(document.ToHtml()).ToExcel();
         var chart = restored.Sheets.SelectMany(s => s.Charts).Single();
         Assert.Equal(135, chart.RadialLayout.FirstSliceAngleDegrees);

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (ExcelDocument document = ExcelDocument.Create(macroPath)) {
-                    document.AddSheet("Macro").Cell(1, 1).SetValue("Enabled");
+                    document.AddSheet("Macro").Cell(1, 1).Value("Enabled");
                     Assert.Equal(SpreadsheetDocumentType.MacroEnabledWorkbook, document.SdkSnapshot().DocumentType);
                     document.AddMacro(vbaProject);
 
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                     OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
-                    document.AddSheet("Type").Cell(1, 1).SetValue(expectedType.ToString());
+                    document.AddSheet("Type").Cell(1, 1).Value(expectedType.ToString());
                     Assert.Equal(expectedType, document.SdkSnapshot().DocumentType);
                     document.Save();
                     Assert.Equal(ExcelSavePackageWriter.SimplePackage, document.LastSaveDiagnostics.Writer);
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (ExcelDocument document = ExcelDocument.Create(sourcePath)) {
-                    document.AddSheet("AddIn").Cell(1, 1).SetValue("SaveCopy");
+                    document.AddSheet("AddIn").Cell(1, 1).Value("SaveCopy");
                     document.SaveCopy(addInCopyPath);
                 }
 
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (ExcelDocument document = ExcelDocument.Create(filePath)) {
-                    document.AddSheet("Payload").Cell(1, 1).SetValue("Embedded");
+                    document.AddSheet("Payload").Cell(1, 1).Value("Embedded");
                     document.Save();
                 }
 

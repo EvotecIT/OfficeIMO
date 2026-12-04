@@ -24,8 +24,8 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "GoogleSheetsReplacementOrdering.xlsx");
         try {
             using var document = ExcelDocument.Create(path);
-            document.AddSheet("Sheet1").Cell(1, 1).SetValue("One");
-            document.AddSheet("Data").Cell(1, 1).SetValue("Two");
+            document.AddSheet("Sheet1").Cell(1, 1).Value("One");
+            document.AddSheet("Data").Cell(1, 1).Value("Two");
             GoogleSheetsBatch batch = document.BuildGoogleSheetsBatch();
             var existingSheets = new Dictionary<int, string> {
                 [10] = "Sheet1",
@@ -53,8 +53,8 @@ public partial class Excel {
         try {
             using var document = ExcelDocument.Create(path);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 27).SetValue("AA");
-            sheet.Cell(1001, 1).SetValue("Row");
+            sheet.Cell(1, 27).Value("AA");
+            sheet.Cell(1001, 1).Value("Row");
 
             GoogleSheetsBatch batch = document.BuildGoogleSheetsBatch();
             GoogleSheetsAddSheetRequest addSheet = Assert.Single(batch.Requests.OfType<GoogleSheetsAddSheetRequest>(), request => request.SheetName == "Data");
@@ -85,9 +85,9 @@ public partial class Excel {
         try {
             using var document = ExcelDocument.Create(path);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue(10.5d);
-            sheet.Cell(3, 1).SetValue(20.25d);
+            sheet.Cell(1, 1).Value("Amount");
+            sheet.Cell(2, 1).Value(10.5d);
+            sheet.Cell(3, 1).Value(20.25d);
             sheet.AddTable("A1:A3", hasHeader: true, name: "Amounts", style: ExcelTableStyle.TableStyleMedium2);
 
             GoogleSheetsBatch batch = document.BuildGoogleSheetsBatch();

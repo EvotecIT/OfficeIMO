@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(3, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(3, 1).Value("Value");
                     document.Save();
                 }
 
@@ -38,8 +38,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(3, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(3, 1).Value("Value");
                     document.Save();
                 }
 
@@ -71,9 +71,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(2, 2).SetValue("Outside");
-                    sheet.Cell(3, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(2, 2).Value("Outside");
+                    sheet.Cell(3, 1).Value("Value");
                     document.Save();
                 }
 
@@ -99,8 +99,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Header");
-                    sheet.Cell(3, 1).SetValue("Value");
+                    sheet.Cell(1, 1).Value("Header");
+                    sheet.Cell(3, 1).Value("Value");
                     document.Save();
                 }
 

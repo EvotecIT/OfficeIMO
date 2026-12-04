@@ -13,21 +13,21 @@ internal static class RecordReadSmoke {
             throw new InvalidOperationException("Constructor-bound records lost values in typed worksheet or table reads.");
         }
         table.Resize("A1:C4"); // Reserve the final row for native table totals.
-        table.SetTotals(new Dictionary<string, ExcelTableTotalsFunction> {
+        table.Totals(new Dictionary<string, ExcelTableTotalsFunction> {
             [nameof(Row.Total)] = ExcelTableTotalsFunction.Sum
         });
         if (!table.RowsAs<Row>().SequenceEqual(expected)) {
             throw new InvalidOperationException("Typed table reads included the totals row.");
         }
         ExcelSheet getter = document.AddSheet("Getter");
-        getter.Cell(1, 1).SetValue("Name");
-        getter.Cell(2, 1).SetValue(" north ");
+        getter.Cell(1, 1).Value("Name");
+        getter.Cell(2, 1).Value(" north ");
         if (getter.RowsAs<GetterRow>().Single().Name != "NORTH") {
             throw new InvalidOperationException("Getter-only records skipped constructor normalization.");
         }
         ExcelSheet values = document.AddSheet("Values");
-        values.Cell(1, 1).SetValue("Value");
-        values.Cell(2, 1).SetValue(7);
+        values.Cell(1, 1).Value("Value");
+        values.Cell(2, 1).Value(7);
         if (values.RowsAs<ValueRow>().Single().Value != 70) {
             throw new InvalidOperationException("Record structs skipped their primary constructor.");
         }

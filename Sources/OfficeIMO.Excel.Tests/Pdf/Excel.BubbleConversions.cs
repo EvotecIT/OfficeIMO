@@ -123,8 +123,8 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     public void BubbleConversions_LeadingChartAnchorIsRetainedUnlessPrintAreaExcludesIt(bool printArea) {
         using var created = ExcelDocument.Create();
         AddBubbleChart(created);
-        created.Sheets[0].Cell(2, 2).SetValue("Source");
-        created.Sheets[0].Cell(3, 3).SetValue(1);
+        created.Sheets[0].Cell(2, 2).Value("Source");
+        created.Sheets[0].Cell(3, 3).Value(1);
         using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
             SetLiteralSeries(NativeBubble(package), false);
             var marker = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing
@@ -145,8 +145,8 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         using var created = ExcelDocument.Create();
         AddBubbleChart(created);
         using var document = ReloadBubbleConversion(created, _ => { });
-        document.Sheets[0].Cell(1000, 1).SetValue("Far source");
-        document.Sheets[0].Cell(1001, 3).SetValue("Tail");
+        document.Sheets[0].Cell(1000, 1).Value("Far source");
+        document.Sheets[0].Cell(1001, 3).Value("Tail");
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using var read = UglyToad.PdfPig.PdfDocument.Open(bytes);
         Assert.Single(read.GetPages());
@@ -183,7 +183,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     /// <summary>Adds the literal bubble chart and returns a reloaded copy without bubble settings or a legend.</summary>
     private static ExcelDocument CreateConversionBubble(ExcelDocument document) {
         AddBubbleChart(document);
-        document.Sheets[0].Cell(1, 1).SetValue("Bubble conversion");
+        document.Sheets[0].Cell(1, 1).Value("Bubble conversion");
         return ReloadBubbleConversion(document, native => {
             native.RemoveAllChildren<C.BubbleScale>();
             native.RemoveAllChildren<C.SizeRepresents>();

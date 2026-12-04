@@ -85,12 +85,12 @@ public static partial class ExcelIWorkConverter {
         IWorkTextContent content, bool forceBold, IWorkParagraphStyle? defaults) {
         if (!TryGetUniformFormulaTextStyle(content, forceBold, defaults, out ExcelRichTextRun? font,
                 out ExcelHorizontalAlignment? alignment)) return;
-        cell.SetBold(font!.Bold == true).SetItalic(font.Italic == true)
-            .SetUnderline(font.Underline == true).SetStrikethrough(font.Strikethrough == true);
-        if (font.FontSize.HasValue) cell.SetFontSize(font.FontSize.Value);
-        if (!string.IsNullOrWhiteSpace(font.FontFamily)) cell.SetFontFamily(font.FontFamily!);
-        if (font.Color.HasValue) cell.SetColor(font.Color.Value);
-        if (alignment.HasValue) sheet.Cell(cell.Row, cell.Column).SetHorizontalAlignment(alignment.Value);
+        cell.Bold(font!.Bold == true).Italic(font.Italic == true)
+            .Underline(font.Underline == true).Strikethrough(font.Strikethrough == true);
+        if (font.FontSize.HasValue) cell.FontSize(font.FontSize.Value);
+        if (!string.IsNullOrWhiteSpace(font.FontFamily)) cell.FontFamily(font.FontFamily!);
+        if (font.Color.HasValue) cell.Color(font.Color.Value);
+        if (alignment.HasValue) sheet.Cell(cell.Row, cell.Column).HorizontalAlignment(alignment.Value);
         if (UniformCellHyperlink(content) is { } hyperlink)
             sheet.SetHyperlinkReference(cell.Row, cell.Column, hyperlink, style: false);
     }

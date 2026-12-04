@@ -45,10 +45,10 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_ProjectsComparisonBeforeConcatenationWithoutSemanticLoss() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Formula");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("A");
-            sheet.Cell(1, 3).SetValue(" suffix");
-            sheet.Cell(2, 1).SetFormula("(A1=B1)&C1");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("A");
+            sheet.Cell(1, 3).Value(" suffix");
+            sheet.Cell(2, 1).Formula("(A1=B1)&C1");
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_PreservesRectangularMergedRangeCoordinates() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Merge");
-            sheet.Cell(2, 2).SetValue("Merged");
+            sheet.Cell(2, 2).Value("Merged");
             sheet.Range("B2:D4").Merge();
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });

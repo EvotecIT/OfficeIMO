@@ -56,8 +56,8 @@ public sealed class ReaderExcelChunkingTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Notes");
-                sheet.Cell(1, 1).SetValue("Id");
-                for (int row = 2; row <= 4; row++) sheet.Cell(row, 1).SetValue(new string((char)('a' + row), 210));
+                sheet.Cell(1, 1).Value("Id");
+                for (int row = 2; row <= 4; row++) sheet.Cell(row, 1).Value(new string((char)('a' + row), 210));
                 document.Save(path);
             }
 
@@ -80,7 +80,7 @@ public sealed class ReaderExcelChunkingTests {
         string path = Path.Combine(Path.GetTempPath(), "reader-excel-header-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
-                document.AddSheet("Notes").Cell(1, 1).SetValue(header);
+                document.AddSheet("Notes").Cell(1, 1).Value(header);
                 document.Save(path);
             }
 
@@ -99,11 +99,11 @@ public sealed class ReaderExcelChunkingTests {
         string path = Path.Combine(Path.GetTempPath(), "reader-excel-chunking-" + Guid.NewGuid().ToString("N") + ".xlsx");
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Notes");
-        sheet.Cell(1, 1).SetValue("Id");
-        sheet.Cell(1, 2).SetValue("Note");
+        sheet.Cell(1, 1).Value("Id");
+        sheet.Cell(1, 2).Value("Note");
         for (int row = 2; row <= DataRows + 1; row++) {
-            sheet.Cell(row, 1).SetValue("row-" + (row - 1));
-            sheet.Cell(row, 2).SetValue("A note long enough to fill a chunk quickly | with a pipe " + new string('x', 40));
+            sheet.Cell(row, 1).Value("row-" + (row - 1));
+            sheet.Cell(row, 2).Value("A note long enough to fill a chunk quickly | with a pipe " + new string('x', 40));
         }
         document.Save(path);
         return path;

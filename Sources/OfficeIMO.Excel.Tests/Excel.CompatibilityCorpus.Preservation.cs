@@ -16,16 +16,16 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Imported");
-                    sheet.Cell(1, 1).SetValue("Resource");
-                    sheet.Cell(1, 2).SetValue("Amount");
+                    sheet.Cell(1, 1).Value("Resource");
+                    sheet.Cell(1, 2).Value("Amount");
                     sheet.SetHyperlink(2, 1, "https://example.org/external-system/invoice/INV-2026-001", display: "Invoice");
-                    sheet.Cell(2, 2).SetValue(1250d);
+                    sheet.Cell(2, 2).Value(1250d);
                 });
 
                 AddPreserveOnlyPackageParts(filePath, customXmlBytes, connectionBytes, queryTableBytes);
 
                 using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                    document["Imported"].Cell(3, 2).SetValue(1400d);
+                    document["Imported"].Cell(3, 2).Value(1400d);
                     document.Save();
                 }
 
@@ -69,14 +69,14 @@ namespace OfficeIMO.Tests {
             try {
                 ExcelCompatibilityCorpusBuilder.CreateWorkbook(filePath, document => {
                     var sheet = document.AddSheet("Controls");
-                    sheet.Cell(1, 1).SetValue("Status");
-                    sheet.Cell(2, 1).SetValue("Before");
+                    sheet.Cell(1, 1).Value("Status");
+                    sheet.Cell(2, 1).Value("Before");
                 });
 
                 AddAdvancedPackageParts(filePath, vbaBytes, embeddedBytes);
 
                 using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                    document["Controls"].Cell(3, 1).SetValue("After");
+                    document["Controls"].Cell(3, 1).Value("After");
                     document.Save();
                 }
 

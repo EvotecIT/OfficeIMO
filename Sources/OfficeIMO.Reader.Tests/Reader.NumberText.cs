@@ -13,8 +13,8 @@ public sealed class ReaderNumberTextTests {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue(1D / 3D);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value(1D / 3D);
                 document.Save();
             }
 

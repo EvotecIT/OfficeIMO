@@ -50,12 +50,12 @@ public partial class Excel {
         PdfCore.PdfSaveResult saveResult;
         using (ExcelDocument source = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Warnings" })) {
             ExcelSheet sheet = source.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Alpha");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 1).SetValue("Beta");
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Alpha");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 1).Value("Beta");
+            sheet.Cell(3, 2).Value(20);
             sheet.PageSetup.Header.Center.Text = "&U&\"Arial,Bold\"&14&KFF0000Styled &D &T &A";
             sheet.PageSetup.Footer.Right.Text = "Page &P of &N";
             sheet.AddBubbleChartFromRanges(new[] { new ExcelChartSeriesRange("Values", "B2:B3", "B2:B3", "B2:B3") },

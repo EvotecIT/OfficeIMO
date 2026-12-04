@@ -31,11 +31,11 @@ public partial class ExcelImageExportTests {
     public void Saved_scientific_formats_reach_numeric_cells_and_formula_caches(bool merged) {
         using var workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Scientific");
-        sheet.Cell(1, 1).SetValue(-1250d).SetNumberFormat("0.00E+00;[Red](0.###E+00)");
-        sheet.Cell(2, 1).SetValue(1.5d);
-        sheet.Cell(2, 1).SetFormula("=1.5");
-        sheet.Cell(2, 1).SetNumberFormat("0.###E-00");
-        sheet.Cell(3, 1).SetValue("-1250").SetNumberFormat("0.00E+00;[Red](0.###E+00)").SetColor(global::OfficeIMO.OfficeColor.Parse("0000FF"));
+        sheet.Cell(1, 1).Value(-1250d).NumberFormat("0.00E+00;[Red](0.###E+00)");
+        sheet.Cell(2, 1).Value(1.5d);
+        sheet.Cell(2, 1).Formula("=1.5");
+        sheet.Cell(2, 1).NumberFormat("0.###E-00");
+        sheet.Cell(3, 1).Value("-1250").NumberFormat("0.00E+00;[Red](0.###E+00)").Color(global::OfficeIMO.OfficeColor.Parse("0000FF"));
         if (merged) sheet.Range("A1:B1").Merge();
         using var saved = new MemoryStream(); workbook.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);

@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("StyleParent");
-                    sheet.Cell(1, 1).SetValue(45291d);
+                    sheet.Cell(1, 1).Value(45291d);
 
                     uint childFormatIndex = 0;
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("StyledBlank");
-                    sheet.Cell(2, 2).SetValue("temporary");
+                    sheet.Cell(2, 2).Value("temporary");
 
                     uint blankStyleIndex = 0;
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("EmptyString");
-                    sheet.Cell(2, 2).SetValue("temporary");
+                    sheet.Cell(2, 2).Value("temporary");
 
                     uint blankStyleIndex = 0;
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {

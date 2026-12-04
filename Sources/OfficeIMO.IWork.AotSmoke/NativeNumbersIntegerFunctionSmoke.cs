@@ -24,7 +24,7 @@ internal static class NativeNumbersIntegerFunctionSmoke {
         Require(reopened.Calculate() == 39 && reopened.Sheets[0].Cell(2, 7).GetValue<double>() == 12
             && reopened.Sheets[0].Cell(2, 8).GetValue<double>() == 360,
             "Qualified integer literals and numeric references did not recalculate after save/reopen.");
-        reopened.Sheets[0].Cell(2, 2).SetValue(30d);
+        reopened.Sheets[0].Cell(2, 2).Value(30d);
         reopened.Calculate(); Require(reopened.Sheets[0].Cell(2, 5).GetValue<double>() == 6
             && reopened.Sheets[0].Cell(2, 6).GetValue<double>() == 180,
             "Edited integer operands did not reach the shared evaluator.");
@@ -39,12 +39,12 @@ internal static class NativeNumbersIntegerFunctionSmoke {
             "Shared integer evaluation disagrees with the fresh Excel reference.");
         using var bounds = ExcelDocument.Create();
         ExcelSheet guard = bounds.AddSheet("Qualified inputs");
-        guard.Cell(1, 4).SetValue(42d); guard.Cell(1, 4).SetFormula("IFERROR(LCM(1E20,OFFSET(A1,-1,0)),99)");
-        guard.Cell(2, 4).SetValue(42d); guard.Cell(2, 4).SetFormula("GCD(A1:A100000,B1)");
-        guard.Cell(3, 4).SetFormula("IFERROR(SUM(OFFSET(A1,-1,0)),99)");
-        guard.Cell(4, 4).SetValue(42d); guard.Cell(4, 4).SetFormula("IFERROR(COUNTIFS(OFFSET(A1,-1,0),UNKNOWN()+1),99)");
-        guard.Cell(1, 1).SetValue(1d); guard.Cell(1, 2).SetValue(10d);
-        guard.Cell(5, 4).SetFormula("IFNA(XLOOKUP(2,A1:A1,B1:B1,,0,-1),99)");
+        guard.Cell(1, 4).Value(42d); guard.Cell(1, 4).Formula("IFERROR(LCM(1E20,OFFSET(A1,-1,0)),99)");
+        guard.Cell(2, 4).Value(42d); guard.Cell(2, 4).Formula("GCD(A1:A100000,B1)");
+        guard.Cell(3, 4).Formula("IFERROR(SUM(OFFSET(A1,-1,0)),99)");
+        guard.Cell(4, 4).Value(42d); guard.Cell(4, 4).Formula("IFERROR(COUNTIFS(OFFSET(A1,-1,0),UNKNOWN()+1),99)");
+        guard.Cell(1, 1).Value(1d); guard.Cell(1, 2).Value(10d);
+        guard.Cell(5, 4).Formula("IFNA(XLOOKUP(2,A1:A1,B1:B1,,0,-1),99)");
         Require(bounds.Calculate() == 2 && guard.TryGetCachedFormulaValue(1, 4, out string? unsupported) && unsupported == "42"
             && guard.TryGetCachedFormulaValue(2, 4, out string? overBudget) && overBudget == "42"
             && guard.TryGetCachedFormulaValue(3, 4, out string? referenceError) && referenceError == "99"

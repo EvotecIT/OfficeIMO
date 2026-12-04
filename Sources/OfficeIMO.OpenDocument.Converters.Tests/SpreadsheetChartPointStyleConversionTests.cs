@@ -142,7 +142,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         var data = new OfficeChartData(new[] { "A", "B" },
             new[] { new OfficeSeries("Values", new[] { 3d, 4d }) });
         sheet.AddChart(sourceType, data, new ExcelChartOptions { Row = 2, Column = 4 })
-            .SetRadialLayout(new OfficeChartRadialLayout(
+            .RadialLayout(new OfficeChartRadialLayout(
                 sourceType == OfficeChartType.Pie ? 45 : 0,
                 sourceType == OfficeChartType.Doughnut ? 65 : 50));
 
@@ -458,7 +458,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
     public void TransparentExcelPointReportsChartLossWithoutAbortingWorkbook() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Summary");
-        sheet.Cell(1, 1).SetValue("Retained cell");
+        sheet.Cell(1, 1).Value("Retained cell");
         var data = new OfficeChartData(new[] { "Pass", "Fail", "Unknown" },
             new[] { new OfficeSeries("Status", new[] { 3d, 4d, 5d })
                 .WithPointStyles(new OfficeChartPointStyle?[] {

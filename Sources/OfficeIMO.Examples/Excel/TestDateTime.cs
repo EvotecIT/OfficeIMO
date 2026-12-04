@@ -13,21 +13,21 @@ namespace OfficeIMO.Examples.Excel {
                 DateTime testDate = new DateTime(2024, 12, 25, 14, 30, 0);
                 
                 // Direct DateTime call
-                sheet.Cell(1, 1).SetValue("Direct DateTime:");
-                sheet.Cell(1, 2).SetValue(testDate);
+                sheet.Cell(1, 1).Value("Direct DateTime:");
+                sheet.Cell(1, 2).Value(testDate);
                 
                 // Through object
-                sheet.Cell(2, 1).SetValue("Through object:");
+                sheet.Cell(2, 1).Value("Through object:");
                 object objDate = testDate;
-                sheet.Cell(2, 2).SetValue(objDate);
+                sheet.Cell(2, 2).Value(objDate);
                 
                 // Through Cell method
-                sheet.Cell(3, 1).SetValue("Through Cell:");
-                sheet.Cell(3, 2).SetValue(testDate);
+                sheet.Cell(3, 1).Value("Through Cell:");
+                sheet.Cell(3, 2).Value(testDate);
                 
                 // With explicit format
-                sheet.Cell(4, 1).SetValue("With format:");
-                sheet.Cell(4, 2).SetValue(testDate).SetNumberFormat("yyyy-MM-dd");
+                sheet.Cell(4, 1).Value("With format:");
+                sheet.Cell(4, 2).Value(testDate).NumberFormat("yyyy-MM-dd");
                 
                 document.Save();
                 

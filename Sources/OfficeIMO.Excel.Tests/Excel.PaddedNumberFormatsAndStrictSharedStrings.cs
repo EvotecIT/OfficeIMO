@@ -13,7 +13,7 @@ public sealed class ExcelPaddedNumberFormatsAndStrictSharedStringsTests {
         byte[] xlsx;
         using (ExcelDocument document = ExcelDocument.Create()) {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(12.5).SetNumberFormat("0.000");
+            sheet.Cell(1, 1).Value(12.5).NumberFormat("0.000");
             xlsx = document.ToBytes();
         }
         xlsx = PackageEntries.Rewrite(xlsx, "xl/styles.xml", xml => {

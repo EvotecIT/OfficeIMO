@@ -130,7 +130,7 @@ internal sealed class ExcelSheetsLane : ExcelEditLane {
 
     protected override void Edit(ExcelDocument document) {
         for (int i = 0; i < Units; i++) {
-            document.AddSheet($"Sheet{i}").Cell(1, 1).SetValue(i);
+            document.AddSheet($"Sheet{i}").Cell(1, 1).Value(i);
         }
     }
 
@@ -144,7 +144,7 @@ internal sealed class ExcelNamedRangesLane : ExcelEditLane {
     protected override void Edit(ExcelDocument document) {
         ExcelSheet sheet = document.AddSheet("Data");
         for (int i = 0; i < Units; i++) {
-            sheet.Cell(i + 1, 1).SetValue(i);
+            sheet.Cell(i + 1, 1).Value(i);
             document.SetNamedRange($"Name{i}", $"'Data'!$A${i + 1}", scope: null, save: false);
         }
     }
@@ -160,10 +160,10 @@ internal sealed class ExcelTablesLane : ExcelEditLane {
         ExcelSheet sheet = document.AddSheet("Data");
         for (int i = 0; i < Units; i++) {
             int top = 3 * i + 1;
-            sheet.Cell(top, 1).SetValue("Key");
-            sheet.Cell(top, 2).SetValue("Value");
-            sheet.Cell(top + 1, 1).SetValue(i);
-            sheet.Cell(top + 1, 2).SetValue("v");
+            sheet.Cell(top, 1).Value("Key");
+            sheet.Cell(top, 2).Value("Value");
+            sheet.Cell(top + 1, 1).Value(i);
+            sheet.Cell(top + 1, 2).Value("v");
             sheet.AddTable($"A{top}:B{top + 1}", true, $"Table{i}");
         }
     }
@@ -178,7 +178,7 @@ internal sealed class ExcelCommentsLane : ExcelEditLane {
     protected override void Edit(ExcelDocument document) {
         ExcelSheet sheet = document.AddSheet("Data");
         for (int i = 0; i < Units; i++) {
-            sheet.Cell(i + 1, 1).SetValue(i);
+            sheet.Cell(i + 1, 1).Value(i);
             sheet.SetComment(i + 1, 1, $"Comment {i}");
         }
     }

@@ -14,14 +14,14 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("XlmInfo");
 
-                    sheet.Cell(1, 1).SetValue("ChartItem");
-                    sheet.Cell(1, 1).SetFormula("GET.CHART.ITEM(1)");
-                    sheet.Cell(2, 1).SetValue("ObjectInfo");
-                    sheet.Cell(2, 1).SetFormula("GET.OBJECT(1)");
-                    sheet.Cell(3, 1).SetValue("TextBox");
-                    sheet.Cell(3, 1).SetFormula("TEXT.BOX(\"Caption\")");
-                    sheet.Cell(4, 1).SetValue(2d);
-                    sheet.Cell(4, 1).SetFormula("EVALUATE(\"1+1\")");
+                    sheet.Cell(1, 1).Value("ChartItem");
+                    sheet.Cell(1, 1).Formula("GET.CHART.ITEM(1)");
+                    sheet.Cell(2, 1).Value("ObjectInfo");
+                    sheet.Cell(2, 1).Formula("GET.OBJECT(1)");
+                    sheet.Cell(3, 1).Value("TextBox");
+                    sheet.Cell(3, 1).Formula("TEXT.BOX(\"Caption\")");
+                    sheet.Cell(4, 1).Value(2d);
+                    sheet.Cell(4, 1).Formula("EVALUATE(\"1+1\")");
 
                     document.Save(xlsOutputPath);
                 }

@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel {
     /// Tracks workbook custom document properties and marks the owning document dirty when callers mutate the collection directly.
     /// Property values remain associated with the collection across saves until removed or replaced by the caller.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelCustomDocumentPropertyCollection : IDictionary<string, ExcelCustomProperty>, IReadOnlyDictionary<string, ExcelCustomProperty> {
         private readonly Dictionary<string, ExcelCustomProperty> _properties;
         private Action? _changed;

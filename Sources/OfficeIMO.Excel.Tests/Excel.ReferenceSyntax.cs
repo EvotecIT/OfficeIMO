@@ -137,9 +137,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaInspection_ReportsExplicitLifecycleAndArrayStates() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(2);
-            sheet.Cell(1, 2).SetFormula("A1*2");
-            sheet.Cell(1, 3).SetFormula("UNSUPPORTED(A1)");
+            sheet.Cell(1, 1).Value(2);
+            sheet.Cell(1, 2).Formula("A1*2");
+            sheet.Cell(1, 3).Formula("UNSUPPORTED(A1)");
             sheet.SetArrayFormula("D1:D2", "A1:A2*2");
 
             ExcelFormulaCellInfo deferred = sheet.GetFormulaCells().Single(item => item.CellReference == "B1");
@@ -207,9 +207,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(1, 1).SetFormula("SUM(B1:B4)");
-            data.Cell(2, 1).SetFormula("IF(B2>0,\"SUM(B3)\",0)");
-            summary.Cell(1, 1).SetFormula("_xlfn.XLOOKUP(A1,'Data'!B1:B4,'Data'!C1:C4)");
+            data.Cell(1, 1).Formula("SUM(B1:B4)");
+            data.Cell(2, 1).Formula("IF(B2>0,\"SUM(B3)\",0)");
+            summary.Cell(1, 1).Formula("_xlfn.XLOOKUP(A1,'Data'!B1:B4,'Data'!C1:C4)");
 
             Assert.Single(data.SearchFormulas(new ExcelFormulaSearchOptions { Function = "SUM" }));
             Assert.Equal(2, data.SearchFormulas(new ExcelFormulaSearchOptions { Text = "B" }).Count);
@@ -224,8 +224,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaSearch_DistinguishesExternalWorkbookQualifiers() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula("[BookA.xlsx]Data!B2");
-            sheet.Cell(2, 1).SetFormula("[BookB.xlsx]Data!B2");
+            sheet.Cell(1, 1).Formula("[BookA.xlsx]Data!B2");
+            sheet.Cell(2, 1).Formula("[BookB.xlsx]Data!B2");
 
             ExcelFormulaCellInfo match = Assert.Single(document.SearchFormulas(
                 new ExcelFormulaSearchOptions { Reference = "[BookA.xlsx]Data!B2" }));
@@ -239,9 +239,9 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             document.AddSheet("SUM(A1)");
             document.AddSheet("SUM('A1')");
-            sheet.Cell(1, 1).SetFormula("SUM(B1:B2)");
-            sheet.Cell(2, 1).SetFormula("'SUM(A1)'!B1");
-            sheet.Cell(3, 1).SetFormula("'SUM(''A1'')'!B1");
+            sheet.Cell(1, 1).Formula("SUM(B1:B2)");
+            sheet.Cell(2, 1).Formula("'SUM(A1)'!B1");
+            sheet.Cell(3, 1).Formula("'SUM(''A1'')'!B1");
 
             ExcelFormulaCellInfo textMatch = Assert.Single(sheet.SearchFormulas(
                 new ExcelFormulaSearchOptions { Text = "=SUM(B1:B2)" }));

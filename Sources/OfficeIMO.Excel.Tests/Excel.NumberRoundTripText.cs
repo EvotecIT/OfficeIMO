@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel.Tests {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int index = 0; index < RoundTripSensitiveNumbers.Length; index++) {
-                    sheet.Cell(index + 1, 1).SetValue(RoundTripSensitiveNumbers[index]);
+                    sheet.Cell(index + 1, 1).Value(RoundTripSensitiveNumbers[index]);
                 }
                 document.Save();
             }

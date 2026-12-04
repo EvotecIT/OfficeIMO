@@ -22,13 +22,13 @@ public sealed class ExcelLegacyCellEditingTests {
         var sheet = document.Sheets[0];
         string deletedAddress = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).First(cell => cell.Reference != "A1" && cell.CellFormula == null).Reference!;
         ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == deletedAddress).Remove();
-        sheet.Cell(1, 1).SetValue(3.141592653589793D);
-        sheet.Cell(200, 3).SetValue(true);
-        sheet.Cell(201, 3).SetValue("Added Unicode Łódź value");
-        sheet.Cell(200, 4).SetFormula("1+2");
+        sheet.Cell(1, 1).Value(3.141592653589793D);
+        sheet.Cell(200, 3).Value(true);
+        sheet.Cell(201, 3).Value("Added Unicode Łódź value");
+        sheet.Cell(200, 4).Formula("1+2");
         sheet.RecalculateSupportedFormulas();
-        sheet.Cell(201, 3).SetBold();
-        sheet.Cell(202, 3).SetValue("removed cell");
+        sheet.Cell(201, 3).Bold();
+        sheet.Cell(202, 3).Value("removed cell");
         ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "C202").Remove();
         byte[] saved = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
         using var reloaded = ExcelDocument.Load(new MemoryStream(saved));
@@ -50,12 +50,12 @@ public sealed class ExcelLegacyCellEditingTests {
     }
     [Fact]
     public void Repeated_native_load_edit_save_cycles_reuse_existing_format_records() {
-        using var seed = ExcelDocument.Create(); seed.AddSheet("Data").Cell(1, 1).SetValue("Native format reuse");
+        using var seed = ExcelDocument.Create(); seed.AddSheet("Data").Cell(1, 1).Value("Native format reuse");
         byte[] bytes = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }); int firstCount = 0, firstReferences = 0, firstBooks = 0;
         for (int iteration = 0; iteration < 5; iteration++) {
             using var document = ExcelDocument.Load(new MemoryStream(bytes));
-            document.Sheets[0].Cell(200 + iteration, 1).SetValue(3.141592653589793D);
-            document.Sheets[0].Cell(200 + iteration, 2).SetFormula("'Data'!A" + (200 + iteration) + "+1");
+            document.Sheets[0].Cell(200 + iteration, 1).Value(3.141592653589793D);
+            document.Sheets[0].Cell(200 + iteration, 2).Formula("'Data'!A" + (200 + iteration) + "+1");
             document.Sheets[0].RecalculateSupportedFormulas();
             bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
             int count = LegacyXlsWorkbook.Load(new MemoryStream(bytes)).CellFormats.Count;
@@ -72,13 +72,13 @@ public sealed class ExcelLegacyCellEditingTests {
     [Fact]
     public void New_RGB_styles_reuse_only_unreferenced_native_palette_slots() {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Original"); sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
+        sheet.Cell(1, 1).Value("Original"); sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
         byte[] bytes = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
         for (int iteration = 0; iteration < 3; iteration++) {
             using var document = ExcelDocument.Load(new MemoryStream(bytes));
-            document.Sheets[0].Cell(2, 1).SetValue("New color");
-            document.Sheets[0].Cell(2, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#123456"));
-            document.Sheets[0].Cell(2, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("#654321"));
+            document.Sheets[0].Cell(2, 1).Value("New color");
+            document.Sheets[0].Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#123456"));
+            document.Sheets[0].Cell(2, 1).Color(global::OfficeIMO.OfficeColor.Parse("#654321"));
             bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });
             using var loaded = ExcelDocument.Load(new MemoryStream(bytes));
             Assert.Equal("FFABCDEF", loaded.Sheets[0].Cell(1, 1).GetStyle().FillColorArgb);

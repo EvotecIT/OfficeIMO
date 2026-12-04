@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
         public void Test_InCellImageMutations_InvalidateFormulaAndTextCaches() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.Cell(1, 1).SetValue("Header");
-            sheet.Cell(2, 1).SetFormula("A1");
+            sheet.Cell(1, 1).Value("Header");
+            sheet.Cell(2, 1).Formula("A1");
             ExcelGridCell formulaCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "A2");
             formulaCell.ValueText = "Header";

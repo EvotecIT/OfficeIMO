@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_PreflightsCustomSheetViewRowBreaks() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(1, 1).SetValue("keep");
+            source.AddSheet("Data").Cell(1, 1).Value("keep");
             using var document = SdkPackageSnapshot.EditAndLoad(source, package =>
                 package.WorkbookPart!.WorksheetParts.Single().Worksheet.Append(new CustomSheetViews(
                     new CustomSheetView(
@@ -61,9 +61,9 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RemapsOffice2010SortConditions() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(1, 1).SetValue("Value");
-            sourceSheet.Cell(2, 1).SetValue(1);
-            sourceSheet.Cell(3, 1).SetValue(2);
+            sourceSheet.Cell(1, 1).Value("Value");
+            sourceSheet.Cell(2, 1).Value(1);
+            sourceSheet.Cell(3, 1).Value(2);
             sourceSheet.Range("A1:A3").AutoFilter();
             using var document = SdkPackageSnapshot.EditAndLoad(source, package =>
                 package.WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<AutoFilter>()!.Append(
@@ -81,8 +81,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_InvalidatesExtendedChartDimensionCaches() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(2, 1).SetValue(1);
-            sourceSheet.Cell(3, 1).SetValue(2);
+            sourceSheet.Cell(2, 1).Value(1);
+            sourceSheet.Cell(3, 1).Value(2);
             using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 DrawingsPart drawingsPart = package.WorkbookPart!.WorksheetParts.Single().AddNewPart<DrawingsPart>();
                 drawingsPart.WorksheetDrawing = new Xdr.WorksheetDrawing();
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
                     drawing.Append(new AlternateContent(choice, new AlternateContentFallback(fallbackAnchor)));
                 });
                 ExcelSheet sheet = document[sheetName];
-                sheet.Cell("A5").SetValue(123);
+                sheet.Cell("A5").Value(123);
 
                 if (fallbackOverflows) {
                     InvalidOperationException error = Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(5, 2));

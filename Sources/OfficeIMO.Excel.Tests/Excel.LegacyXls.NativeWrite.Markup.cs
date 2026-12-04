@@ -43,8 +43,8 @@ public partial class Excel {
     [Fact]
     public void LegacyXls_NativeSave_RejectsProcessingInstructionsInSortState() {
         AssertNativeXlsSaveNotSupportedAfterPackageEdit("sort states", sheet => {
-            sheet.Cell(1, 1).SetValue("Sort key");
-            sheet.Cell(2, 1).SetValue(1);
+            sheet.Cell(1, 1).Value("Sort key");
+            sheet.Cell(2, 1).Value(1);
         }, package => {
             var sort = new SortState(new SortCondition { Reference = "A2:A2" }) { Reference = "A1:A2" };
             sort.Append(new OpenXmlMiscNode(XmlNodeType.ProcessingInstruction, "<?keep sort?>"));
@@ -57,7 +57,7 @@ public partial class Excel {
     [InlineData(true)]
     public void LegacyXls_NativeSave_RejectsProcessingInstructionsInRichText(bool inFontProperties) {
         AssertNativeXlsSaveNotSupported(inFontProperties ? "font properties" : "rich-text cell run metadata", (_, sheet) => {
-            sheet.Cell(1, 1).SetValue("Text");
+            sheet.Cell(1, 1).Value("Text");
             ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
             var properties = new RunProperties(new Bold());
             var run = new Run(properties, new Text("Text"));
@@ -72,7 +72,7 @@ public partial class Excel {
     [Fact]
     public void LegacyXls_NativeSave_RejectsOversizedUnreferencedSharedString() {
         using var created = ExcelDocument.Create();
-        created.AddSheet("Data").Cell(1, 1).SetValue("Text");
+        created.AddSheet("Data").Cell(1, 1).Value("Text");
         using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
             WorkbookPart workbookPart = package.WorkbookPart!;
             SharedStringTablePart part = workbookPart.SharedStringTablePart ?? workbookPart.AddNewPart<SharedStringTablePart>();
@@ -99,7 +99,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsChildMarkupInCellScalars(bool formula, bool duplicate) {
         string kind = formula ? "formula" : "value";
         AssertNativeXlsSaveNotSupported($"cell {kind} at A1", (_, sheet) => {
-            sheet.Cell(1, 1).SetValue(1);
+            sheet.Cell(1, 1).Value(1);
             SetMalformedLegacyXlsScalar(GetLegacyXlsMarkupCell(sheet), formula, duplicate);
         });
     }
@@ -107,7 +107,7 @@ public partial class Excel {
     [Fact]
     public void LegacyXls_NativeSave_RejectsChildMarkupWhenPreservingNativeCells() {
         using var source = ExcelDocument.Create();
-        source.AddSheet("Data").Cell(1, 1).SetValue(1);
+        source.AddSheet("Data").Cell(1, 1).Value(1);
         using var input = new MemoryStream(source.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
         using var document = ExcelDocument.Load(input);
         SetMalformedLegacyXlsScalar(GetLegacyXlsMarkupCell(document.Sheets[0]), formula: false);
@@ -135,7 +135,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsOpaqueMarkupInUntypedCellScalars(bool formula, XmlNodeType nodeType) {
         string kind = formula ? "formula" : "value";
         AssertNativeXlsSaveNotSupported($"cell {kind} at A1", (_, sheet) => {
-            sheet.Cell(1, 1).SetValue(1);
+            sheet.Cell(1, 1).Value(1);
             ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
             string name = formula ? "f" : "v";
             string markup = nodeType == XmlNodeType.Comment ? "<!--keep scalar-->" : "<?keep scalar?>";
@@ -149,7 +149,7 @@ public partial class Excel {
     [InlineData(null)]
     [InlineData("invalid-size")]
     public void LegacyXls_NativeSave_RejectsMalformedFontSize(string? sizeValue) {
-        AssertNativeXlsSaveNotSupportedAfterPackageEdit("cell font sizes that are not numbers", sheet => sheet.Cell(1, 1).SetValue("Font"), package => {
+        AssertNativeXlsSaveNotSupportedAfterPackageEdit("cell font sizes that are not numbers", sheet => sheet.Cell(1, 1).Value("Font"), package => {
             Stylesheet styles = LegacyXlsMarkupStyles(package);
             Font font = styles.Fonts!.Elements<Font>().First();
             var size = new FontSize();
@@ -167,7 +167,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedStyleReferences(string attribute, bool inherited) {
         uint styleIndex = 0;
         AssertNativeXlsSaveNotSupportedAfterPackageEdit($"{attribute} '-1'", sheet => {
-            sheet.Cell(1, 1).SetValue("Style").SetFontFamily("Arial");
+            sheet.Cell(1, 1).Value("Style").FontFamily("Arial");
             styleIndex = GetLegacyXlsMarkupCell(sheet).StyleIndex!.Value;
         }, package => {
             Stylesheet styles = LegacyXlsMarkupStyles(package);
@@ -183,7 +183,7 @@ public partial class Excel {
 
     [Fact]
     public void LegacyXls_NativeSave_RejectsMalformedParentFormatOnUntypedStyle() {
-        AssertNativeXlsSaveNotSupportedAfterPackageEdit("xfId '-1' for Open XML style index 0", sheet => sheet.Cell(1, 1).SetValue(1), package => {
+        AssertNativeXlsSaveNotSupportedAfterPackageEdit("xfId '-1' for Open XML style index 0", sheet => sheet.Cell(1, 1).Value(1), package => {
             Stylesheet styles = LegacyXlsMarkupStyles(package);
             var format = new OpenXmlUnknownElement("x", "xf", styles.NamespaceUri);
             format.SetAttribute(new OpenXmlAttribute("xfId", string.Empty, "-1"));
@@ -198,7 +198,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedAlignmentValues(string attribute) {
         uint styleIndex = 0;
         AssertNativeXlsSaveNotSupportedAfterPackageEdit($"{attribute} '-1' for Open XML style index", sheet => {
-            sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
+            sheet.Cell(1, 1).Value("Alignment").FontFamily("Arial");
             styleIndex = GetLegacyXlsMarkupCell(sheet).StyleIndex!.Value;
         }, package => {
             Stylesheet styles = LegacyXlsMarkupStyles(package);
@@ -212,7 +212,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedCellStyleIndex() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(1);
+        sheet.Cell(1, 1).Value(1);
         GetLegacyXlsMarkupCell(sheet)
             .Markup.SetAttribute("s", "-1");
 
@@ -225,7 +225,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedIndexedFontColor() {
         uint styleIndex = 0;
         AssertNativeXlsSaveNotSupportedAfterPackageEdit("indexed", sheet => {
-            sheet.Cell(1, 1).SetValue("Font").SetFontFamily("Arial");
+            sheet.Cell(1, 1).Value("Font").FontFamily("Arial");
             styleIndex = GetLegacyXlsMarkupCell(sheet).StyleIndex!.Value;
         }, package => {
             Stylesheet styles = LegacyXlsMarkupStyles(package);
@@ -243,7 +243,7 @@ public partial class Excel {
     [InlineData(true)]
     public void LegacyXls_NativeSave_RejectsChildMarkupInTextElements(bool rich) {
         AssertNativeXlsSaveNotSupported("text element", (_, sheet) => {
-            sheet.Cell(1, 1).SetValue("Text");
+            sheet.Cell(1, 1).Value("Text");
             ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
             cell.ValueType = ExcelCellValueType.InlineString;
             ExcelGridMarkup.ClearChildren(cell.Markup);
@@ -258,8 +258,8 @@ public partial class Excel {
     public void LegacyXls_NativeSave_EmptyCellTypeKeepsNumericValues(bool formula) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(42d);
-        if (formula) sheet.Cell(1, 1).SetFormula("40+2");
+        sheet.Cell(1, 1).Value(42d);
+        if (formula) sheet.Cell(1, 1).Formula("40+2");
         ExcelGridCell cell = GetLegacyXlsMarkupCell(sheet);
         cell.ValueText = "42";
         cell.Markup.SetAttribute("t", string.Empty);
@@ -281,7 +281,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsUnrecognizedCellType() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(42d);
+        sheet.Cell(1, 1).Value(42d);
         GetLegacyXlsMarkupCell(sheet).Markup.SetAttribute("t", "unknown");
 
         var error = Assert.Throws<FormatException>(() => LegacyXlsWriter.WriteWorkbook(document));
@@ -294,7 +294,7 @@ public partial class Excel {
     public void LegacyXls_NativeSave_RejectsMalformedAlignmentFlags(string name) {
         using var created = ExcelDocument.Create();
         ExcelSheet sheet = created.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Alignment").SetFontFamily("Arial");
+        sheet.Cell(1, 1).Value("Alignment").FontFamily("Arial");
         uint styleIndex = GetLegacyXlsMarkupCell(sheet).StyleIndex!.Value;
         using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
             var format = LegacyXlsMarkupStyles(package).CellFormats!.Elements<CellFormat>().ElementAt((int)styleIndex);
@@ -306,7 +306,7 @@ public partial class Excel {
 
     [Fact]
     public void LegacyXls_NativeSave_RejectsMalformedCalculationIterationCount() {
-        AssertNativeXlsSaveNotSupportedAfterPackageEdit("workbook calculation properties", sheet => sheet.Cell(1, 1).SetValue(1), package => {
+        AssertNativeXlsSaveNotSupportedAfterPackageEdit("workbook calculation properties", sheet => sheet.Cell(1, 1).Value(1), package => {
             var calculation = package.WorkbookPart!.Workbook.CalculationProperties ??= new CalculationProperties();
             calculation.SetAttribute(new OpenXmlAttribute("iterateCount", string.Empty, "-1"));
         });

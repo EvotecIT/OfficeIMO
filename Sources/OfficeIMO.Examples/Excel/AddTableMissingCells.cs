@@ -11,8 +11,8 @@ namespace OfficeIMO.Examples.Excel {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
                 // intentionally leave row 2 cells empty
                 sheet.AddTable("A1:B2", true, "MyTable", ExcelTableStyle.TableStyleMedium9);
                 document.Save();

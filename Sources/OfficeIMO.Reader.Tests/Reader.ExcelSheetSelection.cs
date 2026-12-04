@@ -20,8 +20,8 @@ public sealed class ReaderExcelSheetSelectionTests {
         string path = Path.Combine(Path.GetTempPath(), "reader-sheet-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (var document = ExcelDocument.Create()) {
-                document.AddSheet("First").Cell(1, 1).SetValue("Excluded first value");
-                document.AddSheet("2").Cell(1, 1).SetValue("Selected second value");
+                document.AddSheet("First").Cell(1, 1).Value("Excluded first value");
+                document.AddSheet("2").Cell(1, 1).Value("Selected second value");
                 document.Save(path);
             }
             var options = new ReaderOptions { Projection = projection };
@@ -64,8 +64,8 @@ public sealed class ReaderExcelSheetSelectionTests {
         format.SheetNumber = 1;
         foreach (string selectedName in new[] { "2", "Evidence" }) {
             using var document = ExcelDocument.Create();
-            document.AddSheet("First").Cell(1, 1).SetValue("Excluded");
-            document.AddSheet(selectedName).Cell(1, 1).SetValue("Selected");
+            document.AddSheet("First").Cell(1, 1).Value("Excluded");
+            document.AddSheet(selectedName).Cell(1, 1).Value("Selected");
             var result = reader.ReadDocument(document.ToBytes(), "source.xlsx");
             Assert.NotEmpty(result.Chunks);
             Assert.All(result.Chunks, chunk => Assert.Equal(selectedName, chunk.Location!.Sheet));
@@ -75,7 +75,7 @@ public sealed class ReaderExcelSheetSelectionTests {
     [Fact]
     public void APositionOutsideTheWorkbookFailsInsteadOfReadingAllSheets() {
         using var document = ExcelDocument.Create();
-        document.AddSheet("Evidence").Cell(1, 1).SetValue("Keep private");
+        document.AddSheet("Evidence").Cell(1, 1).Value("Keep private");
         var format = new ReaderExcelOptions { SheetNumber = 2 };
         Assert.Throws<ArgumentOutOfRangeException>(() => document.ReadDocument("source.xlsx", formatOptions: format));
         Assert.Equal(2, format.SheetNumber);
@@ -88,8 +88,8 @@ public sealed class ReaderExcelSheetSelectionTests {
         using var document = ExcelDocument.Create();
         foreach (string name in new[] { "Other", "Evidence" }) {
             ExcelSheet sheet = document.AddSheet(name);
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetFormula("A1*2");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Formula("A1*2");
             sheet.SetHyperlink(3, 1, "https://example.test/" + name, display: name);
             sheet.SetComment(4, 1, name + " note");
         }

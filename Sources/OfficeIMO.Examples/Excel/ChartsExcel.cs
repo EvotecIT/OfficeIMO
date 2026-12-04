@@ -44,29 +44,29 @@ namespace OfficeIMO.Examples.Excel {
                 var comboChart = sheet.AddChart(OfficeChartType.ColumnClustered, comboData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Sales vs Trend" });
                 comboChart.ApplyStylePreset()
                           .SetSeriesMarker(1, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), lineColor: OfficeColor.Parse("4472C4"));
-                comboChart.SetValueAxisNumberFormat("#,##0", sourceLinked: false, axisGroup: OfficeChartAxisGroup.Secondary)
+                comboChart.ValueAxisNumberFormat("#,##0", sourceLinked: false, axisGroup: OfficeChartAxisGroup.Secondary)
                           .SetSeriesDataLabels(1, showValue: true, position: OfficeChartDataLabelPosition.Top, numberFormat: "#,##0")
                           .SetSeriesDataLabelTextStyle(1, fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("1F4E79"))
                           .SetSeriesDataLabelShapeStyle(1, fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5));
                 comboChart.SetSeriesDataLabelLeaderLines(1, showLeaderLines: true, lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5));
                 comboChart.SetLegend(OfficeChartLegendPosition.Right)
-                          .SetTitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("1F4E79"))
-                          .SetLegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
-                          .SetCategoryAxisTitle("Quarter")
-                          .SetValueAxisTitle("Revenue")
-                          .SetCategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true)
-                          .SetValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
-                          .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
-                          .SetCategoryAxisLabelRotation(45)
+                          .TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("1F4E79"))
+                          .LegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
+                          .CategoryAxisTitle("Quarter")
+                          .ValueAxisTitle("Revenue")
+                          .CategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true)
+                          .ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
+                          .ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
+                          .CategoryAxisLabelRotation(45)
                           .SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low);
-                comboChart.SetCategoryAxisReverseOrder()
-                          .SetValueAxisScale(minimum: 0, maximum: 40000, majorUnit: 10000, minorUnit: 5000);
-                comboChart.SetValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
-                          .SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum)
-                          .SetValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
-                          .SetValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
-                comboChart.SetChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1))
-                          .SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("BFBFBF"), lineWidth: OfficeLength.Points(0.75));
+                comboChart.CategoryAxisReverseOrder()
+                          .ValueAxisScale(minimum: 0, maximum: 40000, majorUnit: 10000, minorUnit: 5000);
+                comboChart.ValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
+                          .CategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum)
+                          .ValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
+                          .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
+                comboChart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1))
+                          .PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("BFBFBF"), lineWidth: OfficeLength.Points(0.75));
                 comboChart.SetSeriesTrendline(1, OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true,
                     lineColor: OfficeColor.Parse("A5A5A5"), lineWidth: OfficeLength.Points(1));
                 var labelTemplate = new ExcelChartDataLabelTemplate {
@@ -88,9 +88,9 @@ namespace OfficeIMO.Examples.Excel {
                     new[] { new ExcelChartSeries("Points", new[] { 2d, 4d, 3d, 5d }, OfficeChartType.Scatter) });
 
                 var scatterChart = sheet.AddChart(OfficeChartType.Scatter, scatterData, new OfficeIMO.Excel.ExcelChartOptions { Row = 22, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Scatter Sample" });
-                scatterChart.SetScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true);
-                scatterChart.SetScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
-                scatterChart.SetScatterYAxisCrossing(OfficeChartAxisCrossingPosition.Minimum, crossesAt: 2d);
+                scatterChart.ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true);
+                scatterChart.ScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
+                scatterChart.ScatterYAxisCrossing(OfficeChartAxisCrossingPosition.Minimum, crossesAt: 2d);
 
                 // Each chart starts on its own printed page; none is cut at an automatic row boundary.
                 foreach (int row in new[] { 21, 41, 61 }) sheet.AddManualRowPageBreak(row);

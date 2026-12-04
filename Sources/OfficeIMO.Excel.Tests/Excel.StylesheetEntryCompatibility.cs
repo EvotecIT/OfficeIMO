@@ -14,7 +14,7 @@ public sealed class ExcelStylesheetEntryCompatibilityTests {
         byte[] xlsx;
         using (ExcelDocument document = ExcelDocument.Create()) {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Initial").SetFillColor(OfficeColor.Parse("F4CCCC"));
+            sheet.Cell(1, 1).Value("Initial").FillColor(OfficeColor.Parse("F4CCCC"));
             sheet.DefineNamedStyle("Input", 1, 1);
             sheet.ApplyNamedStyle("Input", "B2:B2");
             xlsx = document.ToBytes();
@@ -29,7 +29,7 @@ public sealed class ExcelStylesheetEntryCompatibilityTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(xlsx));
         ExcelSheet data = reloaded["Data"];
-        data.Cell(1, 3).SetValue("Replacement").SetFillColor(OfficeColor.Parse("C6EFCE"));
+        data.Cell(1, 3).Value("Replacement").FillColor(OfficeColor.Parse("C6EFCE"));
         data.DefineNamedStyle("Input", 1, 3);
 
         Assert.EndsWith("C6EFCE", data.Cell(2, 2).GetStyle().FillPatternForegroundColorArgb, StringComparison.OrdinalIgnoreCase);

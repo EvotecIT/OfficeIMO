@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             AddFormulaName(document, "Guarded", "IFERROR(INDEX(Data!$A$1:$A$6,99),11)");
             AddFormulaName(document, "Textual", "CONCAT(\"Rate=\",Rate)");
             AddFormulaName(document, "Generated", "SEQUENCE(3,2)");
-            report.Cell(1, 1).SetFormula(formula);
+            report.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(report, 1, 1, expected);
             Assert.True(Assert.Single(report.InspectFormulas().Formulas).IsSupportedByOfficeIMO, caseId);
@@ -39,10 +39,10 @@ namespace OfficeIMO.Tests {
             var data = CreateLookupModeSheet(document);
             var report = document.AddSheet("Report");
             AddFormulaName(document, "Total", "SUM(Data!$A$1:$A$6)");
-            report.Cell(1, 1).SetFormula("Total*2");
+            report.Cell(1, 1).Formula("Total*2");
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(report, 1, 1, "340");
-            data.Cell(6, 1).SetValue(60d);
+            data.Cell(6, 1).Value(60d);
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(report, 1, 1, "360");
             Assert.Single(document.SdkSnapshot().WorkbookPart!.Workbook.DefinedNames!.Elements<DefinedName>());
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("SUM(Data!$A$1:$A$6)*2", document.GetNamedRangeText("TOTAL"));
             data.SetNamedFormula("Rate", "5", save: false, hidden: true);
             report.SetNamedFormula("Rate", "7", save: false);
-            report.Cell(1, 1).SetFormula("Total+Rate+Data!Rate");
+            report.Cell(1, 1).Formula("Total+Rate+Data!Rate");
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(report, 1, 1, "352");
             using var saved = new MemoryStream();
@@ -85,13 +85,13 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_NameChangesInvalidateCachePreflightAndPersistDirtyState() {
             using var document = ExcelDocument.Create();
             var source = document.AddSheet("Data");
-            source.Cell(1, 1).SetValue(3d);
-            source.Cell(2, 1).SetValue(6d);
+            source.Cell(1, 1).Value(3d);
+            source.Cell(2, 1).Value(6d);
             var report = document.AddSheet("Report");
             document.SetNamedFormula("Rate", "1", save: false);
             document.SetNamedRange("Chosen", "Data!A1", save: false);
-            report.Cell(1, 1).SetFormula("Rate*2");
-            report.Cell(1, 2).SetFormula("Chosen");
+            report.Cell(1, 1).Formula("Rate*2");
+            report.Cell(1, 2).Formula("Chosen");
             Assert.Equal(2, document.Calculate());
             Assert.All(report.InspectFormulas().Formulas, formula => Assert.False(formula.IsDirty));
             Assert.True(document.InspectFeatures().Can(ExcelPreflightCapability.UseCachedFormulaValues));
@@ -123,18 +123,18 @@ namespace OfficeIMO.Tests {
         public void FormulaEvaluator_NamedArraySpillsRefreshTheirShape() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(2d);
+            sheet.Cell(1, 1).Value(2d);
             document.SetNamedFormula("Series", "SEQUENCE(Data!A1,2)", save: false);
-            sheet.Cell(1, 3).SetFormula("SUM(Series)");
+            sheet.Cell(1, 3).Formula("SUM(Series)");
             sheet.SetDynamicArrayFormula("D1", "Series");
             Assert.Equal(2, document.Calculate());
             AssertFormulaCache(sheet, 1, 3, "10");
             Assert.Equal(4d, sheet.Cell(2, 5).GetValue().Value);
-            sheet.Cell(1, 1).SetValue(3d);
+            sheet.Cell(1, 1).Value(3d);
             Assert.Equal(2, document.Calculate());
             AssertFormulaCache(sheet, 1, 3, "21");
             Assert.Equal(6d, sheet.Cell(3, 5).GetValue().Value);
-            sheet.Cell(1, 1).SetValue(1d);
+            sheet.Cell(1, 1).Value(1d);
             Assert.Equal(2, document.Calculate());
             AssertFormulaCache(sheet, 1, 3, "3");
             Assert.Null(sheet.Cell(3, 5).GetValue().Value);
@@ -146,9 +146,9 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Names");
             AddFormulaName(document, "CycleLeft", "CycleRight+1");
             AddFormulaName(document, "CycleRight", "CycleLeft+1");
-            sheet.Cell(1, 1).SetValue(42d);
-            sheet.Cell(1, 1).SetFormula("CycleLeft");
-            sheet.Cell(2, 1).SetFormula("2+5");
+            sheet.Cell(1, 1).Value(42d);
+            sheet.Cell(1, 1).Formula("CycleLeft");
+            sheet.Cell(2, 1).Formula("2+5");
             Assert.Equal(1, document.Calculate());
             AssertFormulaCache(sheet, 1, 1, "42");
             AssertFormulaCache(sheet, 2, 1, "7");

@@ -16,7 +16,7 @@ public partial class Excel {
         XNamespace spreadsheet = strict;
         using var input = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
-            document.AddSheet("Data").Cell(1, 1).SetValue(12.5).SetItalic();
+            document.AddSheet("Data").Cell(1, 1).Value(12.5).Italic();
             document.Save(input);
         }
 
@@ -31,7 +31,7 @@ public partial class Excel {
         using var saved = new MemoryStream();
         using (var document = ExcelDocument.Load(input)) {
             ExcelSheet sheet = document["Data"];
-            sheet.Cell(1, 1).SetFillColor(OfficeColor.Parse("#123456")).SetBold().SetWrapText().SetNumberFormat("0.000");
+            sheet.Cell(1, 1).FillColor(OfficeColor.Parse("#123456")).Bold().WrapText().NumberFormat("0.000");
             sheet.Range("A1:A1").ConditionalFormat().Formula("A1>0", fillColor: OfficeColor.Parse("#654321"));
             document.Save(saved);
         }

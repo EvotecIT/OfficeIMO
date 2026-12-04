@@ -394,7 +394,7 @@ public sealed class DrawingOfficePackageSecurityTests {
     private static byte[] CreateWorkbook() {
         using var output = new MemoryStream();
         using (ExcelDocument workbook = ExcelDocument.Create()) {
-            workbook.AddSheet("Data").Cell(1, 1).SetValue("safe");
+            workbook.AddSheet("Data").Cell(1, 1).Value("safe");
             workbook.Save(output);
         }
         return output.ToArray();

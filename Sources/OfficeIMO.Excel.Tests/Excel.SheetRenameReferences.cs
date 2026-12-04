@@ -18,10 +18,10 @@ namespace OfficeIMO.Tests {
             byte[] baseline;
             using (var document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Category");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("Label");
-                sheet.Cell(2, 2).SetValue(10);
+                sheet.Cell(1, 1).Value("Category");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("Label");
+                sheet.Cell(2, 2).Value(10);
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B2", new ExcelChartOptions { Row = 4, Column = 1 });
                 using ExcelDocument authored = SdkMarkupEdits.EditWorksheetAndLoad(document, "Data", worksheet => {
                     var chart = Assert.Single(worksheet.WorksheetPart!.DrawingsPart!.ChartParts);
@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
             byte[] saved;
             using (var document = ExcelDocument.Load(new MemoryStream(baseline))) {
                 document["Data"].Name = "Inputs";
-                document["Inputs"].Cell(7, 1).SetValue("Pending");
+                document["Inputs"].Cell(7, 1).Value("Pending");
                 saved = document.ToBytes(options);
             }
 
@@ -77,13 +77,13 @@ namespace OfficeIMO.Tests {
                     var data = document.AddSheet("Data", ExcelSheetNameValidationMode.Strict);
                     var summary = document.AddSheet("Summary", ExcelSheetNameValidationMode.Strict);
 
-                    data.Cell(1, 1).SetValue(42);
-                    summary.Cell(1, 1).SetFormula("SUM(Data!A1)");
+                    data.Cell(1, 1).Value(42);
+                    summary.Cell(1, 1).Formula("SUM(Data!A1)");
                     summary.SetInternalLink(2, 1, data, "A1", display: "Go");
 
                     document.SetNamedRange("GlobalData", "'Data'!A1:B2", save: false);
                     data.PageSetup.PrintArea = "A1:B2";
-                    data.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
+                    data.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: 1, lastColumn: 1);
 
                     data.Name = "Renamed";
                     document.Save(filePath);
@@ -126,12 +126,12 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data", ExcelSheetNameValidationMode.Strict);
 
-                    data.Cell(1, 1).SetValue("Month");
-                    data.Cell(1, 2).SetValue("Sales");
-                    data.Cell(2, 1).SetValue("Jan");
-                    data.Cell(2, 2).SetValue(10);
-                    data.Cell(3, 1).SetValue("Feb");
-                    data.Cell(3, 2).SetValue(20);
+                    data.Cell(1, 1).Value("Month");
+                    data.Cell(1, 2).Value("Sales");
+                    data.Cell(2, 1).Value("Jan");
+                    data.Cell(2, 2).Value(10);
+                    data.Cell(3, 1).Value("Feb");
+                    data.Cell(3, 2).Value(20);
 
                     data.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(220) });
                     data.AddPivotTable("A1:B3", "F1");
@@ -185,8 +185,8 @@ namespace OfficeIMO.Tests {
                     var data = document.AddSheet("Data", ExcelSheetNameValidationMode.Strict);
                     var summary = document.AddSheet("Summary", ExcelSheetNameValidationMode.Strict);
 
-                    data.Cell(1, 1).SetValue(5);
-                    data.Cell(2, 1).SetValue(15);
+                    data.Cell(1, 1).Value(5);
+                    data.Cell(2, 1).Value(15);
 
                     summary.Range("A1:A2").Validation().CustomFormula("COUNTIF(Data!$A$1:$A$2,\">0\")>0");
                     summary.Range("B1:B2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "Data!$A$1");
@@ -225,8 +225,8 @@ namespace OfficeIMO.Tests {
                     var data = document.AddSheet("Data", ExcelSheetNameValidationMode.Strict);
                     var summary = document.AddSheet("Summary", ExcelSheetNameValidationMode.Strict);
 
-                    data.Cell(1, 1).SetValue("Value");
-                    summary.Cell(1, 1).SetValue("Other");
+                    data.Cell(1, 1).Value("Value");
+                    summary.Cell(1, 1).Value("Other");
 
                     document.AddTableOfContents();
                     document.AddBackLinksToToc();
@@ -273,8 +273,8 @@ namespace OfficeIMO.Tests {
                     var data = document.AddSheet("Data", ExcelSheetNameValidationMode.Strict);
                     var summary = document.AddSheet("Summary", ExcelSheetNameValidationMode.Strict);
 
-                    data.Cell(1, 1).SetValue(10);
-                    summary.Cell(1, 1).SetFormula("SUM(Data!A1,'[Other.xlsx]Data'!A1,[Other.xlsx]Data!A1)");
+                    data.Cell(1, 1).Value(10);
+                    summary.Cell(1, 1).Formula("SUM(Data!A1,'[Other.xlsx]Data'!A1,[Other.xlsx]Data!A1)");
                     summary.Range("A2:A3").Validation().CustomFormula("COUNTIF(Data!$A$1:$A$3,\">0\")+COUNTIF('[Other.xlsx]Data'!$A$1:$A$3,\">0\")>0");
 
                     data.Name = "Renamed Data";
@@ -312,15 +312,15 @@ namespace OfficeIMO.Tests {
                     var data = document.AddSheet("Data", ExcelSheetNameValidationMode.Strict);
                     var summary = document.AddSheet("Summary", ExcelSheetNameValidationMode.Strict);
 
-                    data.Cell(1, 1).SetValue(10);
-                    data.Cell(2, 1).SetValue(20);
+                    data.Cell(1, 1).Value(10);
+                    data.Cell(2, 1).Value(20);
 
-                    summary.Cell(1, 1).SetValue("Label");
-                    summary.Cell(1, 2).SetValue("Value");
-                    summary.Cell(2, 1).SetValue("A");
-                    summary.Cell(2, 2).SetValue(1);
-                    summary.Cell(3, 1).SetValue("B");
-                    summary.Cell(3, 2).SetValue(2);
+                    summary.Cell(1, 1).Value("Label");
+                    summary.Cell(1, 2).Value("Value");
+                    summary.Cell(2, 1).Value("A");
+                    summary.Cell(2, 2).Value(1);
+                    summary.Cell(3, 1).Value("B");
+                    summary.Cell(3, 2).Value(2);
                     summary.AddTable("A1:B3", true, "SummaryTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
 
                     using ExcelDocument edited = SdkMarkupEdits.EditTableAndLoad(document, "Summary", table => {

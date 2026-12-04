@@ -276,8 +276,8 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     public void Conversion_Loss_Policy_Distinguishes_Approximation_From_Skipped_Or_Unsupported_Content() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(1D);
-        sheet.Cell(1, 2).SetFormula("A1+1");
+        sheet.Cell(1, 1).Value(1D);
+        sheet.Cell(1, 2).Formula("A1+1");
 
         OdfConversionResult<OdsDocument> accepted = source.ConvertToOpenDocumentWithEvidence(
             new ExcelOpenDocumentConversionOptions {
@@ -299,8 +299,8 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     public void Quoted_Percent_Is_Not_Converted_To_Percentage_Scaling() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelCell cell = source.AddSheet("Data").Cell(1, 1);
-        cell.SetValue(0.5D);
-        cell.SetNumberFormat("0.00\"%\"");
+        cell.Value(0.5D);
+        cell.NumberFormat("0.00\"%\"");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdsDataStyle style = Assert.Single(conversion.Value.DataStyles);
@@ -315,8 +315,8 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     public void Excel_Thousands_Scaling_Comma_Is_Not_Misreported_As_Grouping() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelCell cell = source.AddSheet("Data").Cell(1, 1);
-        cell.SetValue(12000D);
-        cell.SetNumberFormat("#,##0,");
+        cell.Value(12000D);
+        cell.NumberFormat("#,##0,");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
 
@@ -454,8 +454,8 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     public void ExcelFormatsFlattenedByOdfProjectionAreReportedUnsupported(string numberFormat) {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelCell cell = source.AddSheet("Data").Cell(1, 1);
-        cell.SetValue(12345D);
-        cell.SetNumberFormat(numberFormat);
+        cell.Value(12345D);
+        cell.NumberFormat(numberFormat);
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
 
@@ -472,9 +472,9 @@ public sealed class SpreadsheetNumberFormatConversionTests {
     public void UnprojectedExcelTextLayoutAndDecorationAreReportedUnsupported() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        ExcelCell cell = sheet.Cell(1, 1).SetValue("Formatted").SetShrinkToFit();
-        sheet.Cell(1, 1).SetStrikethrough();
-        sheet.Cell(1, 1).SetWrapText();
+        ExcelCell cell = sheet.Cell(1, 1).Value("Formatted").ShrinkToFit();
+        sheet.Cell(1, 1).Strikethrough();
+        sheet.Cell(1, 1).WrapText();
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
 

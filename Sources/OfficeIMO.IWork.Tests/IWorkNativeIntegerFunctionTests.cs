@@ -75,7 +75,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(expected.GetProperty("nativeValue").GetDouble(), destination.Cell(
                 expected.GetProperty("row").GetInt32(), expected.GetProperty("column").GetInt32()).GetValue<double>());
         }
-        destination.Cell(2, 2).SetValue(30d);
+        destination.Cell(2, 2).Value(30d);
         reopened.Calculate(); Assert.Equal(6d, destination.Cell(2, 5).GetValue<double>());
         Assert.Equal(180d, destination.Cell(2, 6).GetValue<double>());
         using var edited = new MemoryStream(); reopened.Save(edited); edited.Position = 0;

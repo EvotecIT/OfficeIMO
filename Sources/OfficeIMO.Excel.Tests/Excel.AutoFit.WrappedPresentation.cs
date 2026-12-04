@@ -13,12 +13,12 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(width));
-                sheet.Cell(1, 1).SetValue(text);
-                sheet.Cell(1, 1).SetBold(bold);
-                sheet.Cell(1, 2).SetValue("Neighbor");
-                sheet.Cell(1, 1).SetWrapText();
-                sheet.Cell(2, 1).SetValue("Short control");
-                sheet.Cell(2, 1).SetWrapText();
+                sheet.Cell(1, 1).Value(text);
+                sheet.Cell(1, 1).Bold(bold);
+                sheet.Cell(1, 2).Value("Neighbor");
+                sheet.Cell(1, 1).WrapText();
+                sheet.Cell(2, 1).Value("Short control");
+                sheet.Cell(2, 1).WrapText();
                 sheet.AutoFitRows();
                 document.Save();
             }

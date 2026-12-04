@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
         [InlineData("PPMT(0.01,2,12,1200,0,-1)", -94.61854641401)]
         public void Payment_splits_match_reference_values_and_survive_save(string formula, double expected) {
             using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Loan");
-            sheet.Cell(1, 1).SetValue(42d); sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Value(42d); sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.InRange(Math.Abs(sheet.Cell(1, 1).GetValue<double>() - expected), 0, 1e-10);
             using var saved = new MemoryStream(); document.Save(saved);
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
         [InlineData("IPMT(#REF!,1,12,1200)", "#REF!")]
         public void Payment_splits_replace_stale_caches_with_typed_errors(string formula, string expected) {
             using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Loan");
-            sheet.Cell(1, 1).SetValue(42d); sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Value(42d); sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.Equal(expected, Assert.Single(document.InspectFormulas().Formulas).CachedValue);
         }
@@ -51,13 +51,13 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Loan_schedule_recalculates_dependencies_and_keeps_unsupported_signatures_unevaluated() {
             using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Loan");
-            sheet.Cell(1, 1).SetValue(0.01d); sheet.Cell(2, 1).SetValue(1200d);
-            sheet.Cell(1, 2).SetFormula("IPMT(A1,2,12,A2,,1)"); sheet.Cell(2, 2).SetFormula("PPMT(A1,2,12,A2,,1)");
-            sheet.Cell(3, 2).SetFormula("B1+B2-PMT(A1,12,A2,0,1)");
+            sheet.Cell(1, 1).Value(0.01d); sheet.Cell(2, 1).Value(1200d);
+            sheet.Cell(1, 2).Formula("IPMT(A1,2,12,A2,,1)"); sheet.Cell(2, 2).Formula("PPMT(A1,2,12,A2,,1)");
+            sheet.Cell(3, 2).Formula("B1+B2-PMT(A1,12,A2,0,1)");
             Assert.Equal(3, document.Calculate()); Assert.InRange(Math.Abs(sheet.Cell(3, 2).GetValue<double>()), 0, 1e-12);
-            sheet.Cell(2, 1).SetValue(2400d); Assert.Equal(3, document.Calculate());
+            sheet.Cell(2, 1).Value(2400d); Assert.Equal(3, document.Calculate());
             Assert.InRange(Math.Abs(sheet.Cell(3, 2).GetValue<double>()), 0, 1e-12);
-            sheet.Cell(4, 2).SetValue(42d); sheet.Cell(4, 2).SetFormula("IPMT(A1:A2,1,12,1200)");
+            sheet.Cell(4, 2).Value(42d); sheet.Cell(4, 2).Formula("IPMT(A1:A2,1,12,1200)");
             document.Calculate(); Assert.Equal(42d, sheet.Cell(4, 2).GetValue<double>());
             Assert.Contains("IPMT", document.InspectFormulas().Capabilities.SupportedFunctions);
             Assert.Contains("PPMT", document.InspectFormulas().Capabilities.SupportedFunctions);

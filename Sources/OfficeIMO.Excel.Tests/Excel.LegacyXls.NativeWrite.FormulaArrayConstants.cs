@@ -13,28 +13,28 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ArrayConstants");
-                    sheet.Cell(1, 1).SetValue(6d);
-                    sheet.Cell(1, 1).SetFormula("SUM({1,2,3})");
-                    sheet.Cell(2, 1).SetValue(2d);
-                    sheet.Cell(2, 1).SetFormula("SUM({TRUE,FALSE,1})");
-                    sheet.Cell(3, 1).SetValue(14d);
-                    sheet.Cell(3, 1).SetFormula("SUM(B1:B3*{1;2;3})");
-                    sheet.Cell(4, 1).SetValue("Blue");
-                    sheet.Cell(4, 1).SetFormula("INDEX({\"Red\",\"Blue\"},2)");
-                    sheet.Cell(5, 1).SetValue("#N/A");
-                    sheet.Cell(5, 1).SetFormula("INDEX({#N/A,5},1)");
+                    sheet.Cell(1, 1).Value(6d);
+                    sheet.Cell(1, 1).Formula("SUM({1,2,3})");
+                    sheet.Cell(2, 1).Value(2d);
+                    sheet.Cell(2, 1).Formula("SUM({TRUE,FALSE,1})");
+                    sheet.Cell(3, 1).Value(14d);
+                    sheet.Cell(3, 1).Formula("SUM(B1:B3*{1;2;3})");
+                    sheet.Cell(4, 1).Value("Blue");
+                    sheet.Cell(4, 1).Formula("INDEX({\"Red\",\"Blue\"},2)");
+                    sheet.Cell(5, 1).Value("#N/A");
+                    sheet.Cell(5, 1).Formula("INDEX({#N/A,5},1)");
                     SetOpenXmlErrorCell(sheet, "A5", "#N/A");
-                    sheet.Cell(6, 1).SetValue(3d);
-                    sheet.Cell(6, 1).SetFormula("IF(B1>0,SUM({1,2}),0)");
-                    sheet.Cell(7, 1).SetValue(0d);
-                    sheet.Cell(7, 1).SetFormula("IF(B1<0,SUM({1,2}))");
-                    sheet.Cell(8, 1).SetValue(3d);
-                    sheet.Cell(8, 1).SetFormula("CHOOSE(B1,SUM({1,2}),0)");
-                    sheet.Cell(9, 1).SetValue(7d);
-                    sheet.Cell(9, 1).SetFormula("CHOOSE(2,SUM({1,2}),SUM({3,4}))");
-                    sheet.Cell(1, 2).SetValue(1d);
-                    sheet.Cell(2, 2).SetValue(2d);
-                    sheet.Cell(3, 2).SetValue(3d);
+                    sheet.Cell(6, 1).Value(3d);
+                    sheet.Cell(6, 1).Formula("IF(B1>0,SUM({1,2}),0)");
+                    sheet.Cell(7, 1).Value(0d);
+                    sheet.Cell(7, 1).Formula("IF(B1<0,SUM({1,2}))");
+                    sheet.Cell(8, 1).Value(3d);
+                    sheet.Cell(8, 1).Formula("CHOOSE(B1,SUM({1,2}),0)");
+                    sheet.Cell(9, 1).Value(7d);
+                    sheet.Cell(9, 1).Formula("CHOOSE(2,SUM({1,2}),SUM({3,4}))");
+                    sheet.Cell(1, 2).Value(1d);
+                    sheet.Cell(2, 2).Value(2d);
+                    sheet.Cell(3, 2).Value(3d);
 
                     document.Save(xlsOutputPath);
                 }

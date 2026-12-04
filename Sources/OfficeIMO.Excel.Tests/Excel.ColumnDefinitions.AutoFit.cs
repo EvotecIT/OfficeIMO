@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             }, ExcelExecutionMode.Parallel);
 
             if (startWithManualWidth) {
-                sheet.SetColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(12) });
+                sheet.ColumnWidths(new Dictionary<int, ExcelColumnWidth> { [1] = ExcelColumnWidth.Characters(12) });
             }
             if (selectedOnly) sheet.AutoFitColumnsFor(new[] { 1 });
             else sheet.AutoFitColumns();

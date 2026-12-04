@@ -22,7 +22,7 @@ public sealed class ExcelConditionalAggregateTypedErrorTests {
         Verify(destination);
         Assert.Empty(reopened.ValidateOpenXml());
 
-        destination.Cell(2, 2).SetFormula("5");
+        destination.Cell(2, 2).Formula("5");
         Assert.Equal(count, reopened.Calculate());
         for (int row = 2; row <= 7; row++) {
             for (int column = 7; column <= 9; column++) Assert.Equal(5d, destination.Cell(row, column).GetValue<double>());
@@ -51,8 +51,8 @@ public sealed class ExcelConditionalAggregateTypedErrorTests {
     public void Conditional_errors_do_not_mask_unqualified_ranges_criteria_or_resource_limits() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Qualification");
-        sheet.Cell(1, 1).SetValue("EU"); sheet.Cell(2, 1).SetValue("EU");
-        sheet.Cell(1, 2).SetFormula("NA()"); sheet.Cell(2, 2).SetFormula("UNKNOWN()");
+        sheet.Cell(1, 1).Value("EU"); sheet.Cell(2, 1).Value("EU");
+        sheet.Cell(1, 2).Formula("NA()"); sheet.Cell(2, 2).Formula("UNKNOWN()");
         string[] expressions = {
             "SUMIF(A1:A2,\"EU\",B1:B2)", "AVERAGEIF(A1:A2,\"EU\",B1:B2)",
             "SUMIFS(B1:B2,A1:A2,\"EU\")", "AVERAGEIFS(B1:B2,A1:A2,\"EU\")",
@@ -63,8 +63,8 @@ public sealed class ExcelConditionalAggregateTypedErrorTests {
             "AVERAGEIFS(B1,A1,NA(),A1:A100000,\"EU\")", "COUNTIFS(A1,NA(),A1:A100000,\"EU\")"
         };
         for (int index = 0; index < expressions.Length; index++) {
-            sheet.Cell(index + 1, 4).SetValue(42d);
-            sheet.Cell(index + 1, 4).SetFormula("IFERROR(" + expressions[index] + ",99)");
+            sheet.Cell(index + 1, 4).Value(42d);
+            sheet.Cell(index + 1, 4).Formula("IFERROR(" + expressions[index] + ",99)");
         }
         Assert.Equal(1, document.Calculate()); // Only the independent NA operand is qualified.
         for (int row = 1; row <= expressions.Length; row++) {

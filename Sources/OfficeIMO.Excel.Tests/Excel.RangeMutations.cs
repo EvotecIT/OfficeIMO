@@ -9,10 +9,10 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_CopyAndTransposeTranslateRelativeFormulas() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 2).SetFormula("A1+1");
-            sheet.Cell(2, 1).SetValue(2);
-            sheet.Cell(2, 2).SetFormula("$A$1+A2");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Formula("A1+1");
+            sheet.Cell(2, 1).Value(2);
+            sheet.Cell(2, 2).Formula("$A$1+A2");
 
             ExcelMutationResult copy = sheet.Range("A1:B2").CopyTo("D1");
             Assert.True(copy.PackageIsValid);
@@ -30,9 +30,9 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_MoveUpdatesDependentReferences() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 2).SetValue(2);
-            sheet.Cell(3, 3).SetFormula("A1+B2");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 2).Value(2);
+            sheet.Cell(3, 3).Formula("A1+B2");
 
             sheet.Range("A1:B2").MoveTo("G1");
 
@@ -46,8 +46,8 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_MovePreservesOutsideReferencesInsideMovedFormula() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 2).SetFormula("A1");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Formula("A1");
 
             sheet.Range("B1").MoveTo("C1");
 
@@ -58,9 +58,9 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_InsertAndDeleteCellsRoundTripReferences() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 2).SetValue(2);
-            sheet.Cell(1, 3).SetFormula("A1+B1");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Value(2);
+            sheet.Cell(1, 3).Formula("A1+B1");
 
             sheet.InsertCells("B1", ExcelCellShiftDirection.Right);
             Assert.Equal(2d, sheet.Cell(1, 3).GetValue<double>());
@@ -75,9 +75,9 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_DeleteCellsShrinksPartiallyDeletedFormulaRange() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 2).SetValue(2);
-            sheet.Cell(1, 3).SetValue(3);
-            sheet.Cell(1, 5).SetFormula("SUM(B1:C1)");
+            sheet.Cell(1, 2).Value(2);
+            sheet.Cell(1, 3).Value(3);
+            sheet.Cell(1, 5).Formula("SUM(B1:C1)");
 
             sheet.DeleteCells("B1", ExcelCellShiftDirection.Left);
 
@@ -90,9 +90,9 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_DeleteCellsShrinksReversedFormulaRange(string deletedCell) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 2).SetValue(2);
-            sheet.Cell(1, 3).SetValue(3);
-            sheet.Cell(1, 5).SetFormula("SUM(C1:B1)");
+            sheet.Cell(1, 2).Value(2);
+            sheet.Cell(1, 3).Value(3);
+            sheet.Cell(1, 5).Formula("SUM(C1:B1)");
 
             sheet.DeleteCells(deletedCell, ExcelCellShiftDirection.Left);
 
@@ -105,9 +105,9 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_DeleteCellsUpShrinksReversedFormulaRange(string deletedCell) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue(2);
-            sheet.Cell(3, 1).SetValue(3);
-            sheet.Cell(1, 5).SetFormula("SUM(A3:A2)");
+            sheet.Cell(2, 1).Value(2);
+            sheet.Cell(3, 1).Value(3);
+            sheet.Cell(1, 5).Formula("SUM(A3:A2)");
 
             sheet.DeleteCells(deletedCell, ExcelCellShiftDirection.Up);
 
@@ -118,12 +118,12 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_CopyRejectsOwnedDestinationAndRevalidatesPlan() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Source");
+            sheet.Cell(1, 1).Value("Source");
             ExcelStructuralMutationPlan plan = sheet.PlanCopyRange("A1", "D1");
-            sheet.Cell(1, 4).SetValue("One");
-            sheet.Cell(1, 5).SetValue("Two");
-            sheet.Cell(2, 4).SetValue(1);
-            sheet.Cell(2, 5).SetValue(2);
+            sheet.Cell(1, 4).Value("One");
+            sheet.Cell(1, 5).Value("Two");
+            sheet.Cell(2, 4).Value(1);
+            sheet.Cell(2, 5).Value(2);
             sheet.AddTable("D1:E2", true, "Destination", ExcelTableStyle.TableStyleMedium2);
 
             Assert.Throws<System.InvalidOperationException>(() => plan.Apply());
@@ -136,7 +136,7 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_TransposeMapsAbsoluteAxes() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 2).SetFormula("$A2");
+            sheet.Cell(2, 2).Formula("$A2");
 
             sheet.Range("B2").TransposeTo("D4");
 
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
                 Placement = ExcelImagePlacement.MoveOnly,
                 RotationDegrees = 12.5
             });
-            source.SetCropRatio(0.1, 0.2, 0.05, 0.15).SetFlip(true, false);
+            source.CropRatio(0.1, 0.2, 0.05, 0.15).Flip(true, false);
 
             sheet.Range("A1:B2").CopyTo("D4");
 
@@ -185,8 +185,8 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMutations_VerticalCellShiftsReparentCellsToTargetRows() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 1).SetValue("shifted");
-            sheet.Cell(2, 2).SetValue("fixed");
+            sheet.Cell(2, 1).Value("shifted");
+            sheet.Cell(2, 2).Value("fixed");
 
             sheet.InsertCells("A1", ExcelCellShiftDirection.Down);
 
@@ -216,15 +216,15 @@ namespace OfficeIMO.Tests {
             bool vertical = direction == ExcelCellShiftDirection.Down || direction == ExcelCellShiftDirection.Up;
             string tableRange = vertical ? "A3:B4" : "C1:D2";
             if (vertical) {
-                sheet.Cell(3, 1).SetValue("A");
-                sheet.Cell(3, 2).SetValue("B");
-                sheet.Cell(4, 1).SetValue(1);
-                sheet.Cell(4, 2).SetValue(2);
+                sheet.Cell(3, 1).Value("A");
+                sheet.Cell(3, 2).Value("B");
+                sheet.Cell(4, 1).Value(1);
+                sheet.Cell(4, 2).Value(2);
             } else {
-                sheet.Cell(1, 3).SetValue("A");
-                sheet.Cell(1, 4).SetValue("B");
-                sheet.Cell(2, 3).SetValue(1);
-                sheet.Cell(2, 4).SetValue(2);
+                sheet.Cell(1, 3).Value("A");
+                sheet.Cell(1, 4).Value("B");
+                sheet.Cell(2, 3).Value(1);
+                sheet.Cell(2, 4).Value(2);
             }
             sheet.AddTable(tableRange, true, "Owned", ExcelTableStyle.TableStyleMedium2);
 
@@ -241,8 +241,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             // A boolean cell sends the post-edit check through full package validation.
-            sheet.Cell(1, 1).SetValue(true);
-            sheet.Cell(2, 1).SetValue("text");
+            sheet.Cell(1, 1).Value(true);
+            sheet.Cell(2, 1).Value("text");
 
             ExcelMutationResult result = sheet.InsertCells("A1", ExcelCellShiftDirection.Down,
                 new ExcelMutationPlanOptions { MaximumDiagnostics = int.MaxValue });

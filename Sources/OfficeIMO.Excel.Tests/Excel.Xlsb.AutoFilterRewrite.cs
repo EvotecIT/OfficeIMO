@@ -13,12 +13,12 @@ namespace OfficeIMO.Tests {
             byte[] source;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(1, 2).SetValue("Owner");
-                sheet.Cell(2, 1).SetValue("Open");
-                sheet.Cell(2, 2).SetValue("Ada");
-                sheet.Cell(3, 1).SetValue("Closed");
-                sheet.Cell(3, 2).SetValue("Grace");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(1, 2).Value("Owner");
+                sheet.Cell(2, 1).Value("Open");
+                sheet.Cell(2, 2).Value("Ada");
+                sheet.Cell(3, 1).Value("Closed");
+                sheet.Cell(3, 2).Value("Grace");
                 sheet.Range("A1:B3").AutoFilter().Column(0U).Equals(new[] { "Open" });
                 source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }
@@ -57,8 +57,8 @@ namespace OfficeIMO.Tests {
             byte[] source;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(2, 1).SetValue("Open");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(2, 1).Value("Open");
                 sheet.Range("A1:A2").AutoFilter().Column(0U).Equals(new[] { "Open" });
                 source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }
@@ -85,9 +85,9 @@ namespace OfficeIMO.Tests {
                 byte[] source;
                 using (ExcelDocument document = ExcelDocument.Create()) {
                     ExcelSheet sheet = document.AddSheet("Report");
-                    sheet.Cell(1, 1).SetValue("Status");
-                    sheet.Cell(2, 1).SetValue("Open");
-                    sheet.Cell(3, 1).SetValue("Closed");
+                    sheet.Cell(1, 1).Value("Status");
+                    sheet.Cell(2, 1).Value("Open");
+                    sheet.Cell(3, 1).Value("Closed");
                     sheet.Range("A1:A3").AutoFilter().Column(0U).Equals(new[] { "Open" });
                     source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
                 }
@@ -110,8 +110,8 @@ namespace OfficeIMO.Tests {
             byte[] source;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(2, 1).SetValue("Open");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(2, 1).Value("Open");
                 sheet.Range("A1:A2").AutoFilter().Column(0U).Equals(new[] { "Open" });
                 source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
                 payload: new byte[] { 0x00, 0x00 });
             using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(nonCanonical, writable: false))) {
                 ExcelSheet sheet = Assert.Single(loaded.Sheets);
-                sheet.Cell(2, 1).SetValue("Edited");
+                sheet.Cell(2, 1).Value("Edited");
                 byte[] rewritten = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
                 IReadOnlyList<XlsbRecord> records = ReadWorksheetRecords(rewritten);
                 int begin = records.ToList().FindIndex(record => record.Type == 161);
@@ -143,8 +143,8 @@ namespace OfficeIMO.Tests {
             byte[] source;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(2, 1).SetValue("Open");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(2, 1).Value("Open");
                 sheet.Range("A1:A2").AutoFilter().Column(0U).Equals(new[] { "Open" });
                 source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }
@@ -168,7 +168,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_AllowsRelationshipQualifiedHyperlinkIdButRejectsUnqualifiedId() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("OfficeIMO");
+            sheet.Cell(1, 1).Value("OfficeIMO");
             sheet.SetHyperlink(
                 1,
                 1,
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_RejectsUnqualifiedPageSetupId() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Status");
+            sheet.Cell(1, 1).Value("Status");
             sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U;
             using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                 PageSetup pageSetup = Assert.IsType<PageSetup>(
@@ -213,8 +213,8 @@ namespace OfficeIMO.Tests {
             byte[] source;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(2, 1).SetValue("Open");
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(2, 1).Value("Open");
                 sheet.Range("A1:A2").AutoFilter();
                 source = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }

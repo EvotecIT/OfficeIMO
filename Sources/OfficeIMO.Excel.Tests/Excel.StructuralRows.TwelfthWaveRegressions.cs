@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests
                 "ABC10",
                 (_, _) => ExcelFormulaValue.FromNumber(1));
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula("LOG10 (A1)+ABC10 (A1)");
+            sheet.Cell(1, 1).Formula("LOG10 (A1)+ABC10 (A1)");
 
             sheet.InsertRows(5);
 
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests
         [Fact]
         public void Test_StructuralRows_RewritesAndPreflightsFormulaConditionalThresholds() {
             using (var created = ExcelDocument.Create(new MemoryStream())) {
-                created.AddSheet("Data").Cell(5, 1).SetValue(1);
+                created.AddSheet("Data").Cell(5, 1).Value(1);
                 using ExcelDocument document = AppendFormulaThreshold(created, "Data", "C5:C6", "A5");
                 ExcelSheet data = document.GetSheet("Data");
 
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests
             }
 
             using (var created = ExcelDocument.Create(new MemoryStream())) {
-                created.AddSheet("Data").Cell(5, 1).SetValue(1);
+                created.AddSheet("Data").Cell(5, 1).Value(1);
                 created.AddSheet("Summary");
                 using ExcelDocument document = AppendFormulaThreshold(created, "Summary", "C2:C3", "Data!A5");
                 ExcelSheet data = document.GetSheet("Data");
@@ -164,12 +164,12 @@ namespace OfficeIMO.Tests
         private static ExcelSheet CreatePivotSheet(ExcelDocument document)
         {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 1).SetValue("West");
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 1).Value("West");
+            sheet.Cell(3, 2).Value(20);
             sheet.AddPivotTable("A1:B3", "E10", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             return sheet;
         }

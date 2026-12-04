@@ -73,18 +73,18 @@ public sealed class IWorkSingleCellFormulaCorpusTests {
         foreach (JsonElement expected in manifest.RootElement.GetProperty("scalarFunctionCases").EnumerateArray()) {
             int row = expected.GetProperty("row").GetInt32();
             string expression = formulas.GetFormulaText(row, 2)!;
-            formulas.Cell(row, 2).SetValue(-999d);
-            formulas.Cell(row, 2).SetFormula(expression);
+            formulas.Cell(row, 2).Value(-999d);
+            formulas.Cell(row, 2).Formula(expression);
         }
-        data.Cell(3, 3).SetValue(80d);
+        data.Cell(3, 3).Value(80d);
         Assert.True(reopened.Calculate() > 0);
         Assert.Equal(80d, formulas.Cell(79, 2).GetValue<double>());
         Assert.Equal(80d, formulas.Cell(102, 2).GetValue<double>());
         Assert.Equal(2d, formulas.Cell(29, 2).GetValue<double>());
         foreach (JsonElement expected in manifest.RootElement.GetProperty("scalarFunctionCases").EnumerateArray())
             AssertSavedScalarFunction(reopened, formulas, expected);
-        formulas.Cell(95, 2).SetFormula("NOT(1)");
-        formulas.Cell(145, 2).SetFormula("UPPER(\"updated\")");
+        formulas.Cell(95, 2).Formula("NOT(1)");
+        formulas.Cell(145, 2).Formula("UPPER(\"updated\")");
         Assert.True(reopened.Calculate() > 0);
         Assert.False(formulas.Cell(95, 2).GetValue<bool>());
         Assert.Equal("UPDATED", formulas.Cell(145, 2).GetValue<string>());

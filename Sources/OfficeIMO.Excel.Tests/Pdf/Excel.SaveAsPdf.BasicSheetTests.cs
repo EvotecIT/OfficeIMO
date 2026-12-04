@@ -18,11 +18,11 @@ public partial class Excel {
     public void SaveAsPdf_BoundsAggregateDenseWorksheetPositionsBeforePlanningTheNextSheet() {
         using var document = ExcelDocument.Create();
         ExcelSheet first = document.AddSheet("First");
-        first.Cell(1, 1).SetValue("A");
-        first.Cell(2, 2).SetValue("B");
+        first.Cell(1, 1).Value("A");
+        first.Cell(2, 2).Value("B");
         ExcelSheet second = document.AddSheet("Second");
-        second.Cell(1, 1).SetValue("C");
-        second.Cell(2, 2).SetValue("D");
+        second.Cell(1, 1).Value("C");
+        second.Cell(2, 2).Value("D");
 
         var options = new ExcelPdfExportOptions { MaxMaterializedWorksheetCells = 7 };
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(options));
@@ -40,12 +40,12 @@ public partial class Excel {
 
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Sales" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Product");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("Licenses");
-            sheet.Cell(2, 2).SetValue(1250.5);
-            sheet.Cell(3, 1).SetValue("Support");
-            sheet.Cell(3, 2).SetValue(250);
+            sheet.Cell(1, 1).Value("Product");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("Licenses");
+            sheet.Cell(2, 2).Value(1250.5);
+            sheet.Cell(3, 1).Value("Support");
+            sheet.Cell(3, 2).Value(250);
             document.Save();
 
             document.SaveAsPdf(pdfPath);
@@ -67,10 +67,10 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Delivery" })) {
             ExcelSheet delivery = document.Sheets[0];
-            delivery.Cell(1, 1).SetValue("Workstream");
-            delivery.Cell(1, 2).SetValue("Status");
-            delivery.Cell(2, 1).SetValue("PDF workbench");
-            delivery.Cell(2, 2).SetValue("Ready");
+            delivery.Cell(1, 1).Value("Workstream");
+            delivery.Cell(1, 2).Value("Status");
+            delivery.Cell(2, 1).Value("PDF workbench");
+            delivery.Cell(2, 2).Value("Ready");
             delivery.AddTable("A1:B2", hasHeader: true, name: "DeliveryTable", style: ExcelTableStyle.TableStyleMedium2);
             document.AddSheet("Empty one");
             document.AddSheet("Empty two");
@@ -92,14 +92,14 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Delivery" })) {
             ExcelSheet delivery = document.Sheets[0];
-            delivery.Cell(1, 1).SetValue("Workstream");
-            delivery.Cell(2, 1).SetValue("PDF workbench");
+            delivery.Cell(1, 1).Value("Workstream");
+            delivery.Cell(2, 1).Value("PDF workbench");
 
             ExcelSheet excluded = document.AddSheet("Excluded");
-            excluded.Cell(10, 1).SetValue("Owner");
-            excluded.Cell(10, 2).SetValue("Status");
-            excluded.Cell(11, 1).SetValue("OfficeIMO");
-            excluded.Cell(11, 2).SetValue("Ready");
+            excluded.Cell(10, 1).Value("Owner");
+            excluded.Cell(10, 2).Value("Status");
+            excluded.Cell(11, 1).Value("OfficeIMO");
+            excluded.Cell(11, 2).Value("Ready");
             excluded.AddTable("A10:B11", hasHeader: true, name: "ExcludedTable", style: ExcelTableStyle.TableStyleMedium2);
             excluded.PageSetup.PrintArea = "A1:B2";
             document.Save();
@@ -120,7 +120,7 @@ public partial class Excel {
 
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Delivery" })) {
             ExcelSheet delivery = document.Sheets[0];
-            delivery.Cell(1, 1).SetValue("PDF workbench");
+            delivery.Cell(1, 1).Value("PDF workbench");
             document.AddSheet("Empty cell");
             document.Save();
         }
@@ -152,8 +152,8 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Serif" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Title");
-            sheet.Cell(2, 1).SetValue("Explicit serif default");
+            sheet.Cell(1, 1).Value("Title");
+            sheet.Cell(2, 1).Value("Explicit serif default");
             document.Save();
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -185,10 +185,10 @@ public partial class Excel {
         PdfCore.PdfDocument pdfDocument;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Styled" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Product");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("Licenses");
-            sheet.Cell(2, 2).SetValue(1250.5);
+            sheet.Cell(1, 1).Value("Product");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("Licenses");
+            sheet.Cell(2, 2).Value(1250.5);
             document.Save();
 
             pdfDocument = document.ToPdf(new ExcelPdfExportOptions {
@@ -230,8 +230,8 @@ public partial class Excel {
         PdfCore.PdfDocument pdfDocument;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Styled" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Product");
-            sheet.Cell(2, 1).SetValue("Licenses");
+            sheet.Cell(1, 1).Value("Product");
+            sheet.Cell(2, 1).Value("Licenses");
             document.Save();
 
             pdfDocument = document.ToPdf(new ExcelPdfExportOptions {
@@ -265,11 +265,11 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath)) {
             ExcelSheet summary = document.AddSheet("Summary");
-            summary.Cell(1, 1).SetValue("Metric");
-            summary.Cell(2, 1).SetValue("SelectedValue");
+            summary.Cell(1, 1).Value("Metric");
+            summary.Cell(2, 1).Value("SelectedValue");
             summary.PageSetup.Header.Center.Text = "Selected Header &A";
             ExcelSheet internalSheet = document.AddSheet("Internal");
-            internalSheet.Cell(1, 1).SetValue("HiddenValue");
+            internalSheet.Cell(1, 1).Value("HiddenValue");
             document.Save();
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -298,10 +298,10 @@ public partial class Excel {
         byte[] explicitHiddenBytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath)) {
             ExcelSheet visible = document.AddSheet("Visible");
-            visible.Cell(1, 1).SetValue("VisibleSheetValue");
+            visible.Cell(1, 1).Value("VisibleSheetValue");
             ExcelSheet hidden = document.AddSheet("Hidden");
-            hidden.Cell(1, 1).SetValue("HiddenSheetValue");
-            hidden.SetHidden(true);
+            hidden.Cell(1, 1).Value("HiddenSheetValue");
+            hidden.Hidden(true);
             Assert.True(hidden.Hidden);
             document.Save();
 

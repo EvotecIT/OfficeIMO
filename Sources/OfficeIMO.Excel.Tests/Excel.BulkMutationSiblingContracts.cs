@@ -12,12 +12,12 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Filters");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Number");
-                sheet.Cell(1, 3).SetValue("Flag");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Number");
+                sheet.Cell(1, 3).Value("Flag");
                 for (int row = 2; row <= 21; row++) {
-                    sheet.Cell(row, 1).SetValue("Row" + row);
-                    sheet.Cell(row, 2).SetValue(row);
+                    sheet.Cell(row, 1).Value("Row" + row);
+                    sheet.Cell(row, 2).Value(row);
                 }
                 sheet.Range("A1:C21").CreateTable("Audit", hasHeader: true, ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                 document.Save(stream);
@@ -50,10 +50,10 @@ namespace OfficeIMO.Tests {
             using (var source = ExcelDocument.Create()) {
                 ExcelSheet sourceSheet = source.AddSheet("Links");
                 for (int row = 1; row <= 3; row++) {
-                    sourceSheet.Cell(row, 1).SetValue("Two\nlines");
-                    sourceSheet.Cell(row, 1).SetBold(true).SetItalic(true).SetFontFamily("Arial").SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetNumberFormat("0.0000 \"units\"");
-                    sourceSheet.Cell(row, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    sourceSheet.Cell(row, 1).SetVerticalAlignment(ExcelVerticalAlignment.Top);
+                    sourceSheet.Cell(row, 1).Value("Two\nlines");
+                    sourceSheet.Cell(row, 1).Bold(true).Italic(true).FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(14)).NumberFormat("0.0000 \"units\"");
+                    sourceSheet.Cell(row, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                    sourceSheet.Cell(row, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
                 }
                 Assert.Equal(3, ExcelWorksheetScan.Cells(sourceSheet.GetWorksheetGridIncludingPendingCells()).Count());
                 using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
@@ -109,11 +109,11 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Styles");
-                for (int row = 1; row <= 20; row++) sheet.Cell(row, 1).SetValue(row);
-                sheet.Cell(1, 1).SetBold();
+                for (int row = 1; row <= 20; row++) sheet.Cell(row, 1).Value(row);
+                sheet.Cell(1, 1).Bold();
                 sheet.Batch(target => {
                     for (int row = 1; row <= 20; row++) {
-                        target.Cell(row, 1).SetGradientFill(global::OfficeIMO.OfficeColor.Parse("#FF0000"), global::OfficeIMO.OfficeColor.Parse("#0000FF"));
+                        target.Cell(row, 1).GradientFill(global::OfficeIMO.OfficeColor.Parse("#FF0000"), global::OfficeIMO.OfficeColor.Parse("#0000FF"));
                         target.DefineNamedStyle("Row" + row, row, 1);
                         target.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
                             Range = "A" + row, Type = "Expression", Formulas = new[] { "TRUE" },
@@ -144,8 +144,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Layout");
-                sheet.Cell(1, 1).SetValue("Header");
-                for (int row = 2; row <= 21; row++) sheet.Cell(row, 1).SetValue("Value" + row);
+                sheet.Cell(1, 1).Value("Header");
+                for (int row = 2; row <= 21; row++) sheet.Cell(row, 1).Value("Value" + row);
                 void Edit(ExcelSheet target) {
                     target.Range("A1:C21").AutoFilter();
                     for (int row = 2; row <= 21; row++) {

@@ -13,15 +13,15 @@ public class ExcelDisplayReviewRegressionTests {
         using (var document = ExcelDocument.Create()) {
             foreach (string name in new[] { "Inherited", "Explicit" }) {
                 var sheet = document.AddSheet(name);
-                sheet.Cell(1, 1).SetValue(12.5).SetNumberFormat("0.00000000000000");
-                sheet.Cell(1, 2).SetValue(46332d).SetNumberFormat("yyyy-mm-dd");
-                sheet.Cell(1, 3).SetValue("abc").SetNumberFormat("0;0;0;\"A long prefix: \"@");
-                sheet.Cell(1, 4).SetValue(12.5);
-                sheet.Cell(2, 1).SetValue(12.5).SetNumberFormat("0.00").SetFontSize(global::OfficeIMO.OfficeLength.Points(24)).SetTextRotation(45);
-                sheet.Cell(2, 2).SetValue(12.5).SetNumberFormat("0.00").SetFontSize(global::OfficeIMO.OfficeLength.Points(24)).SetTextRotation(45);
-                sheet.Cell(2, 3).SetValue(12.5);
-                sheet.Cell(3, 1).SetValue(12.5);
-                sheet.Cell(4, 3).SetValue("abc\ndef").SetNumberFormat("0;0;0;\"A long prefix: \"@");
+                sheet.Cell(1, 1).Value(12.5).NumberFormat("0.00000000000000");
+                sheet.Cell(1, 2).Value(46332d).NumberFormat("yyyy-mm-dd");
+                sheet.Cell(1, 3).Value("abc").NumberFormat("0;0;0;\"A long prefix: \"@");
+                sheet.Cell(1, 4).Value(12.5);
+                sheet.Cell(2, 1).Value(12.5).NumberFormat("0.00").FontSize(global::OfficeIMO.OfficeLength.Points(24)).TextRotation(45);
+                sheet.Cell(2, 2).Value(12.5).NumberFormat("0.00").FontSize(global::OfficeIMO.OfficeLength.Points(24)).TextRotation(45);
+                sheet.Cell(2, 3).Value(12.5);
+                sheet.Cell(3, 1).Value(12.5);
+                sheet.Cell(4, 3).Value("abc\ndef").NumberFormat("0;0;0;\"A long prefix: \"@");
             }
             document.Save(source);
         }
@@ -95,7 +95,7 @@ public class ExcelDisplayReviewRegressionTests {
     [InlineData("\"@\"", "@")]
     public void NumericDisplayTreatsQuotedAndEscapedAtSignsAsLiterals(string format, string expected) {
         using var document = ExcelDocument.Create();
-        document.AddSheet("Display").Cell(1, 1).SetValue(12.5).SetNumberFormat(format);
+        document.AddSheet("Display").Cell(1, 1).Value(12.5).NumberFormat(format);
         using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
         Assert.Equal(12.5, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
@@ -127,7 +127,7 @@ public class ExcelDisplayReviewRegressionTests {
         var culture = CultureInfo.GetCultureInfo("ar-SA");
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Dates");
-        sheet.Cell(1, 1).SetValue(date).SetNumberFormat("[$-401]d-mmm");
+        sheet.Cell(1, 1).Value(date).NumberFormat("[$-401]d-mmm");
         Assert.Equal(date.ToString("%d", culture) + "-" + date.ToString("MMM", culture),
             sheet.Cell(1, 1).GetFormattedText(CultureInfo.InvariantCulture));
         sheet.AutoFitColumns();
@@ -183,8 +183,8 @@ public class ExcelDisplayReviewRegressionTests {
         using var source = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
             var sheet = document.AddSheet("Rich");
-            sheet.Cell(1, 1).SetRichText(valueRuns).SetNumberFormat(format);
-            sheet.Cell(1, 2).SetRichText(displayed.ToArray());
+            sheet.Cell(1, 1).RichText(valueRuns).NumberFormat(format);
+            sheet.Cell(1, 2).RichText(displayed.ToArray());
             document.Save(source);
         }
         source.Position = 0;
@@ -220,7 +220,7 @@ public class ExcelDisplayReviewRegressionTests {
         var source = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
             document.DateSystem = system;
-            document.AddSheet("Dates").Cell(1, 1).SetValue(0d).SetNumberFormat(format);
+            document.AddSheet("Dates").Cell(1, 1).Value(0d).NumberFormat(format);
             document.Save(source);
         }
         source.Position = 0;
@@ -249,7 +249,7 @@ public class ExcelDisplayReviewRegressionTests {
     public void TimeOnlyDisplayDoesNotRequireTheAnchorDateToFitTheLocaleCalendar(string format, bool invariant, string expected) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Clock");
-        sheet.Cell(1, 1).SetValue(0.5).SetNumberFormat(format);
+        sheet.Cell(1, 1).Value(0.5).NumberFormat(format);
         var provider = invariant ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo("ar-SA");
         Assert.Equal(expected, sheet.Cell(1, 1).GetFormattedText(provider));
         sheet.AutoFitColumns();

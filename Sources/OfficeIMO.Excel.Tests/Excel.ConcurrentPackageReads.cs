@@ -25,10 +25,10 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Region");
-                data.Cell(1, 2).SetValue("Sales");
-                data.Cell(2, 1).SetValue("East");
-                data.Cell(2, 2).SetValue(10d);
+                data.Cell(1, 1).Value("Region");
+                data.Cell(1, 2).Value("Sales");
+                data.Cell(2, 1).Value("East");
+                data.Cell(2, 2).Value(10d);
                 data.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions {
                     Name = "SalesPivot",
                     RowFields = new[] { "Region" },

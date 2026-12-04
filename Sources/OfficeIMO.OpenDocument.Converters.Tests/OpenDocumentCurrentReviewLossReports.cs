@@ -688,7 +688,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void MergeBudgetChargesOnlyCoordinatesNotAlreadyMaterialized() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Anchor");
+        sheet.Cell(1, 1).Value("Anchor");
         sheet.Range("A1:B2").Merge();
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(
@@ -1173,11 +1173,11 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void ExcelToOdsPreservesTypedValuesOnHyperlinkedCellsAndFormulaSeparators() {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = source.AddSheet("Data");
-        source.AddSheet("Other, Sheet").Cell(1, 1).SetValue(1);
+        source.AddSheet("Other, Sheet").Cell(1, 1).Value(1);
         sheet.SetHyperlink(1, 1, "https://example.com", "42");
-        sheet.Cell(1, 1).SetValue(42);
-        sheet.Cell(1, 2).SetFormula("IF(A1=42,\"x,y\",\"other\")");
-        sheet.Cell(1, 3).SetFormula("SUM('Other, Sheet'!A1,A1)");
+        sheet.Cell(1, 1).Value(42);
+        sheet.Cell(1, 2).Formula("IF(A1=42,\"x,y\",\"other\")");
+        sheet.Cell(1, 3).Formula("SUM('Other, Sheet'!A1,A1)");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdsDocument target = conversion.Value;
@@ -1297,10 +1297,10 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void ExcelToOdsConvertsLowercaseFormulaReferences() {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(1);
-        sheet.Cell(1, 2).SetFormula("sum(a1,'Data'!a1)");
+        sheet.Cell(1, 1).Value(1);
+        sheet.Cell(1, 2).Formula("sum(a1,'Data'!a1)");
         source.SetNamedRange("A1_total", "'Data'!$A$1", save: false);
-        sheet.Cell(1, 3).SetFormula("SUM(A1_total,a1)");
+        sheet.Cell(1, 3).Formula("SUM(A1_total,a1)");
 
         OdsDocument target = source.ToOpenDocument();
 

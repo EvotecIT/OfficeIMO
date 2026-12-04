@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
         public async Task Test_DiscardedCells_ReclaimExclusiveInCellImagesWhileMovesPreserveThem() {
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 ExcelSheet sheet = document.AddSheet("Ranges");
-                sheet.Cell(1, 1).SetValue("Replacement");
+                sheet.Cell(1, 1).Value("Replacement");
                 sheet.SetInCellImage(1, 2, TinyPng, altText: "Discarded destination");
 
                 sheet.Range("A1").CopyTo("B1");
@@ -103,8 +103,8 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_RejectsOversizedHeadersBeforeMutation() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Original");
-            sheet.Cell(2, 1).SetValue("Keep");
+            sheet.Cell(1, 1).Value("Original");
+            sheet.Cell(2, 1).Value("Keep");
             sheet.AddTable("A1:A2", true, "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             string originalXml = Assert.Single(sheet.SdkWorksheetPart().TableDefinitionParts).Table!.OuterXml;
 

@@ -44,11 +44,11 @@ public sealed partial class IWorkBoundaryTests {
         ExcelSheet formulaSheet = reopened.Sheets.Single(s => s.Name == destinationName);
         Assert.Equal(stored, formulaSheet.GetFormulaText(16, 1));
         Assert.Equal(cache, formulaSheet.Cell(16, 1).GetValue<string>());
-        reopened.Sheets.Single(s => s.Name == targetName).Cell(1, 2).SetValue("lion");
+        reopened.Sheets.Single(s => s.Name == targetName).Cell(1, 2).Value("lion");
         Assert.True(reopened.Calculate() > 0);
         Assert.Equal("lion,dog,hamster", formulaSheet.Cell(16, 1).GetValue<string>());
-        reopened.Sheets.Single(s => s.Name == targetName).Cell(1, 2).SetValue(string.Empty);
-        formulaSheet.Cell(18, 1).SetFormula("TEXTJOIN(\",\",TRUE,'" + targetName.Replace("'", "''") + "'!" + address + ")");
+        reopened.Sheets.Single(s => s.Name == targetName).Cell(1, 2).Value(string.Empty);
+        formulaSheet.Cell(18, 1).Formula("TEXTJOIN(\",\",TRUE,'" + targetName.Replace("'", "''") + "'!" + address + ")");
         Assert.True(reopened.Calculate() > 0);
         Assert.Equal(",dog,hamster", formulaSheet.Cell(16, 1).GetValue<string>());
         Assert.Equal("dog,hamster", formulaSheet.Cell(18, 1).GetValue<string>());

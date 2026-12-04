@@ -318,7 +318,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the chart title text.
         /// </summary>
-        public ExcelChart SetTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetTitle(string title) {
             ArgumentNullException.ThrowIfNull(title);
 
             OfficeXmlNode chart = ChartNode();
@@ -346,7 +347,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the chart title text style.
         /// </summary>
-        public ExcelChart SetTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
             ValidateDataLabelTextStyle(fontSize, color, fontFamily);
 
@@ -414,7 +416,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the legend text style.
         /// </summary>
-        public ExcelChart SetLegendTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetLegendTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
             ValidateDataLabelTextStyle(fontSize, color, fontFamily);
 

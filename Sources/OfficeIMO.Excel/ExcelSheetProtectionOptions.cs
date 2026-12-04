@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options controlling worksheet protection behavior.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelSheetProtectionOptions {
         /// <summary>
         /// Creates protection options that keep the sheet protected while allowing common table editing workflows.

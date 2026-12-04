@@ -321,7 +321,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets image title and description metadata.
         /// </summary>
-        public ExcelImage SetAltText(string description, string? title = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelImage SetAltText(string description, string? title = null) {
             OfficeXmlNode properties = DrawingProperties;
             if (properties.Exists) {
                 properties.SetAttribute("descr", description ?? string.Empty);
@@ -375,7 +376,8 @@ namespace OfficeIMO.Excel {
         /// Sets clockwise image rotation in degrees.
         /// </summary>
         /// <param name="degrees">Clockwise rotation in degrees. Fractional values are supported by DrawingML.</param>
-        public ExcelImage SetRotation(double degrees) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelImage SetRotation(double degrees) {
             if (double.IsNaN(degrees) || double.IsInfinity(degrees)) {
                 throw new ArgumentOutOfRangeException(nameof(degrees), "Rotation must be a finite number of degrees.");
             }
@@ -390,7 +392,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets image crop ratios, where 0 means no crop and 1 means the full source dimension.
         /// </summary>
-        public ExcelImage SetCropRatio(double left, double top, double right, double bottom) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelImage SetCropRatio(double left, double top, double right, double bottom) {
             ValidateCropRatio(left, nameof(left));
             ValidateCropRatio(top, nameof(top));
             ValidateCropRatio(right, nameof(right));
@@ -426,7 +429,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets image flip transforms.
         /// </summary>
-        public ExcelImage SetFlip(bool horizontal, bool vertical) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelImage SetFlip(bool horizontal, bool vertical) {
             OfficeXmlNode transform = EnsureTransform();
             if (transform.IsNone) return this;
             transform.SetBooleanAttribute("flipH", horizontal);
@@ -438,7 +442,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Sets the image size as a document length.
         /// </summary>
-        public ExcelImage SetSize(OfficeLength width, OfficeLength height) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelImage SetSize(OfficeLength width, OfficeLength height) {
             if (width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
 
@@ -497,7 +502,8 @@ namespace OfficeIMO.Excel {
         /// Scales the image from its current size by the specified percentage.
         /// </summary>
         /// <param name="percent">Percentage of the current image size. For example, 20 means 20%.</param>
-        public ExcelImage SetSizePercent(double percent) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelImage SetSizePercent(double percent) {
             if (double.IsNaN(percent) || double.IsInfinity(percent) || percent <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(percent), "Scale percentage must be a positive finite number.");
             }

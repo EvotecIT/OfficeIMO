@@ -44,10 +44,10 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
-            data.Cell(1, 1).SetValue("Region");
-            data.Cell(1, 2).SetValue("Sales");
-            data.Cell(2, 1).SetValue("East");
-            data.Cell(2, 2).SetValue(10d);
+            data.Cell(1, 1).Value("Region");
+            data.Cell(1, 2).Value("Sales");
+            data.Cell(2, 1).Value("East");
+            data.Cell(2, 2).Value(10d);
             data.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             ExcelPivotInteractionInfo first = document.AddPivotSlicer("SalesPivot", "Region", data.Name, new ExcelSlicerViewOptions { Name = "FirstFilter", Row = 6, Column = 1 });
             ReaderWriterLockSlim workbookLock = document.EnsureLock();
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests
         public void Test_ConnectionParameters_UseWorksheetQueryMetadataBeforeAndAfterSave() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(5, 1).SetValue("Input");
+            sheet.Cell(5, 1).Value("Input");
             const string ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             const uint connectionId = 29;
             ExcelPackagePartInfo connection = document.AddWorkbookConnectionMetadata(
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests
             using var sourceDocument = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = sourceDocument.AddSheet("Source");
             source.SetInCellImage(1, 1, TinyPng, altText: "Shared A");
-            source.Cell(1, 2).SetValue("placeholder");
+            source.Cell(1, 2).Value("placeholder");
             ExcelGridCell first = ExcelWorksheetScan.Cells(source.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "A1");
             ExcelGridCell second = ExcelWorksheetScan.Cells(source.GetOrCreateSheetData())

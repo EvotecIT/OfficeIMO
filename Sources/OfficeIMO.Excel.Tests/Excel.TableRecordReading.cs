@@ -16,10 +16,10 @@ public sealed class ExcelTableRecordReadingTests {
             Assert.Equal(expected, table.RowsAs<Order>().ToArray());
             Assert.Equal(expected, sheet.RowsAsParallel<Order>().ToArray());
             table.Resize("A1:C4"); // Reserve the final row for native table totals.
-            table.SetTotals(new Dictionary<string, ExcelTableTotalsFunction> {
+            table.Totals(new Dictionary<string, ExcelTableTotalsFunction> {
                 [nameof(Order.Total)] = ExcelTableTotalsFunction.Sum
             });
-            sheet.Cell(10, 1).SetValue("Outside the table");
+            sheet.Cell(10, 1).Value("Outside the table");
             Assert.Equal(expected, table.RowsAs<Order>().ToArray());
             document.Save(stream);
         }
@@ -71,7 +71,7 @@ public sealed class ExcelTableRecordReadingTests {
         Assert.ThrowsAny<OperationCanceledException>(() => table.RowsAs<Order>(
             new ExcelReaderOptions { CancellationToken = cancellation.Token }).ToArray());
         Assert.Single(table.RowsAs<Order>());
-        table.Sheet.Cell(5, 1).SetValue("Workbook remains editable");
+        table.Sheet.Cell(5, 1).Value("Workbook remains editable");
     }
 
     [Fact]

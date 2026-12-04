@@ -16,6 +16,7 @@ namespace OfficeIMO.Excel.Reports {
     /// <summary>
     /// Options for adding a dashboard-ready chart.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelDashboardChartOptions {
         /// <summary>Dashboard chart preset.</summary>
         public ExcelDashboardChartPreset Preset { get; set; } = ExcelDashboardChartPreset.Comparison;

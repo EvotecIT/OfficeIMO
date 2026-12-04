@@ -12,9 +12,9 @@ public sealed partial class ConversionCmdletWorkflowTests {
     public void GoogleSheetsFactoryFeedsNativeFormulaPropertyAndProtectionRequestsWithoutASession(bool domainUsersCanEdit) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Forecast");
-        sheet.Cell(1, 1).SetValue(3);
-        sheet.Cell(2, 1).SetValue(7);
-        sheet.Cell(3, 1).SetFormula("MYTOTAL(A1:A2)");
+        sheet.Cell(1, 1).Value(3);
+        sheet.Cell(2, 1).Value(7);
+        sheet.Cell(3, 1).Formula("MYTOTAL(A1:A2)");
         sheet.Protect();
         using var runspace = OpenRunspace();
         runspace.SessionStateProxy.SetVariable("document", document);

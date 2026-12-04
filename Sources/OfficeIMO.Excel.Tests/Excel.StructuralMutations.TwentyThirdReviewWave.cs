@@ -12,10 +12,10 @@ namespace OfficeIMO.Tests
         public void Test_CellShifts_ClearSpansOnlyOnChangedRows() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
-            sheet.Cell(1, 3).SetValue("C");
-            sheet.Cell(2, 1).SetValue("Keep");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
+            sheet.Cell(1, 3).Value("C");
+            sheet.Cell(2, 1).Value("Keep");
             ExcelWorksheetGrid grid = sheet.GetWorksheetGridIncludingPendingCells();
             ExcelGridRow changed = grid.Rows.Single(row => row.RowIndex == 1U);
             ExcelGridRow unchanged = grid.Rows.Single(row => row.RowIndex == 2U);
@@ -43,12 +43,12 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue(10d);
-            sheet.Cell(3, 1).SetValue("West");
-            sheet.Cell(3, 2).SetValue(20d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value(10d);
+            sheet.Cell(3, 1).Value("West");
+            sheet.Cell(3, 2).Value(20d);
             sheet.AddPivotTable("A1:B3", "F5", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             using ExcelDocument inserted = SdkPackageSnapshot.EditAndLoad(document, SeedPivotCacheRecords);
             inserted.GetSheet("Data").InsertColumnsTransactional(1);
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests
         public void Test_RangeMovePlan_RejectsLegacyCommentVmlAnchorOverflow() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Keep");
+            sheet.Cell(1, 1).Value("Keep");
             sheet.SetComment("A1", "Anchored note");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>

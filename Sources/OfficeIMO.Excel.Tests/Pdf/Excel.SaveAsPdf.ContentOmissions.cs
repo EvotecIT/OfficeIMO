@@ -136,9 +136,9 @@ public partial class Excel {
     private static ExcelDocument CreateOmissionProbeWorkbook(Action<ExcelSheet> build) {
         ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(1);
-        sheet.Cell(1, 2).SetValue(2);
-        sheet.Cell(1, 3).SetValue(3);
+        sheet.Cell(1, 1).Value(1);
+        sheet.Cell(1, 2).Value(2);
+        sheet.Cell(1, 3).Value(3);
         build(sheet);
         return document;
     }

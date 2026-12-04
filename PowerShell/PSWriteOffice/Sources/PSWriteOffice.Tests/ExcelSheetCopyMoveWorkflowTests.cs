@@ -10,11 +10,11 @@ public sealed class ExcelSheetCopyMoveWorkflowTests {
     [Fact]
     public void NativeSourcesKeepSelectedSheetReferencesAndMoveUsesOneBasedPositions() {
         using var target = ExcelDocument.Create();
-        target.AddSheet("Summary").Cell(1, 1).SetValue("Keep");
+        target.AddSheet("Summary").Cell(1, 1).Value("Keep");
         using var source = ExcelDocument.Create();
-        source.AddSheet("Sales West").Cell(1, 1).SetValue(42);
-        source.AddSheet("Sales Total").Cell(1, 1).SetFormula("'Sales West'!A1");
-        source.AddSheet("Other").Cell(1, 1).SetValue("Do not import");
+        source.AddSheet("Sales West").Cell(1, 1).Value(42);
+        source.AddSheet("Sales Total").Cell(1, 1).Formula("'Sales West'!A1");
+        source.AddSheet("Other").Cell(1, 1).Value("Do not import");
         using var runspace = Open();
         runspace.SessionStateProxy.SetVariable("book", target);
         runspace.SessionStateProxy.SetVariable("source", PSObject.AsPSObject(source));
@@ -53,11 +53,11 @@ public sealed class ExcelSheetCopyMoveWorkflowTests {
             string targetPath = Path.Combine(root, "target[1].xlsx");
             string sourcePath = Path.Combine(root, "source[1].xlsx");
             using (var target = ExcelDocument.Create()) {
-                target.AddSheet("Summary").Cell(1, 1).SetValue("Keep");
+                target.AddSheet("Summary").Cell(1, 1).Value("Keep");
                 target.Save(targetPath);
             }
             using (var source = ExcelDocument.Create()) {
-                source.AddSheet("Incoming").Cell(1, 1).SetValue("Imported");
+                source.AddSheet("Incoming").Cell(1, 1).Value("Imported");
                 source.Save(sourcePath);
             }
             byte[] before = File.ReadAllBytes(targetPath);
@@ -76,7 +76,7 @@ public sealed class ExcelSheetCopyMoveWorkflowTests {
             using (copy.Document) {
                 Assert.Equal("Imported", copy.Cell(1, 1).GetValue<string>());
                 Assert.Equal("Keep", copy.Document["Summary"].Cell(1, 1).GetValue<string>());
-                copy.Cell(2, 1).SetValue("Still open");
+                copy.Cell(2, 1).Value("Still open");
                 copy.Document.Save();
             }
             using var reopened = ExcelDocument.Load(targetPath);
@@ -94,7 +94,7 @@ public sealed class ExcelSheetCopyMoveWorkflowTests {
     public void InvalidSelectionsFailBeforeChangingTheWorkbook(string command) {
         using var target = ExcelDocument.Create();
         var keep = target.AddSheet("Keep");
-        keep.Cell(1, 1).SetValue("Unchanged");
+        keep.Cell(1, 1).Value("Unchanged");
         using var source = ExcelDocument.Create();
         source.AddSheet("First");
         source.AddSheet("Second");

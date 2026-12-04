@@ -10,10 +10,10 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Data");
                 for (int row = 1; row <= 12; row++) {
-                    sheet.Cell(row, 1).SetValue(row * 10);
-                    sheet.Cell(row, 2).SetFormula("SUM(A1:A" + row + ")+A" + row);
+                    sheet.Cell(row, 1).Value(row * 10);
+                    sheet.Cell(row, 2).Formula("SUM(A1:A" + row + ")+A" + row);
                 }
-                document.AddSheet("Other").Cell(1, 1).SetValue("Kept");
+                document.AddSheet("Other").Cell(1, 1).Value("Kept");
                 document.Save(stream);
             }
             return stream.ToArray();
@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             yield return new object[] { "SheetsReopened", (Func<ExcelDocument, string>)(document => document.Sheets.First(sheet => sheet.Name == "Data").TryGetCellText(9, 1, out string text) ? text : "none") };
             yield return new object[] { "OpenXmlDocument", (Func<ExcelDocument, string>)(document => document.SdkSnapshot().WorkbookPart!.WorksheetParts.Sum(part => part.Worksheet!.Descendants<DocumentFormat.OpenXml.Spreadsheet.Row>().Count()).ToString()) };
             yield return new object[] { "OtherSheetWrite", (Func<ExcelDocument, string>)(document => {
-                document.Sheets[1].Cell(2, 1).SetValue("x");
+                document.Sheets[1].Cell(2, 1).Value("x");
                 return document.Sheets[0].TryGetCellText(9, 1, out string text) ? text : "none";
             }) };
             yield return new object[] { "Calculate", (Func<ExcelDocument, string>)(document => {
@@ -103,8 +103,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                for (int row = 1; row <= 6; row++) sheet.Cell(row, 1).SetValue(row);
-                sheet.Cell(8, 1).SetFormula("SUM(A2:A5)+A3+A4");
+                for (int row = 1; row <= 6; row++) sheet.Cell(row, 1).Value(row);
+                sheet.Cell(8, 1).Formula("SUM(A2:A5)+A3+A4");
                 document.Save(stream);
             }
 

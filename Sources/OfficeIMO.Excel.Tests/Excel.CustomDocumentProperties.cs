@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 document.SetCustomDocumentProperty("Score", 98.5D);
                 document.SetCustomDocumentProperty("Reviewed", true);
                 document.SetCustomDocumentProperty("ReviewedAt", reviewedAt);
-                document.AddSheet("Data").Cell(1, 1).SetValue("Ready");
+                document.AddSheet("Data").Cell(1, 1).Value("Ready");
                 document.Save();
             }
 
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
                 document.SetCustomDocumentProperty("UnsignedTicket", unsignedTicket);
                 document.SetCustomDocumentProperty("Score", 12345.6789012345D);
                 document.SetCustomDocumentProperty("Reviewed", true);
-                document.AddSheet("Data").Cell(1, 1).SetValue("Ready");
+                document.AddSheet("Data").Cell(1, 1).Value("Ready");
                 document.Save();
             }
 
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 document.SetCustomDocumentProperty("BinaryPayload", payload);
-                document.AddSheet("Data").Cell(1, 1).SetValue("Binary");
+                document.AddSheet("Data").Cell(1, 1).Value("Binary");
                 document.Save();
             }
 
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
                 document.SaveCopy(copyPath);
                 using (var copy = ExcelDocument.Load(copyPath))
                     Assert.Equal(17, copy.CustomProperties["BinaryPayload"].Binary![0]);
-                document["Data"].Cell(1, 1).SetValue("Changed cell");
+                document["Data"].Cell(1, 1).Value("Changed cell");
                 document.Save(output);
                 Assert.True(document.IsPackageDeferred);
             }
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCustomDocumentProperties.DirectValueEdit.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Ready");
+                document.AddSheet("Data").Cell(1, 1).Value("Ready");
                 document.SetCustomDocumentProperty("Workflow", "Draft");
                 document.Save();
             }

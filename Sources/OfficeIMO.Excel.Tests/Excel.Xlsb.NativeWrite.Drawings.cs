@@ -16,7 +16,7 @@ public sealed class ExcelXlsbDrawingTests {
         byte[] png = Png();
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Logo");
+            sheet.Cell(1, 1).Value("Logo");
             sheet.AddImage(3, 2, png, new ExcelImageOptions {
                 ContentType = "image/png", Width = OfficeLength.Pixels(64), Height = OfficeLength.Pixels(32)
             }).Name = "Logo";
@@ -40,9 +40,9 @@ public sealed class ExcelXlsbDrawingTests {
         byte[] png = Png();
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.Cell(1, 1).SetValue("Logo");
+            sheet.Cell(1, 1).Value("Logo");
             sheet.AddImage(3, 2, png, new ExcelImageOptions { ContentType = "image/png" });
-            document.AddSheet("Other").Cell(1, 1).SetValue(42);
+            document.AddSheet("Other").Cell(1, 1).Value(42);
         }));
         using var modified = new MemoryStream();
         using (var input = new ZipArchive(new MemoryStream(source), ZipArchiveMode.Read))
@@ -128,7 +128,7 @@ public sealed class ExcelXlsbDrawingTests {
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
             unchanged = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-            loaded["Data"].Cell(2, 2).SetValue(15);
+            loaded["Data"].Cell(2, 2).Value(15);
             loaded["Data"].Name = "Values";
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
@@ -161,7 +161,7 @@ public sealed class ExcelXlsbDrawingTests {
         using var document = ExcelDocument.Load(new MemoryStream(source));
         ExcelSheet sheet = document.Sheets[0];
         sheet.Name = "Renamed worksheet";
-        sheet.Cell(12, 1).SetValue("Pending");
+        sheet.Cell(12, 1).Value("Pending");
 
         byte[] edited = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         var drawingParts = PackageEntries.Names(source)
@@ -206,7 +206,7 @@ public sealed class ExcelXlsbDrawingTests {
 
     [Fact]
     public void Adding_an_image_to_a_loaded_xlsb_is_refused() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue("Plain")));
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value("Plain")));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         loaded["Data"].AddImage(2, 2, Png(), new ExcelImageOptions { ContentType = "image/png" });
@@ -215,14 +215,14 @@ public sealed class ExcelXlsbDrawingTests {
     }
 
     private static void WriteSales(ExcelSheet sheet) {
-        sheet.Cell(1, 1).SetValue("Region");
-        sheet.Cell(1, 2).SetValue("Q1");
-        sheet.Cell(1, 3).SetValue("Q2");
+        sheet.Cell(1, 1).Value("Region");
+        sheet.Cell(1, 2).Value("Q1");
+        sheet.Cell(1, 3).Value("Q2");
         string[] regions = { "North", "South", "West" };
         for (int index = 0; index < regions.Length; index++) {
-            sheet.Cell(index + 2, 1).SetValue(regions[index]);
-            sheet.Cell(index + 2, 2).SetValue((index + 1) * 10D);
-            sheet.Cell(index + 2, 3).SetValue((index + 1) * 7D);
+            sheet.Cell(index + 2, 1).Value(regions[index]);
+            sheet.Cell(index + 2, 2).Value((index + 1) * 10D);
+            sheet.Cell(index + 2, 3).Value((index + 1) * 7D);
         }
     }
 

@@ -56,10 +56,10 @@ namespace OfficeIMO.Tests {
         public void Test_InCellImage_FollowsSortAndSurvivesFilterAndResizeMetadata() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.Cell(1, 1).SetValue("Key");
-            sheet.Cell(1, 2).SetValue("Image");
-            sheet.Cell(2, 1).SetValue("Zulu");
-            sheet.Cell(3, 1).SetValue("Alpha");
+            sheet.Cell(1, 1).Value("Key");
+            sheet.Cell(1, 2).Value("Image");
+            sheet.Cell(2, 1).Value("Zulu");
+            sheet.Cell(3, 1).Value("Alpha");
             sheet.SetInCellImage(2, 2, TinyPng, altText: "Sorted badge");
             sheet.Range("A1:B3").AutoFilter();
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24D));
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
         public void Test_InCellImage_ReplacesAndRemovesInlineStringPayload() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Images");
-            sheet.Cell(1, 1).SetValue("Old value");
+            sheet.Cell(1, 1).Value("Old value");
             ExcelGridCell cell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()));
             cell.ValueText = null;
             cell.ValueType = ExcelCellValueType.InlineString;

@@ -14,7 +14,7 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "OverlappingPrintAreas-" + layout + ".xlsx");
         using ExcelDocument document = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report" });
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(1, 1).SetValue("Target");
+        sheet.Cell(1, 1).Value("Target");
         sheet.SetInternalLink(2, 1, "A1", display: "Back to target");
         sheet.PageSetup.PrintArea = "A1:A2,A1:A3";
 
@@ -36,9 +36,9 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "UnionFormula-" + row + "-" + column + ".xlsx");
         using ExcelDocument document = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report" });
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(1, 1).SetValue("First");
-        sheet.Cell(3, 3).SetValue("Second");
-        sheet.Cell(row, column).SetFormula("UNIQUE(A1:A1)");
+        sheet.Cell(1, 1).Value("First");
+        sheet.Cell(3, 3).Value("Second");
+        sheet.Cell(row, column).Formula("UNIQUE(A1:A1)");
         sheet.PageSetup.PrintArea = "A1:B2,C3:D4";
         Assert.Equal(canExport, document.InspectFeatures().Can(ExcelPreflightCapability.ExportPdfReport));
     }
@@ -50,9 +50,9 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "PrintAreaHeaderVariants-" + layout + ".xlsx");
         using ExcelDocument document = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report" });
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(1, 1).SetValue("FirstArea");
-        sheet.Cell(1, 3).SetValue("SecondArea");
-        sheet.Cell(1, 5).SetValue("ThirdArea");
+        sheet.Cell(1, 1).Value("FirstArea");
+        sheet.Cell(1, 3).Value("SecondArea");
+        sheet.Cell(1, 5).Value("ThirdArea");
         sheet.PageSetup.Header.Center.Text = "OddHeader";
         sheet.PageSetup.Footer.Center.Text = "Page &P of &N";
         sheet.PageSetup.FirstPageHeader.Center.Text = "FirstHeader";
@@ -81,11 +81,11 @@ public partial class Excel {
         byte[] image = CreateMinimalRgbPng();
         using (ExcelDocument document = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report, O'Brien" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 2).SetValue("FirstTitle");
-            sheet.Cell(1, 4).SetValue("SecondTitle");
-            sheet.Cell(2, 2).SetValue("FirstArea");
-            sheet.Cell(5, 4).SetValue("SecondArea");
-            sheet.Cell(10, 1).SetValue("ExcludedValue");
+            sheet.Cell(1, 2).Value("FirstTitle");
+            sheet.Cell(1, 4).Value("SecondTitle");
+            sheet.Cell(2, 2).Value("FirstArea");
+            sheet.Cell(5, 4).Value("SecondArea");
+            sheet.Cell(10, 1).Value("ExcludedValue");
             sheet.AddImage(2, 2, image, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(12),
@@ -105,7 +105,7 @@ public partial class Excel {
                 Name = "Excluded image"
             });
             sheet.PageSetup.PrintArea = "B2:C3,'Report, O''Brien'!$D$5:$E$6";
-            sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
+            sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
             Assert.Equal(2, sheet.PageSetup.PrintAreas.Count);
             document.Save();
         }
@@ -137,10 +137,10 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "WholePrintAreas-" + layout + "-" + rows + ".xlsx");
         using ExcelDocument document = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report" });
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(1, 1).SetValue("ExcludedTop");
-        sheet.Cell(rows ? 2 : 1, rows ? 1 : 2).SetValue("FirstArea");
-        sheet.Cell(rows ? 4 : 1, rows ? 1 : 4).SetValue("SecondArea");
-        sheet.Cell(rows ? 3 : 1, rows ? 1 : 3).SetValue("ExcludedBetween");
+        sheet.Cell(1, 1).Value("ExcludedTop");
+        sheet.Cell(rows ? 2 : 1, rows ? 1 : 2).Value("FirstArea");
+        sheet.Cell(rows ? 4 : 1, rows ? 1 : 4).Value("SecondArea");
+        sheet.Cell(rows ? 3 : 1, rows ? 1 : 3).Value("ExcludedBetween");
         sheet.PageSetup.PrintArea = rows ? "2:2,4:4" : "B:B,D:D";
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout

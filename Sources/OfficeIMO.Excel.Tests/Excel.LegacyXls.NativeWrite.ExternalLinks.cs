@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Links");
-                    sheet.Cell(1, 1).SetValue("External link metadata");
+                    sheet.Cell(1, 1).Value("External link metadata");
 
                     SaveAfterPackageEdit(document, xlsOutputPath, package => {
                         WorkbookPart workbookPart = package.WorkbookPart!;
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedExternalWorkbookLinkRelationshipTypesBeforeWriting() {
             AssertNativeXlsSaveNotSupportedAfterPackageEdit("external workbook links", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Unsupported external link relationship");
+                sheet.Cell(1, 1).Value("Unsupported external link relationship");
             }, (package, worksheetPart) => {
                 WorkbookPart workbookPart = package.WorkbookPart!;
                 ExternalWorkbookPart externalWorkbookPart = workbookPart.AddNewPart<ExternalWorkbookPart>();

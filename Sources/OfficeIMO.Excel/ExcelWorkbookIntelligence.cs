@@ -66,6 +66,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for workbook diagnostic scans and safe repairs.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelWorkbookDoctorOptions {
         /// <summary>Gets or sets whether to check workbook package and worksheet structure.</summary>
         /// <remarks>Use <see cref="ExcelDocument.ValidateDocument"/> for structural validation with version-aware markup compatibility.</remarks>

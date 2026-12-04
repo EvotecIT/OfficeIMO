@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using OfficeIMO.TestAssets;
 using Xunit;
+using OfficeIMO.Excel;
 
 namespace OfficeIMO.Pdf.Tests;
 
@@ -2076,7 +2077,7 @@ public sealed class PdfRenderingProfileTests {
     public void ExcelRenderingProfilePreservesWorksheetPageSizeUntilCallerOverridesIt(bool cloneOptions) {
         using var workbook = OfficeIMO.Excel.ExcelDocument.Create(new MemoryStream());
         OfficeIMO.Excel.ExcelSheet sheet = workbook.AddSheet("Profile");
-        sheet.Cell(1, 1).SetValue("Profile page size");
+        sheet.Cell(1, 1).Value("Profile page size");
         sheet.PageSetup.PaperSize = OfficeIMO.Excel.ExcelPaperSize.A3;
         var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
             .UseRenderingProfile(OfficeRenderingProfile.Managed);
@@ -2179,7 +2180,7 @@ public sealed class PdfRenderingProfileTests {
     public void ExcelRenderingProfileHonorsEqualValueLetterPageSizeAssignment() {
         using var workbook = OfficeIMO.Excel.ExcelDocument.Create(new MemoryStream());
         OfficeIMO.Excel.ExcelSheet sheet = workbook.AddSheet("Profile");
-        sheet.Cell(1, 1).SetValue("Explicit Letter page size");
+        sheet.Cell(1, 1).Value("Explicit Letter page size");
         sheet.PageSetup.PaperSize = OfficeIMO.Excel.ExcelPaperSize.A3;
         var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
             .UseRenderingProfile(OfficeRenderingProfile.Managed);
@@ -2210,7 +2211,7 @@ public sealed class PdfRenderingProfileTests {
         byte[] excelPdf;
         using (OfficeIMO.Excel.ExcelDocument excel =
             OfficeIMO.Excel.ExcelDocument.Create(new MemoryStream())) {
-            excel.AddSheet("Profile").Cell(1, 1).SetValue("Excel profile proof");
+            excel.AddSheet("Profile").Cell(1, 1).Value("Excel profile proof");
             excelPdf = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
                 excel,
                 new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions().UseRenderingProfile(profile))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });

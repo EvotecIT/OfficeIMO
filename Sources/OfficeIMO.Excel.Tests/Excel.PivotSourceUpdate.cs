@@ -138,13 +138,13 @@ namespace OfficeIMO.Tests
         }
 
         private static void WritePivotSource(ExcelSheet sheet, string firstHeader, string secondHeader, string thirdHeader, int dataRows) {
-            sheet.Cell(1, 1).SetValue(firstHeader);
-            sheet.Cell(1, 2).SetValue(secondHeader);
-            sheet.Cell(1, 3).SetValue(thirdHeader);
+            sheet.Cell(1, 1).Value(firstHeader);
+            sheet.Cell(1, 2).Value(secondHeader);
+            sheet.Cell(1, 3).Value(thirdHeader);
             for (int row = 0; row < dataRows; row++) {
-                sheet.Cell(row + 2, 1).SetValue(row % 2 == 0 ? "East" : "West");
-                sheet.Cell(row + 2, 2).SetValue(row % 2 == 0 ? "A" : "B");
-                sheet.Cell(row + 2, 3).SetValue((row + 1) * 10);
+                sheet.Cell(row + 2, 1).Value(row % 2 == 0 ? "East" : "West");
+                sheet.Cell(row + 2, 2).Value(row % 2 == 0 ? "A" : "B");
+                sheet.Cell(row + 2, 3).Value((row + 1) * 10);
             }
         }
     }

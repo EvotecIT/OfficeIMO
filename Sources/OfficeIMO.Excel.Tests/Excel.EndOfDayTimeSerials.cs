@@ -118,8 +118,8 @@ namespace OfficeIMO.Tests {
                     sheet.WriteData(table, includeHeaders: true);
                 } else {
                     for (int column = 0; column < table.Columns.Count; column++) {
-                        sheet.Cell(1, column + 1).SetValue(table.Columns[column].ColumnName);
-                        sheet.Cell(2, column + 1).SetValue(table.Rows[0][column]);
+                        sheet.Cell(1, column + 1).Value(table.Columns[column].ColumnName);
+                        sheet.Cell(2, column + 1).Value(table.Rows[0][column]);
                     }
                 }
                 document.Save();
@@ -237,7 +237,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "Negative1904Display.xlsx"));
             document.DateSystem = ExcelDateSystem.NineteenFour;
             ExcelSheet sheet = document.AddSheet("Dates");
-            sheet.Cell(1, 1).SetValue(-1500.25).SetNumberFormat("yyyy-mm-dd hh:mm:ss.000");
+            sheet.Cell(1, 1).Value(-1500.25).NumberFormat("yyyy-mm-dd hh:mm:ss.000");
             Assert.Equal(new DateTime(1899, 11, 21, 18, 0, 0), ExcelDateSystemConverter.FromSerial(-1500.25, ExcelDateSystem.NineteenFour));
             Assert.Equal("1899-11-21 18:00:00.000", sheet.Cell(1, 1).GetFormattedText(System.Globalization.CultureInfo.InvariantCulture));
         }
@@ -255,9 +255,9 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(source)) {
                 document.DateSystem = ExcelDateSystem.NineteenFour;
                 ExcelSheet sheet = document.AddSheet("Times");
-                sheet.Cell(1, 1).SetValue("When");
+                sheet.Cell(1, 1).Value("When");
                 for (int row = 0; row < serials.Length; row++) {
-                    sheet.Cell(row + 2, 1).SetValue(serials[row]).SetNumberFormat("yyyy-mm-dd hh:mm:ss");
+                    sheet.Cell(row + 2, 1).Value(serials[row]).NumberFormat("yyyy-mm-dd hh:mm:ss");
                 }
                 document.Save(path, new ExcelSaveOptions { Format = format });
             }

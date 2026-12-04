@@ -50,7 +50,7 @@ public sealed class ReaderMalformedRelationshipTargetTests {
             case "xlsx":
                 using (ExcelDocument document = ExcelDocument.Create(stream)) {
                     ExcelSheet sheet = document.AddSheet("Contacts");
-                    sheet.Cell(1, 1).SetValue("Contact desk");
+                    sheet.Cell(1, 1).Value("Contact desk");
                     sheet.SetHyperlink(1, 1, Placeholder, display: "Contact desk");
                     document.Save();
                 }

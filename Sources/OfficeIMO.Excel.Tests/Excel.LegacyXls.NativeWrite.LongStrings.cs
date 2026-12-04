@@ -16,9 +16,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Long Strings");
-                    sheet.Cell(1, 1).SetValue(longAsciiText);
-                    sheet.Cell(1, 2).SetValue(longAsciiText);
-                    sheet.Cell(2, 1).SetValue(longUnicodeText);
+                    sheet.Cell(1, 1).Value(longAsciiText);
+                    sheet.Cell(1, 2).Value(longAsciiText);
+                    sheet.Cell(2, 1).Value(longUnicodeText);
                     document.Save(xlsOutputPath);
                 }
 
@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("ExtSST");
                     for (int index = 0; index < 9; index++) {
                         int characterCount = index < 7 ? 1024 : index == 7 ? 1023 : 1008;
-                        sheet.Cell(index + 1, 1).SetValue(new string((char)('A' + index), characterCount));
+                        sheet.Cell(index + 1, 1).Value(new string((char)('A' + index), characterCount));
                     }
 
                     document.Save(xlsOutputPath);
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Formula String");
-                    sheet.Cell(1, 1).SetValue("Formula text");
+                    sheet.Cell(1, 1).Value("Formula text");
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                         .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));
                     cell.ValueType = ExcelCellValueType.String;
@@ -144,7 +144,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Long Rich Text");
-                    sheet.Cell(1, 1).SetRichText(
+                    sheet.Cell(1, 1).RichText(
                         new ExcelRichTextRun(firstRunText) { Bold = true },
                         new ExcelRichTextRun(secondRunText) { Italic = true });
                     document.Save(xlsOutputPath);

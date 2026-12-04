@@ -364,8 +364,8 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
 
             if (!string.IsNullOrWhiteSpace(Title) && !isAppendingToExistingSheet)
             {
-                sheet.Cell(dataStartRow, StartColumn).SetValue(Title!);
-                sheet.Cell(dataStartRow, StartColumn).SetBold(true);
+                sheet.Cell(dataStartRow, StartColumn).Value(Title!);
+                sheet.Cell(dataStartRow, StartColumn).Bold(true);
                 dataStartRow++;
             }
 

@@ -32,7 +32,7 @@ public partial class Excel {
                 new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package })
             : document.CopyWorksheet(source, "Copy:O'Brien");
         Assert.Equal("Copy_O'Brien", copied.Name);
-        copied.Cell(1, 1).SetValue(7);
+        copied.Cell(1, 1).Value(7);
         using var output = new MemoryStream();
         document.Save(output, new ExcelSaveOptions { EvaluateFormulasBeforeSave = true });
         output.Position = 0;
@@ -69,23 +69,23 @@ public partial class Excel {
     private static ExcelDocument CreateSelfReferenceCopySource() {
         var document = ExcelDocument.Create();
         ExcelSheet source = document.AddSheet("Original");
-        document.AddSheet("Other").Cell(1, 1).SetValue(11);
-        source.Cell(1, 1).SetValue(100);
-        source.Cell(2, 1).SetFormula("Original!A1*3");
-        source.Cell(2, 2).SetFormula("Other!A1+'[Other.xlsx]Original'!A1+[Other.xlsx]Original!A1");
-        source.Cell(2, 3).SetFormula("IF(TRUE,\"Original!A1\",'Original'!A1)");
-        source.Cell(2, 4).SetFormula("SUM(Sales[Amount])+SUM(Sales2[Amount])");
-        source.Cell(2, 5).SetFormula("LocalAnchor*3");
+        document.AddSheet("Other").Cell(1, 1).Value(11);
+        source.Cell(1, 1).Value(100);
+        source.Cell(2, 1).Formula("Original!A1*3");
+        source.Cell(2, 2).Formula("Other!A1+'[Other.xlsx]Original'!A1+[Other.xlsx]Original!A1");
+        source.Cell(2, 3).Formula("IF(TRUE,\"Original!A1\",'Original'!A1)");
+        source.Cell(2, 4).Formula("SUM(Sales[Amount])+SUM(Sales2[Amount])");
+        source.Cell(2, 5).Formula("LocalAnchor*3");
         document.SetNamedRange("LocalAnchor", "A1", source, save: false);
         source.Range("E3").Validation().CustomFormula("Original!A1>0");
         source.Range("F3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "Original!$A$1");
-        source.Cell(4, 1).SetValue("Amount");
-        source.Cell(4, 2).SetValue("Value");
-        source.Cell(5, 1).SetValue(10);
-        source.Cell(5, 2).SetValue(100);
+        source.Cell(4, 1).Value("Amount");
+        source.Cell(4, 2).Value("Value");
+        source.Cell(5, 1).Value(10);
+        source.Cell(5, 2).Value(100);
         source.AddTable("A4:B5", true, "Sales");
-        source.Cell(7, 1).SetValue("Amount");
-        source.Cell(8, 1).SetValue(20);
+        source.Cell(7, 1).Value("Amount");
+        source.Cell(8, 1).Value(20);
         source.AddTable("A7:A8", true, "Sales2");
         return document;
     }

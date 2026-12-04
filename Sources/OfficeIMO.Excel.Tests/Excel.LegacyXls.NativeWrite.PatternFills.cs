@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("PatternFills");
-                    sheet.Cell(1, 1).SetValue("Gray125");
-                    sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#EEEEEE"));
+                    sheet.Cell(1, 1).Value("Gray125");
+                    sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#EEEEEE"));
 
                     uint baseStyleIndex = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single().StyleIndex ?? 0U;
                     uint gray125StyleIndex = 0U;

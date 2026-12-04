@@ -39,15 +39,15 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_InvalidatesEveryWrapperForEditedWorksheet() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet retained = document.AddSheet("Data");
-            retained.Cell(5, 1).SetValue("Five");
-            retained.Cell(6, 1).SetValue("Six");
+            retained.Cell(5, 1).Value("Five");
+            retained.Cell(6, 1).Value("Six");
             Assert.Equal("Five", retained.Cell(5, 1).GetValue<string>());
             ExcelSheet editor = document["Data"];
             Assert.NotSame(retained, editor);
 
             editor.InsertRows(5);
 
-            retained.Cell(5, 1).SetValue("New");
+            retained.Cell(5, 1).Value("New");
             Assert.Equal("New", editor.Cell(5, 1).GetValue<string>());
             Assert.Equal("Five", retained.Cell(6, 1).GetValue<string>());
             Assert.Equal("Six", retained.Cell(7, 1).GetValue<string>());
@@ -86,12 +86,12 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_InvalidatesInvariantDynamicNameChartCaches() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(1, 1).SetValue("Category");
-            sourceSheet.Cell(1, 2).SetValue("Value");
-            sourceSheet.Cell(2, 1).SetValue("One");
-            sourceSheet.Cell(2, 2).SetValue(1);
-            sourceSheet.Cell(3, 1).SetValue("Two");
-            sourceSheet.Cell(3, 2).SetValue(2);
+            sourceSheet.Cell(1, 1).Value("Category");
+            sourceSheet.Cell(1, 2).Value("Value");
+            sourceSheet.Cell(2, 1).Value("One");
+            sourceSheet.Cell(2, 2).Value(1);
+            sourceSheet.Cell(3, 1).Value("Two");
+            sourceSheet.Cell(3, 2).Value(2);
             sourceSheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 package.WorkbookPart!.Workbook.DefinedNames = new DefinedNames(

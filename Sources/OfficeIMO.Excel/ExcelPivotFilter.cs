@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Describes a pivot table label or value filter to author.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelPivotFilter {
         private ExcelPivotFilter(
             string fieldName,

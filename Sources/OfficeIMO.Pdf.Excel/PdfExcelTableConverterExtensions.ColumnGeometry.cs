@@ -59,7 +59,7 @@ namespace OfficeIMO.Pdf.Excel {
             }
 
             options.CancellationToken.ThrowIfCancellationRequested();
-            sheet.SetColumnWidths(widths);
+            sheet.ColumnWidths(widths);
             return true;
         }
 

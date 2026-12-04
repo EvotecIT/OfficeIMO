@@ -14,18 +14,18 @@ public sealed class ExcelFormattingAuthoringTests {
     public void HeaderSettersClearFlagsAndPreserveOtherFormatting() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Formatting");
-        sheet.Cell(1, 1).SetValue("Status");
-        sheet.Cell(2, 1).SetValue("Ready");
-        sheet.Cell(3, 1).SetValue("Pending");
-        sheet.ColumnStyleByHeader("Status").SetBold().SetItalic().SetUnderline(ExcelUnderlineStyle.DoubleAccounting)
-            .SetStrikethrough().SetWrapText().SetFontFamily("Aptos").SetFontSize(OfficeLength.Points(14))
-            .SetColor(OfficeColor.Accent1).SetFillColor(OfficeColor.Accent2).SetNumberFormat("@").SetHorizontalAlignment(ExcelHorizontalAlignment.Right)
-            .SetVerticalAlignment(ExcelVerticalAlignment.Center).SetVerticalTextAlignment(ExcelVerticalTextAlignment.Superscript)
-            .SetBold(false).SetItalic(false).SetUnderline(false).SetStrikethrough(false).SetWrapText(false);
-        sheet.ColumnStyleByHeader("Status").SetBoldWhenTextEquals("ready")
-            .SetBoldByTextSet(new HashSet<string> { "READY" }, bold: false)
-            .SetFillColorWhenTextEquals("PENDING", OfficeColor.Accent3)
-            .SetColorByTextMap(new Dictionary<string, OfficeColor> { ["READY"] = OfficeColor.Accent4 });
+        sheet.Cell(1, 1).Value("Status");
+        sheet.Cell(2, 1).Value("Ready");
+        sheet.Cell(3, 1).Value("Pending");
+        sheet.ColumnStyleByHeader("Status").Bold().Italic().Underline(ExcelUnderlineStyle.DoubleAccounting)
+            .Strikethrough().WrapText().FontFamily("Aptos").FontSize(OfficeLength.Points(14))
+            .Color(OfficeColor.Accent1).FillColor(OfficeColor.Accent2).NumberFormat("@").HorizontalAlignment(ExcelHorizontalAlignment.Right)
+            .VerticalAlignment(ExcelVerticalAlignment.Center).VerticalTextAlignment(ExcelVerticalTextAlignment.Superscript)
+            .Bold(false).Italic(false).Underline(false).Strikethrough(false).WrapText(false);
+        sheet.ColumnStyleByHeader("Status").BoldWhenTextEquals("ready")
+            .BoldByTextSet(new HashSet<string> { "READY" }, bold: false)
+            .FillColorWhenTextEquals("PENDING", OfficeColor.Accent3)
+            .ColorByTextMap(new Dictionary<string, OfficeColor> { ["READY"] = OfficeColor.Accent4 });
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
         WorksheetPart worksheet = package.WorkbookPart!.WorksheetParts.Single();
         Stylesheet styles = package.WorkbookPart.WorkbookStylesPart!.Stylesheet!;
@@ -55,17 +55,17 @@ public sealed class ExcelFormattingAuthoringTests {
         var theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(success: translucent, accent4: OfficeColor.Parse("#ABCDEF")));
         using var document = ExcelDocument.Create(new ExcelCreateOptions { Theme = theme });
         ExcelSheet sheet = document.AddSheet("Colors");
-        sheet.Cell(1, 1).SetValue("Text").SetColor(OfficeColor.Accent1).SetFillColor(OfficeColor.Accent2)
-            .SetBorder(ExcelBorderStyle.Thin, OfficeColor.Accent3).SetDiagonalBorder(ExcelBorderStyle.Dotted, OfficeColor.Accent4);
-        sheet.Range("B1:B2").SetColor(translucent).SetFillColor(OfficeColor.Success)
-            .SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Accent5)
-            .SetGradientFill(OfficeColor.Accent6, translucent);
+        sheet.Cell(1, 1).Value("Text").Color(OfficeColor.Accent1).FillColor(OfficeColor.Accent2)
+            .Border(ExcelBorderStyle.Thin, OfficeColor.Accent3).DiagonalBorder(ExcelBorderStyle.Dotted, OfficeColor.Accent4);
+        sheet.Range("B1:B2").Color(translucent).FillColor(OfficeColor.Success)
+            .Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Accent5)
+            .GradientFill(OfficeColor.Accent6, translucent);
         sheet.SetRowLayout(3, new ExcelRowLayoutOptions { FirstColumn = 1, LastColumn = 1, FontFamily = "Courier New", BackgroundColor = OfficeColor.Accent5 });
         document.DefineNamedStyle("Themed", new ExcelStyleDefinition { FontFamily = "Arial", Color = OfficeColor.Accent6, BackgroundColor = OfficeColor.Success });
-        sheet.Cell(4, 1).SetValue("Named");
+        sheet.Cell(4, 1).Value("Named");
         sheet.ApplyNamedStyle("Themed", "A4:A4");
         var rich = new ExcelRichTextRun("Rich") { FontFamily = "Aptos", FontFamilyClassification = 2, Color = OfficeColor.Accent4, Bold = false };
-        sheet.Cell(5, 1).SetRichText(rich, new ExcelRichTextRun(" Literal") { Color = translucent });
+        sheet.Cell(5, 1).RichText(rich, new ExcelRichTextRun(" Literal") { Color = translucent });
         sheet.SetCommentRichText(5, 1, new[] { rich });
         sheet.Range("D1:D2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: OfficeColor.Accent2);
         sheet.Range("E1:E2").ConditionalFormat().Formula("E1>0", fillColor: OfficeColor.Accent3);
@@ -126,7 +126,7 @@ public sealed class ExcelFormattingAuthoringTests {
         Assert.Equal("Aptos", xmlRuns[0].FontFamily);
         Assert.Equal(OfficeColor.Parse("#123456"), xmlRuns[1].Color);
         using var legacySource = ExcelDocument.Create();
-        legacySource.AddSheet("Legacy").Cell(1, 1).SetRichText(new ExcelRichTextRun("Native") {
+        legacySource.AddSheet("Legacy").Cell(1, 1).RichText(new ExcelRichTextRun("Native") {
             FontFamily = "Aptos", FontFamilyClassification = 2, Color = OfficeColor.Parse("#ABCDEF")
         });
         using var xls = new MemoryStream();
@@ -146,12 +146,12 @@ public sealed class ExcelFormattingAuthoringTests {
         var chart = sheet.AddChart(OfficeChartType.Line, new ExcelChartData(new[] { "A", "B" },
             new[] { new ExcelChartSeries("Revenue", new[] { 1D, 2D }) }), new ExcelChartOptions { Row = 1, Column = 3 });
         chart.SetLegend(OfficeChartLegendPosition.Left, overlay: true)
-            .SetDataLabels(true, true, true, true, true, OfficeChartDataLabelPosition.Right, "0.00", true)
-            .SetCategoryAxisGridlines(true, true).SetValueAxisGridlines(true, true)
+            .DataLabels(true, true, true, true, true, OfficeChartDataLabelPosition.Right, "0.00", true)
+            .CategoryAxisGridlines(true, true).ValueAxisGridlines(true, true)
             .SetSeriesMarker(0, OfficeChartMarkerShape.Diamond, OfficeLength.Points(9));
-        chart.SetLegendTextStyle(color: OfficeColor.Accent2).SetDataLabelTextStyle(color: OfficeColor.Accent3)
-            .SetDataLabels(showValue: false).SetDataLabels(numberFormat: "0.000")
-            .SetCategoryAxisGridlines(lineColor: OfficeColor.Red).SetValueAxisGridlines(lineColor: OfficeColor.Red)
+        chart.LegendTextStyle(color: OfficeColor.Accent2).DataLabelTextStyle(color: OfficeColor.Accent3)
+            .DataLabels(showValue: false).DataLabels(numberFormat: "0.000")
+            .CategoryAxisGridlines(lineColor: OfficeColor.Red).ValueAxisGridlines(lineColor: OfficeColor.Red)
             .SetSeriesMarker(0, fillColor: OfficeColor.Green);
         using (var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false)) {
             C.Chart native = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace.GetFirstChild<C.Chart>()!;
@@ -173,8 +173,8 @@ public sealed class ExcelFormattingAuthoringTests {
             Assert.Equal(C.MarkerStyleValues.Diamond, marker.Symbol!.Val!.Value);
             Assert.Equal((byte)9, marker.Size!.Val!.Value);
         }
-        chart.SetLegend(overlay: false).SetDataLabels(sourceLinked: false)
-            .SetCategoryAxisGridlines(showMajor: false).SetValueAxisGridlines(showMinor: false)
+        chart.SetLegend(overlay: false).DataLabels(sourceLinked: false)
+            .CategoryAxisGridlines(showMajor: false).ValueAxisGridlines(showMinor: false)
             .SetSeriesMarkerByName("Revenue", size: OfficeLength.Points(11));
         using (var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false)) {
             C.Chart native = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single().ChartSpace.GetFirstChild<C.Chart>()!;

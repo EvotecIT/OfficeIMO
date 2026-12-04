@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMove_RejectsPartiallyIntersectingRangeMetadata(string kind) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 2).SetValue(2);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Value(2);
             switch (kind) {
                 case "validation":
                     InsertWorksheetMarkup(sheet, new DataValidations(
@@ -49,8 +49,8 @@ namespace OfficeIMO.Tests {
         public void Test_RangeMove_ReplacesDestinationLegacyAndThreadedComments() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Legacy source");
-            sheet.Cell(1, 2).SetValue("Threaded source");
+            sheet.Cell(1, 1).Value("Legacy source");
+            sheet.Cell(1, 2).Value("Threaded source");
             sheet.SetComment("A1", "Keep legacy", "Tester");
             sheet.SetComment("E1", "Replace legacy", "Tester");
             sheet.AddThreadedComment("B1", "Keep threaded", "Tester");
@@ -114,10 +114,10 @@ namespace OfficeIMO.Tests {
         private static ExcelDocument LoadSheetWithTwoCellChartAnchor(Xdr.EditAsValues editAs, string fromColumn, string toColumn) {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = created.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             return SdkPackageSnapshot.EditAndLoad(created, package => {
                 Xdr.WorksheetDrawing drawing = package.WorkbookPart!.WorksheetParts.Single().DrawingsPart!.WorksheetDrawing!;
@@ -177,8 +177,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencies_FilterWhitespaceSeparatedCellLikeFunctions() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(10);
-            sheet.Cell(1, 2).SetFormula("LOG10 (A1)");
+            sheet.Cell(1, 1).Value(10);
+            sheet.Cell(1, 2).Formula("LOG10 (A1)");
 
             ExcelFormulaDependencyNode node = Assert.IsType<ExcelFormulaDependencyNode>(
                 document.InspectFormulas().DependencyGraph.FindNode("Data", "B1"));

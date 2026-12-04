@@ -42,7 +42,7 @@ public sealed class ExcelTypedTableChartPreservationTests {
                     ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Northwind", "Contoso" },
                         new[] { new ExcelChartSeries("Total", new[] { 12.5, 19.75 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
                     if (route == "NativeRename") chart.Name = "Order totals";
-                    if (route == "NativeTitle") chart.SetTitle("Order totals");
+                    if (route == "NativeTitle") chart.Title("Order totals");
                     if (route == "CustomProperty") book.SetCustomDocumentProperty("Review", "Complete");
                     if (route == "CustomPropertyCollection") book.CustomProperties.Add("Review",
                         new ExcelCustomProperty { Value = "Complete", PropertyType = ExcelCustomPropertyType.Text });

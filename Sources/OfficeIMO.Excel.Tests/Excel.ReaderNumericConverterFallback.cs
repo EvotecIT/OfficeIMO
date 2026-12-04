@@ -19,10 +19,10 @@ public partial class Excel {
         using (var document = ExcelDocument.Create(path)) {
             document.DateSystem = system;
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(2, 1).SetValue(1.5d);
-            sheet.Cell(3, 1).SetFormula("1+0.5");
-            sheet.ColumnStyleByHeader("Value").SetNumberFormat(format);
+            sheet.Cell(1, 1).Value("Value");
+            sheet.Cell(2, 1).Value(1.5d);
+            sheet.Cell(3, 1).Formula("1+0.5");
+            sheet.ColumnStyleByHeader("Value").NumberFormat(format);
             Assert.Equal(1, document.RecalculateSupportedFormulas());
             document.Save();
         }
@@ -82,9 +82,9 @@ public partial class Excel {
         string path = Path.Combine(_directoryWithFiles, "NumericConverterFailure.xlsx");
         using (var document = ExcelDocument.Create(path)) {
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(2, 1).SetValue(1.5d);
-            sheet.ColumnStyleByHeader("Value").SetNumberFormat("[h]:mm");
+            sheet.Cell(1, 1).Value("Value");
+            sheet.Cell(2, 1).Value(1.5d);
+            sheet.ColumnStyleByHeader("Value").NumberFormat("[h]:mm");
             document.Save();
         }
         foreach (bool parallel in new[] { false, true }) {
@@ -121,9 +121,9 @@ public partial class Excel {
         using (var document = ExcelDocument.Create(path)) {
             document.DateSystem = system;
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            for (int row = 2; row <= 4100; row++) sheet.Cell(row, 1).SetValue(row % 2 == 0 ? 1.5d : 60.5d);
-            sheet.ColumnStyleByHeader("Value").SetNumberFormat(format);
+            sheet.Cell(1, 1).Value("Value");
+            for (int row = 2; row <= 4100; row++) sheet.Cell(row, 1).Value(row % 2 == 0 ? 1.5d : 60.5d);
+            sheet.ColumnStyleByHeader("Value").NumberFormat(format);
             document.Save();
         }
         using var reader = ExcelDocumentReader.Open(path);

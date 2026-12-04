@@ -61,8 +61,8 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(output))
             {
                 var sheet = document.AddSheet("Source");
-                sheet.Cell(1, 1).SetValue("OrderDate");
-                sheet.Cell(1, 2).SetValue("Sales");
+                sheet.Cell(1, 1).Value("OrderDate");
+                sheet.Cell(1, 2).Value("Sales");
                 var dates = new[]
                 {
                     new DateTime(2025, 1, 15),
@@ -73,8 +73,8 @@ namespace OfficeIMO.Tests
                 };
                 for (int index = 0; index < dates.Length; index++)
                 {
-                    sheet.Cell(index + 2, 1).SetValue(dates[index]);
-                    sheet.Cell(index + 2, 2).SetValue((index + 1) * 10d);
+                    sheet.Cell(index + 2, 1).Value(dates[index]);
+                    sheet.Cell(index + 2, 2).Value((index + 1) * 10d);
                 }
 
                 {
@@ -108,8 +108,8 @@ namespace OfficeIMO.Tests
             var expected = oracle.GetSheet("Grouped").ReadRange("A4:C10");
             using (var document = ExcelDocument.Load(PivotDateGroupOraclePath)) {
                 var source = document.GetSheet("Source");
-                source.Cell(3, 1).SetValue(new DateTime(2025, 1, 15));
-                source.Cell(4, 1).SetValue(new DateTime(2025, 1, 15));
+                source.Cell(3, 1).Value(new DateTime(2025, 1, 15));
+                source.Cell(4, 1).Value(new DateTime(2025, 1, 15));
                 var grouped = document.GetSheet("Grouped");
                 Assert.Equal("A4:C10", grouped.MaterializePivotTable("PivotDateGrouped").OutputRange);
                 var pivotPart = grouped.SdkWorksheetPart().PivotTableParts.Single();

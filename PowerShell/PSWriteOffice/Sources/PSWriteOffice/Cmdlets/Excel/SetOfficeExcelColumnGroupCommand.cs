@@ -87,7 +87,7 @@ public sealed class SetOfficeExcelColumnGroupCommand : PSCmdlet {
         int first = ExcelCommandTargets.Column(StartColumn);
         int last = EndColumn == null ? first : ExcelCommandTargets.Column(EndColumn);
         if (last < first) throw new PSArgumentException("The group end must follow its start.");
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(SummaryLeft))) sheet.SetOutlineSummary(summaryRight: !SummaryLeft);
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(SummaryLeft))) sheet.OutlineSummary(summaryRight: !SummaryLeft);
         if (Clear) sheet.ClearColumnGroup(first, last, unhide: !KeepHidden);
         else sheet.GroupColumns(first, last, (byte)OutlineLevel, Collapsed, Hidden);
         if (PassThru) WriteObject(sheet);

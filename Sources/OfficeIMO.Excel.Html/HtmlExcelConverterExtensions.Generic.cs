@@ -95,8 +95,8 @@ public static partial class HtmlExcelConverterExtensions {
                     // A generated title such as "Imported 1" names the section; it is not document content.
                     if (section.TitleSource != HtmlSemanticSectionTitleSource.Generated
                         && TrySetCellTextValue(narrativeSheet, row, 1, section.Title, result, budget)) {
-                        narrativeSheet.Cell(row, 1).SetBold();
-                        narrativeSheet.Cell(row, 1).SetWrapText();
+                        narrativeSheet.Cell(row, 1).Bold();
+                        narrativeSheet.Cell(row, 1).WrapText();
                         row++;
                         result.Cells++;
                         narrativeCells++;
@@ -121,7 +121,7 @@ public static partial class HtmlExcelConverterExtensions {
                         if (TrySetCellTextValue(narrativeSheet, row, 1, block.Text, result, budget)) {
                             ApplySemanticCellFormatting(narrativeSheet, row, 1, block.Runs,
                                 block.Kind == HtmlSemanticBlockKind.Heading, block.Style, result, budget);
-                            narrativeSheet.Cell(row, 1).SetWrapText();
+                            narrativeSheet.Cell(row, 1).WrapText();
                             if (block.Kind == HtmlSemanticBlockKind.Form) {
                                 AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                                     "An HTML form was imported as editable visible text without its interactive controls.",
@@ -262,8 +262,8 @@ public static partial class HtmlExcelConverterExtensions {
                 continue;
             }
             ExcelCell cell = sheet.Cell(firstRow, firstColumn);
-            sheet.Cell(firstRow, firstColumn).SetWrapText();
-            if (region.BackgroundColor.HasValue) cell.SetFillColor(region.BackgroundColor.Value);
+            sheet.Cell(firstRow, firstColumn).WrapText();
+            if (region.BackgroundColor.HasValue) cell.FillColor(region.BackgroundColor.Value);
             if (lastRow > firstRow || lastColumn > firstColumn) {
                 string range = BuildCellReference(firstRow, firstColumn) + ":" + BuildCellReference(lastRow, lastColumn);
                 sheet.Range(range).Merge();
@@ -301,7 +301,7 @@ public static partial class HtmlExcelConverterExtensions {
                         nativeImage.TransparencyPercent = (int)Math.Round((1D - image.Opacity) * 100D);
                     }
                     if (image.SourceCrop.HasCrop) {
-                        nativeImage.SetCropRatio(
+                        nativeImage.CropRatio(
                             image.SourceCrop.Left,
                             image.SourceCrop.Top,
                             image.SourceCrop.Right,
@@ -553,21 +553,21 @@ public static partial class HtmlExcelConverterExtensions {
                 allowRichText = false;
             } else if (IsWithinExcelFieldLimit(richText, budget, ExcelCellTextCharacterLimit,
                     "ExcelCellTextCharacterLimit", out string detail)) {
-                cell.SetRichText(runs.Select(ToExcelRun).ToArray());
+                cell.RichText(runs.Select(ToExcelRun).ToArray());
             } else {
                 AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticMetadataLimitExceeded,
                     "Cell " + BuildCellReference(row, column) + " rich text formatting was omitted because the normalized runs exceeded a semantic or native Excel field limit.",
                     lossKind: OfficeConversionLossKind.Approximation, detail: detail);
             }
         }
-        if (isHeader) cell.SetBold();
+        if (isHeader) cell.Bold();
         // Header and body cells share the inherited font chain (body font, table font, cell font), so a
         // table authored in one family imports in one family instead of mixing it with the workbook default.
         string cellFont = HtmlRenderCssValues.FirstFontFamily(style?.GetValue("font-family")) ?? string.Empty;
-        if (cellFont.Length > 0) cell.SetFontFamily(cellFont);
-        if (TryParseCssPixels(style?.GetValue("font-size"), out double cellFontPixels)) cell.SetFontSize(OfficeLength.Points(cellFontPixels * 0.75D));
-        if (HtmlRenderCssValues.TryColor(style?.GetValue("color"), out OfficeColor fontColor)) cell.SetColor(fontColor);
-        if (HtmlRenderCssValues.TryColor(style?.GetValue("background-color"), out OfficeColor fillColor)) cell.SetFillColor(fillColor);
+        if (cellFont.Length > 0) cell.FontFamily(cellFont);
+        if (TryParseCssPixels(style?.GetValue("font-size"), out double cellFontPixels)) cell.FontSize(OfficeLength.Points(cellFontPixels * 0.75D));
+        if (HtmlRenderCssValues.TryColor(style?.GetValue("color"), out OfficeColor fontColor)) cell.Color(fontColor);
+        if (HtmlRenderCssValues.TryColor(style?.GetValue("background-color"), out OfficeColor fillColor)) cell.FillColor(fillColor);
         if (!allowRichText) ApplyScalarCellFormatting(cell, runs);
 
         string? hyperlink = runs.Select(run => run.Hyperlink).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));

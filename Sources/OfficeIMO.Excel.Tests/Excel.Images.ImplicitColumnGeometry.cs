@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
         [InlineData(12U, 13D, 273)]
         public void ExcelImage_RangeUsesImplicitColumnGeometryBeforeAndAfterSave(uint baseWidth, double? storedWidth, int expectedPixels) {
             using ExcelDocument created = ExcelDocument.Create();
-            created.AddSheet("ImplicitWidth").SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            created.AddSheet("ImplicitWidth").DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
             using ExcelDocument document = ImageExportEditPackage(created, "ImplicitWidth", (workbook, worksheet) => {
                 SetMissingGridFont(workbook);
                 X.SheetFormatProperties format = worksheet.GetFirstChild<X.SheetFormatProperties>()!;
@@ -39,11 +39,11 @@ namespace OfficeIMO.Tests {
         public void ExcelChart_TwoCellAnchorUsesImplicitWidthAndRefreshesWhenBaseChanges() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet createdSheet = created.AddSheet("ImplicitChart");
-            createdSheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
-            createdSheet.Cell(1, 1).SetValue("Category");
-            createdSheet.Cell(1, 2).SetValue("Value");
-            createdSheet.Cell(2, 1).SetValue("Only");
-            createdSheet.Cell(2, 2).SetValue(1);
+            createdSheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            createdSheet.Cell(1, 1).Value("Category");
+            createdSheet.Cell(1, 2).Value("Value");
+            createdSheet.Cell(2, 1).Value("Only");
+            createdSheet.Cell(2, 2).Value(1);
             using ExcelDocument document = ImageExportEditPackage(created, "ImplicitChart", (workbook, worksheet) => {
                 SetMissingGridFont(workbook);
                 X.SheetFormatProperties format = worksheet.GetFirstChild<X.SheetFormatProperties>()!;
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void ExcelDrawing_StoredColumnWidthAppliesRegardlessOfCustomWidthFlag(bool? customWidth) {
             using ExcelDocument created = ExcelDocument.Create();
-            created.AddSheet("StoredWidth").SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            created.AddSheet("StoredWidth").DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
             using ExcelDocument document = ImageExportEditPackage(created, "StoredWidth", (workbook, worksheet) => {
                 SetMissingGridFont(workbook);
                 worksheet.GetFirstChild<X.SheetFormatProperties>()!.BaseColumnWidth = 8U;
@@ -83,10 +83,10 @@ namespace OfficeIMO.Tests {
                 }), true);
             });
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Only");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Only");
+            sheet.Cell(2, 2).Value(1);
             ExcelImage image = sheet.AddImage("A1:A2", OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.SteelBlue)));
             ExcelChart chart = sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 3 });
             ReplaceChartAnchorWithTwoCell(document,

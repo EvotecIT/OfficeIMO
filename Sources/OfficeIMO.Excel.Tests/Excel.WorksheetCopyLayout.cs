@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
                 using (var createdTarget = ExcelDocument.Create(targetPath)) {
                     if (!emptyTarget) {
                         ExcelSheet existing = createdTarget.AddSheet("Existing");
-                        existing.Cell(1, 1).SetValue("Existing");
+                        existing.Cell(1, 1).Value("Existing");
                     }
 
                     createdTarget.Save();
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
                 });
                 if (editedSource) {
                     // An unsaved edit means the copy reads the source worksheet from memory rather than from its saved part.
-                    sourceDocument["Data"].Cell(1, 1).SetValue("Header");
+                    sourceDocument["Data"].Cell(1, 1).Value("Header");
                 }
 
                 using var targetDocument = ExcelDocument.Load(targetPath);
@@ -219,11 +219,11 @@ namespace OfficeIMO.Tests {
         private static void CreateLayoutSource(string path) {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Header");
-                sheet.Cell(2, 1).SetValue("Value");
-                sheet.Cell(2, 2).SetValue(5);
-                sheet.Cell(1, 8).SetValue("Yes");
-                sheet.Cell(2, 8).SetValue("No");
+                sheet.Cell(1, 1).Value("Header");
+                sheet.Cell(2, 1).Value("Value");
+                sheet.Cell(2, 2).Value(5);
+                sheet.Cell(1, 8).Value("Yes");
+                sheet.Cell(2, 8).Value("No");
                 document.Save();
             }
 

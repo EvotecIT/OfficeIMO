@@ -80,7 +80,7 @@ using OfficeIMO.PowerPoint;
 using OfficeIMO.Security;
 
 using (ExcelDocument workbook = ExcelDocument.Create("budget.xlsx")) {
-    workbook.AddSheet("Budget").Cell(1, 1).SetValue("Approved");
+    workbook.AddSheet("Budget").Cell(1, 1).Value("Approved");
     workbook.Save();
 }
 using (PowerPointDocument deck = PowerPointDocument.Create("deck.pptx")) {

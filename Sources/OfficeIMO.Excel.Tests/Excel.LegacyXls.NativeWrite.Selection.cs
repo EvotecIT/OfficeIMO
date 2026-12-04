@@ -15,9 +15,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = source.AddSheet("Selection");
-                    sheet.Cell(3, 3).SetValue("Active");
-                    sheet.Cell(4, 4).SetValue("Selected");
-                    sheet.Cell(5, 5).SetValue("Selected");
+                    sheet.Cell(3, 3).Value("Active");
+                    sheet.Cell(4, 4).Value("Selected");
+                    sheet.Cell(5, 5).Value("Selected");
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                         Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;

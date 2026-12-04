@@ -457,7 +457,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             firstTarget ??= sheet;
             worksheetCount++;
             if (!string.Equals(sheet.Name, odsSheet.Name, StringComparison.Ordinal)) renamedSheets++;
-            sheet.SetHidden(odsSheet.Hidden);
+            sheet.Hidden(odsSheet.Hidden);
             if (!odsSheet.Hidden && activeTarget == null) activeTarget = sheet;
             unsupportedRowGroups += odsSheet.Element.Descendants(OdfNamespaces.Table + "table-row-group").Count();
             unsupportedColumnGroups += odsSheet.Element.Descendants(OdfNamespaces.Table + "table-column-group").Count();
@@ -501,7 +501,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                 ? TryGetUniformColumnWidth(columnRuns) : null;
             double? defaultColumnWidth = uniformDefaultColumnWidth ??
                 (effective.MaximumColumns == 16_384 ? TryGetDominantColumnWidth(columnRuns) : null);
-            if (defaultColumnWidth.HasValue) sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(defaultColumnWidth.Value));
+            if (defaultColumnWidth.HasValue) sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(defaultColumnWidth.Value));
             if (uniformDefaultColumnWidth.HasValue)
                 columnLayouts = (int)Math.Min(int.MaxValue, (long)columnLayouts + effective.MaximumColumns);
             foreach (OdsColumnRun columnRun in uniformDefaultColumnWidth.HasValue
@@ -533,7 +533,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
             int materializedRowLayouts = 0;
             double? uniformDefaultRowHeight = effective.MaximumRows == 1_048_576
                 ? TryGetUniformRowHeight(rowRuns) : null;
-            if (uniformDefaultRowHeight.HasValue) sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(uniformDefaultRowHeight.Value)));
+            if (uniformDefaultRowHeight.HasValue) sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(uniformDefaultRowHeight.Value)));
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
                 bool hiddenRowRun = rowRun.Hidden;
@@ -638,7 +638,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                             if (!string.IsNullOrWhiteSpace(cellRun.Formula)) {
                                 var translation = SpreadsheetAddressConverter.OpenFormulaToExcel(cellRun.Formula!);
                                 if (translation.IsSuccessful) {
-                                    converted.SetFormula(ExcelDocument.ReplaceSheetNameReferences(namedRangePlan.RewriteFormula(translation.Formula), sheetNameMap));
+                                    converted.Formula(ExcelDocument.ReplaceSheetNameReferences(namedRangePlan.RewriteFormula(translation.Formula), sheetNameMap));
                                     formulas++;
                                 } else {
                                     formulaTranslationFailures++;
@@ -668,7 +668,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                                 if (!string.IsNullOrWhiteSpace(cellRun.Formula)) {
                                     var translation = SpreadsheetAddressConverter.OpenFormulaToExcel(cellRun.Formula!);
                                     if (translation.IsSuccessful) {
-                                        converted.SetFormula(ExcelDocument.ReplaceSheetNameReferences(namedRangePlan.RewriteFormula(translation.Formula), sheetNameMap));
+                                        converted.Formula(ExcelDocument.ReplaceSheetNameReferences(namedRangePlan.RewriteFormula(translation.Formula), sheetNameMap));
                                     }
                                 }
                                 if (convertedHyperlink) {
@@ -758,10 +758,10 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         if (target.Sheets.Count == 0) activeTarget = target.AddSheet("Sheet1");
         else if (activeTarget == null) {
             activeTarget = firstTarget!;
-            activeTarget.SetHidden(false);
+            activeTarget.Hidden(false);
             forcedVisibleWorksheets++;
         }
-        if (activeTarget != null) target.SetActiveWorksheet(activeTarget);
+        if (activeTarget != null) target.ActiveWorksheet(activeTarget);
 
         int convertedCharts = ConvertOdsCharts(source, chartTargets, effective, ref expandedCells, ref truncated);
         int convertedPivots = ConvertOdsDataPilots(source, chartTargets, effective, pivotConvertedCells);

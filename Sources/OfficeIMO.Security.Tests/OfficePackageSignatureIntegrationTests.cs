@@ -193,7 +193,7 @@ public sealed partial class OfficePackageSignatureIntegrationTests {
                 break;
             case "xlsx":
                 using (ExcelDocument document = ExcelDocument.Create(path)) {
-                    document.AddSheet("Data").Cell(1, 1).SetValue("signed content");
+                    document.AddSheet("Data").Cell(1, 1).Value("signed content");
                     document.Save();
                 }
                 break;

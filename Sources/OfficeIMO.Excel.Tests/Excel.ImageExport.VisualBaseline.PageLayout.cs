@@ -96,10 +96,10 @@ namespace OfficeIMO.Tests {
 
             string[] headers = { "Region", "Owner", "Status", "Score" };
             for (int column = 1; column <= headers.Length; column++) {
-                sheet.Cell(1, column).SetValue(headers[column - 1]);
-                sheet.Cell(1, column).SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(12D));
-                sheet.Cell(1, column).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                sheet.Cell(1, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                sheet.Cell(1, column).Value(headers[column - 1]);
+                sheet.Cell(1, column).FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
+                sheet.Cell(1, column).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                sheet.Cell(1, column).VerticalAlignment(ExcelVerticalAlignment.Center);
             }
 
             AddPageLayoutRow(sheet, 2, "North", "Avery", "Ready", 0.94D, "E7F6E7", "226B22");
@@ -121,14 +121,14 @@ namespace OfficeIMO.Tests {
 
             for (int row = 1; row <= 8; row++) {
                 for (int column = 1; column <= 4; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("94A3B8")).SetFontSize(global::OfficeIMO.OfficeLength.Points(12D));
-                    sheet.Cell(row, column).SetVerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("94A3B8")).FontSize(global::OfficeIMO.OfficeLength.Points(12D));
+                    sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);
                 }
             }
 
-            sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
+            sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.35D), OfficeLength.Inches(0.35D), OfficeLength.Inches(0.35D), OfficeLength.Inches(0.35D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.35D), OfficeLength.Inches(0.35D), OfficeLength.Inches(0.35D), OfficeLength.Inches(0.35D));
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.PageSetup.Header.Center.Text = "&BPage &P / &N - &A";
             sheet.PageSetup.Footer.Right.Text = "&IReviewed";
@@ -137,15 +137,15 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AddPageLayoutRow(ExcelSheet sheet, int row, string region, string owner, string status, double score, string statusFill, string statusText) {
-            sheet.Cell(row, 1).SetValue(region);
-            sheet.Cell(row, 2).SetValue(owner);
-            sheet.Cell(row, 3).SetValue(status);
-            sheet.Cell(row, 4).SetValue(score);
+            sheet.Cell(row, 1).Value(region);
+            sheet.Cell(row, 2).Value(owner);
+            sheet.Cell(row, 3).Value(status);
+            sheet.Cell(row, 4).Value(score);
             sheet.Range("A" + row.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":D" + row.ToString(System.Globalization.CultureInfo.InvariantCulture))
-                .SetFillColor(global::OfficeIMO.OfficeColor.Parse(row == 2 ? "F8FAFC" : "FFFFFF"));
-            sheet.Cell(row, 3).SetFillColor(global::OfficeIMO.OfficeColor.Parse(statusFill)).SetColor(global::OfficeIMO.OfficeColor.Parse(statusText)).SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(12D));
-            sheet.Cell(row, 4).SetNumberFormat("0%").SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(12D));
-            sheet.Cell(row, 4).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
+                .FillColor(global::OfficeIMO.OfficeColor.Parse(row == 2 ? "F8FAFC" : "FFFFFF"));
+            sheet.Cell(row, 3).FillColor(global::OfficeIMO.OfficeColor.Parse(statusFill)).Color(global::OfficeIMO.OfficeColor.Parse(statusText)).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
+            sheet.Cell(row, 4).NumberFormat("0%").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
+            sheet.Cell(row, 4).HorizontalAlignment(ExcelHorizontalAlignment.Right);
         }
 
         private static ExcelImageExportOptions CreatePageLayoutBaselineOptions() =>

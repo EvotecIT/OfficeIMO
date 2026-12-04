@@ -18,7 +18,7 @@ public class ExcelTextEscapingTests {
             using var stream = new MemoryStream();
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Text");
-            sheet.Cell(1, 1).SetValue("placeholder");
+            sheet.Cell(1, 1).Value("placeholder");
             ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
             cell.ValueText = null;
             cell.ValueType = ExcelCellValueType.InlineString;
@@ -86,9 +86,9 @@ public class ExcelTextEscapingTests {
         using (var document = ExcelDocument.Create(new MemoryStream())) {
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             var sheet = document.AddSheet("Text");
-            sheet.Cell(1, 1).SetValue(value);
-            sheet.Cell(1, 2).SetValue("inline");
-            sheet.Cell(1, 3).SetValue("plain");
+            sheet.Cell(1, 1).Value(value);
+            sheet.Cell(1, 2).Value("inline");
+            sheet.Cell(1, 3).Value("plain");
             var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
             cells["B1"].ValueText = null;
             cells["B1"].ValueType = ExcelCellValueType.InlineString;
@@ -127,7 +127,7 @@ public class ExcelTextEscapingTests {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(new MemoryStream())) {
             var sheet = document.AddSheet("Text");
-            sheet.Cell(1, 1).SetValue(value);
+            sheet.Cell(1, 1).Value(value);
             sheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "One" }, new[] { new ExcelChartSeries("Values", new[] { 1.0 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 3, Title = "Values" });
             document.Save(stream);
             Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
@@ -145,10 +145,10 @@ public class ExcelTextEscapingTests {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(new MemoryStream())) {
             var sheet = document.AddSheet("Text");
-            sheet.Cell(1, 1).SetValue(value);
-            sheet.Cell(1, 2).SetValue("inline");
-            sheet.Cell(1, 3).SetValue("plain");
-            sheet.Cell(1, 4).SetValue("#DIV/0!");
+            sheet.Cell(1, 1).Value(value);
+            sheet.Cell(1, 2).Value("inline");
+            sheet.Cell(1, 3).Value("plain");
+            sheet.Cell(1, 4).Value("#DIV/0!");
             var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .ToDictionary(cell => cell.Reference!);
             cells["B1"].ValueText = null;
@@ -189,7 +189,7 @@ public class ExcelTextEscapingTests {
         using (var document = ExcelDocument.Create(new MemoryStream())) {
             for (int index = 0; index < 12; index++) {
                 var sheet = document.AddSheet("Text" + index);
-                sheet.Cell(1, 1).SetValue("Sheet" + index + "\r\nLine\rEnd");
+                sheet.Cell(1, 1).Value("Sheet" + index + "\r\nLine\rEnd");
                 var cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
                 cell.ValueText = null;
                 cell.ValueType = ExcelCellValueType.InlineString;
@@ -225,8 +225,8 @@ public class ExcelTextEscapingTests {
     public void CarriageReturnScanDoesNotMaterializeUntouchedWorksheets() {
         using var source = new MemoryStream();
         using (var created = ExcelDocument.Create(new MemoryStream())) {
-            created.AddSheet("Changed").Cell(1, 1).SetValue("before");
-            created.AddSheet("Untouched").Cell(1, 1).SetValue("raw");
+            created.AddSheet("Changed").Cell(1, 1).Value("before");
+            created.AddSheet("Untouched").Cell(1, 1).Value("raw");
             created.Save(source, new ExcelSaveOptions { DisableFastPackageWriter = true });
         }
 
@@ -242,7 +242,7 @@ public class ExcelTextEscapingTests {
         Assert.False(untouchedPart.IsRootLoaded);
 
         var changed = document["Changed"];
-        changed.Cell(1, 1).SetValue("after\rvalue");
+        changed.Cell(1, 1).Value("after\rvalue");
         ExcelGridCell changedCell = ExcelWorksheetScan.Cells(changed.GetOrCreateSheetData()).Single();
         changedCell.ValueText = null;
         changedCell.ValueType = ExcelCellValueType.InlineString;
@@ -259,7 +259,7 @@ public class ExcelTextEscapingTests {
         const string value = "First\r\nSecond\rThird";
         using var source = new MemoryStream();
         using (var created = ExcelDocument.Create(new MemoryStream())) {
-            created.AddSheet("Text").Cell(1, 1).SetValue(value);
+            created.AddSheet("Text").Cell(1, 1).Value(value);
             created.Save(source, new ExcelSaveOptions { DisableFastPackageWriter = true });
         }
 

@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralColumns_NormalizeCellsWithImplicitReferences() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Implicit");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(1, 2).SetValue("B");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(1, 2).Value("B");
             ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
             foreach (ExcelGridCell cell in row.Cells()) cell.Reference = null;
 
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Images");
             sheet.SetInCellImage(1, 1, TinyPng, altText: "Exclusive");
 
-            sheet.Cell(1, 1).SetValue("Replacement");
+            sheet.Cell(1, 1).Value("Replacement");
 
             using (var saved = SdkPackageSnapshot.Open(document)) {
                 Assert.Empty(saved.WorkbookPart.RdRichValueParts);
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
 
             sheet.SetInCellImage(2, 1, TinyPng, altText: "Shared");
             sheet.Range("A2").CopyTo("B2");
-            sheet.Cell(2, 1).SetValue("Detach one");
+            sheet.Cell(2, 1).Value("Detach one");
 
             ExcelInCellImage remaining = Assert.Single(sheet.GetInCellImages());
             Assert.Equal("B2", remaining.CellReference);

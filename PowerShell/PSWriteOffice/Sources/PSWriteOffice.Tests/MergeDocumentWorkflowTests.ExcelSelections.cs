@@ -17,16 +17,16 @@ public sealed partial class MergeDocumentWorkflowTests {
         string second = files.Excel("south.xlsx", "Ignore B", "IGNORE B");
         foreach (var item in new[] { (Path: first, Name: "Sales A", Marker: "NORTH"), (Path: second, Name: "Sales B", Marker: "SOUTH") }) {
             using var source = ExcelDocument.Load(item.Path, new ExcelLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
-            var sales = source.AddSheet(item.Name); sales.Cell(1, 1).SetValue(item.Marker);
-            sales.Cell(2, 1).SetValue(1.2345).SetNumberFormat("0.0000");
-            source.AddSheet("Secret").Cell(1, 1).SetValue("MUST NOT IMPORT");
+            var sales = source.AddSheet(item.Name); sales.Cell(1, 1).Value(item.Marker);
+            sales.Cell(2, 1).Value(1.2345).NumberFormat("0.0000");
+            source.AddSheet("Secret").Cell(1, 1).Value("MUST NOT IMPORT");
             source.Save();
         }
         var before = files.Snapshot();
         using var selectedOwner = ExcelDocument.Load(first, new ExcelLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit
         });
-        using var target = ExcelDocument.Create(); target.AddSheet("Cover").Cell(1, 1).SetValue("COVER");
+        using var target = ExcelDocument.Create(); target.AddSheet("Cover").Cell(1, 1).Value("COVER");
         object selector = selection switch {
             "position" => 2,
             "object" => selectedOwner.Sheets[1],
@@ -87,13 +87,13 @@ public sealed partial class MergeDocumentWorkflowTests {
         string second = files.Excel("second.xlsx", "Shared", "SECOND");
         string unrelated = files.Excel("unrelated.xlsx", "Shared", "UNRELATED");
         using (var source = ExcelDocument.Load(first, new ExcelLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit })) {
-            source.AddSheet("Shared").Cell(1, 1).SetValue("FIRST SHARED"); source.Save();
+            source.AddSheet("Shared").Cell(1, 1).Value("FIRST SHARED"); source.Save();
         }
         var before = files.Snapshot();
         using var foreign = ExcelDocument.Load(unrelated, new ExcelLoadOptions {
             AccessMode = DocumentAccessMode.ReadOnly, PersistenceMode = DocumentPersistenceMode.Explicit
         });
-        using var target = ExcelDocument.Create(); target.AddSheet("Cover").Cell(1, 1).SetValue("COVER");
+        using var target = ExcelDocument.Create(); target.AddSheet("Cover").Cell(1, 1).Value("COVER");
         string output = files.PathFor("absent/merged.xlsx");
         using var runspace = OpenRunspace();
         Set(runspace, ("selector", foreignObject ? (object)foreign.Sheets[0] : 2), ("target", target),

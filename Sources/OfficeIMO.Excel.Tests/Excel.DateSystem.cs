@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(date, ExcelDateSystemConverter.FromSerial(expectedSerial + 0.5d, ExcelDateSystem.NineteenHundred));
             string path = Path.Combine(_directoryWithFiles, $"EarlyDate{year}{month}{day}.xlsx");
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Dates").Cell(1, 1).SetValue(date);
+                document.AddSheet("Dates").Cell(1, 1).Value(date);
                 document.Save();
             }
             using (var package = SpreadsheetDocument.Open(path, false)) {
@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     document.DateSystem = ExcelDateSystem.NineteenFour;
                     var sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(date);
+                    sheet.Cell(1, 1).Value(date);
                     sheet.Range("A1:A10").Validation().Date(ExcelDataValidationOperator.Between, minimum, maximum);
                     document.Save();
                 }
@@ -124,16 +124,16 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     ExcelSheet sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue(date);
+                    sheet.Cell(1, 1).Value(date);
                     document.Save();
                 }
 
                 DateTime pendingDate = date.AddDays(1);
                 DateTime laterDate = date.AddDays(2);
                 using (var document = ExcelDocument.Load(filePath)) {
-                    document["Data"].Cell(1, 2).SetValue(pendingDate);
+                    document["Data"].Cell(1, 2).Value(pendingDate);
                     document.DateSystem = ExcelDateSystem.NineteenFour;
-                    document["Data"].Cell(1, 3).SetValue(laterDate);
+                    document["Data"].Cell(1, 3).Value(laterDate);
                     document.Save();
                     Assert.True(document.IsPackageDeferred);
                 }
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
             var date = new DateTime(2024, 3, 4);
             using var package = new MemoryStream();
             using (var original = ExcelDocument.Create()) {
-                original.AddSheet("Dates").Cell(1, 1).SetValue(date);
+                original.AddSheet("Dates").Cell(1, 1).Value(date);
                 original.Save(package);
             }
             package.Position = 0;

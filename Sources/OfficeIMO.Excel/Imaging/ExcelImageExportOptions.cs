@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for dependency-free Excel range, worksheet, and workbook image export.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class ExcelImageExportOptions : OfficeImageExportOptions {
         /// <summary>Default maximum number of worksheet cells materialized for one visual snapshot.</summary>
         public const int DefaultMaximumRenderedCells = 100_000;

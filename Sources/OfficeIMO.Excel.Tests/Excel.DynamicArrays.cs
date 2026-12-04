@@ -28,9 +28,9 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "ResizedDynamicArray.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(2);
-                sheet.Cell(1, 2).SetValue(2);
-                sheet.Cell(1, 5).SetFormula("G2+H2");
+                sheet.Cell(1, 1).Value(2);
+                sheet.Cell(1, 2).Value(2);
+                sheet.Cell(1, 5).Formula("G2+H2");
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,B1)");
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCellText(1, 7, out var anchor));
@@ -40,19 +40,19 @@ namespace OfficeIMO.Tests {
                 Assert.True(sheet.TryGetCachedFormulaValue(1, 5, out var dependent));
                 Assert.Equal("7", dependent);
                 Assert.Equal("G1:H2", Assert.Single(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true).Array!.Range);
-                Assert.Throws<InvalidOperationException>(() => sheet.Cell(2, 8).SetValue(99));
-                Assert.Throws<InvalidOperationException>(() => sheet.Cell(2, 8).SetError("#N/A"));
-                Assert.Throws<InvalidOperationException>(() => sheet.Cell(2, 8).SetFormula("1+1"));
+                Assert.Throws<InvalidOperationException>(() => sheet.Cell(2, 8).Value(99));
+                Assert.Throws<InvalidOperationException>(() => sheet.Cell(2, 8).Error("#N/A"));
+                Assert.Throws<InvalidOperationException>(() => sheet.Cell(2, 8).Formula("1+1"));
                 Assert.Throws<InvalidOperationException>(() => sheet.SetValues(new[] { (Row: 2, Column: 8, Value: (object)99) }));
                 Assert.Throws<InvalidOperationException>(() => sheet.Range("H2:H2").Clear(ExcelClearOptions.Values));
 
-                sheet.Cell(1, 1).SetValue(4);
+                sheet.Cell(1, 1).Value(4);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCellText(4, 8, out var grown));
                 Assert.Equal("8", grown);
                 Assert.Equal("G1:H4", Assert.Single(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true).Array!.Range);
 
-                sheet.Cell(1, 1).SetValue(1);
+                sheet.Cell(1, 1).Value(1);
                 document.RecalculateSupportedFormulas();
                 Assert.False(sheet.TryGetCellText(4, 8, out _));
                 Assert.False(sheet.TryGetCellText(2, 8, out _));
@@ -73,9 +73,9 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "BlockedDynamicArray.xlsx");
             using var document = ExcelDocument.Create(path);
             var sheet = document.AddSheet("Data");
-            sheet.Cell(2, 8).SetValue("blocker");
+            sheet.Cell(2, 8).Value("blocker");
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
-            sheet.Cell(1, 9).SetFormula("G1");
+            sheet.Cell(1, 9).Formula("G1");
             document.RecalculateSupportedFormulas();
             Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
             Assert.Equal("#SPILL!", error);
@@ -146,9 +146,9 @@ namespace OfficeIMO.Tests {
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
             document.RecalculateSupportedFormulas();
             Assert.Throws<InvalidOperationException>(() =>
-                sheet.Cell(2, 8).SetRichText(new[] { new ExcelRichTextRun("text") }));
+                sheet.Cell(2, 8).RichText(new[] { new ExcelRichTextRun("text") }));
             Assert.Throws<InvalidOperationException>(() =>
-                sheet.Cell(1, 7).SetRichText(new[] { new ExcelRichTextRun("text") }));
+                sheet.Cell(1, 7).RichText(new[] { new ExcelRichTextRun("text") }));
             Assert.Throws<InvalidOperationException>(() => sheet.SetInCellImage(2, 8, TinyPng));
             Assert.Throws<InvalidOperationException>(() => sheet.SetInCellImage(1, 7, TinyPng));
             var table = new System.Data.DataTable();
@@ -212,13 +212,13 @@ namespace OfficeIMO.Tests {
         public void DynamicArrays_ChangedPlainCacheSurvivesShrink() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(2);
+            sheet.Cell(1, 1).Value(2);
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
             document.RecalculateSupportedFormulas();
             var child = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
                 cell => cell.Reference == "H2");
             child.ValueText = "99";
-            sheet.Cell(1, 1).SetValue(1);
+            sheet.Cell(1, 1).Value(1);
             document.RecalculateSupportedFormulas();
             Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
             Assert.Equal("#SPILL!", error);
@@ -233,7 +233,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "LoadedDynamicShrink.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(2);
+                sheet.Cell(1, 1).Value(2);
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
                 document.RecalculateSupportedFormulas();
                 document.Save();
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document["Data"];
                 if (setColumnWidthFirst) sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(17));
-                sheet.Cell(1, 1).SetValue(1);
+                sheet.Cell(1, 1).Value(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCellText(1, 7, out var anchor));
                 Assert.Equal("1", anchor);
@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests {
         public void DynamicArrays_LoadedSpillUsesOnlyActiveGridCells(bool processCompatibility) {
             using var source = ExcelDocument.Create();
             ExcelSheet original = source.AddSheet("Data");
-            original.Cell("A1").SetValue(2);
+            original.Cell("A1").Value(2);
             original.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
             source.RecalculateSupportedFormulas();
 
@@ -299,7 +299,7 @@ namespace OfficeIMO.Tests {
                 OpenSettings = new OfficeOpenXmlLoadSettings { MarkupCompatibilityMode = OfficeOpenXmlMarkupCompatibilityMode.ProcessLoadedPartsOnly }
             } : null);
             ExcelSheet sheet = workbook.Sheets[0];
-            sheet.Cell("A1").SetValue(1);
+            sheet.Cell("A1").Value(1);
             workbook.RecalculateSupportedFormulas();
 
             Assert.Equal("G1:H1", Assert.Single(sheet.InspectFormulas().Formulas).Array!.Range);
@@ -313,7 +313,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "WorkbookPropertyBeforeDynamicShrink.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(2);
+                sheet.Cell(1, 1).Value(2);
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
                 document.RecalculateSupportedFormulas();
                 document.Save();
@@ -321,7 +321,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(path)) {
                 document.Properties.Title = "Updated workbook title";
                 var sheet = document["Data"];
-                sheet.Cell(1, 1).SetValue(1);
+                sheet.Cell(1, 1).Value(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCellText(1, 8, out var value));
                 Assert.Equal("2", value);
@@ -338,7 +338,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document.AddSheet("Data");
                 for (int index = 0; index < 100; index++) {
                     int row = index * 4 + 1;
-                    sheet.Cell(row, 1).SetValue(2);
+                    sheet.Cell(row, 1).Value(2);
                     sheet.SetDynamicArrayFormula($"G{row}", $"SEQUENCE(A{row},2)");
                 }
                 document.RecalculateSupportedFormulas();
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document["Data"];
                 for (int index = 0; index < 100; index++)
-                    sheet.Cell(index * 4 + 1, 1).SetValue(1);
+                    sheet.Cell(index * 4 + 1, 1).Value(1);
                 document.RecalculateSupportedFormulas();
                 for (int index = 0; index < 100; index++) {
                     int row = index * 4 + 1;
@@ -369,7 +369,7 @@ namespace OfficeIMO.Tests {
                 var sheet = document["Data"];
                 Assert.True(sheet.TryGetCellText(2, 8, out var prior));
                 Assert.Equal("4", prior);
-                sheet.Cell(1, 1).SetValue(1);
+                sheet.Cell(1, 1).Value(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCellText(1, 8, out var retained));
                 Assert.Equal("2", retained);
@@ -387,7 +387,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "LoadedChangedDynamicShrink.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(2);
+                sheet.Cell(1, 1).Value(2);
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
                 document.RecalculateSupportedFormulas();
                 document.Save();
@@ -397,7 +397,7 @@ namespace OfficeIMO.Tests {
                 var child = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()),
                     cell => cell.Reference == "H2");
                 child.ValueText = "99";
-                sheet.Cell(1, 1).SetValue(1);
+                sheet.Cell(1, 1).Value(1);
                 // The loaded package keeps cells in the worksheet grid, so the stored cell is read from the saved file.
                 using (var savedPackage = ZipFile.OpenRead(path))
                 using (var original = savedPackage.GetEntry("xl/worksheets/sheet1.xml")!.Open()) {
@@ -419,20 +419,20 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "LoadedDynamicFilter.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("alpha");
-                sheet.Cell(2, 1).SetValue("beta");
-                sheet.Cell(3, 1).SetValue("gamma");
-                sheet.Cell(1, 2).SetValue(1);
-                sheet.Cell(2, 2).SetValue(1);
-                sheet.Cell(3, 2).SetValue(0);
+                sheet.Cell(1, 1).Value("alpha");
+                sheet.Cell(2, 1).Value("beta");
+                sheet.Cell(3, 1).Value("gamma");
+                sheet.Cell(1, 2).Value(1);
+                sheet.Cell(2, 2).Value(1);
+                sheet.Cell(3, 2).Value(0);
                 sheet.SetDynamicArrayFormula("G1", "FILTER(A1:A3,B1:B3)");
                 document.RecalculateSupportedFormulas();
                 document.Save();
             }
             using (var document = ExcelDocument.Load(path)) {
                 var sheet = document["Data"];
-                sheet.Cell(1, 2).SetValue(0);
-                sheet.Cell(3, 2).SetValue(1);
+                sheet.Cell(1, 2).Value(0);
+                sheet.Cell(3, 2).Value(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCellText(1, 7, out var first));
                 Assert.Equal("beta", first);
@@ -448,7 +448,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "SavedExternalDynamicChild.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(2);
+                sheet.Cell(1, 1).Value(2);
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
                 document.RecalculateSupportedFormulas();
                 document.Save();
@@ -462,7 +462,7 @@ namespace OfficeIMO.Tests {
                 using (Stream target = sheet.WorksheetPart.OpenWrite()) {
                     current.CopyTo(target);
                 }
-                sheet.Cell(1, 1).SetValue(1);
+                sheet.Cell(1, 1).Value(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
                 Assert.Equal("#SPILL!", error);
@@ -476,7 +476,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "ExternalEditBeforeDynamicSheetAccess.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(2);
+                sheet.Cell(1, 1).Value(2);
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
                 document.RecalculateSupportedFormulas();
                 document.Save();
@@ -490,7 +490,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(child.Elements(), element => element.Name.LocalName == "v").Value = "99";
                 using (Stream target = part.OpenWrite()) worksheet.Save(target);
                 var sheet = document["Data"];
-                sheet.Cell(1, 1).SetValue(1);
+                sheet.Cell(1, 1).Value(1);
                 document.RecalculateSupportedFormulas();
                 Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
                 Assert.Equal("#SPILL!", error);
@@ -506,10 +506,10 @@ namespace OfficeIMO.Tests {
             var authored = document.AddSheet("Data");
             var other = document["Data"];
             Assert.NotSame(authored, other);
-            other.Cell(5, 5).SetValue(1); // Populate the shared write index before formula authoring.
+            other.Cell(5, 5).Value(1); // Populate the shared write index before formula authoring.
             authored.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
             document.RecalculateSupportedFormulas();
-            Assert.Throws<InvalidOperationException>(() => other.Cell(2, 8).SetValue(99));
+            Assert.Throws<InvalidOperationException>(() => other.Cell(2, 8).Value(99));
             var child = Assert.Single(ExcelWorksheetScan.Cells(other.GetOrCreateSheetData()),
                 cell => cell.Reference == "H2");
             child.ValueText = "99";
@@ -524,10 +524,10 @@ namespace OfficeIMO.Tests {
         public void DynamicArrays_TextTransformationCannotRewriteSpillChildren() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("alpha");
-            sheet.Cell(2, 1).SetValue("beta");
-            sheet.Cell(1, 2).SetValue(1);
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("alpha");
+            sheet.Cell(2, 1).Value("beta");
+            sheet.Cell(1, 2).Value(1);
+            sheet.Cell(2, 2).Value(1);
             sheet.SetDynamicArrayFormula("G1", "FILTER(A1:A2,B1:B2)");
             document.RecalculateSupportedFormulas();
             Assert.True(sheet.TryGetCellText(2, 7, out var original));
@@ -542,9 +542,9 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "BlockedNativeDynamicArray.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(2, 8).SetValue("blocker");
+                sheet.Cell(2, 8).Value("blocker");
                 sheet.SetDynamicArrayFormula("G1", "SEQUENCE(2,2)");
-                sheet.Cell(1, 9).SetFormula("G1");
+                sheet.Cell(1, 9).Formula("G1");
                 document.RecalculateSupportedFormulas();
                 document.Save(new ExcelSaveOptions { ValidateOpenXml = true });
                 Assert.Empty(document.ValidateOpenXml());
@@ -555,7 +555,7 @@ namespace OfficeIMO.Tests {
             using (var reopened = ExcelDocument.Load(path)) {
                 var sheet = reopened["Data"];
                 sheet.ClearArrayFormula("G1");
-                sheet.Cell(1, 7).SetValue(7);
+                sheet.Cell(1, 7).Value(7);
                 Assert.True(sheet.TryGetCellText(1, 7, out var text));
                 Assert.Equal("7", text);
                 Assert.DoesNotContain(sheet.InspectFormulas().Formulas, f => f.Array?.IsDynamic == true);
@@ -567,13 +567,13 @@ namespace OfficeIMO.Tests {
         public void DynamicArrays_GrowthCollisionRetiresOldChildrenAndRecovers() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(2);
+            sheet.Cell(1, 1).Value(2);
             sheet.SetDynamicArrayFormula("G1", "SEQUENCE(A1,2)");
             document.RecalculateSupportedFormulas();
             Assert.True(sheet.TryGetCellText(2, 8, out var oldChild));
             Assert.Equal("4", oldChild);
-            sheet.Cell(3, 8).SetValue("blocker");
-            sheet.Cell(1, 1).SetValue(4);
+            sheet.Cell(3, 8).Value("blocker");
+            sheet.Cell(1, 1).Value(4);
             document.RecalculateSupportedFormulas();
             Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out var error));
             Assert.Equal("#SPILL!", error);

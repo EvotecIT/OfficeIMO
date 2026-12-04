@@ -366,12 +366,12 @@ public sealed class OpenDocumentConversionContracts {
     public void ExcelAndOdsRoundTripTypedCellsFormulaMergeAndSparseLimits() {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Amount").SetBold();
-        sheet.Cell(2, 1).SetValue(12.5m);
-        sheet.Cell(2, 2).SetFormula("SUM(A2:A2)");
+        sheet.Cell(1, 1).Value("Amount").Bold();
+        sheet.Cell(2, 1).Value(12.5m);
+        sheet.Cell(2, 2).Formula("SUM(A2:A2)");
         sheet.SetHyperlink(3, 1, "https://example.com", "Example");
         sheet.Range("A4:B4").Merge();
-        sheet.Cell(4, 1).SetValue("Merged");
+        sheet.Cell(4, 1).Value("Merged");
         source.SetNamedRange("Amounts", "'Data'!$A$2:$A$2", save: false);
 
         OdfConversionResult<OdsDocument> toOds = source.ConvertToOpenDocumentWithEvidence();

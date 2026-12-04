@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Layout and workbook-interaction options for authored pivot tables.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelPivotTableOptions {
         /// <summary>
         /// Gets or sets the zero-based placement of Values among fields on its row or column axis.

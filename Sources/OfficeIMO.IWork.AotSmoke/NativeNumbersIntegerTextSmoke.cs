@@ -35,7 +35,7 @@ internal static class NativeNumbersIntegerTextSmoke {
         Require(reopened.Sheets[1].Cell(4, 3).GetValue<double>() == (text == "12" ? 12d : 18d),
             "Native formula cache changed.");
         Require(reopened.Calculate() == 10, "Integer-text calculation did not use the shared evaluator.");
-        reopened.Sheets[0].Cell(4, 2).SetValue("18");
+        reopened.Sheets[0].Cell(4, 2).Value("18");
         Require(reopened.Calculate() == 10 && reopened.Sheets[1].Cell(4, 2).GetValue<double>() == 6d
             && reopened.Sheets[1].Cell(4, 3).GetValue<double>() == 18d
             && reopened.Sheets[1].Cell(7, 2).GetValue<double>() == 18d

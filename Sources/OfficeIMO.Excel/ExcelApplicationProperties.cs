@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel {
     /// Extended (application) properties for an Excel workbook, e.g. Company, Manager.
     /// The wrapper remains associated with its workbook across saves.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelApplicationProperties {
         private const int Namespace = OfficeXmlNamespaces.ExtendedProperties;
         private readonly ExcelDocument _document;

@@ -73,7 +73,8 @@ namespace OfficeIMO.Excel {
         /// Sets the worksheet that spreadsheet applications should show when the workbook opens.
         /// </summary>
         /// <param name="sheetName">Worksheet name.</param>
-        public void SetActiveWorksheet(string sheetName) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetActiveWorksheet(string sheetName) {
             SetActiveWorksheet(GetSheet(sheetName));
         }
 
@@ -81,7 +82,8 @@ namespace OfficeIMO.Excel {
         /// Sets the worksheet that spreadsheet applications should show when the workbook opens.
         /// </summary>
         /// <param name="sheetIndex">Zero-based worksheet index.</param>
-        public void SetActiveWorksheet(int sheetIndex) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetActiveWorksheet(int sheetIndex) {
             var sheets = Sheets;
             if (sheetIndex < 0 || sheetIndex >= sheets.Count) {
                 throw new ArgumentOutOfRangeException(nameof(sheetIndex), $"Index {sheetIndex.ToString(CultureInfo.InvariantCulture)} is out of range (0..{(sheets.Count - 1).ToString(CultureInfo.InvariantCulture)}).");
@@ -94,7 +96,8 @@ namespace OfficeIMO.Excel {
         /// Sets the worksheet that spreadsheet applications should show when the workbook opens.
         /// </summary>
         /// <param name="sheet">Worksheet to activate.</param>
-        public void SetActiveWorksheet(ExcelSheet sheet) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetActiveWorksheet(ExcelSheet sheet) {
             ArgumentNullException.ThrowIfNull(sheet);
 
             if (!ReferenceEquals(sheet.Document, this)) {

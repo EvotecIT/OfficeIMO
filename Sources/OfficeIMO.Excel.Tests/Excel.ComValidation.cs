@@ -223,14 +223,14 @@ namespace OfficeIMO.Tests
         private static string CreateDesktopExcelValuesWorkbook(string filePath) {
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Values");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("Alpha");
-            sheet.Cell(2, 2).SetValue(10d);
-            sheet.Cell(3, 1).SetValue("Beta");
-            sheet.Cell(3, 2).SetValue(20.5d);
-            sheet.Cell(4, 2).SetFormula("SUM(B2:B3)");
-            sheet.Range("A1:B1").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("Alpha");
+            sheet.Cell(2, 2).Value(10d);
+            sheet.Cell(3, 1).Value("Beta");
+            sheet.Cell(3, 2).Value(20.5d);
+            sheet.Cell(4, 2).Formula("SUM(B2:B3)");
+            sheet.Range("A1:B1").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
             document.Save();
             return filePath;
         }
@@ -238,12 +238,12 @@ namespace OfficeIMO.Tests
         private static string CreateDesktopExcelTableWorkbook(string filePath) {
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Score");
-            sheet.Cell(2, 1).SetValue("North");
-            sheet.Cell(2, 2).SetValue(80d);
-            sheet.Cell(3, 1).SetValue("South");
-            sheet.Cell(3, 2).SetValue(95d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Score");
+            sheet.Cell(2, 1).Value("North");
+            sheet.Cell(2, 2).Value(80d);
+            sheet.Cell(3, 1).Value("South");
+            sheet.Cell(3, 2).Value(95d);
             sheet.AddTable("A1:B3", true, "ScoresTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
             sheet.Range("A1:B3").AutoFilter().Column(0).Equals(new[] { "North", "South" });
             sheet.View.Freeze(topRows: 1, leftColumns: 1);
@@ -254,9 +254,9 @@ namespace OfficeIMO.Tests
         private static string CreateDesktopExcelFormattingWorkbook(string filePath) {
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Formatting");
-            sheet.Cell(1, 1).SetValue("Score");
-            sheet.Cell(2, 1).SetValue(42d);
-            sheet.Cell(3, 1).SetValue(87d);
+            sheet.Cell(1, 1).Value("Score");
+            sheet.Cell(2, 1).Value(42d);
+            sheet.Cell(3, 1).Value(87d);
             sheet.Range("A2:A3").ConditionalFormat().ColorScale(OfficeColor.Red, OfficeColor.Lime);
             sheet.Range("A2:A3").ConditionalFormat().DataBar(OfficeColor.Blue);
             sheet.Range("A2:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "50");
@@ -288,14 +288,14 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Dashboard");
-            sheet.Cell(1, 1).SetValue("Month");
-            sheet.Cell(1, 2).SetValue("Revenue");
-            sheet.Cell(2, 1).SetValue("Jan");
-            sheet.Cell(2, 2).SetValue(10d);
-            sheet.Cell(3, 1).SetValue("Feb");
-            sheet.Cell(3, 2).SetValue(16d);
-            sheet.Cell(4, 1).SetValue("Mar");
-            sheet.Cell(4, 2).SetValue(13d);
+            sheet.Cell(1, 1).Value("Month");
+            sheet.Cell(1, 2).Value("Revenue");
+            sheet.Cell(2, 1).Value("Jan");
+            sheet.Cell(2, 2).Value(10d);
+            sheet.Cell(3, 1).Value("Feb");
+            sheet.Cell(3, 2).Value(16d);
+            sheet.Cell(4, 1).Value("Mar");
+            sheet.Cell(4, 2).Value(13d);
             sheet.AddTable("A1:B4", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
             sheet.AddRevenueTrendChart("A1:B4", row: 1, column: 5);
             sheet.AddTopNBarChart("A1:B4", row: 18, column: 5, title: "Top Revenue");
@@ -335,13 +335,13 @@ namespace OfficeIMO.Tests
         }
 
         private static void WriteDesktopPivotSource(ExcelSheet sheet, int dataRows) {
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Date");
-            sheet.Cell(1, 3).SetValue("Sales");
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Date");
+            sheet.Cell(1, 3).Value("Sales");
             for (int index = 0; index < dataRows; index++) {
-                sheet.Cell(index + 2, 1).SetValue(index % 2 == 0 ? "East" : "West");
-                sheet.Cell(index + 2, 2).SetValue(new DateTime(2026, index + 1, 1));
-                sheet.Cell(index + 2, 3).SetValue((index + 1) * 100d);
+                sheet.Cell(index + 2, 1).Value(index % 2 == 0 ? "East" : "West");
+                sheet.Cell(index + 2, 2).Value(new DateTime(2026, index + 1, 1));
+                sheet.Cell(index + 2, 3).Value((index + 1) * 100d);
             }
         }
     }

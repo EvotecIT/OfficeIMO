@@ -43,9 +43,9 @@ public sealed class ExcelXlsbTableTests {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteRows(sheet, 1, 1, new[] { "Region", "Amount", "Double" },
                 new object[] { "North", 10 }, new object[] { "South", 20 }, new object[] { "East", 30 });
-            for (int row = 2; row <= 4; row++) sheet.Cell(row, 3).SetFormula("Sales[@Amount]*2");
-            sheet.Cell(5, 1).SetValue("Total");
-            sheet.Cell(5, 3).SetFormula("SUM(Sales[Double])/2");
+            for (int row = 2; row <= 4; row++) sheet.Cell(row, 3).Formula("Sales[@Amount]*2");
+            sheet.Cell(5, 1).Value("Total");
+            sheet.Cell(5, 3).Formula("SUM(Sales[Double])/2");
             sheet.AddTable("A1:C5", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
         }, package => {
             // The public table API has no calculated-column or custom-totals setters; state them in the table definition.
@@ -76,7 +76,7 @@ public sealed class ExcelXlsbTableTests {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteRows(sheet, 1, 1, new[] { "Region", "Amount", "Double" },
                 new object[] { "North", 10 }, new object[] { "South", 20 }, new object[] { "East", 30 });
-            sheet.Cell(5, 1).SetValue("Total");
+            sheet.Cell(5, 1).Value("Total");
             sheet.AddTable("A1:C5", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
         }, package => {
             Table table = SingleTable(package);
@@ -126,7 +126,7 @@ public sealed class ExcelXlsbTableTests {
             OfficeIMO.OpenXml.Internal.OfficeXmlNode top10 = loadedColumn.Children().First();
             Assert.Equal("top10", top10.LocalName);
             Assert.Equal(2D, double.Parse(top10.Attribute("val")!, System.Globalization.CultureInfo.InvariantCulture));
-            loaded["Data"].SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9);
+            loaded["Data"].TableStyle("Sales", ExcelTableStyle.TableStyleLight9);
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
@@ -179,7 +179,7 @@ public sealed class ExcelXlsbTableTests {
     public void Names_and_formulas_for_tables_kept_native_stay_native() {
         byte[] generated = SaveAsXlsb(CreateXlsx(document => {
             BuildShape(document.AddSheet("Data"), "TwoTablesOnOneSheet");
-            document.AddSheet("Report").Cell(1, 1).SetFormula("SUM(Sales[Amount])");
+            document.AddSheet("Report").Cell(1, 1).Formula("SUM(Sales[Amount])");
             document.SetNamedFormula("SalesTotal", "SUM(Sales[Amount])", save: false);
         }));
         // Make the sibling table part unreadable: the worksheet then keeps both of its tables native.
@@ -194,7 +194,7 @@ public sealed class ExcelXlsbTableTests {
                 Assert.DoesNotContain(MarkupChildren(names, "definedName"), name => name.Attribute("name") == "SalesTotal");
             }
             Assert.True(string.IsNullOrEmpty(loaded["Report"].GetFormulaText(1, 1)));
-            loaded["Report"].Cell(2, 1).SetValue("edited");
+            loaded["Report"].Cell(2, 1).Value("edited");
             saved = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
@@ -210,7 +210,7 @@ public sealed class ExcelXlsbTableTests {
             ExcelSheet sheet = document.AddSheet("Data");
             WriteRows(sheet, 1, 1, new[] { "Amount", " Amount " }, new object[] { 1, 10 }, new object[] { 2, 20 });
             sheet.AddTable("A1:B3", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleMedium2, includeAutoFilter: false);
-            sheet.Cell(5, 1).SetFormula("SUM(Sales[[ Amount ]])");
+            sheet.Cell(5, 1).Formula("SUM(Sales[[ Amount ]])");
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
@@ -229,7 +229,7 @@ public sealed class ExcelXlsbTableTests {
                 // The table takes the first relationship id; the comment parts are added after it.
                 sheet.SetComment("E1", "Checked", "Alice");
                 document.Save(path);
-                sheet.Cell(2, 1).SetValue("West");
+                sheet.Cell(2, 1).Value("West");
                 document.Save();
             }
 
@@ -251,7 +251,7 @@ public sealed class ExcelXlsbTableTests {
         int row = insideTable ? 3 : 20;
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].Cell(row, 2).SetValue("West");
+            loaded["Data"].Cell(row, 2).Value("West");
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             if (!insideTable) Assert.True(loaded.IsPackageDeferred);
         }
@@ -269,7 +269,7 @@ public sealed class ExcelXlsbTableTests {
 
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].SetTableStyle("Regions", ExcelTableStyle.TableStyleDark3, showFirstColumn: true, showRowStripes: false);
+            loaded["Data"].TableStyle("Regions", ExcelTableStyle.TableStyleDark3, showFirstColumn: true, showRowStripes: false);
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
@@ -307,7 +307,7 @@ public sealed class ExcelXlsbTableTests {
         }
 
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(revised.ToArray()));
-        document["Data"].SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9);
+        document["Data"].TableStyle("Sales", ExcelTableStyle.TableStyleLight9);
         byte[] edited = document.ToBytes(ExcelFileFormat.Xlsb);
 
         Assert.Equal(ReadTableRevisionIdentities(revised.ToArray(), part), ReadTableRevisionIdentities(edited, part));
@@ -320,8 +320,8 @@ public sealed class ExcelXlsbTableTests {
         byte[] source = SaveAsXlsb(CreateXlsx(document => BuildShape(document.AddSheet("Data"), "HeaderAndFilter")));
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         ExcelSheet sheet = loaded["Data"];
-        sheet.Cell(10, 1).SetValue("Code");
-        sheet.Cell(11, 1).SetValue("A");
+        sheet.Cell(10, 1).Value("Code");
+        sheet.Cell(11, 1).Value("A");
         sheet.AddTable("A10:A11", hasHeader: true, name: "Codes");
 
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
@@ -352,8 +352,8 @@ public sealed class ExcelXlsbTableTests {
 
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].Cell(2, 1).SetValue("West");
-            loaded["Data"].Cell(8, 1).SetFormula("SUM(Sales[[#Totals],[Amount]])+COUNTA(Sales[[#Headers],[Region]])");
+            loaded["Data"].Cell(2, 1).Value("West");
+            loaded["Data"].Cell(8, 1).Formula("SUM(Sales[[#Totals],[Amount]])+COUNTA(Sales[[#Headers],[Region]])");
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
@@ -371,7 +371,7 @@ public sealed class ExcelXlsbTableTests {
         const string part = "xl/tables/table1.bin";
         byte[] source = File.ReadAllBytes(ExcelFixture("tables.xlsb"));
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(source));
-        document["Data"].SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9);
+        document["Data"].TableStyle("Sales", ExcelTableStyle.TableStyleLight9);
         byte[] edited = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
         Assert.Equal(ReadTableRevisionIdentities(source, part), ReadTableRevisionIdentities(edited, part));
@@ -413,7 +413,7 @@ public sealed class ExcelXlsbTableTests {
                 break;
             case "StyleFlagsWithoutFilter":
                 sheet.AddTable("A1:C4", hasHeader: true, name: "Sales", style: ExcelTableStyle.TableStyleLight9, includeAutoFilter: false);
-                sheet.SetTableStyle("Sales", ExcelTableStyle.TableStyleLight9, showFirstColumn: true, showLastColumn: true,
+                sheet.TableStyle("Sales", ExcelTableStyle.TableStyleLight9, showFirstColumn: true, showLastColumn: true,
                     showRowStripes: false, showColumnStripes: true);
                 break;
             case "NoHeaderRow":
@@ -434,9 +434,9 @@ public sealed class ExcelXlsbTableTests {
     }
 
     private static void WriteRows(ExcelSheet sheet, int row, int column, string[] header, params object[][] rows) {
-        for (int index = 0; index < header.Length; index++) sheet.Cell(row, column + index).SetValue(header[index]);
+        for (int index = 0; index < header.Length; index++) sheet.Cell(row, column + index).Value(header[index]);
         for (int line = 0; line < rows.Length; line++) {
-            for (int index = 0; index < rows[line].Length; index++) sheet.Cell(row + 1 + line, column + index).SetValue(rows[line][index]);
+            for (int index = 0; index < rows[line].Length; index++) sheet.Cell(row + 1 + line, column + index).Value(rows[line][index]);
         }
     }
 

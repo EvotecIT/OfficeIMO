@@ -122,7 +122,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("First");
         ExcelSheet second = source.AddSheet("Second");
-        source.SetActiveWorksheet(second);
+        source.ActiveWorksheet(second);
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
 

@@ -38,8 +38,8 @@ public class ExcelCsvExtensionsTests {
     public async Task CanonicalConversionsRetainValuesReportsAndCsvSavePolicies(bool asynchronous) {
         using var workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(2, 1).SetValue("Alpha");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 1).Value("Alpha");
         var options = new ExcelCsvExportOptions { Range = "A1:A2" };
         OfficeConversionResult<CsvDocument> converted = await sheet.ToCsvAsync(options);
         Assert.Equal("Alpha", Assert.Single(converted.Value.AsEnumerable())[0]);
@@ -238,8 +238,8 @@ public class ExcelCsvExtensionsTests {
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(2, 1).SetValue("Alpha");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 1).Value("Alpha");
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         var readOptions = new ExcelReaderOptions { CancellationToken = cancellation.Token };
@@ -275,10 +275,10 @@ public class ExcelCsvExtensionsTests {
         using var stream = new MemoryStream();
         using var document = ExcelDocument.Create(stream);
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Alpha");
-        sheet.Cell(1, 2).SetValue(10);
-        sheet.Cell(2, 1).SetValue("Beta");
-        sheet.Cell(2, 2).SetValue(20);
+        sheet.Cell(1, 1).Value("Alpha");
+        sheet.Cell(1, 2).Value(10);
+        sheet.Cell(2, 1).Value("Beta");
+        sheet.Cell(2, 2).Value(20);
         var saveOptions = new CsvSaveOptions { IncludeHeader = true, NewLine = "\n" };
 
         string exported = sheet.ToCsv(new ExcelCsvExportOptions { Range = "A1:B2", HeadersInFirstRow = false }).ToString(new CsvSaveOptions { IncludeHeader = false, NewLine = saveOptions.NewLine });

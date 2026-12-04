@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
         public void Directional_math_keeps_decimal_boundaries_and_finite_saved_caches(string formula, double expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");
-            sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.Equal(expected, sheet.Cell(1, 1).GetValue<double>());
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
@@ -41,8 +41,8 @@ namespace OfficeIMO.Tests {
         public void Directional_math_preserves_caches_for_unsupported_operands_and_arities(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");
-            sheet.Cell(1, 1).SetValue(1d); sheet.Cell(2, 1).SetValue(2d);
-            sheet.Cell(1, 2).SetValue(42d); sheet.Cell(1, 2).SetFormula(formula);
+            sheet.Cell(1, 1).Value(1d); sheet.Cell(2, 1).Value(2d);
+            sheet.Cell(1, 2).Value(42d); sheet.Cell(1, 2).Formula(formula);
             Assert.Equal(0, document.Calculate());
             Assert.Equal("42", Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
         }

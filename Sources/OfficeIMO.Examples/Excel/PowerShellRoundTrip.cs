@@ -18,17 +18,17 @@ namespace OfficeIMO.Examples.Excel
             using (var doc = ExcelDocument.Create(filePath, new ExcelCreateOptions { FirstSheetName = "Data" }))
             {
                 var s = doc.Sheets[0];
-                s.Cell(1, 1).SetValue("Name");
-                s.Cell(1, 2).SetValue("Value");
-                s.Cell(1, 3).SetValue("Status");
+                s.Cell(1, 1).Value("Name");
+                s.Cell(1, 2).Value("Value");
+                s.Cell(1, 3).Value("Status");
 
-                s.Cell(2, 1).SetValue("Alpha");
-                s.Cell(2, 2).SetValue(10);
-                s.Cell(2, 3).SetValue("New");
+                s.Cell(2, 1).Value("Alpha");
+                s.Cell(2, 2).Value(10);
+                s.Cell(2, 3).Value("New");
 
-                s.Cell(3, 1).SetValue("Beta");
-                s.Cell(3, 2).SetValue(20);
-                s.Cell(3, 3).SetValue("New");
+                s.Cell(3, 1).Value("Beta");
+                s.Cell(3, 2).Value(20);
+                s.Cell(3, 3).Value("New");
 
                 doc.Save();
                 if (openExcel) doc.OpenInApplication();
@@ -66,9 +66,9 @@ namespace OfficeIMO.Examples.Excel
                 {
                     if (update.Value.HasValue)
                     {
-                        s.Cell(update.RowNumber, 2).SetValue(update.Value.Value);
+                        s.Cell(update.RowNumber, 2).Value(update.Value.Value);
                     }
-                    s.Cell(update.RowNumber, 3).SetValue(update.Status);
+                    s.Cell(update.RowNumber, 3).Value(update.Status);
                 }
                 doc.Save();
                 if (openExcel) doc.OpenInApplication();

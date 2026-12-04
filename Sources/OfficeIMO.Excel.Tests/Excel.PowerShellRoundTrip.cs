@@ -19,17 +19,17 @@ namespace OfficeIMO.Tests
             using (var doc = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Data" }))
             {
                 var s = doc.Sheets[0];
-                s.Cell(1, 1).SetValue("Name");
-                s.Cell(1, 2).SetValue("Value");
-                s.Cell(1, 3).SetValue("Status");
+                s.Cell(1, 1).Value("Name");
+                s.Cell(1, 2).Value("Value");
+                s.Cell(1, 3).Value("Status");
 
-                s.Cell(2, 1).SetValue("Alpha");
-                s.Cell(2, 2).SetValue(10);
-                s.Cell(2, 3).SetValue("New");
+                s.Cell(2, 1).Value("Alpha");
+                s.Cell(2, 2).Value(10);
+                s.Cell(2, 3).Value("New");
 
-                s.Cell(3, 1).SetValue("Beta");
-                s.Cell(3, 2).SetValue(20);
-                s.Cell(3, 3).SetValue("New");
+                s.Cell(3, 1).Value("Beta");
+                s.Cell(3, 2).Value(20);
+                s.Cell(3, 3).Value("New");
 
                 doc.Save();
             }
@@ -53,12 +53,12 @@ namespace OfficeIMO.Tests
 
                     if (string.Equals(name, "Alpha", StringComparison.OrdinalIgnoreCase) && value == 10)
                     {
-                        s.Cell(2, 2).SetValue(15);
-                        s.Cell(2, 3).SetValue("Processed");
+                        s.Cell(2, 2).Value(15);
+                        s.Cell(2, 3).Value("Processed");
                     }
                     if (string.Equals(name, "Beta", StringComparison.OrdinalIgnoreCase))
                     {
-                        s.Cell(3, 3).SetValue("Hold");
+                        s.Cell(3, 3).Value("Hold");
                     }
                 }
                 doc.Save();

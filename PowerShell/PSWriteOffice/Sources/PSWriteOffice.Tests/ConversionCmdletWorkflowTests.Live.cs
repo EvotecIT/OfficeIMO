@@ -2,6 +2,7 @@ using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Excel;
 
 namespace PSWriteOffice.Tests;
 
@@ -164,7 +165,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
         switch (kind) {
             case "Excel":
                 var excel = OfficeIMO.Excel.ExcelDocument.Create();
-                excel.AddSheet("Evidence").Cell(1, 1).SetValue(text);
+                excel.AddSheet("Evidence").Cell(1, 1).Value(text);
                 return excel;
             case "PowerPoint":
                 var slides = OfficeIMO.PowerPoint.PowerPointDocument.Create();

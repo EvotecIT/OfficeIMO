@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             source.AddSheet("Q1");
             source.AddSheet("Q2");
             source.AddSheet("Q3");
-            source.AddSheet("Q4").Cell(1, 2).SetValue(1);
+            source.AddSheet("Q4").Cell(1, 2).Value(1);
             source.AddSheet("Outside");
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
                 AddChartsheetExtendedFormula(package, "Quarterly Chart", "'Q1:Q4'!B1"));

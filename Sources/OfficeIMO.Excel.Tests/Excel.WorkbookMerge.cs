@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "ExcelWorkbookMerge.Target.xlsx");
 
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("North").Cell(1, 1).SetValue("North value");
-                source.AddSheet("South").Cell(1, 1).SetValue("South value");
+                source.AddSheet("North").Cell(1, 1).Value("North value");
+                source.AddSheet("South").Cell(1, 1).Value("South value");
                 source.Save();
             }
 
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             using var sourceStream = new MemoryStream();
 
             using (var source = ExcelDocument.Create(sourceStream)) {
-                source.AddSheet("Source").Cell(1, 1).SetValue("Imported");
+                source.AddSheet("Source").Cell(1, 1).Value("Imported");
                 source.Save(sourceStream);
             }
 
@@ -74,32 +74,32 @@ namespace OfficeIMO.Tests {
 
             using (var source = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet data = source.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Name");
-                data.Cell(1, 2).SetValue("Amount");
-                data.Cell(2, 1).SetValue("Ada");
-                data.Cell(2, 2).SetValue(42);
-                data.Cell(2, 3).SetValue(0.2);
-                data.Cell(3, 2).SetFormula("Data!B2");
+                data.Cell(1, 1).Value("Name");
+                data.Cell(1, 2).Value("Amount");
+                data.Cell(2, 1).Value("Ada");
+                data.Cell(2, 2).Value(42);
+                data.Cell(2, 3).Value(0.2);
+                data.Cell(3, 2).Formula("Data!B2");
                 data.AddTable("A1:B2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 source.SetNamedRange("TaxRate", "C2", data, save: false);
 
                 ExcelSheet importedData = source.AddSheet("Imported Data");
-                importedData.Cell(1, 1).SetValue(84);
+                importedData.Cell(1, 1).Value(84);
 
                 ExcelSheet jan = source.AddSheet("Jan");
-                jan.Cell(1, 1).SetValue(1);
+                jan.Cell(1, 1).Value(1);
 
                 ExcelSheet mar = source.AddSheet("Mar");
-                mar.Cell(1, 1).SetValue(3);
+                mar.Cell(1, 1).Value(3);
 
                 ExcelSheet jan2026 = source.AddSheet("Jan 2026");
-                jan2026.Cell(1, 1).SetValue(1);
+                jan2026.Cell(1, 1).Value(1);
 
                 ExcelSheet mar2026 = source.AddSheet("Mar 2026");
-                mar2026.Cell(1, 1).SetValue(3);
+                mar2026.Cell(1, 1).Value(3);
 
                 ExcelSheet summary = source.AddSheet("Summary");
-                summary.Cell(1, 1).SetFormula("Data!B2+'Imported Data'!A1+Data!TaxRate+SUM(People[Amount])+TotalWithTax+SUM(Jan:Mar!A1)+SUM('Jan 2026:Mar 2026'!A1)");
+                summary.Cell(1, 1).Formula("Data!B2+'Imported Data'!A1+Data!TaxRate+SUM(People[Amount])+TotalWithTax+SUM(Jan:Mar!A1)+SUM('Jan 2026:Mar 2026'!A1)");
                 summary.SetInternalLink(2, 1, "Data!A1", "Go");
                 summary.Range("B2").Validation().CustomFormula("COUNTIF(Data!$A$1:$A$1,\">0\")>0");
                 source.Save();
@@ -112,8 +112,8 @@ namespace OfficeIMO.Tests {
             using (var target = ExcelDocument.Create(targetPath))
             using (var source = ExcelDocument.Load(sourcePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                 ExcelSheet existing = target.AddSheet("Existing");
-                existing.Cell(1, 1).SetValue("Name");
-                existing.Cell(2, 1).SetValue("Grace");
+                existing.Cell(1, 1).Value("Name");
+                existing.Cell(2, 1).Value("Grace");
                 existing.AddTable("A1:A2", hasHeader: true, name: "People", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 target.MergeWorkbookFrom(source, new ExcelWorkbookMergeOptions {
                     SheetNamePrefix = "Imported ",
@@ -159,12 +159,12 @@ namespace OfficeIMO.Tests {
 
             using (var source = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet data = source.AddSheet("Data");
-                data.Cell(1, 1).SetFormula("ExternalValue");
+                data.Cell(1, 1).Formula("ExternalValue");
                 source.Save();
             }
 
             using (var target = ExcelDocument.Create(targetPath)) {
-                target.AddSheet("Existing").Cell(1, 1).SetFormula("[1]Sheet1!B1");
+                target.AddSheet("Existing").Cell(1, 1).Formula("[1]Sheet1!B1");
                 target.Save();
             }
 
@@ -197,10 +197,10 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet source = document.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Amount");
-                source.Cell(2, 1).SetValue(10);
+                source.Cell(1, 1).Value("Amount");
+                source.Cell(2, 1).Value(10);
                 source.AddTable("A1:A2", hasHeader: true, name: "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
-                source.Cell(3, 1).SetFormula("SUM(Sales[Amount])");
+                source.Cell(3, 1).Formula("SUM(Sales[Amount])");
 
                 ExcelWorkbookMergeResult result = document.MergeWorkbookFrom(document, new ExcelWorkbookMergeOptions {
                     SheetNames = new[] { "Source" },

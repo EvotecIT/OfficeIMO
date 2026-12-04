@@ -19,7 +19,7 @@ public partial class Excel {
     public void UnpairedSurrogates_AreRejectedWhenSupplied(string target) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(1.5);
+        sheet.Cell(1, 1).Value(1.5);
         Uri? stylesPartBefore;
         string? stylesBefore;
         using (var snapshot = SdkPackageSnapshot.Open(document)) {
@@ -31,10 +31,10 @@ public partial class Excel {
             switch (target) {
                 case "sheet": document.AddSheet("Bad\uD800Name", ExcelSheetNameValidationMode.Strict); break;
                 case "rename": sheet.Name = "Bad\uDC00Name"; break;
-                case "numberFormat": sheet.Cell(1, 1).SetNumberFormat("0.00\"\uDC00\""); break;
-                case "rangeNumberFormat": sheet.Range("A1:A2").SetNumberFormat("0\uD800"); break;
-                case "fontName": sheet.Cell(1, 1).SetFontFamily("Ar\uD800ial"); break;
-                default: sheet.Range("A1:A2").SetFontFamily("Ar\uDC00ial"); break;
+                case "numberFormat": sheet.Cell(1, 1).NumberFormat("0.00\"\uDC00\""); break;
+                case "rangeNumberFormat": sheet.Range("A1:A2").NumberFormat("0\uD800"); break;
+                case "fontName": sheet.Cell(1, 1).FontFamily("Ar\uD800ial"); break;
+                default: sheet.Range("A1:A2").FontFamily("Ar\uDC00ial"); break;
             }
         });
 

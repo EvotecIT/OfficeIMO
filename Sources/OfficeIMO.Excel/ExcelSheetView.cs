@@ -3,6 +3,7 @@ namespace OfficeIMO.Excel {
     /// The worksheet's view: frozen panes, gridlines, zero values, headings, direction, zoom and view mode.
     /// Values are read from and written to the worksheet's first sheet view.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelSheetView {
         private readonly ExcelSheet _sheet;
 

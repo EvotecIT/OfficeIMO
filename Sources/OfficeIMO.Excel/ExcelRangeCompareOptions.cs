@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options controlling worksheet/range value comparisons.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelRangeCompareOptions {
         /// <summary>
         /// Treats null values and empty strings as equal. Enabled by default to match common reporting expectations.

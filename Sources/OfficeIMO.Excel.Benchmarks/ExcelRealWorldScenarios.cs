@@ -562,7 +562,7 @@ internal static partial class ExcelLibraryComparisonRunner {
             }
 
             if (options.PostMutation) {
-                sheet.Cell(rows.Count + 4, 1).SetValue("Manual note after report features");
+                sheet.Cell(rows.Count + 4, 1).Value("Manual note after report features");
             }
 
             document.Save(stream);

@@ -58,7 +58,7 @@ public sealed class ExcelSaveCopyEncryptionTests {
         string destination = Path.Combine(directory, "copy.xlsx");
         try {
             using (var created = ExcelDocument.Create()) {
-                created.AddSheet("Data").Cell(1, 1).SetValue(42d);
+                created.AddSheet("Data").Cell(1, 1).Value(42d);
                 File.WriteAllBytes(source, created.ToBytes(new ExcelSaveOptions { Password = Password }));
             }
             byte[] original = File.ReadAllBytes(source);
@@ -108,7 +108,7 @@ public sealed class ExcelSaveCopyEncryptionTests {
         try {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(42d);
+            sheet.Cell(1, 1).Value(42d);
             string destination = Path.Combine(directory, "copy" + extension);
 
             await Copy(document, destination, new ExcelSaveOptions {
@@ -128,7 +128,7 @@ public sealed class ExcelSaveCopyEncryptionTests {
                 Assert.Equal(SpreadsheetDocumentType.Workbook, immediatePackage.DocumentType);
                 Assert.Empty(new OpenXmlValidator().Validate(immediatePackage));
             }
-            sheet.Cell(1, 2).SetValue("After copy");
+            sheet.Cell(1, 2).Value("After copy");
             using var sourceBytes = new MemoryStream(document.ToBytes());
             using (var package = SpreadsheetDocument.Open(sourceBytes, false)) {
                 Assert.Equal(SpreadsheetDocumentType.Workbook, package.DocumentType);
@@ -148,7 +148,7 @@ public sealed class ExcelSaveCopyEncryptionTests {
         string directory = CreateDirectory();
         try {
             using var document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue(42d);
+            document.AddSheet("Data").Cell(1, 1).Value(42d);
             string destination = Path.Combine(directory, "copy" + extension);
             var options = new ExcelSaveOptions { Password = Password };
 
@@ -177,7 +177,7 @@ public sealed class ExcelSaveCopyEncryptionTests {
         try {
             string? source = refusal == "macro-type" ? Path.Combine(directory, "source.xlsm") : null;
             using var document = source == null ? ExcelDocument.Create() : ExcelDocument.Create(source);
-            document.AddSheet("Data").Cell(1, 1).SetValue(42d);
+            document.AddSheet("Data").Cell(1, 1).Value(42d);
             Assert.False(document.HasMacros);
             string extension = refusal == "xml" ? ".xml" : refusal == "xls-password" ? ".xls" : refusal == "xlsb-policy" ? ".xlsb" : ".xlsx";
             string destination = Path.Combine(directory, "copy" + extension);

@@ -209,8 +209,8 @@ internal static class ExcelEngineLanes {
                 sheet.Range("I2:I" + last).ConditionalFormat().ColorScale(OfficeColor.Parse("#F4CCCC"), OfficeColor.Parse("#FFF2CC"), OfficeColor.Parse("#D9EAD3"));
                 sheet.Range("I2:I" + last).ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1);
                 sheet.Range("D2:D" + last).Validation().List(Regions, allowBlank: true);
-                sheet.Range("E2:E" + last).SetNumberFormat("#,##0.000");
-                sheet.Range("G2:G" + last).SetNumberFormat("yyyy-mm-dd hh:mm");
+                sheet.Range("E2:E" + last).NumberFormat("#,##0.000");
+                sheet.Range("G2:G" + last).NumberFormat("yyyy-mm-dd hh:mm");
             }
 
             if (lane.Pivot) {

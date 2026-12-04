@@ -98,10 +98,10 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Data");
-            data.Cell(1, 1).SetValue("OrderDate");
-            data.Cell(1, 2).SetValue("Sales");
-            data.Cell(2, 1).SetValue(new DateTime(2026, 1, 2));
-            data.Cell(2, 2).SetValue(10d);
+            data.Cell(1, 1).Value("OrderDate");
+            data.Cell(1, 2).Value("Sales");
+            data.Cell(2, 1).Value(new DateTime(2026, 1, 2));
+            data.Cell(2, 2).Value(10d);
             data.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "OrderDate" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             _ = document.Sheets;
             ReaderWriterLockSlim workbookLock = document.EnsureLock();

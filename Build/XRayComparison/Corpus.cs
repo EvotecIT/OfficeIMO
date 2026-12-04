@@ -132,23 +132,23 @@ internal static class Corpus {
         using (ExcelDocument document = ExcelDocument.Create(path)) {
             ExcelSheet sheet = document.AddSheet("Sales");
             string[] headers = ["Id", "Region", "Product", "Units", "Price", "Discount", "Shipped", "Note"];
-            for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).SetValue(headers[column]);
+            for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).Value(headers[column]);
             const int rows = 10_000;
             for (int row = 2; row <= rows + 1; row++) {
-                sheet.Cell(row, 1).SetValue(row - 1);
-                sheet.Cell(row, 2).SetValue(regions[random.Next(regions.Length)]);
-                sheet.Cell(row, 3).SetValue("Product " + Vocabulary[random.Next(Vocabulary.Length)]);
-                sheet.Cell(row, 4).SetValue(random.Next(1, 500));
-                sheet.Cell(row, 5).SetValue(Math.Round((decimal)(random.NextDouble() * 5000), 2));
-                sheet.Cell(row, 6).SetValue(Math.Round(random.NextDouble() * 0.3, 3));
-                sheet.Cell(row, 7).SetValue(new DateTime(2026, 1, 1).AddDays(random.Next(365)));
-                sheet.Cell(row, 8).SetValue(Words(random, 4));
+                sheet.Cell(row, 1).Value(row - 1);
+                sheet.Cell(row, 2).Value(regions[random.Next(regions.Length)]);
+                sheet.Cell(row, 3).Value("Product " + Vocabulary[random.Next(Vocabulary.Length)]);
+                sheet.Cell(row, 4).Value(random.Next(1, 500));
+                sheet.Cell(row, 5).Value(Math.Round((decimal)(random.NextDouble() * 5000), 2));
+                sheet.Cell(row, 6).Value(Math.Round(random.NextDouble() * 0.3, 3));
+                sheet.Cell(row, 7).Value(new DateTime(2026, 1, 1).AddDays(random.Next(365)));
+                sheet.Cell(row, 8).Value(Words(random, 4));
             }
-            sheet.Cell(2, 5).SetValue(31200m);
-            sheet.Cell(2, 6).SetValue(0.032);
-            sheet.Range(2, 5, rows + 1, 5).SetNumberFormat("$#,##0.00");
-            sheet.Range(2, 6, rows + 1, 6).SetNumberFormat("0.0%");
-            sheet.Range(2, 7, rows + 1, 7).SetNumberFormat("yyyy-mm-dd");
+            sheet.Cell(2, 5).Value(31200m);
+            sheet.Cell(2, 6).Value(0.032);
+            sheet.Range(2, 5, rows + 1, 5).NumberFormat("$#,##0.00");
+            sheet.Range(2, 6, rows + 1, 6).NumberFormat("0.0%");
+            sheet.Range(2, 7, rows + 1, 7).NumberFormat("yyyy-mm-dd");
             document.Save();
         }
     }

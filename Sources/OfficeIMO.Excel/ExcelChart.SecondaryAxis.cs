@@ -6,7 +6,8 @@ namespace OfficeIMO.Excel;
 
 public partial class ExcelChart {
     /// <summary>Sets independent bounds, tick spacing and appearance, and number format on the existing secondary value axis.</summary>
-    public ExcelChart SetSecondaryValueAxis(OfficeChartValueAxisLayout layout) {
+    [PowerForge.Fluent.FluentMutator]
+    internal ExcelChart SetSecondaryValueAxis(OfficeChartValueAxisLayout layout) {
         var part = ChartPartRef();
         OfficeOpenXmlChartSecondaryAxis.Apply(part.Root.Child(C, "chart"), layout);
         Save();

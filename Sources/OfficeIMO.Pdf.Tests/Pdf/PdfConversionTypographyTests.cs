@@ -249,14 +249,14 @@ public sealed class PdfConversionTypographyTests {
             using ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Report" });
             ExcelSheet sheet = document.Sheets[0];
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(32));
-            sheet.Cell(1, 1).SetValue("Converter typography report");
-            sheet.Cell(2, 1).SetValue("Zażółć gęślą jaźń");
-            sheet.Cell(3, 1).SetValue("Ελλάδα");
-            sheet.Cell(4, 1).SetValue("Київ");
+            sheet.Cell(1, 1).Value("Converter typography report");
+            sheet.Cell(2, 1).Value("Zażółć gęślą jaźń");
+            sheet.Cell(3, 1).Value("Ελλάδα");
+            sheet.Cell(4, 1).Value("Київ");
             // This fixture tests font embedding and mapping, independently of default-row clipping.
             for (int row = 1; row <= 4; row++) {
                 sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-                sheet.Cell(row, 1).SetVerticalAlignment(ExcelVerticalAlignment.Top);
+                sheet.Cell(row, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
             }
             document.Save();
 
@@ -385,8 +385,8 @@ Zażółć gęślą jaźń
         try {
             string workbookPath = Path.Combine(directory, "opentype.xlsx");
             using ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Report" });
-            document.Sheets[0].Cell(1, 1).SetValue("office cafe\u0301");
-            document.Sheets[0].Cell(1, 1).SetFontFamily(FamilyName);
+            document.Sheets[0].Cell(1, 1).Value("office cafe\u0301");
+            document.Sheets[0].Cell(1, 1).FontFamily(FamilyName);
             document.Save();
 
             var options = new ExcelPdfExportOptions {
@@ -469,7 +469,7 @@ Zażółć gęślą jaźń
         try {
             string workbookPath = Path.Combine(directory, "complex-script.xlsx");
             using ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Report" });
-            document.Sheets[0].Cell(1, 1).SetValue(text);
+            document.Sheets[0].Cell(1, 1).Value(text);
             document.Save();
 
             var options = new ExcelPdfExportOptions {

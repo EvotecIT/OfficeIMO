@@ -15,26 +15,26 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("AdvancedFilter");
-                    sheet.Cell(1, 1).SetValue("Optional");
-                    sheet.Cell(1, 2).SetValue("Required");
-                    sheet.Cell(1, 3).SetValue("Score");
-                    sheet.Cell(1, 4).SetValue("Ratio");
-                    sheet.Cell(2, 1).SetValue(string.Empty);
-                    sheet.Cell(2, 2).SetValue("Alpha");
-                    sheet.Cell(2, 3).SetValue(95d);
-                    sheet.Cell(2, 4).SetValue(0.1d);
-                    sheet.Cell(3, 1).SetValue("Filled");
-                    sheet.Cell(3, 2).SetValue("Beta");
-                    sheet.Cell(3, 3).SetValue(85d);
-                    sheet.Cell(3, 4).SetValue(0.2d);
-                    sheet.Cell(4, 1).SetValue(string.Empty);
-                    sheet.Cell(4, 2).SetValue("Gamma");
-                    sheet.Cell(4, 3).SetValue(75d);
-                    sheet.Cell(4, 4).SetValue(0.3d);
-                    sheet.Cell(5, 1).SetValue("Filled");
-                    sheet.Cell(5, 2).SetValue("Delta");
-                    sheet.Cell(5, 3).SetValue(65d);
-                    sheet.Cell(5, 4).SetValue(0.4d);
+                    sheet.Cell(1, 1).Value("Optional");
+                    sheet.Cell(1, 2).Value("Required");
+                    sheet.Cell(1, 3).Value("Score");
+                    sheet.Cell(1, 4).Value("Ratio");
+                    sheet.Cell(2, 1).Value(string.Empty);
+                    sheet.Cell(2, 2).Value("Alpha");
+                    sheet.Cell(2, 3).Value(95d);
+                    sheet.Cell(2, 4).Value(0.1d);
+                    sheet.Cell(3, 1).Value("Filled");
+                    sheet.Cell(3, 2).Value("Beta");
+                    sheet.Cell(3, 3).Value(85d);
+                    sheet.Cell(3, 4).Value(0.2d);
+                    sheet.Cell(4, 1).Value(string.Empty);
+                    sheet.Cell(4, 2).Value("Gamma");
+                    sheet.Cell(4, 3).Value(75d);
+                    sheet.Cell(4, 4).Value(0.3d);
+                    sheet.Cell(5, 1).Value("Filled");
+                    sheet.Cell(5, 2).Value("Delta");
+                    sheet.Cell(5, 3).Value(65d);
+                    sheet.Cell(5, 4).Value(0.4d);
 
                     const string range = "A1:D5";
                     sheet.Range(range).AutoFilter();
@@ -135,11 +135,11 @@ namespace OfficeIMO.Tests {
                     created.DateSystem = ExcelDateSystem.NineteenFour;
 
                     ExcelSheet sheet = created.AddSheet("DateFilter");
-                    sheet.Cell(1, 1).SetValue("Entered");
-                    sheet.Cell(2, 1).SetValue(new DateTime(2026, 6, 27));
-                    sheet.Cell(3, 1).SetValue(new DateTime(2026, 6, 28));
-                    sheet.Cell(4, 1).SetValue(new DateTime(2026, 6, 29));
-                    sheet.Cell(5, 1).SetValue(new DateTime(2026, 7, 1));
+                    sheet.Cell(1, 1).Value("Entered");
+                    sheet.Cell(2, 1).Value(new DateTime(2026, 6, 27));
+                    sheet.Cell(3, 1).Value(new DateTime(2026, 6, 28));
+                    sheet.Cell(4, 1).Value(new DateTime(2026, 6, 29));
+                    sheet.Cell(5, 1).Value(new DateTime(2026, 7, 1));
 
                     sheet.Range("A1:A5").AutoFilter();
                     using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, sheet.Name, worksheet =>

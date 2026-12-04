@@ -20,11 +20,11 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(1, 1).SetValue(1);
-            data.Cell(1, 2).SetValue(2);
-            data.Cell(2, 1).SetValue(3);
-            data.Cell(2, 2).SetValue(4);
-            summary.Cell(1, 1).SetFormula("SUM(Data!A1:B2)");
+            data.Cell(1, 1).Value(1);
+            data.Cell(1, 2).Value(2);
+            data.Cell(2, 1).Value(3);
+            data.Cell(2, 2).Value(4);
+            summary.Cell(1, 1).Formula("SUM(Data!A1:B2)");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => {
                 if (inserting) data.PlanInsertCells("A1", direction);
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet data = document.AddSheet("Data");
             ExcelSheet summary = document.AddSheet("Summary");
-            data.Cell(2, 2).SetValue("Target");
+            data.Cell(2, 2).Value("Target");
             var hyperlinks = ExcelSheet.InsertWorksheetElement(summary.WorksheetMetadataRoot, "hyperlinks");
             var hyperlink = hyperlinks.Append(hyperlinks.CreateElement(hyperlinks.NamespaceId, "hyperlink"));
             hyperlink.SetAttribute("ref", "D1");
@@ -125,8 +125,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaInspection_HonorsPackageRecalculationFlags(bool workbookLevel) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(1, 2).SetFormula("A1*2");
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(1, 2).Formula("A1*2");
             ExcelGridCell formulaCell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "B1");
             formulaCell.ValueText = "2";

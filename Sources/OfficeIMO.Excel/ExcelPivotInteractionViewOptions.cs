@@ -1,5 +1,6 @@
 namespace OfficeIMO.Excel {
     /// <summary>Display and placement options for a native worksheet slicer.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelSlicerViewOptions {
         /// <summary>Optional unique slicer view name. A stable name is generated when omitted.</summary>
         public string? Name { get; set; }
@@ -48,6 +49,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>Display and placement options for a native worksheet timeline.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelTimelineViewOptions {
         /// <summary>Optional unique timeline view name. A stable name is generated when omitted.</summary>
         public string? Name { get; set; }

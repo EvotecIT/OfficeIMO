@@ -78,8 +78,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RewritesUnqualifiedExtendedChartFormulasOnlyOnEditedSheet() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue(1);
-            created.AddSheet("Other").Cell(2, 1).SetValue(1);
+            created.AddSheet("Data").Cell(2, 1).Value(1);
+            created.AddSheet("Other").Cell(2, 1).Value(1);
             using var document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 foreach (WorksheetPart part in package.WorkbookPart!.WorksheetParts) {
                     AppendExtendedChartFormula(part, "A2:A3");

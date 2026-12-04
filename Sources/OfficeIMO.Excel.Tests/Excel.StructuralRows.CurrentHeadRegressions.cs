@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests
         public void Test_StructuralRows_RemovesAnEmptyMergeListWithUnsupportedMarkup() {
             using var created = ExcelDocument.Create();
             ExcelSheet source = created.AddSheet("Data");
-            source.Cell("A2").SetValue("merged");
+            source.Cell("A2").Value("merged");
             source.Range("A2:B2").Merge();
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
                 MergeCells merges = worksheet.GetFirstChild<MergeCells>()!;
@@ -35,14 +35,14 @@ namespace OfficeIMO.Tests
         public void Test_StructuralRows_PreservesOutOfGridNamesStructuredReferencesAndExternalTargets() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = created.AddSheet("Data");
-            source.Cell(1, 1).SetValue("A3 Total");
-            source.Cell(2, 1).SetValue(10);
+            source.Cell(1, 1).Value("A3 Total");
+            source.Cell(2, 1).Value(10);
             source.AddTable(
                 "A1:A2",
                 hasHeader: true,
                 name: "Table1",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            source.Cell(1, 3).SetFormula("A1048577+SUM(Table1[A3 Total])");
+            source.Cell(1, 3).Formula("A1048577+SUM(Table1[A3 Total])");
             source.SetHyperlink(2, 1, "https://example.org/book.xlsx", display: "External");
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data",
                 worksheet => Assert.Single(worksheet.Descendants<Hyperlink>()).Location = $"Data!A{ExcelA1.MaxRows}");
@@ -60,8 +60,8 @@ namespace OfficeIMO.Tests
         public void Test_StructuralRows_RemapsOffice2010DataValidationTargetsAndFormulas() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = created.AddSheet("Data");
-            source.Cell(2, 1).SetValue(1);
-            source.Cell(3, 1).SetValue(2);
+            source.Cell(2, 1).Value(1);
+            source.Cell(3, 1).Value(2);
 
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
                 var authored = new X14.DataValidation(
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests
         [Fact]
         public void Test_StructuralRows_DoesNotRebaseRelativeReferencesToOtherSheets() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue(1);
+            created.AddSheet("Data").Cell(2, 1).Value(1);
             created.AddSheet("Other");
 
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet =>
@@ -118,8 +118,8 @@ namespace OfficeIMO.Tests
         public void Test_StructuralRows_RemapsStandardAndOffice2010IgnoredErrors() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = created.AddSheet("Data");
-            source.Cell(5, 1).SetValue("1");
-            source.Cell(6, 1).SetValue("2");
+            source.Cell(5, 1).Value("1");
+            source.Cell(6, 1).Value("2");
 
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
                 worksheet.Append(new IgnoredErrors(new IgnoredError {
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests
         [Fact]
         public void Test_StructuralRows_RemapsOffice2010ConditionalFormattingTargetsAndFormulas() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue(1);
+            created.AddSheet("Data").Cell(2, 1).Value(1);
             created.AddSheet("Other");
             const string ruleId = "{83B1F34C-CC5E-4C1E-BE8B-2E25B97CDE54}";
             const string inactiveRuleId = "{4C7EEC02-2795-4199-A021-B1301A2AB225}";
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests
         [Fact]
         public void Test_StructuralRows_RejectsFormControlsBeforeMutation() {
             using var created = ExcelDocument.Create(new MemoryStream());
-            created.AddSheet("Data").Cell(2, 1).SetValue("Keep");
+            created.AddSheet("Data").Cell(2, 1).Value("Keep");
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => worksheet.Append(new Controls()));
             ExcelSheet sheet = document.GetSheet("Data");
 
@@ -230,10 +230,10 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet first = document.AddSheet("First");
             ExcelSheet second = document.AddSheet("Second");
-            first.Cell(2, 1).SetValue(1);
-            first.Cell(3, 1).SetValue(2);
-            second.Cell(2, 1).SetValue(1);
-            second.Cell(3, 1).SetValue(2);
+            first.Cell(2, 1).Value(1);
+            first.Cell(3, 1).Value(2);
+            second.Cell(2, 1).Value(1);
+            second.Cell(3, 1).Value(2);
 
             AppendSharedFormulaGroup(first, sharedIndex: 31U, anchorReference: "B2:B3");
             AppendSharedFormulaGroup(second, sharedIndex: 32U, anchorReference: "B2:B2");
@@ -254,12 +254,12 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 1).SetValue("West");
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 1).Value("West");
+            sheet.Cell(3, 2).Value(20);
             sheet.AddTable("A1:B3", hasHeader: true, name: "PivotSourceData", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             sheet.AddPivotTable("A1:B3", "E10", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             using ExcelDocument named = SdkMarkupEdits.EditPivotAndLoad(document, "Data", pivotPart => {

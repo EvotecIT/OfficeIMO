@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.Excel {
     /// <summary>Explicit security and materialization policy for caller-hosted query execution.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelQueryExecutionPolicy {
         /// <summary>Must be enabled explicitly before OfficeIMO invokes a query host.</summary>
         public bool AllowExecution { get; set; }
@@ -91,6 +92,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>Options for an OfficeIMO-owned query-backed worksheet table.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelQueryBackedTableOptions {
         /// <summary>Connection name stored in the workbook.</summary>
         public string ConnectionName { get; set; } = "OfficeIMOQuery";

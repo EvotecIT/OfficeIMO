@@ -53,7 +53,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(13d, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
         Assert.True(reopened.Calculate() > 0);
         Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
-        reopened.Sheets[1].Cell(1, 1).SetValue(999d);
+        reopened.Sheets[1].Cell(1, 1).Value(999d);
         reopened.Calculate();
         Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
         Assert.Empty(reopened.ValidateOpenXml());

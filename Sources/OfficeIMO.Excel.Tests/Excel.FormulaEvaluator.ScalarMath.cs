@@ -32,9 +32,9 @@ namespace OfficeIMO.Tests {
         public void Scalar_math_replaces_stale_caches_with_typed_results(string formula, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");
-            sheet.Cell(1, 1).SetFormula("42");
+            sheet.Cell(1, 1).Formula("42");
             Assert.Equal(1, document.Calculate());
-            sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.Equal(expected, Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
@@ -59,8 +59,8 @@ namespace OfficeIMO.Tests {
         public void Scalar_math_does_not_flatten_ranges_or_discard_arguments(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");
-            sheet.Cell(1, 1).SetValue(3d); sheet.Cell(2, 1).SetValue(2d);
-            sheet.Cell(1, 2).SetFormula(formula);
+            sheet.Cell(1, 1).Value(3d); sheet.Cell(2, 1).Value(2d);
+            sheet.Cell(1, 2).Formula(formula);
             Assert.Equal(0, document.Calculate());
             Assert.Equal(formula, sheet.GetFormulaText(1, 2));
         }
@@ -73,10 +73,10 @@ namespace OfficeIMO.Tests {
         public void Scalar_math_qualifies_all_operands_before_propagating_errors(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");
-            sheet.Cell(1, 1).SetValue(3d); sheet.Cell(2, 1).SetValue(2d);
-            sheet.Cell(1, 2).SetFormula("42");
+            sheet.Cell(1, 1).Value(3d); sheet.Cell(2, 1).Value(2d);
+            sheet.Cell(1, 2).Formula("42");
             Assert.Equal(1, document.Calculate());
-            sheet.Cell(1, 2).SetFormula(formula);
+            sheet.Cell(1, 2).Formula(formula);
             Assert.Equal(0, document.Calculate());
             Assert.Equal("42", Assert.Single(sheet.InspectFormulas().Formulas).CachedValue);
             Assert.Equal(formula, sheet.GetFormulaText(1, 2));
@@ -86,10 +86,10 @@ namespace OfficeIMO.Tests {
         public void Scalar_math_retains_existing_boolean_numeric_coercion() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");
-            sheet.Cell(1, 1).SetValue(true);
-            sheet.Cell(1, 2).SetFormula("SQRT(TRUE)");
-            sheet.Cell(2, 2).SetFormula("INT(A1)");
-            sheet.Cell(3, 2).SetFormula("MOD(2,1=1)");
+            sheet.Cell(1, 1).Value(true);
+            sheet.Cell(1, 2).Formula("SQRT(TRUE)");
+            sheet.Cell(2, 2).Formula("INT(A1)");
+            sheet.Cell(3, 2).Formula("MOD(2,1=1)");
             Assert.Equal(3, document.Calculate());
             Assert.Equal(1d, sheet.Cell(1, 2).GetValue<double>());
             Assert.Equal(1d, sheet.Cell(2, 2).GetValue<double>());
@@ -106,11 +106,11 @@ namespace OfficeIMO.Tests {
         public void Scalar_math_follows_edited_operands(string formula, double first, double second) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");
-            sheet.Cell(1, 1).SetValue(-8.9d); sheet.Cell(2, 1).SetValue(2d);
-            sheet.Cell(1, 2).SetFormula(formula);
+            sheet.Cell(1, 1).Value(-8.9d); sheet.Cell(2, 1).Value(2d);
+            sheet.Cell(1, 2).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.Equal(first, sheet.Cell(1, 2).GetValue<double>(), 12);
-            sheet.Cell(1, 1).SetValue(2.9d);
+            sheet.Cell(1, 1).Value(2.9d);
             Assert.Equal(1, document.Calculate());
             Assert.Equal(second, sheet.Cell(1, 2).GetValue<double>(), 12);
         }

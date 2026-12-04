@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
             } else {
                 using var sourceStream = new MemoryStream();
                 using ExcelDocument source = ExcelDocument.Create(sourceStream);
-                source.AddSheet("OpenXml").Cell(1, 1).SetValue("Encrypted Open XML");
+                source.AddSheet("OpenXml").Cell(1, 1).Value("Encrypted Open XML");
                 using var encrypted = new MemoryStream();
                 source.SaveEncrypted(encrypted, password);
                 encryptedBytes = encrypted.ToArray();
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("OpenXml");
-                    sheet.Cell(1, 1).SetValue("Open XML payload");
+                    sheet.Cell(1, 1).Value("Open XML payload");
                     document.Save();
                 }
 
@@ -501,10 +501,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Name");
-                    sheet.Cell(2, 1).SetValue("Alice");
-                    sheet.Cell(2, 2).SetValue(42);
-                    sheet.Cell(3, 1).SetValue(true);
+                    sheet.Cell(1, 1).Value("Name");
+                    sheet.Cell(2, 1).Value("Alice");
+                    sheet.Cell(2, 2).Value(42);
+                    sheet.Cell(3, 1).Value(true);
 
                     document.Save(xlsOutputPath);
                 }

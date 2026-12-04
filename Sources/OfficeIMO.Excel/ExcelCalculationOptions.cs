@@ -22,6 +22,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Controls how formula cells are treated before a workbook is saved.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelCalculationOptions {
         private int _maximumDependencyDepth = 256;
         private readonly object _customFunctionLock = new object();
@@ -160,6 +161,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options used when protecting the workbook structure.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelWorkbookProtectionOptions {
         /// <summary>
         /// Protects the workbook structure, which prevents sheet add/delete/move/rename operations in Excel UI.

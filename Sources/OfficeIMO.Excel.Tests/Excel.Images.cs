@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
                 double originalWidth = image.Width.ToPixels();
                 double originalHeight = image.Height.ToPixels();
 
-                image.SetSizePercent(50);
+                image.SizePercent(50);
 
                 Assert.True(image.Width.ToPixels() < originalWidth);
                 Assert.True(image.Height.ToPixels() < originalHeight);
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.Cell(3, 1).SetValue("{{Name}}");
+                sheet.Cell(3, 1).Value("{{Name}}");
                 sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyTemplateRange", Placement = ExcelImagePlacement.MoveOnly });
 
                 sheet.ApplyTemplateRows(3, new[] {
@@ -250,7 +250,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.Cell(2, 1).SetValue("Remove");
+                sheet.Cell(2, 1).Value("Remove");
                 sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizePartialDelete", Placement = ExcelImagePlacement.MoveAndSize });
 
                 sheet.RemoveTemplateOptionalRows(2, 1);
@@ -273,7 +273,7 @@ namespace OfficeIMO.Tests {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
-                sheet.Cell(5, 1).SetValue("{{Name}}");
+                sheet.Cell(5, 1).Value("{{Name}}");
                 sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizeInsertBelow", Placement = ExcelImagePlacement.MoveAndSize });
 
                 sheet.ApplyTemplateRows(5, new[] {

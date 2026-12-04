@@ -70,7 +70,7 @@ public sealed class ConversionPairRoutesTests {
     public async Task ExcelHtmlRoutesPreserveEncryptedWorkbookContentInBothDirections() {
         using var source = new MemoryStream();
         using (ExcelDocument workbook = ExcelDocument.Create()) {
-            workbook.AddSheet("Secure").Cell(1, 1).SetValue("Encrypted marker");
+            workbook.AddSheet("Secure").Cell(1, 1).Value("Encrypted marker");
             workbook.Save(source, new ExcelSaveOptions { Password = "test-only-password" });
         }
         source.Position = 0;
@@ -240,7 +240,7 @@ public sealed class ConversionPairRoutesTests {
                 using (WordDocument document = WordDocument.Create()) { document.AddParagraph("Marker"); document.Save(output); }
                 break;
             case ".xlsx":
-                using (ExcelDocument document = ExcelDocument.Create()) { document.AddSheet("Data").Cell(1, 1).SetValue("Marker"); document.Save(output); }
+                using (ExcelDocument document = ExcelDocument.Create()) { document.AddSheet("Data").Cell(1, 1).Value("Marker"); document.Save(output); }
                 break;
             case ".pptx":
                 using (PowerPointDocument document = PowerPointDocument.Create()) { document.AddSlide().AddTextBox("Marker"); document.Save(output); }

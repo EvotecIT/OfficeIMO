@@ -19,10 +19,10 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("MoreValidation");
-                    sheet.Cell(1, 1).SetValue("Amount");
-                    sheet.Cell(1, 2).SetValue("Date");
-                    sheet.Cell(1, 3).SetValue("Code");
-                    sheet.Cell(2, 1).SetValue(5d);
+                    sheet.Cell(1, 1).Value("Amount");
+                    sheet.Cell(1, 2).Value("Date");
+                    sheet.Cell(1, 3).Value("Code");
+                    sheet.Cell(2, 1).Value(5d);
 
                     sheet.Range("B2:B5").Validation().Date(ExcelDataValidationOperator.Between, minimumDate, maximumDate, errorTitle: "Invalid date", errorMessage: "Use a date in 2024.");
                     sheet.Range("C2:C5").Validation().TextLength(ExcelDataValidationOperator.LessThanOrEqual, 12, errorTitle: "Invalid code", errorMessage: "Use at most 12 characters.");
@@ -88,9 +88,9 @@ namespace OfficeIMO.Tests {
                     ExcelSheet options = document.AddSheet("Options");
                     ExcelSheet input = document.AddSheet("Input");
 
-                    options.Cell(1, 1).SetValue("Open");
-                    options.Cell(2, 1).SetValue("Closed");
-                    options.Cell(3, 1).SetValue("Pending");
+                    options.Cell(1, 1).Value("Open");
+                    options.Cell(2, 1).Value("Closed");
+                    options.Cell(3, 1).Value("Pending");
                     options.Range("B1:B3").Validation().ListRange("A1:A3");
 
                     document.SetNamedRange("StatusOptions", "'Options'!A1:A3", save: false);
@@ -149,9 +149,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Validation");
-                    sheet.Cell(1, 1).SetValue("Open");
-                    sheet.Cell(2, 1).SetValue("Closed");
-                    sheet.Cell(3, 1).SetValue("Pending");
+                    sheet.Cell(1, 1).Value("Open");
+                    sheet.Cell(2, 1).Value("Closed");
+                    sheet.Cell(3, 1).Value("Pending");
                     sheet.Range("B1:B10").Validation().ListRange("A1:A3");
 
                     document.Save(xlsOutputPath);
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("SingleDv");
-                    sheet.Cell(1, 1).SetValue(3d);
+                    sheet.Cell(1, 1).Value(3d);
                     sheet.Range("A1").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 5);
 
                     document.Save(xlsOutputPath);
@@ -219,10 +219,10 @@ namespace OfficeIMO.Tests {
                     ExcelSheet firstRegion = document.AddSheet("Region 1");
                     ExcelSheet secondRegion = document.AddSheet("Region 2");
 
-                    firstRegion.Cell(1, 1).SetValue("North");
-                    firstRegion.Cell(2, 1).SetValue("East");
-                    secondRegion.Cell(1, 1).SetValue("South");
-                    secondRegion.Cell(2, 1).SetValue("West");
+                    firstRegion.Cell(1, 1).Value("North");
+                    firstRegion.Cell(2, 1).Value("East");
+                    secondRegion.Cell(1, 1).Value("South");
+                    secondRegion.Cell(2, 1).Value("West");
 
                     input.Range("A1:A5").Validation().ListRange("$A$1:$A$2", "Region 1:Region 2");
 
@@ -258,8 +258,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("ExternalDv");
-                    sheet.Cell(1, 1).SetValue("Amount");
-                    sheet.Cell(2, 1).SetValue(5d);
+                    sheet.Cell(1, 1).Value("Amount");
+                    sheet.Cell(2, 1).Value(5d);
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
                         package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
@@ -299,8 +299,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("ExternalDvName");
-                    sheet.Cell(1, 1).SetValue("Amount");
-                    sheet.Cell(2, 1).SetValue(5d);
+                    sheet.Cell(1, 1).Value("Amount");
+                    sheet.Cell(2, 1).Value(5d);
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
                         package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
@@ -340,8 +340,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("ExternalDvName");
-                    sheet.Cell(1, 1).SetValue("Amount");
-                    sheet.Cell(2, 1).SetValue(5d);
+                    sheet.Cell(1, 1).Value("Amount");
+                    sheet.Cell(2, 1).Value(5d);
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
                         package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new DocumentFormat.OpenXml.Spreadsheet.DataValidations(
@@ -378,7 +378,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedDataValidationFormulaPayloadsBeforeWriting() {
             AssertNativeXlsSaveNotSupportedAfterSheetEdit("data validation formula token payload lengths outside BIFF8 limits",
-                sheet => sheet.Cell(1, 1).SetValue("Validated"),
+                sheet => sheet.Cell(1, 1).Value("Validated"),
                 worksheetPart => {
                     string longLiteral = "\"" + new string('A', 255) + "\"";
                     string formula = string.Join("&", Enumerable.Repeat(longLiteral, 260));
@@ -395,7 +395,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksOversizedDataValidationTextPayloadsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("data validation text payload lengths outside BIFF8 limits", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("Validated");
+                sheet.Cell(1, 1).Value("Validated");
                 sheet.Range("A1:A1").Validation().CustomFormula("A1<>\"\"", errorMessage: new string('A', 33000));
             });
         }

@@ -13,7 +13,7 @@ public partial class Excel {
     public void SaveAsPdf_MergeFragmentsAcceptAuthoredFractionalRowHeights(ExcelPdfWorksheetLayoutMode layout) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("Start"); sheet.Cell(2, 1).SetValue("Merged"); sheet.Cell(4, 4).SetValue("End");
+        sheet.Cell(1, 1).Value("Start"); sheet.Cell(2, 1).Value("Merged"); sheet.Cell(4, 4).Value("End");
         sheet.Range("A2:A3").Merge(); sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15.1))); sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15.2)));
         sheet.PageSetup.PrintArea = "A1:D4"; sheet.AddManualRowPageBreak(2);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
@@ -35,7 +35,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
         for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
-        sheet.Cell(1, 1).SetValue("Start"); sheet.Cell(2, 1).SetValue("Merged"); sheet.Cell(4, 4).SetValue("End");
+        sheet.Cell(1, 1).Value("Start"); sheet.Cell(2, 1).Value("Merged"); sheet.Cell(4, 4).Value("End");
         sheet.Range(horizontal ? "A2:B2" : "A2:A3").Merge();
         sheet.AddImage(2, 1, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/png",

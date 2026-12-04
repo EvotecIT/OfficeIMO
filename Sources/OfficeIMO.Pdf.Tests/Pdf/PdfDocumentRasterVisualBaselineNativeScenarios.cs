@@ -255,21 +255,21 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(workbookPath)) {
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Daily Excel PDF Gate").SetBold().SetColor(global::OfficeIMO.OfficeColor.Parse("1F4E79")).SetFillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
+                summary.Cell(1, 1).Value("Daily Excel PDF Gate").Bold().Color(global::OfficeIMO.OfficeColor.Parse("1F4E79")).FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
                 summary.Range("A1:B1").Merge();
-                summary.Cell(2, 1).SetValue("Metric").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
-                summary.Cell(2, 2).SetValue("Value").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
-                summary.Cell(2, 3).SetValue("Status").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
-                summary.Cell(3, 1).SetValue("Revenue");
-                summary.Cell(3, 2).SetValue(12345.6).SetNumberFormat("\"$\"#,##0.00");
-                summary.Cell(3, 3).SetValue("On track").SetColor(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
-                summary.Cell(4, 1).SetValue("Margin");
-                summary.Cell(4, 2).SetValue(0.257).SetNumberFormat("0.0%");
+                summary.Cell(2, 1).Value("Metric").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
+                summary.Cell(2, 2).Value("Value").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
+                summary.Cell(2, 3).Value("Status").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
+                summary.Cell(3, 1).Value("Revenue");
+                summary.Cell(3, 2).Value(12345.6).NumberFormat("\"$\"#,##0.00");
+                summary.Cell(3, 3).Value("On track").Color(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
+                summary.Cell(4, 1).Value("Margin");
+                summary.Cell(4, 2).Value(0.257).NumberFormat("0.0%");
                 summary.SetHyperlink(4, 3, "https://officeimo.net/excel-pdf", display: "External Link");
-                summary.Cell(5, 1).SetValue("Drilldown");
+                summary.Cell(5, 1).Value("Drilldown");
                 summary.SetInternalLink(5, 2, "Details!A1", display: "Open Details");
-                summary.Cell(6, 1).SetValue("Visual image");
-                summary.Cell(6, 3).SetValue("logo above grid");
+                summary.Cell(6, 1).Value("Visual image");
+                summary.Cell(6, 3).Value("logo above grid");
                 summary.AddImage(6, 2, logoBytes, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(64),
@@ -277,19 +277,19 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     Name = "Summary Logo",
                     Description = "Summary visual proof"
                 });
-                summary.Cell(8, 1).SetValue("HiddenRowValue");
-                summary.Cell(10, 1).SetValue("Month");
-                summary.Cell(10, 2).SetValue("Actual");
-                summary.Cell(10, 3).SetValue("Target");
-                summary.Cell(11, 1).SetValue("Jan");
-                summary.Cell(11, 2).SetValue(12);
-                summary.Cell(11, 3).SetValue(10);
-                summary.Cell(12, 1).SetValue("Feb");
-                summary.Cell(12, 2).SetValue(18);
-                summary.Cell(12, 3).SetValue(16);
-                summary.Cell(13, 1).SetValue("Mar");
-                summary.Cell(13, 2).SetValue(24);
-                summary.Cell(13, 3).SetValue(20);
+                summary.Cell(8, 1).Value("HiddenRowValue");
+                summary.Cell(10, 1).Value("Month");
+                summary.Cell(10, 2).Value("Actual");
+                summary.Cell(10, 3).Value("Target");
+                summary.Cell(11, 1).Value("Jan");
+                summary.Cell(11, 2).Value(12);
+                summary.Cell(11, 3).Value(10);
+                summary.Cell(12, 1).Value("Feb");
+                summary.Cell(12, 2).Value(18);
+                summary.Cell(12, 3).Value(16);
+                summary.Cell(13, 1).Value("Mar");
+                summary.Cell(13, 2).Value(24);
+                summary.Cell(13, 3).Value(20);
                 summary.AddChart(OfficeChartType.ColumnClustered, "A10:C13", new OfficeIMO.Excel.ExcelChartOptions { Row = 7, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(140), Title = "Revenue Chart" });
                 summary.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
                 summary.SetColumnWidth(2, ExcelColumnWidth.Characters(18));
@@ -297,33 +297,33 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
                 summary.SetRowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
                 summary.SetColumnHidden(4, true);
-                summary.Cell(2, 4).SetValue("HiddenColumnValue");
+                summary.Cell(2, 4).Value("HiddenColumnValue");
                 summary.SetRowHidden(8, true);
-                summary.Cell(2, 1).SetBorder(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
-                summary.Cell(2, 2).SetBorder(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
-                summary.Cell(2, 3).SetBorder(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
-                summary.Cell(3, 2).SetHorizontalAlignment(OfficeIMO.Excel.ExcelHorizontalAlignment.Right);
-                summary.Cell(4, 2).SetHorizontalAlignment(OfficeIMO.Excel.ExcelHorizontalAlignment.Right);
+                summary.Cell(2, 1).Border(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
+                summary.Cell(2, 2).Border(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
+                summary.Cell(2, 3).Border(OfficeIMO.Excel.ExcelBorderStyle.Thin, OfficeColor.Parse("445566"));
+                summary.Cell(3, 2).HorizontalAlignment(OfficeIMO.Excel.ExcelHorizontalAlignment.Right);
+                summary.Cell(4, 2).HorizontalAlignment(OfficeIMO.Excel.ExcelHorizontalAlignment.Right);
                 summary.PageSetup.Header.Left.Text = "Daily Excel";
                 summary.PageSetup.Header.Center.Text = "Workbook &A";
                 summary.PageSetup.Header.Right.Text = "Page &P of &N";
                 summary.PageSetup.Footer.Left.Text = "OfficeIMO Excel PDF";
                 summary.PageSetup.Footer.Right.Text = "Visual baseline";
-                summary.PageSetup.Header.Left.SetImage(logoBytes, "image/png", width: OfficeLength.Points(28), height: OfficeLength.Points(14));
+                summary.PageSetup.Header.Left.Image(logoBytes, "image/png", width: OfficeLength.Points(28), height: OfficeLength.Points(14));
                 summary.PageSetup.Orientation = OfficePageOrientation.Landscape;
-                summary.PageSetup.SetMargins(left: OfficeLength.Inches(0.35), right: OfficeLength.Inches(0.35), top: OfficeLength.Inches(0.55), bottom: OfficeLength.Inches(0.55));
+                summary.PageSetup.Margins(left: OfficeLength.Inches(0.35), right: OfficeLength.Inches(0.35), top: OfficeLength.Inches(0.55), bottom: OfficeLength.Inches(0.55));
 
                 ExcelSheet details = document.AddSheet("Details");
-                details.Cell(1, 1).SetValue("Details Target").SetBold().SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2F0D9"));
-                details.Cell(2, 1).SetValue("Owner");
-                details.Cell(2, 2).SetValue("OfficeIMO");
-                details.Cell(3, 1).SetValue("Status");
-                details.Cell(3, 2).SetValue("Linked sheet destination");
+                details.Cell(1, 1).Value("Details Target").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E2F0D9"));
+                details.Cell(2, 1).Value("Owner");
+                details.Cell(2, 2).Value("OfficeIMO");
+                details.Cell(3, 1).Value("Status");
+                details.Cell(3, 2).Value("Linked sheet destination");
                 details.SetColumnWidth(1, ExcelColumnWidth.Characters(16));
                 details.SetColumnWidth(2, ExcelColumnWidth.Characters(30));
 
                 summary.PageSetup.PrintArea = "A1:C7";
-                summary.PageSetup.SetPrintTitles(firstRow: 2, lastRow: 2, firstColumn: null, lastColumn: null);
+                summary.PageSetup.PrintTitles(firstRow: 2, lastRow: 2, firstColumn: null, lastColumn: null);
                 details.PageSetup.PrintArea = "A1:B3";
                 document.Save();
 

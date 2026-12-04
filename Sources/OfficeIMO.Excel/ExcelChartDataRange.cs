@@ -17,6 +17,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Represents the workbook range used for chart data (categories + series values).
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelChartDataRange {
         private const int MaxExcelRows = 1_048_576;
         private const int MaxExcelColumns = 16_384;

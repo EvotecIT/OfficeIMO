@@ -13,15 +13,15 @@ public sealed class ExcelPivotPhysicalGeometryTests {
     public void SlicerAndTimelineRetainPhysicalExtentsAfterReload(bool timeline, bool defaults) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet source = document.AddSheet("Sales");
-        source.Cell(1, 1).SetValue("Region");
-        source.Cell(1, 2).SetValue("OrderDate");
-        source.Cell(1, 3).SetValue("Sales");
-        source.Cell(2, 1).SetValue("East");
-        source.Cell(2, 2).SetValue(new System.DateTime(2026, 1, 2));
-        source.Cell(2, 3).SetValue(10D);
-        source.Cell(3, 1).SetValue("West");
-        source.Cell(3, 2).SetValue(new System.DateTime(2026, 2, 3));
-        source.Cell(3, 3).SetValue(20D);
+        source.Cell(1, 1).Value("Region");
+        source.Cell(1, 2).Value("OrderDate");
+        source.Cell(1, 3).Value("Sales");
+        source.Cell(2, 1).Value("East");
+        source.Cell(2, 2).Value(new System.DateTime(2026, 1, 2));
+        source.Cell(2, 3).Value(10D);
+        source.Cell(3, 1).Value("West");
+        source.Cell(3, 2).Value(new System.DateTime(2026, 2, 3));
+        source.Cell(3, 3).Value(20D);
         source.AddPivotTable("A1:C3", "E2", options: new ExcelPivotTableOptions {
             Name = "SalesPivot", RowFields = new[] { "Region" },
             DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }

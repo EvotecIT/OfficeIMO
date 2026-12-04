@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests {
             AddTableAndConditionalFormatDxfs(sourcePath, "Data");
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.Save();
             }
 
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "WorksheetCopyDxfNumberFormatSource.xlsx");
             string targetPath = Path.Combine(_directoryWithFiles, "WorksheetCopyDxfNumberFormatTarget.xlsx");
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
-                sourceDocument.AddSheet("Data").Cell(1, 1).SetValue(0.25);
+                sourceDocument.AddSheet("Data").Cell(1, 1).Value(0.25);
                 sourceDocument.Save();
             }
 
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue(12.5).SetNumberFormat("#,##0.00 \"kg\"");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value(12.5).NumberFormat("#,##0.00 \"kg\"");
                 targetDocument.Save();
             }
 
@@ -126,12 +126,12 @@ namespace OfficeIMO.Tests {
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 foreach (string name in new[] { "First", "Second" }) {
                     ExcelSheet sheet = sourceDocument.AddSheet(name);
-                    sheet.Cell(1, 1).SetValue("Region").SetBold(true);
-                    sheet.Cell(1, 2).SetValue("Weight").SetBold(true).SetFillColor(OfficeColor.Parse("#FCE4D6"));
-                    sheet.Cell(2, 1).SetValue("North").SetItalic(true);
-                    sheet.Cell(2, 2).SetValue(1234.5).SetNumberFormat("#,##0.00 \"kg\"");
-                    sheet.Cell(3, 1).SetValue("South");
-                    sheet.Cell(3, 2).SetValue(0.5).SetNumberFormat("0.0%").SetFillColor(OfficeColor.Parse("#DDEBF7"));
+                    sheet.Cell(1, 1).Value("Region").Bold(true);
+                    sheet.Cell(1, 2).Value("Weight").Bold(true).FillColor(OfficeColor.Parse("#FCE4D6"));
+                    sheet.Cell(2, 1).Value("North").Italic(true);
+                    sheet.Cell(2, 2).Value(1234.5).NumberFormat("#,##0.00 \"kg\"");
+                    sheet.Cell(3, 1).Value("South");
+                    sheet.Cell(3, 2).Value(0.5).NumberFormat("0.0%").FillColor(OfficeColor.Parse("#DDEBF7"));
                     sheet.AddTable("A1:B3", hasHeader: true, name: name + "Table");
                 }
 
@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
             File.Copy(sourcePath, twinSourcePath, overwrite: true);
 
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Existing").SetBold(true);
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing").Bold(true);
                 targetDocument.Save();
             }
 
@@ -200,11 +200,11 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "WorksheetCopyFixedColorSource-" + kind + ".xlsx");
             string targetPath = Path.Combine(_directoryWithFiles, "WorksheetCopyFixedColorTarget-" + kind + ".xlsx");
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("Data").Cell(1, 1).SetValue("Source");
+                source.AddSheet("Data").Cell(1, 1).Value("Source");
                 source.Save();
             }
             using (var target = ExcelDocument.Create(targetPath)) {
-                target.AddSheet("Existing").Cell(1, 1).SetValue("Target");
+                target.AddSheet("Existing").Cell(1, 1).Value("Target");
                 SetCopyAccentColor(target, "FF0000");
                 target.Save();
             }
@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "WorksheetCopyResolvedColorTarget-" + name + ".xlsx");
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("Data").Cell(1, 1).SetValue("Source");
+                source.AddSheet("Data").Cell(1, 1).Value("Source");
                 SetCopyThemeColor(source, "dk1", new XElement(drawing + "sysClr", new XAttribute("val", "windowText"), new XAttribute("lastClr", "000000")));
                 SetCopyAccentColor(source, "4472C4");
                 source.Save();
@@ -271,7 +271,7 @@ namespace OfficeIMO.Tests {
             string dark = sameColor ? "000000" : "1F1F1F";
             string accent = sameColor ? "4472C4" : "ED7D31";
             using (var target = ExcelDocument.Create(targetPath)) {
-                target.AddSheet("Existing").Cell(1, 1).SetValue("Target");
+                target.AddSheet("Existing").Cell(1, 1).Value("Target");
                 SetCopyThemeColor(target, "dk1", new XElement(drawing + "srgbClr", new XAttribute("val", dark)));
                 SetCopyAccentColor(target, accent);
                 target.Save();
@@ -325,13 +325,13 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "WorksheetCopyEmptyEntryTarget-" + kind + ".xlsx");
             using (var source = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet sheet = source.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Source");
-                sheet.Cell(2, 1).SetValue(12.5);
+                sheet.Cell(1, 1).Value("Source");
+                sheet.Cell(2, 1).Value(12.5);
                 source.Save();
             }
 
             using (var target = ExcelDocument.Create(targetPath)) {
-                target.AddSheet("Existing").Cell(1, 1).SetValue("Target");
+                target.AddSheet("Existing").Cell(1, 1).Value("Target");
                 target.Save();
             }
 
@@ -382,16 +382,16 @@ namespace OfficeIMO.Tests {
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
             using (var source = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet sheet = source.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Weight");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(12.5);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Weight");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(12.5);
                 SetCopyThemeColor(source, "dk1", new XElement(drawing + "sysClr", new XAttribute("val", "windowText"), new XAttribute("lastClr", "000000")));
                 source.Save();
             }
 
             using (var target = ExcelDocument.Create(targetPath)) {
-                target.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                target.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 SetCopyThemeColor(target, "dk1", new XElement(drawing + "srgbClr", new XAttribute("val", "000000")));
                 target.Save();
             }
@@ -441,12 +441,12 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "CopyCompatibilityThemeSource.xlsx");
             string targetPath = Path.Combine(_directoryWithFiles, "CopyCompatibilityThemeTarget.xlsx");
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("Data").Cell(1, 1).SetValue("Source");
+                source.AddSheet("Data").Cell(1, 1).Value("Source");
                 SetCopyAccentColor(source, "17B86A");
                 source.Save();
             }
             using (var target = ExcelDocument.Create(targetPath)) {
-                target.AddSheet("Existing").Cell(1, 1).SetValue("Target");
+                target.AddSheet("Existing").Cell(1, 1).Value("Target");
                 SetCopyAccentColor(target, "0000FF");
                 target.Save();
             }
@@ -495,11 +495,11 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "CopyUnusedCompatibilitySource.xlsx");
             string targetPath = Path.Combine(_directoryWithFiles, "CopyUnusedCompatibilityTarget.xlsx");
             using (var source = ExcelDocument.Create(sourcePath)) {
-                source.AddSheet("Data").Cell(1, 1).SetValue("Source");
+                source.AddSheet("Data").Cell(1, 1).Value("Source");
                 source.Save();
             }
             using (var target = ExcelDocument.Create(targetPath)) {
-                target.AddSheet("Existing").Cell(1, 1).SetValue("Target");
+                target.AddSheet("Existing").Cell(1, 1).Value("Target");
                 target.Save();
             }
             using (SpreadsheetDocument source = SpreadsheetDocument.Open(sourcePath, true)) {
@@ -530,7 +530,7 @@ namespace OfficeIMO.Tests {
             XDocument theme = XDocument.Parse(document.GetWorkbookThemeXml()!);
             XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
             theme.Descendants(drawing + slot).Single().ReplaceNodes(color);
-            document.SetWorkbookThemeXml(theme.ToString(SaveOptions.DisableFormatting));
+            document.WorkbookThemeXml(theme.ToString(SaveOptions.DisableFormatting));
         }
 
         /// <summary>Gives the workbook a custom palette that changes one indexed color.</summary>
@@ -646,12 +646,12 @@ namespace OfficeIMO.Tests {
         private static void CreateTableSource(string path, string sheetName, string tableName) {
             using var document = ExcelDocument.Create(path);
             ExcelSheet sheet = document.AddSheet(sheetName);
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Revenue");
-            sheet.Cell(2, 1).SetValue("North");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 1).SetValue("South");
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Revenue");
+            sheet.Cell(2, 1).Value("North");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 1).Value("South");
+            sheet.Cell(3, 2).Value(20);
             sheet.AddTable("A1:B3", hasHeader: true, name: tableName);
             document.Save();
         }

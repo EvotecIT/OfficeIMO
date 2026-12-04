@@ -26,10 +26,10 @@ using OfficeIMO.Excel;
 using var workbook = ExcelDocument.Create("report.xlsx");
 var sheet = workbook.AddSheet("Sales");
 
-sheet.Cell("A1").SetValue("Product");
-sheet.Cell("B1").SetValue("Revenue");
-sheet.Cell("A2").SetValue("Widget A");
-sheet.Cell("B2").SetValue(15000);
+sheet.Cell("A1").Value("Product");
+sheet.Cell("B1").Value("Revenue");
+sheet.Cell("A2").Value("Widget A");
+sheet.Cell("B2").Value(15000);
 
 workbook.Save();
 ```

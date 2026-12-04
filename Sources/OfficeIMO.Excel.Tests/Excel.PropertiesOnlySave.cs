@@ -12,8 +12,8 @@ namespace OfficeIMO.Tests {
             using var source = new MemoryStream();
             using (var document = ExcelDocument.Create(source)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(2, 1).SetValue(42);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(2, 1).Value(42);
                 document.Properties.Subject = "Kept";
                 document.Save(source);
             }
@@ -55,14 +55,14 @@ namespace OfficeIMO.Tests {
         public void A_later_cell_edit_is_not_lost_when_properties_changed_first() {
             using var source = new MemoryStream();
             using (var document = ExcelDocument.Create(source)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Before");
+                document.AddSheet("Data").Cell(1, 1).Value("Before");
                 document.Save(source);
             }
 
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Load(new MemoryStream(source.ToArray()))) {
                 document.Properties.Title = "Title";
-                document.Sheets[0].Cell(1, 1).SetValue("After");
+                document.Sheets[0].Cell(1, 1).Value("After");
                 document.Save(output);
             }
 
@@ -77,22 +77,22 @@ namespace OfficeIMO.Tests {
         public void Saving_a_loaded_workbook_twice_keeps_cell_edits_and_added_sheets() {
             using var source = new MemoryStream();
             using (var document = ExcelDocument.Create(source)) {
-                document.AddSheet("Edited").Cell(1, 1).SetValue("Before");
-                document.AddSheet("Untouched").Cell(1, 1).SetValue("Same");
+                document.AddSheet("Edited").Cell(1, 1).Value("Before");
+                document.AddSheet("Untouched").Cell(1, 1).Value("Same");
                 document.Save(source);
             }
             byte[] original = source.ToArray();
 
             using var cellEdit = new MemoryStream();
             using (var document = ExcelDocument.Load(new MemoryStream(original))) {
-                document.Sheets[0].Cell(1, 1).SetValue("After");
+                document.Sheets[0].Cell(1, 1).Value("After");
                 document.Save(cellEdit);
             }
 
             using var added = new MemoryStream();
             using (var document = ExcelDocument.Load(new MemoryStream(cellEdit.ToArray()))) {
-                document.AddSheet("Added").Cell(1, 1).SetValue("New");
-                document.Sheets[1].Cell(2, 1).SetValue("Also");
+                document.AddSheet("Added").Cell(1, 1).Value("New");
+                document.Sheets[1].Cell(2, 1).Value("Also");
                 document.Save(added);
             }
 
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
         public async Task Saving_a_loaded_workbook_leaves_unchanged_entries_as_the_source_had_them(bool toFile, bool asynchronous) {
             using var authored = new MemoryStream();
             using (var document = ExcelDocument.Create(authored)) {
-                document.AddSheet("Edited").Cell(1, 1).SetValue("Before");
+                document.AddSheet("Edited").Cell(1, 1).Value("Before");
                 document.Save(authored);
             }
             string relationships = "xl/_rels/workbook.xml.rels";
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllBytes(path, authored.ToArray());
             using var target = new MemoryStream();
             using (var document = ExcelDocument.Load(path)) {
-                document.Sheets[0].Cell(1, 1).SetValue("After");
+                document.Sheets[0].Cell(1, 1).Value("After");
                 if (toFile && asynchronous) await document.SaveAsync(path);
                 else if (toFile) document.Save(path);
                 else if (asynchronous) await document.SaveAsync(target);
@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
         public void Saving_an_edited_workbook_keeps_an_entry_nothing_references() {
             using var authored = new MemoryStream();
             using (var document = ExcelDocument.Create(authored)) {
-                document.AddSheet("Edited").Cell(1, 1).SetValue("Before");
+                document.AddSheet("Edited").Cell(1, 1).Value("Before");
                 document.Save(authored);
             }
             byte[] orphan = System.Text.Encoding.UTF8.GetBytes("<a:theme xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" name=\"Left behind\"/>");
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
 
             using var target = new MemoryStream();
             using (var document = ExcelDocument.Load(new MemoryStream(authored.ToArray(), writable: false))) {
-                document.Sheets[0].Cell(1, 1).SetValue("After");
+                document.Sheets[0].Cell(1, 1).Value("After");
                 document.Save(target);
             }
 

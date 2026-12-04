@@ -10,7 +10,7 @@ BeforeAll {
         $workbook = [OfficeIMO.Excel.ExcelDocument]::Create($Path)
         try {
             $sheet = $workbook.AddSheet('Data')
-            $sheet.Cell(1, 1).SetValue('Total') | Out-Null
+            [OfficeIMO.Excel.ExcelCellFluent]::Value($sheet.Cell(1, 1), 'Total') | Out-Null
             $sheet.Range('A1:B1').Merge() | Out-Null
             $workbook.Save()
         } finally { $workbook.Dispose() }

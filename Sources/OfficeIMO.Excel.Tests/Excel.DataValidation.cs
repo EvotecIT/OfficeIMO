@@ -245,9 +245,9 @@ namespace OfficeIMO.Tests {
                 ExcelSheet options = document.AddSheet("Options");
                 ExcelSheet data = document.AddSheet("Data");
 
-                options.Cell(1, 1).SetValue("Open");
-                options.Cell(2, 1).SetValue("Closed");
-                options.Cell(3, 1).SetValue("Pending");
+                options.Cell(1, 1).Value("Open");
+                options.Cell(2, 1).Value("Closed");
+                options.Cell(3, 1).Value("Pending");
                 document.SetNamedRange("StatusOptions", "'Options'!A1:A3", save: false);
                 data.Range("B2:B5").Validation().ListNamedRange("StatusOptions");
                 document.Save();
@@ -272,9 +272,9 @@ namespace OfficeIMO.Tests {
                 ExcelSheet options = document.AddSheet("Options");
                 ExcelSheet data = document.AddSheet("Data");
 
-                options.Cell(1, 1).SetValue("Open");
-                options.Cell(2, 1).SetValue("Closed");
-                options.Cell(3, 1).SetValue("Pending");
+                options.Cell(1, 1).Value("Open");
+                options.Cell(2, 1).Value("Closed");
+                options.Cell(3, 1).Value("Pending");
                 data.Range("B2:B5").Validation().ListRange("A1:A3", "Options");
                 document.Save();
             }
@@ -297,9 +297,9 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet data = document.AddSheet("Data");
 
-                data.Cell(1, 4).SetValue("Open");
-                data.Cell(2, 4).SetValue("Closed");
-                data.Cell(3, 4).SetValue("Pending");
+                data.Cell(1, 4).Value("Open");
+                data.Cell(2, 4).Value("Closed");
+                data.Cell(3, 4).Value("Pending");
                 data.Range("B2:B5").Validation().ListRange("D1:D3");
                 document.Save();
             }

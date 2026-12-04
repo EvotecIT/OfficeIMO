@@ -55,7 +55,7 @@ public class LegacyXlsPlainImportBenchmarks {
     [Benchmark]
     public byte[] EditNativeXls() {
         using ExcelDocument document = Open(_source);
-        document.Sheets[0].Cell(1, 1).SetValue("Changed");
+        document.Sheets[0].Cell(1, 1).Value("Changed");
         return document.ToBytes(NativeSave);
     }
 

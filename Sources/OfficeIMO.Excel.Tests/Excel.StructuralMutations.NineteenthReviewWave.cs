@@ -28,8 +28,8 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_NormalizesDisplayAliasWhenStableNameMatchesTarget() {
             using var created = ExcelDocument.Create();
             ExcelSheet source = created.AddSheet("Data");
-            source.Cell(1, 1).SetValue("Amount");
-            source.Cell(2, 1).SetValue(10);
+            source.Cell(1, 1).Value("Amount");
+            source.Cell(2, 1).Value(10);
             source.AddTable("A1:A2", true, "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = SdkMarkupEdits.EditWorksheetAndLoad(created, "Data", worksheet => {
                 Table authored = Assert.Single(worksheet.WorksheetPart!.TableDefinitionParts).Table!;
@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
                 authored.Save();
             });
             ExcelSheet sheet = document.GetSheet("Data");
-            sheet.Cell(1, 3).SetFormula("SUM(Sales[Amount])");
+            sheet.Cell(1, 3).Formula("SUM(Sales[Amount])");
 
             Assert.Equal("Internal", sheet.RenameTable("Sales", "Internal"));
 
@@ -86,8 +86,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralColumns_HandleImplicitRowsAndHeaderlessTables() {
             using var document = ExcelDocument.Create();
             ExcelSheet implicitRows = document.AddSheet("Implicit");
-            implicitRows.Cell(2, 2).SetValue("B2");
-            implicitRows.Cell(2, 3).SetValue("C2");
+            implicitRows.Cell(2, 2).Value("B2");
+            implicitRows.Cell(2, 3).Value("C2");
             ExcelGridRow implicitRow = Assert.Single(implicitRows.GetWorksheetGridIncludingPendingCells().Rows);
             _ = implicitRow.Cells();
             implicitRow.RowIndex = null;
@@ -98,10 +98,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "A2", "B2" }, implicitRow.Cells().Select(cell => cell.Reference).ToArray());
 
             ExcelSheet headerless = document.AddSheet("Headerless");
-            headerless.Cell(1, 1).SetValue("Alpha");
-            headerless.Cell(1, 2).SetValue("Beta");
-            headerless.Cell(2, 1).SetValue("Gamma");
-            headerless.Cell(2, 2).SetValue("Delta");
+            headerless.Cell(1, 1).Value("Alpha");
+            headerless.Cell(1, 2).Value("Beta");
+            headerless.Cell(2, 1).Value("Gamma");
+            headerless.Cell(2, 2).Value("Delta");
             headerless.AddTable("A1:B2", false, "Data", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
 
             headerless.InsertColumnsTransactional(2);

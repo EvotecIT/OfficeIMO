@@ -60,8 +60,8 @@ public partial class Excel {
     public void TemplateCopy_RepairsWhitespaceHeaderInCopiedTable() {
         using var created = ExcelDocument.Create();
         ExcelSheet authored = created.AddSheet("Template");
-        authored.Cell(1, 1).SetValue("Header");
-        authored.Cell(2, 1).SetValue(7);
+        authored.Cell(1, 1).Value("Header");
+        authored.Cell(2, 1).Value(7);
         authored.AddTable("A1:A2", hasHeader: true, name: "TemplateTable", ExcelTableStyle.TableStyleMedium2);
         ExcelGridCell header = ExcelWorksheetScan.Cells(authored.GetWorksheetGridIncludingPendingCells()).Single(cell => cell.Reference == "A1");
         header.ValueText = null;
@@ -212,10 +212,10 @@ public partial class Excel {
         using var input = new MemoryStream();
         using (ExcelDocument original = ExcelDocument.Create()) {
             ExcelSheet source = original.AddSheet("Sales");
-            source.Cell(1, 1).SetValue("Region");
-            source.Cell(1, 2).SetValue("Revenue");
-            source.Cell(2, 1).SetValue("North");
-            source.Cell(2, 2).SetValue(100);
+            source.Cell(1, 1).Value("Region");
+            source.Cell(1, 2).Value("Revenue");
+            source.Cell(2, 1).Value("North");
+            source.Cell(2, 2).Value(100);
             source.AddPivotTable("A1:B2", "D1", new ExcelPivotTableOptions {
                 Name = "RevenuePivot", RowFields = new[] { "Region" },
                 DataFields = new[] { new ExcelPivotDataField("Revenue", ExcelPivotDataFunction.Sum, "Total Revenue") }
@@ -227,7 +227,7 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Load(input);
         ExcelSheet sheet = document["Sales"];
         Assert.Equal("RevenuePivot", Assert.Single(sheet.GetPivotTablesWithoutRenderedCells()));
-        sheet.Cell(1, 4).SetValue("PersistedPivotLabel");
+        sheet.Cell(1, 4).Value("PersistedPivotLabel");
         Assert.Empty(sheet.GetPivotTablesWithoutRenderedCells());
 
         using var pdfStream = new MemoryStream();

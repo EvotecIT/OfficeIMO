@@ -66,7 +66,7 @@ public sealed class ExcelDataReaderAutoFitCancellationTests {
         using var document = ExcelDocument.Create();
         document.DateTimeOffsetWriteStrategy = value => value.UtcDateTime;
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Existing value");
+        sheet.Cell(1, 1).Value("Existing value");
         var widths = sheet.GetColumnDefinitions().Select(column => (column.Width?.CharacterCount)).ToArray();
         using DataTable table = CreateDates(hasLaterRow: false);
         using var reader = table.CreateDataReader();

@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Budget");
             WriteBlock(sheet, firstRow: 1, rows: 3, columns: 2);
             sheet.AddTable("A1:B3", hasHeader: true, name: "BudgetTable");
-            sheet.AddImage(5, 1, Png(), new ExcelImageOptions { ContentType = "image/png" }).SetAltText("Company logo");
+            sheet.AddImage(5, 1, Png(), new ExcelImageOptions { ContentType = "image/png" }).AltText("Company logo");
             sheet.AddImage(5, 3, Png(), new ExcelImageOptions { ContentType = "image/png" }).Decorative();
             sheet.SetHyperlink("C1", "https://officeimo.com", "OfficeIMO documentation");
 
@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
         public void PicturesAndChartsNeedAlternativeTextUnlessDecorative() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
             ExcelImage picture = sheet.AddImage(2, 2, Png(), new ExcelImageOptions { ContentType = "image/png" });
             ExcelChart chart = sheet.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" },
                 new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) }), new ExcelChartOptions { Row = 6, Column = 4 });
@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(missing, finding => finding.Location == "Data!D6" && finding.Message.Contains("chart") && finding.LocationIndex == 0);
 
             picture.Decorative();
-            chart.SetAltText("Sales rose from 1 to 2.");
+            chart.AltText("Sales rose from 1 to 2.");
             Assert.True(picture.IsDecorative);
             Assert.Equal("Sales rose from 1 to 2.", chart.AltText);
             Assert.Empty(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText));
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
         public void MergedCellsAreStructuralWarningsAndStrictErrors() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Heading");
+            sheet.Cell(1, 1).Value("Heading");
             sheet.Range("A1:C1").Merge();
 
             OfficeAccessibilityFinding finding = Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityMergedCells));
@@ -94,10 +94,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DefaultSheetNamesAreReportedOnlyForSheetsWithContent() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Sheet1").Cell(1, 1).SetValue("Data");
-            document.AddSheet("Arkusz2").Cell(1, 1).SetValue("Dane");
+            document.AddSheet("Sheet1").Cell(1, 1).Value("Data");
+            document.AddSheet("Arkusz2").Cell(1, 1).Value("Dane");
             document.AddSheet("Sheet3");
-            document.AddSheet("Sheet names").Cell(1, 1).SetValue("Named");
+            document.AddSheet("Sheet names").Cell(1, 1).Value("Named");
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityDefaultSheetName);
             Assert.Equal(new[] { "Sheet1", "Arkusz2" }, findings.Select(finding => finding.Location));
@@ -107,14 +107,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HiddenSheetsWithContentAreReported() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Visible").Cell(1, 1).SetValue("Shown");
+            document.AddSheet("Visible").Cell(1, 1).Value("Shown");
             ExcelSheet hidden = document.AddSheet("Lookups");
-            hidden.Cell(1, 1).SetValue("Secret");
-            hidden.SetHidden(true);
+            hidden.Cell(1, 1).Value("Secret");
+            hidden.Hidden(true);
             ExcelSheet veryHidden = document.AddSheet("Calc");
-            veryHidden.Cell(1, 1).SetValue(42);
-            veryHidden.SetVeryHidden(true);
-            document.AddSheet("Empty").SetHidden(true);
+            veryHidden.Cell(1, 1).Value(42);
+            veryHidden.VeryHidden(true);
+            document.AddSheet("Empty").Hidden(true);
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityHiddenSheetContent);
             Assert.Equal(new[] { "Lookups", "Calc" }, findings.Select(finding => finding.Location));
@@ -138,9 +138,9 @@ namespace OfficeIMO.Tests {
         public void HyperlinkFormulasAreCheckedByTheirVisibleLabel() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Links");
-            sheet.Cell(1, 1).SetFormula("HYPERLINK(\"https://officeimo.com\",\"click here\")");
-            sheet.Cell(2, 1).SetFormula("HYPERLINK(\"https://officeimo.com/docs\")");
-            sheet.Cell(3, 1).SetFormula("HYPERLINK(\"https://officeimo.com/guide\",\"Excel accessibility guide\")");
+            sheet.Cell(1, 1).Formula("HYPERLINK(\"https://officeimo.com\",\"click here\")");
+            sheet.Cell(2, 1).Formula("HYPERLINK(\"https://officeimo.com/docs\")");
+            sheet.Cell(3, 1).Formula("HYPERLINK(\"https://officeimo.com/guide\",\"Excel accessibility guide\")");
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel);
             Assert.Equal(new[] { "Links!A1", "Links!A2" }, findings.Select(finding => finding.Location));
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Links");
             sheet.SetHyperlink("A1", "https://officeimo.com", "Documentation");
-            sheet.Cell(2, 1).SetValue("click here");
+            sheet.Cell(2, 1).Value("click here");
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
                 DocumentFormat.OpenXml.Spreadsheet.Hyperlinks links = package.WorkbookPart!.WorksheetParts.Single().Worksheet!
                     .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.Hyperlinks>()!;
@@ -183,10 +183,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SheetsWithOnlyDrawingsCountAsContent() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Visible").Cell(1, 1).SetValue("Shown");
+            document.AddSheet("Visible").Cell(1, 1).Value("Shown");
             ExcelSheet drawingOnly = document.AddSheet("Sheet1");
             drawingOnly.AddImage(2, 2, Png(), new ExcelImageOptions { ContentType = "image/png" }).Decorative();
-            drawingOnly.SetHidden(true);
+            drawingOnly.Hidden(true);
 
             Assert.Equal("Sheet1", Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityHiddenSheetContent)).Location);
             Assert.Equal("Sheet1", Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityDefaultSheetName)).Location);
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(path)) {
                     ExcelSheet sheet = document.AddSheet("Runs");
-                    sheet.Cell(1, 1).SetValue("Plain");
+                    sheet.Cell(1, 1).Value("Plain");
                     document.Save();
                 }
                 using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(path, true)) {
@@ -228,12 +228,12 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Colors");
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 1).SetValue("Pale").SetColor(OfficeColor.FromRgb(0xCC, 0xCC, 0xCC)).SetFillColor(OfficeColor.White);
+                sheet.Cell(row, 1).Value("Pale").Color(OfficeColor.FromRgb(0xCC, 0xCC, 0xCC)).FillColor(OfficeColor.White);
             }
-            sheet.Cell(1, 2).SetValue("Readable").SetColor(OfficeColor.FromRgb(0x33, 0x33, 0x33)).SetFillColor(OfficeColor.White);
+            sheet.Cell(1, 2).Value("Readable").Color(OfficeColor.FromRgb(0x33, 0x33, 0x33)).FillColor(OfficeColor.White);
             // #949494 on white is about 3.03:1: too low for normal text, enough for large bold text.
-            sheet.Cell(1, 3).SetValue("Large").SetColor(OfficeColor.FromRgb(0x94, 0x94, 0x94)).SetBold().SetFontSize(OfficeLength.Points(14));
-            sheet.Cell(2, 3).SetValue("Small").SetColor(OfficeColor.FromRgb(0x94, 0x94, 0x94));
+            sheet.Cell(1, 3).Value("Large").Color(OfficeColor.FromRgb(0x94, 0x94, 0x94)).Bold().FontSize(OfficeLength.Points(14));
+            sheet.Cell(2, 3).Value("Small").Color(OfficeColor.FromRgb(0x94, 0x94, 0x94));
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityLowContrast);
             Assert.Equal(2, findings.Count);
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet spaced = document.AddSheet("Spaced");
             WriteBlock(spaced, firstRow: 1, rows: 2, columns: 2);
             WriteBlock(spaced, firstRow: 5, rows: 2, columns: 2);
-            spaced.Cell(1, 4).SetValue("Notes");
+            spaced.Cell(1, 4).Value("Notes");
             ExcelSheet compact = document.AddSheet("Compact");
             WriteBlock(compact, firstRow: 1, rows: 4, columns: 3);
 
@@ -270,7 +270,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void StrictProfileRequiresWorkbookTitle() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+            document.AddSheet("Data").Cell(1, 1).Value("Value");
 
             Assert.Empty(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle));
             OfficeAccessibilityFinding finding = Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle, OfficeAccessibilityPolicyProfile.Strict));
@@ -283,7 +283,7 @@ namespace OfficeIMO.Tests {
         public void QuotedSheetNamesAppearInLocations() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Q1 Sales");
-            sheet.Cell(1, 1).SetValue("Total");
+            sheet.Cell(1, 1).Value("Total");
             sheet.Range("A1:B1").Merge();
 
             Assert.Equal("'Q1 Sales'!A1:B1", Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityMergedCells)).Location);
@@ -297,7 +297,7 @@ namespace OfficeIMO.Tests {
         private static void WriteBlock(ExcelSheet sheet, int firstRow, int rows, int columns, int firstColumn = 1) {
             for (int row = firstRow; row < firstRow + rows; row++) {
                 for (int column = firstColumn; column < firstColumn + columns; column++) {
-                    sheet.Cell(row, column).SetValue("R" + row + "C" + column);
+                    sheet.Cell(row, column).Value("R" + row + "C" + column);
                 }
             }
         }

@@ -19,7 +19,7 @@ public sealed class ExcelLegacyAuxiliaryEncryptionTests {
         byte[] source = AddAuxiliaryStreams(pivot, revisions, bookAlias);
         if (cryptoApi) source = ExcelLegacyCryptoApiStorageTests.EncryptWithSummary(source, out _, out _);
         using var document = cryptoApi ? ExcelDocument.LoadEncrypted(new MemoryStream(source), "test-password") : ExcelDocument.Load(new MemoryStream(source));
-        document.Sheets[0].Cell(1, 1).SetValue("Encrypted auxiliary preservation");
+        document.Sheets[0].Cell(1, 1).Value("Encrypted auxiliary preservation");
         using var output = new MemoryStream(); document.SaveEncrypted(output, "test-password", ExcelFileFormat.Xls);
         Assert.True(OfficeCompoundFileReader.TryRead(output.ToArray(), out OfficeCompoundFile? encrypted, out string? error), error);
         Assert.True(OfficeCompoundFileReader.TryRead(source, out OfficeCompoundFile? original, out error), error);
@@ -44,7 +44,7 @@ public sealed class ExcelLegacyAuxiliaryEncryptionTests {
         Assert.Equal(pivot, plaintextCompound!.Streams["_SX_DB_CUR/0001"]);
         Assert.Equal(revisions, plaintextCompound.Streams["Revision Log"]);
         Assert.DoesNotContain(BiffRecordReader.ReadRecords(plaintextCompound.Streams[main], new()), record => record.Type == 0x002f);
-        loaded.Sheets[0].Cell(1, 1).SetValue("Rotated auxiliary preservation");
+        loaded.Sheets[0].Cell(1, 1).Value("Rotated auxiliary preservation");
         using var rotated = new MemoryStream(); loaded.SaveEncrypted(rotated, "new-password", ExcelFileFormat.Xls);
         if (cryptoApi) {
             Assert.True(OfficeCompoundFileReader.TryRead(rotated.ToArray(), out OfficeCompoundFile? protectedOutput, out error), error);

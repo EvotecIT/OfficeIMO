@@ -14,9 +14,9 @@ public class HtmlExcelSemanticPresentation {
         foreach (string name in new[] { "One", "Two" }) {
             ExcelSheet sheet = workbook.AddSheet(name);
             for (int row = 1; row <= 3; row++) {
-                sheet.Cell(row, 1).SetValue(row)
-                    .SetBorder(ExcelCellBorders.Top | ExcelCellBorders.Bottom, ExcelBorderStyle.DashDot, OfficeColor.Black)
-                    .SetGradientFill(OfficeColor.Parse("123456"), OfficeColor.Parse("654321"));
+                sheet.Cell(row, 1).Value(row)
+                    .Border(ExcelCellBorders.Top | ExcelCellBorders.Bottom, ExcelBorderStyle.DashDot, OfficeColor.Black)
+                    .GradientFill(OfficeColor.Parse("123456"), OfficeColor.Parse("654321"));
             }
         }
 
@@ -37,15 +37,15 @@ public class HtmlExcelSemanticPresentation {
     private static ExcelDocument CreateReportWorkbook() {
         ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("Title band");
-        sheet.Cell(1, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF"));
-        sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("17365D"));
-        sheet.Cell(2, 1).SetValue("Amount"); sheet.Cell(2, 2).SetValue("Share"); sheet.Cell(2, 3).SetValue("Due"); sheet.Cell(2, 4).SetValue("Ready");
-        sheet.Cell(3, 1).SetValue(1234567.5).SetNumberFormat("#,##0.00");
-        sheet.Cell(3, 2).SetValue(0.3755186721991701).SetNumberFormat("0.0%");
-        sheet.Cell(3, 3).SetValue(new DateTime(2026, 10, 29)).SetNumberFormat("yyyy-mm-dd");
-        sheet.Cell(3, 4).SetValue(true);
-        sheet.Cell(4, 2).SetValue(0.9).SetNumberFormat("0.0%");
+        sheet.Cell(1, 1).Value("Title band");
+        sheet.Cell(1, 1).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF"));
+        sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("17365D"));
+        sheet.Cell(2, 1).Value("Amount"); sheet.Cell(2, 2).Value("Share"); sheet.Cell(2, 3).Value("Due"); sheet.Cell(2, 4).Value("Ready");
+        sheet.Cell(3, 1).Value(1234567.5).NumberFormat("#,##0.00");
+        sheet.Cell(3, 2).Value(0.3755186721991701).NumberFormat("0.0%");
+        sheet.Cell(3, 3).Value(new DateTime(2026, 10, 29)).NumberFormat("yyyy-mm-dd");
+        sheet.Cell(3, 4).Value(true);
+        sheet.Cell(4, 2).Value(0.9).NumberFormat("0.0%");
         sheet.Range("B3:B4").ConditionalFormat().ColorScale(OfficeColor.Parse("F8D7DA"), OfficeColor.Parse("C9ECD3"));
         return workbook;
     }
@@ -53,9 +53,9 @@ public class HtmlExcelSemanticPresentation {
     [Fact]
     public void SemanticTablesShowFillsNumberFormatsAndSpreadsheetAlignmentByDefault() {
         using ExcelDocument workbook = CreateReportWorkbook();
-        workbook.Sheets[0].Cell(5, 1).SetValue("Authored near-white").SetColor(OfficeColor.Parse("F8F8F8"));
-        workbook.Sheets[0].Cell(6, 1).SetValue("White on gradient").SetColor(OfficeColor.White)
-            .SetGradientFill(OfficeColor.Parse("123456"), OfficeColor.Parse("654321"));
+        workbook.Sheets[0].Cell(5, 1).Value("Authored near-white").Color(OfficeColor.Parse("F8F8F8"));
+        workbook.Sheets[0].Cell(6, 1).Value("White on gradient").Color(OfficeColor.White)
+            .GradientFill(OfficeColor.Parse("123456"), OfficeColor.Parse("654321"));
         string html = workbook.ToHtml(null, out OfficeConversionReport report);
 
         // The fill travels with the white text, so the title stays readable.
@@ -96,8 +96,8 @@ public class HtmlExcelSemanticPresentation {
     public void ExplicitFontsSurviveWhileSelectedThemesCanSupplyImplicitFonts(bool themed) {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Fonts");
-        sheet.Cell(1, 1).SetValue("Workbook default");
-        sheet.Cell(2, 1).SetValue("Authored serif").SetFontFamily("Georgia");
+        sheet.Cell(1, 1).Value("Workbook default");
+        sheet.Cell(2, 1).Value("Authored serif").FontFamily("Georgia");
         var options = themed ? ExcelHtmlExportOptions.CreateSemanticTablesProfile() : new ExcelHtmlExportOptions();
 
         var html = new HtmlParser().ParseDocument(workbook.ToHtml(options));
@@ -122,12 +122,12 @@ public class HtmlExcelSemanticPresentation {
     public void SemanticTablesDrawChartsAndKeepDebugMetadataOptIn() {
         using ExcelDocument workbook = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = workbook.AddSheet("Sales");
-        sheet.Cell(1, 1).SetValue("Quarter"); sheet.Cell(1, 2).SetValue("Actual");
-        sheet.Cell(2, 1).SetValue("Q1"); sheet.Cell(2, 2).SetValue(42);
-        sheet.Cell(3, 1).SetValue("Q2"); sheet.Cell(3, 2).SetValue(58);
-        sheet.Cell(4, 2).SetFormula("SUM(B2:B3)");
+        sheet.Cell(1, 1).Value("Quarter"); sheet.Cell(1, 2).Value("Actual");
+        sheet.Cell(2, 1).Value("Q1"); sheet.Cell(2, 2).Value(42);
+        sheet.Cell(3, 1).Value("Q2"); sheet.Cell(3, 2).Value(58);
+        sheet.Cell(4, 2).Formula("SUM(B2:B3)");
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new ExcelChartOptions { Row = 6, Column = 1, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(200), Title = "Actual by quarter" })
-            .SetTitleTextStyle(fontFamily: "AT&T's Chart Sans");
+            .TitleTextStyle(fontFamily: "AT&T's Chart Sans");
 
         string html = workbook.ToHtml();
 

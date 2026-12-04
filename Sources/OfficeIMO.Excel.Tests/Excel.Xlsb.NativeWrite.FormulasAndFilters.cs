@@ -18,7 +18,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     public void Array_constants_in_cell_formulas_survive_native_xlsb_save(string formula, string? value) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddNumbers(document);
-            sheet.Cell(1, 2).SetFormula(formula);
+            sheet.Cell(1, 2).Formula(formula);
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
@@ -35,8 +35,8 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     public void Array_constant_and_future_function_defined_names_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddNumbers(document);
-            sheet.Cell(1, 2).SetFormula("SUMPRODUCT(A1:A3,Weights)");
-            sheet.Cell(2, 2).SetFormula("Spread*2");
+            sheet.Cell(1, 2).Formula("SUMPRODUCT(A1:A3,Weights)");
+            sheet.Cell(2, 2).Formula("Spread*2");
         }, package => {
             AddDefinedName(package, "Weights", "{1;2;3}");
             AddDefinedName(package, "Spread", "_xlfn.STDEV.S('Data'!$A$1:$A$3)");
@@ -62,7 +62,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     public void Future_function_defined_names_survive_a_conversion_through_xlsx() {
         byte[] native = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = AddNumbers(document);
-            sheet.Cell(1, 2).SetFormula("STDEV.S(A1:A3)");
+            sheet.Cell(1, 2).Formula("STDEV.S(A1:A3)");
         }));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(native));
@@ -97,8 +97,8 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddNumbers(document);
             // A quoted sheet name that contains the future-function prefix.
-            document.AddSheet("Notes _xlfn.Data").Cell(1, 1).SetValue(5);
-            sheet.Cell(1, 2).SetFormula(formula);
+            document.AddSheet("Notes _xlfn.Data").Cell(1, 1).Value(5);
+            sheet.Cell(1, 2).Formula(formula);
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
@@ -115,7 +115,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     public void Future_function_cell_formulas_survive_native_xlsb_save(string authored, string stored, string? value) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = AddNumbers(document);
-            sheet.Cell(1, 2).SetFormula(authored);
+            sheet.Cell(1, 2).Formula(authored);
         });
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(SaveAsXlsb(xlsx)));
@@ -135,13 +135,13 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
     public void Editing_formulas_of_a_loaded_xlsb_reuses_declared_future_functions_and_refuses_new_ones() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = AddNumbers(document);
-            sheet.Cell(1, 2).SetFormula("STDEV.S(A1:A3)");
-            sheet.Cell(2, 2).SetFormula("SUM({1,2,3})");
+            sheet.Cell(1, 2).Formula("STDEV.S(A1:A3)");
+            sheet.Cell(2, 2).Formula("SUM({1,2,3})");
         }));
 
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].Cell(3, 2).SetFormula("STDEV.S(A1:A2)+SUM({4;5})");
+            loaded["Data"].Cell(3, 2).Formula("STDEV.S(A1:A2)+SUM({4;5})");
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         // Names cannot change on a rewrite: the workbook part is copied as it was.
@@ -154,7 +154,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         }
 
         using ExcelDocument refused = ExcelDocument.Load(new MemoryStream(source));
-        refused["Data"].Cell(3, 2).SetFormula("CONCAT(A1,A2)");
+        refused["Data"].Cell(3, 2).Formula("CONCAT(A1,A2)");
         NotSupportedException exception = Assert.Throws<NotSupportedException>(
             () => refused.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("_xlfn.CONCAT", exception.Message, StringComparison.Ordinal);
@@ -188,7 +188,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
 
         byte[] cellEdit;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].Cell(4, 2).SetValue(7);
+            loaded["Data"].Cell(4, 2).Value(7);
             cellEdit = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         Assert.Equal(ReadRecords(source, 161, 162), ReadRecords(cellEdit, 161, 162));
@@ -222,7 +222,7 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
             AutoFilter filter = loaded["Data"].SdkWorksheetPart().Worksheet!.GetFirstChild<AutoFilter>()!;
             Assert.Empty(filter.Elements<FilterColumn>());
-            loaded["Data"].Cell(4, 2).SetValue(7);
+            loaded["Data"].Cell(4, 2).Value(7);
             saved = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
         Assert.Equal(ReadRecords(source, 161, 162), ReadRecords(saved, 161, 162));
@@ -260,9 +260,9 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
 
     private static ExcelSheet AddNumbers(ExcelDocument document) {
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(1);
-        sheet.Cell(2, 1).SetValue(2);
-        sheet.Cell(3, 1).SetValue(3);
+        sheet.Cell(1, 1).Value(1);
+        sheet.Cell(2, 1).Value(2);
+        sheet.Cell(3, 1).Value(3);
         return sheet;
     }
 
@@ -289,12 +289,12 @@ public sealed class ExcelXlsbFormulasAndFiltersTests {
 
     private static void AddFilteredTable(ExcelDocument document, string criterion) {
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(1, 2).SetValue("Score");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(1, 2).Value("Score");
         string[] names = { "Open", "Spec", "Done" };
         for (int row = 2; row <= 4; row++) {
-            sheet.Cell(row, 1).SetValue(names[row - 2]);
-            sheet.Cell(row, 2).SetValue(row);
+            sheet.Cell(row, 1).Value(names[row - 2]);
+            sheet.Cell(row, 2).Value(row);
         }
         ExcelAutoFilterColumn column = sheet.Range("A1:B4").AutoFilter().Column(1U);
         switch (criterion) {

@@ -156,8 +156,8 @@ public sealed class ReaderExcelNativeReadAdmissionTests {
         using var package = new MemoryStream();
         using (ExcelDocument document = ExcelDocument.Create()) {
             ExcelSheet sheet = document.AddSheet("Evidence");
-            sheet.Cell(1, 1).SetValue("first");
-            sheet.Cell(2, 1).SetValue("second");
+            sheet.Cell(1, 1).Value("first");
+            sheet.Cell(2, 1).Value("second");
             document.AddSheet("Second");
             document.Save(package);
         }

@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ExcelWorkbookRejectsPredictableOutputCountBeforeConsumerSideEffects() {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
-            document.AddSheet("One").Cell(1, 1).SetValue("one");
-            document.AddSheet("Two").Cell(1, 1).SetValue("two");
+            document.AddSheet("One").Cell(1, 1).Value("one");
+            document.AddSheet("Two").Cell(1, 1).Value("two");
             int consumed = 0;
 
             OfficeImageExportBatchLimitException exception = Assert.Throws<OfficeImageExportBatchLimitException>(() =>
@@ -30,11 +30,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Outside");
-            sheet.Cell(2, 2).SetValue("North");
-            sheet.Cell(2, 3).SetValue(10);
-            sheet.Cell(3, 2).SetValue("South");
-            sheet.Cell(3, 3).SetValue(20);
+            sheet.Cell(1, 1).Value("Outside");
+            sheet.Cell(2, 2).Value("North");
+            sheet.Cell(2, 3).Value(10);
+            sheet.Cell(3, 2).Value("South");
+            sheet.Cell(3, 3).Value(20);
             sheet.PageSetup.PrintArea = "B2:C3";
 
             ExcelRangeVisualInfo snapshot = sheet.CreateVisualSnapshot(new ExcelImageExportOptions {
@@ -62,8 +62,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Print");
-            sheet.Cell(3, 3).SetValue("Explicit");
+            sheet.Cell(1, 1).Value("Print");
+            sheet.Cell(3, 3).Value("Explicit");
             sheet.PageSetup.PrintArea = "A1:A1";
 
             ExcelRangeVisualInfo snapshot = sheet.CreateVisualSnapshot(new ExcelImageExportOptions {
@@ -82,8 +82,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Name");
-            sheet.Cell(2, 2).SetValue("Value");
+            sheet.Cell(1, 1).Value("Name");
+            sheet.Cell(2, 2).Value("Value");
 
             OfficeImageExportResult result = sheet.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
                 UsePrintArea = true
@@ -99,9 +99,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Used");
-                sheet.Cell(2, 2).SetValue("First");
-                sheet.Cell(2, 4).SetValue("Second");
+                sheet.Cell(1, 1).Value("Used");
+                sheet.Cell(2, 2).Value("First");
+                sheet.Cell(2, 4).Value("Second");
                 document.Save();
             }
 
@@ -125,9 +125,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Used");
-                sheet.Cell(2, 2).SetValue("First");
-                sheet.Cell(2, 4).SetValue("Second");
+                sheet.Cell(1, 1).Value("Used");
+                sheet.Cell(2, 2).Value("First");
+                sheet.Cell(2, 4).Value("Second");
                 document.Save();
             }
 
@@ -158,8 +158,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(2, 2).SetValue("First");
-                sheet.Cell(2, 4).SetValue("Second");
+                sheet.Cell(2, 2).Value("First");
+                sheet.Cell(2, 4).Value("Second");
                 document.Save();
             }
 
@@ -181,7 +181,7 @@ namespace OfficeIMO.Tests {
         public void ExcelWorksheet_PrintAreaResultBudgetWinsBeforeUnboundedNormalization() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Report").Cell(1, 1).SetValue("safe");
+                document.AddSheet("Report").Cell(1, 1).Value("safe");
                 document.Save();
             }
 
@@ -205,10 +205,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet summary = document.AddSheet("Summary");
-            summary.Cell(1, 1).SetValue("Print");
-            summary.Cell(4, 4).SetValue("Outside");
+            summary.Cell(1, 1).Value("Print");
+            summary.Cell(4, 4).Value("Outside");
             ExcelSheet details = document.AddSheet("Details");
-            details.Cell(1, 1).SetValue("No print area");
+            details.Cell(1, 1).Value("No print area");
             summary.PageSetup.PrintArea = "A1:A1";
             Assert.Equal("$A$1", summary.PageSetup.PrintArea);
             OfficeImageExportResult directSummary = summary.ToImage(OfficeImageExportFormat.Png, new ExcelImageExportOptions {
@@ -233,8 +233,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(2, 2).SetValue("First");
-                sheet.Cell(2, 4).SetValue("Second");
+                sheet.Cell(2, 2).Value("First");
+                sheet.Cell(2, 4).Value("Second");
                 document.Save();
             }
 
@@ -260,7 +260,7 @@ namespace OfficeIMO.Tests {
             FillPageBreakGrid(report);
             report.AddManualRowPageBreak(2, save: false);
             ExcelSheet reportTwo = document.AddSheet("Report-2");
-            reportTwo.Cell(1, 1).SetValue("Overlapping sheet name");
+            reportTwo.Cell(1, 1).Value("Overlapping sheet name");
 
             string folderPath = Path.Combine(Path.GetTempPath(), "OfficeIMO.Excel.Images." + Guid.NewGuid().ToString("N"));
             OfficeIMO.OfficeConversionReport results = document.SaveAsImages(folderPath, new ExcelImageExportOptions {
@@ -359,7 +359,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
+            sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
             sheet.PageSetup.FitToWidth = 2; sheet.PageSetup.FitToHeight = 1;
             sheet.PageSetup.Header.Center.Text = "Confidential";
@@ -396,7 +396,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D));
             sheet.PageSetup.Scale = 50;
             sheet.AddManualRowPageBreak(2, save: false);
 
@@ -426,7 +426,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D));
             sheet.PageSetup.Scale = 75;
             sheet.AddManualRowPageBreak(2, save: false);
 
@@ -458,7 +458,7 @@ namespace OfficeIMO.Tests {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(40D));
             }
 
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.AddManualRowPageBreak(2, save: false);
 
@@ -483,12 +483,12 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.Cell(3, 4).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
+            sheet.Cell(3, 4).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
             for (int column = 1; column <= 4; column++) {
                 sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(40D));
             }
 
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.AddManualRowPageBreak(2, save: false);
 
@@ -516,7 +516,7 @@ namespace OfficeIMO.Tests {
             FillPageBreakGrid(sheet);
             sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(800D)));
             sheet.SetRowHeight(4, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(800D)));
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
             sheet.PageSetup.FitToWidth = 0; sheet.PageSetup.FitToHeight = 1; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.AddManualRowPageBreak(2, save: false);
 
@@ -542,7 +542,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.5D), OfficeLength.Inches(0.5D));
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.A4;
             sheet.AddManualRowPageBreak(2, save: false);
 
@@ -571,7 +571,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.Legal;
             sheet.AddManualRowPageBreak(2, save: false);
 
@@ -598,7 +598,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
                 FillPageBreakGrid(sheet);
-                sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
+                sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D), OfficeLength.Inches(0.25D));
                 sheet.PageSetup.Scale = 100;
                 sheet.AddManualRowPageBreak(2, save: false);
                 document.Save();
@@ -631,7 +631,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
+            sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
             sheet.AddManualRowPageBreak(2, save: false);
 
             IReadOnlyList<OfficeImageExportResult> results = sheet.ToImages(OfficeImageExportFormat.Svg, new ExcelImageExportOptions {
@@ -653,7 +653,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
+            sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 1, firstColumn: null, lastColumn: null);
             sheet.AddManualRowPageBreak(2, save: false);
             sheet.PageSetup.Scale = 100; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
 
@@ -683,7 +683,7 @@ namespace OfficeIMO.Tests {
         private static void FillPageBreakGrid(ExcelSheet sheet) {
             for (int row = 1; row <= 4; row++) {
                 for (int column = 1; column <= 4; column++) {
-                    sheet.Cell(row, column).SetValue(ExcelA1.CellReference(row, column));
+                    sheet.Cell(row, column).Value(ExcelA1.CellReference(row, column));
                 }
             }
         }

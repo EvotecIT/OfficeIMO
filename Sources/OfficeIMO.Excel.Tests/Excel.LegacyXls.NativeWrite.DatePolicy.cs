@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksInvalidOpenXmlDateCellsBeforeWriting() {
             AssertNativeXlsSaveNotSupported("date value 'not-a-date'", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue("not-a-date");
+                sheet.Cell(1, 1).Value("not-a-date");
                 SetOpenXmlDateCell(sheet, "A1", "not-a-date");
             });
         }
@@ -16,8 +16,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksInvalidOpenXmlFormulaCachedDatesBeforeWriting() {
             AssertNativeXlsSaveNotSupported("cached date result 'not-a-date'", (document, sheet) => {
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetFormula("A1+1");
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Formula("A1+1");
 
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                     .Single(item => string.Equals(item.Reference, "A2", StringComparison.OrdinalIgnoreCase));
@@ -34,8 +34,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("FormulaDates");
-                    sheet.Cell(1, 1).SetValue("2026-01-02T00:00:00");
-                    sheet.Cell(1, 1).SetFormula("DATE(2026,1,2)");
+                    sheet.Cell(1, 1).Value("2026-01-02T00:00:00");
+                    sheet.Cell(1, 1).Formula("DATE(2026,1,2)");
 
                     ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                         .Single(item => string.Equals(item.Reference, "A1", StringComparison.OrdinalIgnoreCase));

@@ -12,13 +12,13 @@ public partial class Excel {
         ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         foreach (int row in new[] { 1, 2, 3, 4, 5, 6, 8 }) {
-            sheet.Cell(row, 1).SetValue(LongCellText);
-            sheet.Cell(row, 2).SetValue("x");
+            sheet.Cell(row, 1).Value(LongCellText);
+            sheet.Cell(row, 2).Value("x");
         }
         for (int row = 10; row <= 12; row++) {
-            sheet.Cell(row, 1).SetValue(LongCellText);
-            sheet.Cell(row, 2).SetValue(LongCellText);
-            sheet.Cell(row, 3).SetValue("x");
+            sheet.Cell(row, 1).Value(LongCellText);
+            sheet.Cell(row, 2).Value(LongCellText);
+            sheet.Cell(row, 3).Value("x");
         }
         return document;
     }
@@ -81,12 +81,12 @@ public partial class Excel {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
-        sheet.Cell(1, 1).SetValue("Start");
-        sheet.Cell(2, 1).SetValue(LongCellText);
+        sheet.Cell(1, 1).Value("Start");
+        sheet.Cell(2, 1).Value(LongCellText);
         sheet.Range("A2:A3").Merge();
-        sheet.Cell(2, 2).SetValue("x");
-        sheet.Cell(3, 2).SetValue("x");
-        sheet.Cell(4, 2).SetValue("End");
+        sheet.Cell(2, 2).Value("x");
+        sheet.Cell(3, 2).Value("x");
+        sheet.Cell(4, 2).Value("End");
         sheet.PageSetup.PrintArea = "A1:B4";
         sheet.AddManualRowPageBreak(2);
         string[] codes = { "table-cell-content-clipped", "table-cell-paint-clipped", "table-cell-canvas-clip-paint-clipped" };
@@ -115,9 +115,9 @@ public partial class Excel {
     public void SaveAsPdf_FlowTableLayoutSummarizesClippedCells() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(LongCellText + " " + LongCellText);
+        sheet.Cell(1, 1).Value(LongCellText + " " + LongCellText);
         sheet.Range("A1:A2").Merge();
-        sheet.Cell(1, 2).SetValue("x");
+        sheet.Cell(1, 2).Value("x");
         sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(10)));
         sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(10)));
         using var summaryStream = new MemoryStream();

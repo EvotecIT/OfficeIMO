@@ -84,7 +84,7 @@ public sealed class SetOfficeExcelChartLegendCommand : PSCmdlet {
         else if (Position.HasValue || MyInvocation.BoundParameters.ContainsKey(nameof(Overlay)) || hidden == false)
             Chart.SetLegend(Position, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Overlay)));
         if (Size.HasValue || Color.HasValue || Font != null || MyInvocation.BoundParameters.ContainsKey(nameof(Bold)) || MyInvocation.BoundParameters.ContainsKey(nameof(Italic)))
-            Chart.SetLegendTextStyle(Size, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Bold)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Italic)), Color, Font);
+            Chart.LegendTextStyle(Size, OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Bold)), OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(Italic)), Color, Font);
         if (PassThru) WriteObject(Chart);
     }
 

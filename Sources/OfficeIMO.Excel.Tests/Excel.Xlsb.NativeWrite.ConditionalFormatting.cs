@@ -284,7 +284,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
 
         byte[] saved;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].Cell(20, 1).SetValue("edited");
+            loaded["Data"].Cell(20, 1).Value("edited");
             saved = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
@@ -375,7 +375,7 @@ public sealed class ExcelXlsbConditionalFormattingTests {
     private static ExcelSheet AddData(ExcelDocument document) {
         ExcelSheet sheet = document.AddSheet("Data");
         for (int row = 1; row <= 12; row++) {
-            for (int column = 1; column <= 5; column++) sheet.Cell(row, column).SetValue(row * column);
+            for (int column = 1; column <= 5; column++) sheet.Cell(row, column).Value(row * column);
         }
         return sheet;
     }

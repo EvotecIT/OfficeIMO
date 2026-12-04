@@ -26,8 +26,8 @@ namespace OfficeIMO.Tests {
                 definition.Location!.Reference = "A1:B100002";
             });
             var sheet = document.GetSheet("RowsOnly");
-            sheet.Cell(2, 2).SetValue(7d);
-            sheet.Cell(100002, 2).SetValue(11d);
+            sheet.Cell(2, 2).Value(7d);
+            sheet.Cell(100002, 2).Value(11d);
             Assert.Equal(7d, sheet.GetPivotData("PivotRowsOnly", "Metric", new Dictionary<string, object?> { ["Region"] = "Key0" }).Value);
             Assert.Equal(11d, sheet.GetPivotData("PivotRowsOnly", "Metric").Value);
         }
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("#REF!", sheet.GetPivotData("missing", "Metric").Value);
             Assert.Equal("#REF!", sheet.GetPivotData("PivotSum", "missing").Value);
             Assert.Equal("#REF!", sheet.GetPivotData("PivotSum", "Metric", new Dictionary<string, object?> { ["Product"] = 1 }).Value);
-            document.GetSheet("Source").Cell(2, 3).SetValue(999d);
+            document.GetSheet("Source").Cell(2, 3).Value(999d);
             Assert.Equal(48d, sheet.GetPivotData("PivotSum", "Metric").Value);
             var error = document.GetSheet("ErrorGroups").GetPivotData("PivotErrorGroups", "Count");
             Assert.Equal(ExcelCellDataKind.Error, error.Kind);
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.GetSheet("Sum");
             Assert.Throws<NotSupportedException>(() => sheet.GetPivotData("PivotSum", "SecondMeasure"));
             var lookup = document.GetSheet("LookupEdges");
-            lookup.Cell(1, 1).SetFormula("GETPIVOTDATA(\"SecondMeasure\",Sum!A1)");
+            lookup.Cell(1, 1).Formula("GETPIVOTDATA(\"SecondMeasure\",Sum!A1)");
             lookup.ClearCachedFormulaResults();
             lookup.RecalculateSupportedFormulas();
             Assert.Null(lookup.Cell(1, 1).GetValue().Value);

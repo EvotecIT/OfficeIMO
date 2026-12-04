@@ -17,6 +17,7 @@ namespace OfficeIMO.Excel {
     /// Options for applying a worksheet print layout preset.
     /// Nullable values override the selected preset only when provided.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelPrintLayoutOptions {
         /// <summary>Preset to apply.</summary>
         public ExcelPrintLayoutPreset Preset { get; set; } = ExcelPrintLayoutPreset.Report;

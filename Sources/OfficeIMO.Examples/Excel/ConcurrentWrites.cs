@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Excel {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 Parallel.For(1, 101, i => {
-                    sheet.Cell(i, 1).SetValue($"Value {i}");
+                    sheet.Cell(i, 1).Value($"Value {i}");
                 });
                 document.Save();
                 if (openExcel) document.OpenInApplication();

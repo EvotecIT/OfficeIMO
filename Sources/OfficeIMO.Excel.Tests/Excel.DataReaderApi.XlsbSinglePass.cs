@@ -140,18 +140,18 @@ public partial class Excel {
 
     private static void FillSinglePassSheet(ExcelSheet sheet, int extraColumnRow) {
         string[] headers = { "Region", "Date", "Id", "Price", "Cost", "Note" };
-        for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).SetValue(headers[column]);
+        for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).Value(headers[column]);
         for (int row = 2; row <= XlsbSinglePassRows; row++) {
             // A gap row the reader returns as blank. The writer fills it with blank cells across the used
             // columns, so the late-column workbook leaves it out to keep that cell the only one outside.
             if (row % 4099 == 0 && extraColumnRow == 0) continue;
-            sheet.Cell(row, 1).SetValue("Region " + row % 7);
-            sheet.Cell(row, 2).SetValue(new DateTime(2020, 1, 1).AddDays(row % 900));
-            if (row % 97 != 0) sheet.Cell(row, 3).SetValue(row);
-            sheet.Cell(row, 4).SetValue(row % 400 / 4.0m);
-            sheet.Cell(row, 5).SetValue(row * 1.25 / 3);
-            sheet.Cell(row, 6).SetValue("note " + row % 11);
-            if (row == extraColumnRow) sheet.Cell(row, 8).SetValue("late");
+            sheet.Cell(row, 1).Value("Region " + row % 7);
+            sheet.Cell(row, 2).Value(new DateTime(2020, 1, 1).AddDays(row % 900));
+            if (row % 97 != 0) sheet.Cell(row, 3).Value(row);
+            sheet.Cell(row, 4).Value(row % 400 / 4.0m);
+            sheet.Cell(row, 5).Value(row * 1.25 / 3);
+            sheet.Cell(row, 6).Value("note " + row % 11);
+            if (row == extraColumnRow) sheet.Cell(row, 8).Value("late");
         }
     }
 

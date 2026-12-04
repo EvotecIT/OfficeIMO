@@ -29,14 +29,14 @@ namespace OfficeIMO.Tests
                 {
                     var sheet1 = document.AddSheet("Data");
                     int nextRow2 = 1;
-                    sheet1.Cell(nextRow2, 1).SetValue("Name");
-                    sheet1.Cell(nextRow2, 2).SetValue("Score");
+                    sheet1.Cell(nextRow2, 1).Value("Name");
+                    sheet1.Cell(nextRow2, 2).Value("Score");
                     nextRow2++;
-                    sheet1.Cell(nextRow2, 1).SetValue("Alice");
-                    sheet1.Cell(nextRow2, 2).SetValue(93);
+                    sheet1.Cell(nextRow2, 1).Value("Alice");
+                    sheet1.Cell(nextRow2, 2).Value(93);
                     nextRow2++;
-                    sheet1.Cell(nextRow2, 1).SetValue("Bob");
-                    sheet1.Cell(nextRow2, 2).SetValue(88);
+                    sheet1.Cell(nextRow2, 1).Value("Bob");
+                    sheet1.Cell(nextRow2, 2).Value(88);
                     nextRow2++;
                     sheet1.AddTable("A1:B3", true, "Scores");
                     sheet1.AutoFitColumn(1);
@@ -72,18 +72,18 @@ namespace OfficeIMO.Tests
                     int nextRow4 = 1;
                     {
                         var cell1 = sheet3.Cell("B2");
-                        sheet3.Cell(cell1.Row, cell1.Column).SetValue("Sheet");
+                        sheet3.Cell(cell1.Row, cell1.Column).Value("Sheet");
                     }
 
                     {
                         var cell2 = sheet3.Cell("C" + nextRow4);
-                        sheet3.Cell(cell2.Row, cell2.Column).SetValue("Row");
+                        sheet3.Cell(cell2.Row, cell2.Column).Value("Row");
                     }
 
                     nextRow4++;
-                    sheet3.Cell(2, 4).SetValue("Column");
+                    sheet3.Cell(2, 4).Value("Column");
                     var range5 = sheet3.Range("A1:D4");
-                    sheet3.Cell(range5.Cell(4, 4).Row, range5.Cell(4, 4).Column).SetValue("Range");
+                    sheet3.Cell(range5.Cell(4, 4).Row, range5.Cell(4, 4).Column).Value("Range");
                     document.Save();
                 }
             }
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests
 
                 {
                     var cell3 = sheet9.Cell("'Other'!A1");
-                    sheet9.Cell(cell3.Row, cell3.Column).SetValue("Wrong sheet");
+                    sheet9.Cell(cell3.Row, cell3.Column).Value("Wrong sheet");
                 }
             });
             Assert.Contains("current worksheet", exception.Message, StringComparison.Ordinal);
@@ -143,8 +143,8 @@ namespace OfficeIMO.Tests
                 {
                     var sheet11 = document.AddSheet("Data");
                     int nextRow12 = 1;
-                    sheet11.Cell(nextRow12, 1).SetValue("Name");
-                    sheet11.Cell(nextRow12, 2).SetValue("Score");
+                    sheet11.Cell(nextRow12, 1).Value("Name");
+                    sheet11.Cell(nextRow12, 2).Value("Score");
                     nextRow12++;
                     sheet11.SetColumnWidth(1, ExcelColumnWidth.Characters(25));
                     sheet11.SetColumnHidden(1, true);
@@ -193,14 +193,14 @@ namespace OfficeIMO.Tests
                 {
                     var sheet13 = document.AddSheet("Data");
                     int nextRow14 = 1;
-                    sheet13.Cell(nextRow14, 1).SetValue("Name");
-                    sheet13.Cell(nextRow14, 2).SetValue("Score");
+                    sheet13.Cell(nextRow14, 1).Value("Name");
+                    sheet13.Cell(nextRow14, 2).Value("Score");
                     nextRow14++;
-                    sheet13.Cell(nextRow14, 1).SetValue("Alice");
-                    sheet13.Cell(nextRow14, 2).SetValue(1);
+                    sheet13.Cell(nextRow14, 1).Value("Alice");
+                    sheet13.Cell(nextRow14, 2).Value(1);
                     nextRow14++;
-                    sheet13.Cell(nextRow14, 1).SetValue("Bob");
-                    sheet13.Cell(nextRow14, 2).SetValue(2);
+                    sheet13.Cell(nextRow14, 1).Value("Bob");
+                    sheet13.Cell(nextRow14, 2).Value(2);
                     nextRow14++;
                     sheet13.Range("A1:B3").AutoFilter();
                     foreach (var criterion in criteria) sheet13.Range("A1:B3").AutoFilter().Column(criterion.Key).Equals(criterion.Value);

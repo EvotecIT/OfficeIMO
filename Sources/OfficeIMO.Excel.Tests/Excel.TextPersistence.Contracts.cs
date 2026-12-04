@@ -15,8 +15,8 @@ public class ExcelTextPersistenceContractTests {
     public void ExplicitFontFamilyReplacesThemeSchemeWithoutChangingSiblingFont(bool major) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Fonts");
-        sheet.Cell(1, 1).SetValue("Change").SetBold();
-        sheet.Cell(1, 2).SetValue("Keep").SetBold();
+        sheet.Cell(1, 1).Value("Change").Bold();
+        sheet.Cell(1, 2).Value("Keep").Bold();
         using var source = new MemoryStream();
         document.Save(source);
         source.Position = 0;
@@ -30,7 +30,7 @@ public class ExcelTextPersistenceContractTests {
         }
         source.Position = 0;
         using var loaded = ExcelDocument.Load(source);
-        loaded.Sheets[0].Cell(1, 1).SetFontFamily("Arial");
+        loaded.Sheets[0].Cell(1, 1).FontFamily("Arial");
         using var output = SpreadsheetDocument.Open(new MemoryStream(loaded.ToBytes()), false);
         var workbook = output.WorkbookPart!;
         var writtenStyles = workbook.WorkbookStylesPart!.Stylesheet!;
@@ -50,13 +50,13 @@ public class ExcelTextPersistenceContractTests {
         string[] values = { "text\n", "text\r\n", " text ", "\ttext\t", "Łódź 😀\n" };
         using var source = new MemoryStream();
         using (var initial = ExcelDocument.Create()) {
-            initial.AddSheet("Text").Cell(1, 1).SetValue("template");
+            initial.AddSheet("Text").Cell(1, 1).Value("template");
             initial.Save(source);
         }
         source.Position = 0;
         using var document = ExcelDocument.Load(source);
         var sheet = document.Sheets[0];
-        for (int index = 0; index < values.Length; index++) sheet.Cell(index + 1, 1).SetValue(values[index]);
+        for (int index = 0; index < values.Length; index++) sheet.Cell(index + 1, 1).Value(values[index]);
         using var saved = new MemoryStream();
         document.Save(saved, new ExcelSaveOptions { DisableFastPackageWriter = standardWriter });
         saved.Position = 0;

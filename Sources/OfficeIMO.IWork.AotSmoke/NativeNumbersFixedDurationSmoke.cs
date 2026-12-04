@@ -58,9 +58,9 @@ internal static class NativeNumbersFixedDurationSmoke {
                 }
                 cells++;
             }
-            reopened.Sheets[index].Cell(2, 3).SetValue(11d / 86400d);
-            reopened.Sheets[index].Cell(3, 3).SetValue(-11d / 86400d);
-            reopened.Sheets[index].Cell(5, 3).SetValue(1.75d);
+            reopened.Sheets[index].Cell(2, 3).Value(11d / 86400d);
+            reopened.Sheets[index].Cell(3, 3).Value(-11d / 86400d);
+            reopened.Sheets[index].Cell(5, 3).Value(1.75d);
         }
         Require(cells == 42 && formulas == 21, "Native duration cells/formulas were omitted.");
         Require(reopened.Calculate() > 0, "Native duration formulas did not recalculate.");

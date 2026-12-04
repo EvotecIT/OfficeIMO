@@ -16,7 +16,7 @@ public partial class Excel {
     public void RandomBetween_fractional_bounds_with_one_integer_produce_that_integer(string formula, double expected) {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Bounds");
-        sheet.Cell(1, 1).SetValue(42d); sheet.Cell(1, 1).SetFormula(formula);
+        sheet.Cell(1, 1).Value(42d); sheet.Cell(1, 1).Formula(formula);
         Assert.Equal(1, document.Calculate());
         Assert.Equal(expected, sheet.Cell(1, 1).GetValue<double>());
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
@@ -30,21 +30,21 @@ public partial class Excel {
     public void RandomBetween_fractional_references_use_integer_intersection_after_edits() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Bounds");
-        sheet.Cell(1, 1).SetValue(1.1d); sheet.Cell(1, 2).SetValue(3.9d);
-        sheet.Cell(1, 3).SetFormula("RANDBETWEEN(A1,B1)");
-        sheet.Cell(1, 4).SetFormula("C1-C1");
+        sheet.Cell(1, 1).Value(1.1d); sheet.Cell(1, 2).Value(3.9d);
+        sheet.Cell(1, 3).Formula("RANDBETWEEN(A1,B1)");
+        sheet.Cell(1, 4).Formula("C1-C1");
         for (int run = 0; run < 16; run++) {
             Assert.Equal(2, document.Calculate());
             double number = sheet.Cell(1, 3).GetValue<double>();
             Assert.InRange(number, 2d, 3d); Assert.Equal(Math.Truncate(number), number);
             Assert.Equal(0d, sheet.Cell(1, 4).GetValue<double>());
         }
-        sheet.Cell(1, 1).SetValue(-2.9d); sheet.Cell(1, 2).SetValue(-1.1d);
+        sheet.Cell(1, 1).Value(-2.9d); sheet.Cell(1, 2).Value(-1.1d);
         Assert.Equal(2, document.Calculate());
         Assert.Equal(-2d, sheet.Cell(1, 3).GetValue<double>());
         // A later empty integral interval retains its old cache. The existing
         // scalar-reference policy can use that cache in dependent formulas.
-        sheet.Cell(1, 1).SetValue(7.1d); sheet.Cell(1, 2).SetValue(7.9d);
+        sheet.Cell(1, 1).Value(7.1d); sheet.Cell(1, 2).Value(7.9d);
         Assert.Equal(1, document.Calculate());
         Assert.Equal(-2d, sheet.Cell(1, 3).GetValue<double>());
         Assert.Equal(0d, sheet.Cell(1, 4).GetValue<double>());
@@ -57,10 +57,10 @@ public partial class Excel {
         string[] expressions = { "RANDBETWEEN(1.1,1.9)", "RANDBETWEEN(-1.9,-1.1)",
             "RANDBETWEEN(7.1,7.1)", "RANDBETWEEN(2147483648.1,2147483648.9)" };
         for (int index = 0; index < expressions.Length; index++) {
-            sheet.Cell(index + 1, 1).SetValue(42d); sheet.Cell(index + 1, 1).SetFormula(expressions[index]);
+            sheet.Cell(index + 1, 1).Value(42d); sheet.Cell(index + 1, 1).Formula(expressions[index]);
         }
-        sheet.Cell(5, 1).SetFormula("IFERROR(RANDBETWEEN(1.9,1.1),99)");
-        sheet.Cell(6, 1).SetFormula("IFERROR(RANDBETWEEN(-1.1,-1.9),99)");
+        sheet.Cell(5, 1).Formula("IFERROR(RANDBETWEEN(1.9,1.1),99)");
+        sheet.Cell(6, 1).Formula("IFERROR(RANDBETWEEN(-1.1,-1.9),99)");
         Assert.Equal(2, document.Calculate());
         for (int row = 1; row <= expressions.Length; row++) Assert.Equal(42d, sheet.Cell(row, 1).GetValue<double>());
         Assert.Equal(99d, sheet.Cell(5, 1).GetValue<double>());

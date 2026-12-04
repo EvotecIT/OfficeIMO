@@ -18,7 +18,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
     public void Native_cell_writer_uses_only_cells_directly_in_the_row() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(3D);
+        sheet.Cell(1, 1).Value(3D);
         ExcelGridRow row = Assert.Single(sheet.GetWorksheetGridIncludingPendingCells().Rows);
         const string spreadsheet = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         var extensionList = new OpenXmlUnknownElement("x", "extLst", spreadsheet);
@@ -39,8 +39,8 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         const string text = "First\r\nSecond";
         using ExcelDocument seed = ExcelDocument.Create();
         ExcelSheet sheet = seed.AddSheet("Lines");
-        sheet.Cell(1, 1).SetValue(text);
-        sheet.Cell(1, 2).SetValue(17);
+        sheet.Cell(1, 1).Value(text);
+        sheet.Cell(1, 2).Value(17);
         sheet.SetCellStyleIndex(1, 1, 0, save: false);
         byte[] native = seed.ToBytes(ExcelFileFormat.Xlsb);
 
@@ -56,8 +56,8 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
     public void Page_breaks_and_ignored_errors_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("12");
-            sheet.Cell(40, 3).SetValue(1);
+            sheet.Cell(1, 1).Value("12");
+            sheet.Cell(40, 3).Value(1);
             sheet.AddManualRowPageBreak(20, save: false);
             sheet.AddManualRowPageBreak(35, save: false);
             sheet.AddManualColumnPageBreak(2, save: false);
@@ -90,7 +90,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
     public void Xlsx_preserves_xml_comments_in_feature_markup_and_native_xlsb_refuses_them(string feature, string reason) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(5);
+            sheet.Cell(1, 1).Value(5);
             sheet.Range("A1:A5").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 1);
             sheet.AddManualRowPageBreak(10, save: false);
         });
@@ -118,7 +118,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
     public void Binary_export_refuses_text_inside_element_only_feature_markup(ExcelFileFormat format, string anchor, string replacement) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(5);
+            sheet.Cell(1, 1).Value(5);
             sheet.Range("A1:A5").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 1);
         });
         xlsx = EditWorksheet(xlsx, worksheet => worksheet.Append(new IgnoredErrors(new IgnoredError {
@@ -153,7 +153,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
     public void Native_xlsb_rewrite_refuses_unmapped_markup_inside_a_validation_formula() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet data = document.AddSheet("Data");
-            data.Cell(1, 1).SetValue(5);
+            data.Cell(1, 1).Value(5);
             data.Range("A1:A5").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 1);
         }));
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
@@ -162,7 +162,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         OfficeXmlNode formula = Assert.Single(validations.Descendants(OfficeXmlNamespaces.SpreadsheetML, "formula1"));
         formula.Append(formula.CreateElement("urn:xlsb:test", "metadata", "t"));
         Assert.Contains("urn:xlsb:test", new DataValidations(Encoding.UTF8.GetString(validations.OuterXml())).OuterXml, StringComparison.Ordinal);
-        sheet.Cell(1, 1).SetValue(6);
+        sheet.Cell(1, 1).Value(6);
 
         var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains("unsupported data-validation entry", exception.Message, StringComparison.Ordinal);
@@ -172,7 +172,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
     public void Editing_page_breaks_of_a_loaded_xlsb_keeps_the_other_native_records() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("12");
+            sheet.Cell(1, 1).Value("12");
             sheet.AddManualRowPageBreak(10, save: false);
         });
         xlsx = EditWorksheet(xlsx, worksheet => worksheet.Append(new IgnoredErrors(
@@ -198,7 +198,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         const string headerText = "&CQuarterly";
         byte[] source = SaveAsXlsb(EditWorksheet(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
+            sheet.Cell(1, 1).Value(1);
         }), worksheet => worksheet.Append(new HeaderFooter(new OddHeader(headerText)))));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
@@ -210,7 +210,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         var changed = new HeaderFooter(Encoding.UTF8.GetString(headerFooter.OuterXml()));
         Assert.Equal(headerText, changed.OddHeader!.Text);
         Assert.Contains("urn:xlsb:test", changed.OuterXml, StringComparison.Ordinal);
-        data.Cell(1, 1).SetValue(2);
+        data.Cell(1, 1).Value(2);
 
         var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("headers and footers", exception.Message, StringComparison.Ordinal);
@@ -218,10 +218,10 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
 
     [Fact]
     public void Unchanged_native_save_keeps_an_edit_made_by_the_destination() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
-        using var destination = new CallbackMemoryStream(() => loaded["Data"].Cell(1, 1).SetValue(2));
+        using var destination = new CallbackMemoryStream(() => loaded["Data"].Cell(1, 1).Value(2));
         loaded.Save(destination, options);
         Assert.Equal(source, destination.ToArray());
 
@@ -231,26 +231,26 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
 
     [Fact]
     public void Native_save_limit_applies_to_the_xlsb_output() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
         var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
         using ExcelDocument unrestricted = ExcelDocument.Load(new MemoryStream(source));
-        unrestricted["Data"].Cell(1, 1).SetValue(2);
+        unrestricted["Data"].Cell(1, 1).Value(2);
         byte[] expected = unrestricted.ToBytes(options);
         Assert.True(unrestricted.ToBytes().Length > expected.Length);
 
         using ExcelDocument bounded = ExcelDocument.Load(new MemoryStream(source));
         Assert.True(bounded.IsPackageDeferred);
-        bounded["Data"].Cell(1, 1).SetValue(2);
+        bounded["Data"].Cell(1, 1).Value(2);
         options.MaxInMemoryPackageBytes = expected.Length;
         Assert.Equal(expected, bounded.ToBytes(options));
     }
 
     [Fact]
     public async Task Cancelled_native_save_leaves_the_destination_and_pending_edit_intact() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
-        loaded["Data"].Cell(1, 1).SetValue(2);
+        loaded["Data"].Cell(1, 1).Value(2);
         byte[] marker = { 1, 2, 3 };
         using var destination = new MemoryStream();
         destination.Write(marker, 0, marker.Length);
@@ -272,7 +272,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
 
     [Fact]
     public void Collections_added_to_a_loaded_xlsb_are_written_in_worksheet_grammar_order() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
 
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {

@@ -41,11 +41,11 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 var first = document.AddSheet("First");
-                first.Cell(1, 1).SetValue("Value");
-                first.Cell(2, 1).SetValue("One");
+                first.Cell(1, 1).Value("Value");
+                first.Cell(2, 1).Value("One");
                 var second = document.AddSheet("Second");
-                second.Cell(1, 1).SetValue("Value");
-                second.Cell(2, 1).SetValue("Two");
+                second.Cell(1, 1).Value("Value");
+                second.Cell(2, 1).Value("Two");
                 document.Save();
             }
 
@@ -71,12 +71,12 @@ public partial class Excel {
     [Fact]
     public void OpenDataReader_SelectsWorksheetIndexAndA1Range() {
         using var document = ExcelDocument.Create(new MemoryStream());
-        document.AddSheet("Ignore").Cell(1, 1).SetValue("Ignored");
+        document.AddSheet("Ignore").Cell(1, 1).Value("Ignored");
         ExcelSheet selected = document.AddSheet("Data");
-        selected.Cell(1, 1).SetValue("Skip");
-        selected.Cell(1, 2).SetValue("Name");
-        selected.Cell(2, 1).SetValue(1);
-        selected.Cell(2, 2).SetValue("Ada");
+        selected.Cell(1, 1).Value("Skip");
+        selected.Cell(1, 2).Value("Name");
+        selected.Cell(2, 1).Value(1);
+        selected.Cell(2, 2).Value("Ada");
 
         using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(
             document.ToBytes(),
@@ -94,7 +94,7 @@ public partial class Excel {
     [Fact]
     public void OpenDataReader_RejectsSheetNameAndIndexTogether() {
         using var document = ExcelDocument.Create(new MemoryStream());
-        document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+        document.AddSheet("Data").Cell(1, 1).Value("Value");
 
         Assert.Throws<ArgumentException>(() => { using var reader = ExcelDocument.OpenReader(
             document.ToBytes(),
@@ -119,8 +119,8 @@ public partial class Excel {
     public void OpenDataReader_GetFieldValueSupportsNullablePrimitives() {
         using var document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Value");
-        sheet.Cell(2, 1).SetValue(42);
+        sheet.Cell(1, 1).Value("Value");
+        sheet.Cell(2, 1).Value(42);
         byte[] workbook = document.ToBytes();
 
         using DbDataReader reader = ExcelDocument.OpenReader(workbook);
@@ -134,10 +134,10 @@ public partial class Excel {
     public void OpenDataReader_GetFieldValueSupportsDateOnlyAndTimeOnlyWithoutChangingSchemaTypes() {
         using var document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Date");
-        sheet.Cell(1, 2).SetValue("Time");
-        sheet.Cell(2, 1).SetValue(new DateOnly(2026, 8, 6));
-        sheet.Cell(2, 2).SetValue(new TimeOnly(14, 35, 12));
+        sheet.Cell(1, 1).Value("Date");
+        sheet.Cell(1, 2).Value("Time");
+        sheet.Cell(2, 1).Value(new DateOnly(2026, 8, 6));
+        sheet.Cell(2, 2).Value(new TimeOnly(14, 35, 12));
 
         using DbDataReader reader = ExcelDocument.OpenReader(
             document.ToBytes(),
@@ -155,8 +155,8 @@ public partial class Excel {
         const string sourceValue = "customer-secret-date";
         using var document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Date");
-        sheet.Cell(2, 1).SetValue(sourceValue);
+        sheet.Cell(1, 1).Value("Date");
+        sheet.Cell(2, 1).Value(sourceValue);
 
         using DbDataReader reader = ExcelDocument.OpenReader(
             document.ToBytes(),
@@ -180,8 +180,8 @@ public partial class Excel {
             $"OfficeIMO.Excel.DuplicateOpenXmlWorksheetName.{Guid.NewGuid():N}.xlsx");
         try {
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("First");
-                document.AddSheet("Other").Cell(1, 1).SetValue("Second");
+                document.AddSheet("Data").Cell(1, 1).Value("First");
+                document.AddSheet("Other").Cell(1, 1).Value("Second");
                 document.Save();
             }
 
@@ -208,10 +208,10 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Legacy");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(2, 1).SetValue(7);
-                sheet.Cell(2, 2).SetValue("Ada");
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(2, 1).Value(7);
+                sheet.Cell(2, 2).Value("Ada");
                 document.Save();
             }
 
@@ -280,10 +280,10 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.DataReaderSheet.{Guid.NewGuid():N}.xlsx");
         try {
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Ignore").Cell(1, 1).SetValue("Ignored");
+                document.AddSheet("Ignore").Cell(1, 1).Value("Ignored");
                 var selected = document.AddSheet("Data");
-                selected.Cell(1, 1).SetValue("Value");
-                selected.Cell(2, 1).SetValue("Selected");
+                selected.Cell(1, 1).Value("Value");
+                selected.Cell(2, 1).Value("Selected");
                 document.Save();
             }
 
@@ -329,9 +329,9 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Shared");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetFormula("B2+1");
-                sheet.Cell(3, 1).SetFormula("B3+1");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Formula("B2+1");
+                sheet.Cell(3, 1).Formula("B3+1");
                 document.Save();
             }
 
@@ -373,12 +373,12 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet first = document.AddSheet("First");
-                first.Cell(1, 1).SetValue("Value");
-                first.Cell(2, 1).SetValue("Ready");
+                first.Cell(1, 1).Value("Value");
+                first.Cell(2, 1).Value("Ready");
                 ExcelSheet second = document.AddSheet("Second");
-                second.Cell(1, 1).SetValue("Value");
-                second.Cell(2, 1).SetFormula("B2+1");
-                second.Cell(3, 1).SetFormula("B3+1");
+                second.Cell(1, 1).Value("Value");
+                second.Cell(2, 1).Formula("B2+1");
+                second.Cell(3, 1).Formula("B3+1");
                 document.Save();
             }
 
@@ -435,9 +435,9 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Shared");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetFormula("B2+1");
-                sheet.Cell(3, 1).SetFormula("B3+1");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Formula("B2+1");
+                sheet.Cell(3, 1).Formula("B3+1");
                 document.Save();
             }
 
@@ -487,9 +487,9 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Shared");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetFormula("B2+1");
-                sheet.Cell(3, 1).SetFormula("B3+1");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Formula("B2+1");
+                sheet.Cell(3, 1).Formula("B3+1");
                 document.Save();
             }
 
@@ -534,9 +534,9 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Shared");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetFormula("B2+1");
-                sheet.Cell(3, 1).SetFormula("B3+1");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Formula("B2+1");
+                sheet.Cell(3, 1).Formula("B3+1");
                 document.Save();
             }
 
@@ -577,9 +577,9 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Shared");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetFormula("B2+1");
-                sheet.Cell(3, 1).SetFormula("B3+1");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Formula("B2+1");
+                sheet.Cell(3, 1).Formula("B3+1");
                 document.Save();
             }
 
@@ -618,7 +618,7 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.MissingSheet.{Guid.NewGuid():N}.xlsx");
         try {
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 
@@ -641,12 +641,12 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(2, 1).SetValue(1);
-                sheet.Cell(2, 2).SetValue("Ada");
-                sheet.Cell(3, 1).SetValue(2);
-                sheet.Cell(3, 2).SetValue("Grace");
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(2, 1).Value(1);
+                sheet.Cell(2, 2).Value("Ada");
+                sheet.Cell(3, 1).Value(2);
+                sheet.Cell(3, 2).Value("Grace");
                 document.Save();
             }
 
@@ -714,10 +714,10 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Amount");
-                sheet.Cell(1, 2).SetValue("Identifier");
-                sheet.Cell(2, 1).SetValue("1,5");
-                sheet.Cell(2, 2).SetValue(identifier.ToString("D"));
+                sheet.Cell(1, 1).Value("Amount");
+                sheet.Cell(1, 2).Value("Identifier");
+                sheet.Cell(2, 1).Value("1,5");
+                sheet.Cell(2, 2).Value(identifier.ToString("D"));
                 document.Save();
             }
 
@@ -765,8 +765,8 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("One");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value("One");
                 document.Save();
             }
 
@@ -904,7 +904,7 @@ public partial class Excel {
         document.OpenDeferredPackage("cell buffer test");
         ExcelSheet sheet = document.AddSheet("Data");
         for (int row = 1; row <= 50_000; row++) {
-            sheet.Cell(row, 1).SetValue(row);
+            sheet.Cell(row, 1).Value(row);
         }
         Assert.True(document.HasPendingDirectCellValues);
 
@@ -986,9 +986,9 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 for (int row = 2; row <= 2000; row++) {
-                    sheet.Cell(row, 1).SetValue("Value " + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 1).Value("Value " + row.ToString(CultureInfo.InvariantCulture));
                 }
                 document.Save();
             }
@@ -1011,8 +1011,8 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue(42);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value(42);
                 document.Save();
             }
 
@@ -1100,8 +1100,8 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue(42);
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value(42);
                 document.Save();
             }
 
@@ -1187,8 +1187,8 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("One");
+                sheet.Cell(1, 1).Value("Value");
+                sheet.Cell(2, 1).Value("One");
                 document.Save();
             }
 
@@ -1213,9 +1213,9 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 for (int row = 2; row <= 2000; row++) {
-                    sheet.Cell(row, 1).SetValue("Value " + row.ToString(CultureInfo.InvariantCulture));
+                    sheet.Cell(row, 1).Value("Value " + row.ToString(CultureInfo.InvariantCulture));
                 }
                 document.Save();
             }

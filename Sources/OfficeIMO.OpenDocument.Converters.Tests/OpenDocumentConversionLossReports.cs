@@ -27,7 +27,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument created = ExcelDocument.Create(filePath)) {
-                created.AddSheet("Data").Cell(1, 1).SetValue(1d);
+                created.AddSheet("Data").Cell(1, 1).Value(1d);
                 created.Save();
             }
 
@@ -66,12 +66,12 @@ public sealed class OpenDocumentConversionLossReportTests {
     public void ExcelToOdsReportsOfficeImoPivotBindingMetadataLoss() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet data = source.AddSheet("Data");
-        data.Cell(1, 1).SetValue("Region");
-        data.Cell(1, 2).SetValue("OrderDate");
-        data.Cell(1, 3).SetValue("Sales");
-        data.Cell(2, 1).SetValue("East");
-        data.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
-        data.Cell(2, 3).SetValue(10d);
+        data.Cell(1, 1).Value("Region");
+        data.Cell(1, 2).Value("OrderDate");
+        data.Cell(1, 3).Value("Sales");
+        data.Cell(2, 1).Value("East");
+        data.Cell(2, 2).Value(new DateTime(2026, 1, 2));
+        data.Cell(2, 3).Value(10d);
         data.AddPivotTable("A1:C2", "E2", options: new ExcelPivotTableOptions {
             Name = "SalesPivot",
             RowFields = new[] { "Region" }
@@ -123,7 +123,7 @@ public sealed class OpenDocumentConversionLossReportTests {
     public void ExcelToOdsReportUsesActualSourceFormat(ExcelFileFormat format, string expectedLabel) {
         byte[] bytes;
         using (ExcelDocument created = ExcelDocument.Create()) {
-            created.AddSheet("Data").Cell(1, 1).SetValue(1d);
+            created.AddSheet("Data").Cell(1, 1).Value(1d);
             bytes = created.ToBytes(new OfficeIMO.Excel.ExcelSaveOptions{Format=format});
         }
 
@@ -138,8 +138,8 @@ public sealed class OpenDocumentConversionLossReportTests {
     public void ExcelFormulaConversionDoesNotRewriteQuotedCellLikeText() {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("B2");
-        sheet.Cell(1, 2).SetFormula("IF(A1=\"B2\",1,0)");
+        sheet.Cell(1, 1).Value("B2");
+        sheet.Cell(1, 2).Formula("IF(A1=\"B2\",1,0)");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdsDocument target = conversion.Value;
@@ -158,9 +158,9 @@ public sealed class OpenDocumentConversionLossReportTests {
     public void ExcelFormulaConversionMapsSheetQualifiedReferences() {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet data = source.AddSheet("Data");
-        source.AddSheet("Other").Cell(1, 1).SetValue(1);
-        source.AddSheet("Other Sheet").Cell(2, 2).SetValue(2);
-        data.Cell(1, 1).SetFormula("SUM(Other!A1,'Other Sheet'!B2:C3)");
+        source.AddSheet("Other").Cell(1, 1).Value(1);
+        source.AddSheet("Other Sheet").Cell(2, 2).Value(2);
+        data.Cell(1, 1).Formula("SUM(Other!A1,'Other Sheet'!B2:C3)");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdsDocument target = conversion.Value;
@@ -179,10 +179,10 @@ public sealed class OpenDocumentConversionLossReportTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(1, 2).SetFormula("A1+1");
-                sheet.Cell(2, 2).SetFormula("A2+1");
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(1, 2).Formula("A1+1");
+                sheet.Cell(2, 2).Formula("A2+1");
                 document.Save();
             }
 
@@ -233,13 +233,13 @@ public sealed class OpenDocumentConversionLossReportTests {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet first = source.AddSheet("First Sheet");
         ExcelSheet second = source.AddSheet("Second Sheet");
-        first.Cell(1, 1).SetValue(1);
-        second.Cell(1, 1).SetValue(2);
+        first.Cell(1, 1).Value(1);
+        second.Cell(1, 1).Value(2);
         first.SetNamedRange("LocalValue", "A1", save: false);
         second.SetNamedRange("LocalValue", "A1", save: false);
-        first.Cell(1, 2).SetFormula("LocalValue");
-        first.Cell(1, 3).SetFormula("'Second Sheet'!LocalValue");
-        second.Cell(1, 2).SetFormula("LocalValue");
+        first.Cell(1, 2).Formula("LocalValue");
+        first.Cell(1, 3).Formula("'Second Sheet'!LocalValue");
+        second.Cell(1, 2).Formula("LocalValue");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdsDocument target = conversion.Value;
@@ -271,7 +271,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         package.Position = 0;
         using ExcelDocument source = ExcelDocument.Load(package);
         ExcelSheet sheet = source.Sheets[0];
-        sheet.Cell(1, 1).SetFormula("TaxRate*100");
+        sheet.Cell(1, 1).Formula("TaxRate*100");
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
 
@@ -512,8 +512,8 @@ public sealed class OpenDocumentConversionLossReportTests {
     public void ExcelToOdsReportsConfiguredCellAndStyleOmissions() {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("One").SetBold();
-        sheet.Cell(1, 2).SetValue("Two").SetBold();
+        sheet.Cell(1, 1).Value("One").Bold();
+        sheet.Cell(1, 2).Value("Two").Bold();
 
         OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(new ExcelOpenDocumentConversionOptions {
             IncludeBasicStyles = false,

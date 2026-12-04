@@ -174,19 +174,19 @@ public sealed partial class OfficeMarkupCSharpEmitter {
 
     private static void EmitExcelChartSemanticOptions(OfficeMarkupChartBlock chart, string chartVariable, StringBuilder sb) {
         if (GetAttribute(chart.Attributes, "category-title", "categoryTitle", "x-title", "xTitle", "x-axis-title", "xAxisTitle") is { Length: > 0 } categoryTitle) {
-            sb.AppendLine($"{chartVariable}.SetCategoryAxisTitle({CsString(categoryTitle)});");
+            sb.AppendLine($"{chartVariable}.CategoryAxisTitle({CsString(categoryTitle)});");
         }
 
         if (GetAttribute(chart.Attributes, "value-title", "valueTitle", "y-title", "yTitle", "y-axis-title", "yAxisTitle") is { Length: > 0 } valueTitle) {
-            sb.AppendLine($"{chartVariable}.SetValueAxisTitle({CsString(valueTitle)});");
+            sb.AppendLine($"{chartVariable}.ValueAxisTitle({CsString(valueTitle)});");
         }
 
         if (GetAttribute(chart.Attributes, "category-format", "categoryFormat", "x-format", "xFormat", "category-number-format", "categoryNumberFormat") is { Length: > 0 } categoryFormat) {
-            sb.AppendLine($"{chartVariable}.SetCategoryAxisNumberFormat({CsString(categoryFormat)});");
+            sb.AppendLine($"{chartVariable}.CategoryAxisNumberFormat({CsString(categoryFormat)});");
         }
 
         if (GetAttribute(chart.Attributes, "value-format", "valueFormat", "y-format", "yFormat", "value-number-format", "valueNumberFormat") is { Length: > 0 } valueFormat) {
-            sb.AppendLine($"{chartVariable}.SetValueAxisNumberFormat({CsString(valueFormat)});");
+            sb.AppendLine($"{chartVariable}.ValueAxisNumberFormat({CsString(valueFormat)});");
         }
 
         var legend = GetAttribute(chart.Attributes, "legend", "legend-position", "legendPosition");
@@ -208,18 +208,18 @@ public sealed partial class OfficeMarkupCSharpEmitter {
                 ? $"OfficeChartDataLabelPosition.{dataLabelPosition}"
                 : "null";
             var numberFormatExpression = !string.IsNullOrWhiteSpace(labelFormat) ? CsString(labelFormat!) : "null";
-            sb.AppendLine($"{chartVariable}.SetDataLabels(showValue: true, showCategoryName: false, showSeriesName: false, showLegendKey: false, showPercent: false, position: {positionExpression}, numberFormat: {numberFormatExpression});");
+            sb.AppendLine($"{chartVariable}.DataLabels(showValue: true, showCategoryName: false, showSeriesName: false, showLegendKey: false, showPercent: false, position: {positionExpression}, numberFormat: {numberFormatExpression});");
         }
 
         var gridlines = GetAttribute(chart.Attributes, "gridlines");
         var valueGridlines = GetAttribute(chart.Attributes, "value-gridlines", "valueGridlines", "y-gridlines", "yGridlines") ?? gridlines;
         var categoryGridlines = GetAttribute(chart.Attributes, "category-gridlines", "categoryGridlines", "x-gridlines", "xGridlines");
         if (!string.IsNullOrWhiteSpace(valueGridlines)) {
-            sb.AppendLine($"{chartVariable}.SetValueAxisGridlines(showMajor: {BoolLiteral(IsTruthy(valueGridlines!))}, showMinor: false);");
+            sb.AppendLine($"{chartVariable}.ValueAxisGridlines(showMajor: {BoolLiteral(IsTruthy(valueGridlines!))}, showMinor: false);");
         }
 
         if (!string.IsNullOrWhiteSpace(categoryGridlines)) {
-            sb.AppendLine($"{chartVariable}.SetCategoryAxisGridlines(showMajor: {BoolLiteral(IsTruthy(categoryGridlines!))}, showMinor: false);");
+            sb.AppendLine($"{chartVariable}.CategoryAxisGridlines(showMajor: {BoolLiteral(IsTruthy(categoryGridlines!))}, showMinor: false);");
         }
     }
 

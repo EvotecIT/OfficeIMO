@@ -4,6 +4,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Describes reusable header-based column number formats for worksheet exports.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelColumnFormatPlan {
         private readonly List<ExcelColumnFormatRule> _rules = new();
 

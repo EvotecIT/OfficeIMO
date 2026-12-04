@@ -58,7 +58,7 @@ public sealed class OfficeVbaProjectTests {
         var wordProject = OfficeVbaProject.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestData", "Vba", "Word-authored.bin")));
         using var excel = ExcelDocument.Create();
         excel.AddSheet("Data");
-        Assert.Throws<ArgumentException>(() => excel.SetVbaProject(wordProject));
+        Assert.Throws<ArgumentException>(() => excel.VbaProject(wordProject));
         Assert.Null(excel.ReadVbaProject());
         using var presentation = PowerPointDocument.Create();
         Assert.Throws<ArgumentException>(() => presentation.SetVbaProject(wordProject));
@@ -78,7 +78,7 @@ public sealed class OfficeVbaProjectTests {
         try {
             using (var excel = ExcelDocument.Create(path)) {
                 excel.AddSheet("Display Name");
-                Assert.Throws<ArgumentException>(() => excel.SetVbaProject(project));
+                Assert.Throws<ArgumentException>(() => excel.VbaProject(project));
                 Assert.Null(excel.ReadVbaProject());
                 excel.Save();
             }
@@ -87,11 +87,11 @@ public sealed class OfficeVbaProjectTests {
                     new DocumentFormat.OpenXml.Spreadsheet.SheetProperties { CodeName = "DataCode" };
             }
             using (var excel = ExcelDocument.Load(path)) {
-                excel.SetVbaProject(project);
+                excel.VbaProject(project);
                 Assert.Equal("DataCode", Assert.Single(excel.ReadVbaProject()!.Modules).Name);
                 var wrongType = OfficeVbaProject.Create();
                 wrongType.AddDocumentModule("DataCode", "", new Guid("00020821-0000-0000-C000-000000000046"));
-                Assert.Throws<ArgumentException>(() => excel.SetVbaProject(wrongType));
+                Assert.Throws<ArgumentException>(() => excel.VbaProject(wrongType));
                 Assert.Contains("00020820", excel.ReadVbaProject()!.GetModule("DataCode").Source);
             }
         } finally { if (File.Exists(path)) File.Delete(path); }
@@ -310,7 +310,7 @@ public sealed class OfficeVbaProjectTests {
         try {
             switch (extension) {
                 case "xlsm":
-                    using (ExcelDocument document = ExcelDocument.Create(path)) { document.AddSheet("Data"); document.SetVbaProject(project); document.Save(); }
+                    using (ExcelDocument document = ExcelDocument.Create(path)) { document.AddSheet("Data"); document.VbaProject(project); document.Save(); }
                     using (ExcelDocument loaded = ExcelDocument.Load(path)) Assert.Contains("Value = 42", loaded.ReadVbaProject()!.GetModule("Helpers").Source);
                     break;
                 case "docm":

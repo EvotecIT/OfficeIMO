@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests {
         public void Test_ColumnDeletion_VisitsRowsAfterRemovingAnEmptyRow() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Remove");
-            sheet.Cell(2, 2).SetValue("Shift");
+            sheet.Cell(1, 1).Value("Remove");
+            sheet.Cell(2, 2).Value("Shift");
 
             sheet.DeleteColumnsTransactional(1);
 
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_AutoFilterState_AppliesDefaultCellColorMode() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(1, 1).SetValue("Value");
+            source.AddSheet("Data").Cell(1, 1).Value("Value");
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
                 package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new AutoFilter(
                     new FilterColumn(new ColorFilter { FormatId = 0U }) { ColumnId = 0U }) {

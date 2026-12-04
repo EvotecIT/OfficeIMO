@@ -11,10 +11,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_TracksTableFormulaTargetsIndependentlyFromTableMovement() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(5, 1).SetValue("Value");
-            sourceSheet.Cell(5, 2).SetValue("Result");
-            sourceSheet.Cell(6, 1).SetValue(10);
-            sourceSheet.Cell(7, 1).SetValue(20);
+            sourceSheet.Cell(5, 1).Value("Value");
+            sourceSheet.Cell(5, 2).Value("Result");
+            sourceSheet.Cell(6, 1).Value(10);
+            sourceSheet.Cell(7, 1).Value(20);
             sourceSheet.AddTable(
                 "A5:B7",
                 hasHeader: true,
@@ -40,9 +40,9 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_ShrinksPartiallyDeletedRelativeAnchoredRanges() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(1, 2).SetValue(1);
-            sourceSheet.Cell(2, 1).SetValue(2);
-            sourceSheet.Cell(3, 1).SetValue(3);
+            sourceSheet.Cell(1, 2).Value(1);
+            sourceSheet.Cell(2, 1).Value(2);
+            sourceSheet.Cell(3, 1).Value(3);
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 var validation = new DataValidation(
                     new Formula1("SUM(A2:A3)>0"),
@@ -66,8 +66,8 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_RenumbersScenarioViewIndicesAfterRemoval() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(2, 1).SetValue(1);
-            sourceSheet.Cell(3, 1).SetValue(2);
+            sourceSheet.Cell(2, 1).Value(1);
+            sourceSheet.Cell(3, 1).Value(2);
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 var removed = new Scenario(
                     new InputCells { CellReference = "A2", Val = "1" }) {
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsVmlOnlyFormControlsAtomically() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(2, 1).SetValue("Keep");
+            source.AddSheet("Data").Cell(2, 1).Value("Keep");
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 WorksheetPart worksheetPart = package.WorkbookPart!.WorksheetParts.Single();
                 VmlDrawingPart vmlPart = worksheetPart.AddNewPart<VmlDrawingPart>();
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RemapsNormalAndCustomViewSelections() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(5, 1).SetValue(1);
+            source.AddSheet("Data").Cell(5, 1).Value(1);
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
                 var normalSelection = new Selection {
@@ -179,7 +179,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_PreflightsSavedViewSelections() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").Cell(1, 1).SetValue("Keep");
+            source.AddSheet("Data").Cell(1, 1).Value("Keep");
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet!;
                 var selection = new Selection {

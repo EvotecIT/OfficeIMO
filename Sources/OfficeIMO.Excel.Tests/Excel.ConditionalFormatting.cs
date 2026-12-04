@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ConditionalRule.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(5d);
-                sheet.Cell(2, 1).SetValue(15d);
+                sheet.Cell(1, 1).Value(5d);
+                sheet.Cell(2, 1).Value(15d);
                 sheet.Range("A1:A2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10");
                 document.Save();
             }
@@ -43,9 +43,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ConditionalRangeFluent.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(3, 1).SetValue(3d);
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(3, 1).Value(3d);
                 var rules = sheet.Range("A1:A3").ConditionalFormat();
                 rules.ColorScale(OfficeColor.Red, OfficeColor.Lime);
                 rules.DataBar(OfficeColor.Blue);
@@ -110,14 +110,14 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ConditionalAdditionalRuleTypes.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Ready");
-                sheet.Cell(2, 1).SetValue("Blocked");
-                sheet.Cell(3, 1).SetValue("Ready");
-                sheet.Cell(1, 2).SetValue(1d);
-                sheet.Cell(2, 2).SetValue(2d);
-                sheet.Cell(3, 2).SetValue(3d);
-                sheet.Cell(1, 3).SetValue(new System.DateTime(2026, 6, 22));
-                sheet.Cell(2, 3).SetValue(new System.DateTime(2026, 6, 21));
+                sheet.Cell(1, 1).Value("Ready");
+                sheet.Cell(2, 1).Value("Blocked");
+                sheet.Cell(3, 1).Value("Ready");
+                sheet.Cell(1, 2).Value(1d);
+                sheet.Cell(2, 2).Value(2d);
+                sheet.Cell(3, 2).Value(3d);
+                sheet.Cell(1, 3).Value(new System.DateTime(2026, 6, 22));
+                sheet.Cell(2, 3).Value(new System.DateTime(2026, 6, 21));
 
                 sheet.Range("A1:A3").ConditionalFormat().UniqueValues();
                 sheet.Range("A1:A3").ConditionalFormat().Text(ExcelConditionalFormatType.ContainsText, "Ready");
@@ -158,9 +158,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ConditionalIconSet.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(3, 1).SetValue(3d);
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(3, 1).Value(3d);
                 sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: false, reverseIconOrder: true);
                 document.Save();
             }
@@ -200,9 +200,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ConditionalConcurrent.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1d);
-                sheet.Cell(2, 1).SetValue(2d);
-                sheet.Cell(3, 1).SetValue(3d);
+                sheet.Cell(1, 1).Value(1d);
+                sheet.Cell(2, 1).Value(2d);
+                sheet.Cell(3, 1).Value(3d);
 
                 var tasks = new Task[] {
                     Task.Run(() => sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "2")),

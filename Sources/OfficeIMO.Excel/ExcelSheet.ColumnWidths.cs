@@ -10,7 +10,8 @@ namespace OfficeIMO.Excel {
         /// <param name="columnWidths">Widths keyed by 1-based column index. Widths above 255 are clamped.</param>
         /// <exception cref="ArgumentNullException">The width map is null.</exception>
         /// <exception cref="ArgumentOutOfRangeException">An index is outside the worksheet or a width is non-positive or non-finite.</exception>
-        public void SetColumnWidths(IReadOnlyDictionary<int, ExcelColumnWidth> columnWidths) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetColumnWidths(IReadOnlyDictionary<int, ExcelColumnWidth> columnWidths) {
             ArgumentNullException.ThrowIfNull(columnWidths);
             KeyValuePair<int, ExcelColumnWidth>[] selected = columnWidths.ToArray();
             if (selected.Length == 0) return;

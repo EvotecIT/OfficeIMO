@@ -72,7 +72,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Xml_export_preserves_implicit_zero_width_and_explicit_column_geometry() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        for (int index = 1; index <= 5; index++) sheet.Cell(1, index).SetValue("Column " + index);
+        for (int index = 1; index <= 5; index++) sheet.Cell(1, index).Value("Column " + index);
         using var loaded = SdkPackageSnapshot.EditAndLoad(document, package => package.WorkbookPart!.WorksheetParts.Single().Worksheet.AddChild(new Columns(
             new Column { Min = 1, Max = 1, Width = 0, CustomWidth = false },
             new Column { Min = 2, Max = 2, Width = 0 },
@@ -103,7 +103,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     public void Xml_export_preserves_implicit_zero_height_and_explicit_row_geometry() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Data");
-        for (int index = 1; index <= 5; index++) sheet.Cell(index, 1).SetValue("Row " + index);
+        for (int index = 1; index <= 5; index++) sheet.Cell(index, 1).Value("Row " + index);
         var rows = sheet.GetWorksheetGridIncludingPendingCells().Rows;
         Assert.Equal(5, rows.Count);
         for (int index = 0; index < rows.Count; index++) {
@@ -244,7 +244,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     [InlineData(true)]
     public void Unstyled_cells_keep_effective_column_or_row_styles(bool rowStyle) {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Inherited"); sheet.Cell(1, 1).SetBold();
+        sheet.Cell(1, 1).Value("Inherited"); sheet.Cell(1, 1).Bold();
         var cell = sheet.TryGetExistingCell(1, 1)!; uint id = cell.StyleIndex!.Value; cell.StyleIndex = null;
         if (rowStyle) { var row = Assert.Single(sheet.GetOrCreateSheetData().Rows); row.StyleIndex = id; row.CustomFormat = true; }
         else {
@@ -260,8 +260,8 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
 
     [Fact]
     public void Unmapped_nested_metadata_is_visible_in_export_diagnostics() {
-        using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).SetValue("Protected");
-        sheet.SetTabColor(global::OfficeIMO.OfficeColor.Parse("FF0000")); sheet.Protect(new() { AllowSelectLockedCells = false });
+        using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data"); sheet.Cell(1, 1).Value("Protected");
+        sheet.TabColor(global::OfficeIMO.OfficeColor.Parse("FF0000")); sheet.Protect(new() { AllowSelectLockedCells = false });
         var result = document.ExportSpreadsheetXml();
         Assert.Contains(result.Report.Diagnostics, item => item.Message.Contains("tabColor"));
         using var copy = ExcelDocument.ImportSpreadsheetXml(result.Value).Value;
@@ -271,7 +271,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
     [Fact]
     public void Styleless_fast_package_export_obeys_cell_budget_and_preserves_values() {
         using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("first"); sheet.Cell(2, 1).SetValue("second");
+        sheet.Cell(1, 1).Value("first"); sheet.Cell(2, 1).Value("second");
         using var copy = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Contains("MaxCells", Assert.Throws<InvalidDataException>(() => copy.ExportSpreadsheetXml(new() { MaxCells = 1 })).Message);
         using var xml = ExcelDocument.ImportSpreadsheetXml(copy.ExportSpreadsheetXml().Value).Value;
@@ -326,7 +326,7 @@ public sealed class ExcelSpreadsheetXmlPreservationTests {
         merges.Append(merges.CreateElement(merges.NamespaceId, "mergeCell")).SetAttribute("ref", "C3:D4");
         using var copy = ExcelDocument.ImportSpreadsheetXml(document.ExportSpreadsheetXml().Value).Value;
         Assert.Equal("C3:D4", copy.SdkSnapshot().WorkbookPart!.WorksheetParts.Single().Worksheet.GetFirstChild<MergeCells>()!.Elements<MergeCell>().Single().Reference!.Value);
-        sheet.Cell(4, 4).SetValue("Cannot discard");
+        sheet.Cell(4, 4).Value("Cannot discard");
         Assert.Throws<InvalidDataException>(() => document.ExportSpreadsheetXml());
     }
 }

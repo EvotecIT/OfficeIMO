@@ -25,7 +25,7 @@ public sealed class OfficeVbaIdentityBoundaryTests {
                 : OfficeVbaProject.Create();
             string collision = kind == OfficeVbaModuleKind.Designer ? "FrmNested" : "HostCode";
             if (kind != OfficeVbaModuleKind.Designer) candidate.AddModule(collision, "'replacement", kind);
-            using (var excel = ExcelDocument.Create(path)) { excel.AddSheet("Data"); excel.AddSheet("Collision"); excel.SetVbaProject(original); excel.Save(); }
+            using (var excel = ExcelDocument.Create(path)) { excel.AddSheet("Data"); excel.AddSheet("Collision"); excel.VbaProject(original); excel.Save(); }
             string workbookXml;
             string sheetXml;
             using (var package = SpreadsheetDocument.Open(path, true)) {
@@ -43,7 +43,7 @@ public sealed class OfficeVbaIdentityBoundaryTests {
                 sheetXml = workbook.WorksheetParts.Last().Worksheet!.OuterXml;
             }
             using (var excel = ExcelDocument.Load(path)) {
-                Assert.Throws<ArgumentException>(() => excel.SetVbaProject(candidate));
+                Assert.Throws<ArgumentException>(() => excel.VbaProject(candidate));
                 Assert.Equal(originalBytes, excel.ReadVbaProject()!.Write().GetBytes());
                 excel.Save();
             }

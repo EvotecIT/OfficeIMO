@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Rich Cells");
-                    sheet.Cell(1, 1).SetRichText(
+                    sheet.Cell(1, 1).RichText(
                         new ExcelRichTextRun("Inline ") {
                             Bold = true,
                             Color = global::OfficeIMO.OfficeColor.Parse("#123456"),
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Rich Font Bytes");
-                    sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Run font bytes") {
+                    sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Run font bytes") {
                         FontFamily = "Arial",
                         FontFamilyClassification = 2,
                         FontCharacterSet = 238
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Rich Escapement");
-                    sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Raised") {
+                    sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Raised") {
                         FontFamily = "Arial",
                         VerticalTextAlignment = ExcelVerticalTextAlignment.Superscript
                     });
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Rich Font Flags");
-                    sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Run flags") {
+                    sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Run flags") {
                         FontFamily = "Arial",
                         Outline = true,
                         Shadow = true,
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Rich Underline");
-                    sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Accounting") {
+                    sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Accounting") {
                         FontFamily = "Arial",
                         UnderlineStyle = ExcelUnderlineStyle.SingleAccounting
                     });
@@ -213,7 +213,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument created = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = created.AddSheet("Shared Rich Cells");
-                    sheet.Cell(1, 1).SetValue("Shared rich text");
+                    sheet.Cell(1, 1).Value("Shared rich text");
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
                         SharedStringTablePart sharedStringPart = package.WorkbookPart!.SharedStringTablePart
@@ -265,7 +265,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksDuplicateRichTextFontPropertiesBeforeWriting() {
             AssertNativeXlsSaveNotSupported("rich-text font properties with duplicate font name elements", (document, sheet) => {
-                sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Duplicate font") {
+                sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Duplicate font") {
                     FontFamily = "Arial"
                 });
 
@@ -278,7 +278,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedRichTextRunMetadataBeforeWriting() {
             AssertNativeXlsSaveNotSupported("rich-text cell run metadata", (document, sheet) => {
-                sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Run metadata") {
+                sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Run metadata") {
                     FontFamily = "Arial"
                 });
 
@@ -290,7 +290,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyXls_NativeSave_BlocksUnsupportedRichTextRunPropertyMetadataBeforeWriting() {
             AssertNativeXlsSaveNotSupported("rich-text font properties with unsupported metadata", (document, sheet) => {
-                sheet.Cell(1, 1).SetRichText(new ExcelRichTextRun("Run property metadata") {
+                sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Run property metadata") {
                     FontFamily = "Arial"
                 });
 

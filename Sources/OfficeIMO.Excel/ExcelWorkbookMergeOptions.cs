@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for importing worksheets from one workbook into another.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelWorkbookMergeOptions {
         /// <summary>Creates an independent copy of the workbook import settings, selected sheet names and target sheet names.</summary>
         public ExcelWorkbookMergeOptions Clone() => new ExcelWorkbookMergeOptions {

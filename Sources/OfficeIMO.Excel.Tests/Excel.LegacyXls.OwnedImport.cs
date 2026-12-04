@@ -71,7 +71,7 @@ public partial class Excel {
         using var stream = new MemoryStream(LegacyXlsCompoundTestBuilder.CreateMiniStreamWorkbookCompoundFile(workbook));
         using var document = ExcelDocument.Load(stream);
         Assert.Empty(document.DeferredPackageOpenings);
-        document.Sheets[0].Cell(1, 1).SetValue(73);
+        document.Sheets[0].Cell(1, 1).Value(73);
 
         // Write the workbook once before the native save needs its preservation baseline.
         Assert.NotEmpty(document.ToBytes());

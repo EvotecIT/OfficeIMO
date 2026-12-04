@@ -19,7 +19,7 @@ public sealed class ImageExportConformanceContracts {
         using (var excelStream = new MemoryStream())
         using (ExcelDocument workbook = ExcelDocument.Create(excelStream)) {
             ExcelSheet sheet = workbook.AddSheet("Budget");
-            sheet.Cell(1, 1).SetValue("Excel");
+            sheet.Cell(1, 1).Value("Excel");
             results.Add(sheet.Range("A1:D8").ToImage(
                 OfficeImageExportFormat.Webp,
                 new ExcelImageExportOptions {

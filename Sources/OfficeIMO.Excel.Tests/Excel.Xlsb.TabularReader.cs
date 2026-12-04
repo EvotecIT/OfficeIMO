@@ -783,7 +783,7 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.ReaderDispose.{Guid.NewGuid():N}.xlsx");
         try {
             using (var document = ExcelDocument.Create(path)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 

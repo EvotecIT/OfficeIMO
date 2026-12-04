@@ -32,11 +32,11 @@ public class ExcelSmallWorkbookLoopBenchmarks {
                     for (int column = 1; column <= Columns; column++) {
                         if (column % 2 == 1) {
                             string text = $"F{file}-R{row}-C{column}";
-                            sheet.Cell(row, column).SetValue(text);
+                            sheet.Cell(row, column).Value(text);
                             expected += text.Length;
                         } else {
                             double number = file * 1000 + row * 10 + column + 0.5;
-                            sheet.Cell(row, column).SetValue(number);
+                            sheet.Cell(row, column).Value(number);
                             expected += number;
                         }
                     }

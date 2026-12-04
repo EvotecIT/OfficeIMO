@@ -15,13 +15,13 @@ public class HtmlExcelTableBorders {
             accent1: OfficeColor.Parse("123456"), accent2: OfficeColor.Parse("654321")));
         using ExcelDocument workbook = ExcelDocument.Create(new ExcelCreateOptions { Theme = theme });
         ExcelSheet sheet = workbook.AddSheet("Borders");
-        sheet.Cell(1, 1).SetValue("Authored edges")
-            .SetBorder(ExcelCellBorders.Top, ExcelBorderStyle.Thin, OfficeColor.Accent1)
-            .SetBorder(ExcelCellBorders.Right, ExcelBorderStyle.MediumDashed, OfficeColor.Parse("ABCDEF"))
-            .SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Accent2)
-            .SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Dotted, OfficeColor.Parse("0A0B0C"));
-        sheet.Cell(1, 2).SetValue("Unbordered");
-        sheet.Cell(2, 1).SetValue("Cleared edge").SetBorder(ExcelCellBorders.Top, ExcelBorderStyle.None);
+        sheet.Cell(1, 1).Value("Authored edges")
+            .Border(ExcelCellBorders.Top, ExcelBorderStyle.Thin, OfficeColor.Accent1)
+            .Border(ExcelCellBorders.Right, ExcelBorderStyle.MediumDashed, OfficeColor.Parse("ABCDEF"))
+            .Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Accent2)
+            .Border(ExcelCellBorders.Left, ExcelBorderStyle.Dotted, OfficeColor.Parse("0A0B0C"));
+        sheet.Cell(1, 2).Value("Unbordered");
+        sheet.Cell(2, 1).Value("Cleared edge").Border(ExcelCellBorders.Top, ExcelBorderStyle.None);
 
         string html = workbook.ToHtml();
         var document = new HtmlParser().ParseDocument(html);
@@ -42,14 +42,14 @@ public class HtmlExcelTableBorders {
     public void MergedPerimeterBordersReachVisualAndSemanticExports() {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Merged");
-        sheet.Cell(1, 1).SetValue(42.5).SetNumberFormat("0.00").SetBold().SetFillColor(OfficeColor.Parse("EEDDCC"));
+        sheet.Cell(1, 1).Value(42.5).NumberFormat("0.00").Bold().FillColor(OfficeColor.Parse("EEDDCC"));
         sheet.Range("A1:B2").Merge();
         sheet.SetColumnWidth(1, ExcelColumnWidth.Length(OfficeLength.Pixels(60)));
         sheet.SetColumnWidth(2, ExcelColumnWidth.Length(OfficeLength.Pixels(60)));
         sheet.SetRowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(15)));
         sheet.SetRowHeight(2, ExcelColumnWidth.Length(OfficeLength.Points(15)));
-        sheet.Range("B1:B2").SetBorder(ExcelCellBorders.Right, ExcelBorderStyle.Medium, OfficeColor.Parse("CC1122"));
-        sheet.Range("A2:B2").SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
+        sheet.Range("B1:B2").Border(ExcelCellBorders.Right, ExcelBorderStyle.Medium, OfficeColor.Parse("CC1122"));
+        sheet.Range("A2:B2").Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
 
         string svg = Encoding.UTF8.GetString(sheet.Range("A1:B2").ToImage(OfficeImageExportFormat.Svg,
             new ExcelImageExportOptions { ShowGridlines = false }).Bytes);
@@ -91,11 +91,11 @@ public class HtmlExcelTableBorders {
         bool expectRight, bool expectBottom) {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Viewport");
-        sheet.Cell(1, 1).SetValue("Merged").SetBorder(ExcelCellBorders.Right | ExcelCellBorders.Bottom,
+        sheet.Cell(1, 1).Value("Merged").Border(ExcelCellBorders.Right | ExcelCellBorders.Bottom,
             ExcelBorderStyle.Thin, OfficeColor.Parse("11AA33"));
         sheet.Range("A1:B2").Merge();
-        sheet.Range("B1:B2").SetBorder(ExcelCellBorders.Right, ExcelBorderStyle.Medium, OfficeColor.Parse("CC1122"));
-        sheet.Range("A2:B2").SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
+        sheet.Range("B1:B2").Border(ExcelCellBorders.Right, ExcelBorderStyle.Medium, OfficeColor.Parse("CC1122"));
+        sheet.Range("A2:B2").Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
         sheet.SetRowHidden(2, hideLastRow);
         sheet.SetColumnHidden(2, hideLastColumn);
 
@@ -122,12 +122,12 @@ public class HtmlExcelTableBorders {
     public void BorderStylesThatCannotBeRepresentedExactlyProduceFidelityDiagnostics() {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Borders");
-        sheet.Cell(1, 1).SetValue("Dash-dot").SetBorder(ExcelCellBorders.Top, ExcelBorderStyle.DashDot, OfficeColor.Black);
-        sheet.Cell(2, 1).SetValue("Diagonal").SetDiagonalBorder(ExcelBorderStyle.Thin, OfficeColor.Black);
-        sheet.Cell(1, 3).SetValue("Segmented perimeter");
+        sheet.Cell(1, 1).Value("Dash-dot").Border(ExcelCellBorders.Top, ExcelBorderStyle.DashDot, OfficeColor.Black);
+        sheet.Cell(2, 1).Value("Diagonal").DiagonalBorder(ExcelBorderStyle.Thin, OfficeColor.Black);
+        sheet.Cell(1, 3).Value("Segmented perimeter");
         sheet.Range("C1:D2").Merge();
-        sheet.Cell(2, 3).SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thin, OfficeColor.Parse("CC1122"));
-        sheet.Cell(2, 4).SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
+        sheet.Cell(2, 3).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thin, OfficeColor.Parse("CC1122"));
+        sheet.Cell(2, 4).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thick, OfficeColor.Parse("2244CC"));
 
         workbook.ToHtml(null, out OfficeConversionReport report);
 

@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void RenamingAColumnSavesWhatTheModelSaves() {
             byte[] source = CreateWorkbook(addCalculationChain: true);
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("  Total "), expectOwned: true, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("  Total "), expectOwned: true, out string saved);
             Assert.Contains("Orders|B2:D4|1:Customer,2:Total,3:Paid", saved);
             Assert.Contains("calcPr calcId=191029 fullCalcOnLoad=1 forceFullCalc=1", saved);
             Assert.Contains("calcChain False", saved);
@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
         public void ARenamedColumnIsListedWithoutTheSdkAndReadByItsNewName() {
             using var document = ExcelDocument.Load(new MemoryStream(CreateWorkbook()));
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(2, 3).SetValue("Total");
+            sheet.Cell(2, 3).Value("Total");
 
             Assert.Equal(new[] { "Customer", "Total", "Paid" }, sheet.GetTables()[0].Columns.Select(column => column.Name));
             Assert.Empty(document.DeferredPackageOpenings);
@@ -38,19 +38,19 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void WritingAColumnsOwnNameChangesOnlyTheCell() =>
-            AssertSavesAsTheModel(CreateWorkbook(), sheet => sheet.Cell(2, 2).SetValue("Customer"), expectOwned: true, out _);
+            AssertSavesAsTheModel(CreateWorkbook(), sheet => sheet.Cell(2, 2).Value("Customer"), expectOwned: true, out _);
 
         [Fact]
         public void AHeaderStoredAsANumberIsRewrittenAsItsColumnName() {
             byte[] source = CreateWorkbook(numericHeader: true);
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 2).SetValue("Client"), expectOwned: true, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 2).Value("Client"), expectOwned: true, out string saved);
             Assert.Matches("D2 s#\\d+ 2024", saved);
         }
 
         [Fact]
         public void AHeaderHeldAsInlineTextKeepsItWhenItAlreadyMatches() {
             byte[] source = CreateWorkbook(inlineHeader: true);
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 2).SetValue("Client"), expectOwned: true, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 2).Value("Client"), expectOwned: true, out string saved);
             Assert.Contains("D2 inline Paid", saved);
         }
 
@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
             foreach (bool openSdkFirst in new[] { true, false }) {
                 using var document = ExcelDocument.Load(new MemoryStream(source));
                 if (openSdkFirst) document.OpenDeferredPackage("comparison");
-                ArgumentException error = Assert.Throws<ArgumentException>(() => document.Sheets[0].Cell(2, 3).SetValue("customer"));
+                ArgumentException error = Assert.Throws<ArgumentException>(() => document.Sheets[0].Cell(2, 3).Value("customer"));
                 Assert.Contains("duplicated", error.Message);
                 Assert.Equal(new[] { "Customer", "Amount", "Paid" }, document.Sheets[0].GetTables()[0].Columns.Select(column => column.Name));
             }
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ARenameFormulasReferToGoesThroughTheModel() {
             byte[] source = CreateWorkbook(structuredReference: true);
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out string saved);
             Assert.Contains("SUM(Orders[Total])", saved);
         }
 
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
         public void AReferenceSpelledWithCharacterReferencesGoesThroughTheModel() {
             // The worksheet spells the column in the formula with a character reference, so its bytes never hold the name.
             byte[] source = RewriteWorksheet(CreateWorkbook(structuredReference: true), xml => xml.Replace("Orders[Amount]", "Orders[&#65;mount]"));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out string saved);
             Assert.Contains("SUM(Orders[Total])", saved);
         }
 
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
         public void AReferenceInAUtf16WorksheetGoesThroughTheModel() {
             byte[] source = RewriteWorksheet(CreateWorkbook(structuredReference: true),
                 xml => xml.Replace("encoding=\"utf-8\"", "encoding=\"utf-16\""), new System.Text.UnicodeEncoding(bigEndian: false, byteOrderMark: true));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out string saved);
             Assert.Contains("SUM(Orders[Total])", saved);
         }
 
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             byte[] source = RewriteWorksheet(CreateWorkbook(latinSheet: true),
                 xml => "<?xml version=\"1.0\"" + new string(' ', padding) + " encoding=\"ISO-8859-1\"?><!-- Café -->" + Regex.Replace(xml, "^\\s*<\\?xml[^>]*\\?>", string.Empty),
                 System.Text.Encoding.GetEncoding("ISO-8859-1"), "sheet2.xml");
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out string saved);
             Assert.Contains("Orders|B2:D4|1:Customer,2:Total,3:Paid", saved);
         }
 
@@ -106,15 +106,15 @@ namespace OfficeIMO.Tests {
         public void RenamingAColumnAgainAfterReusingANameGoesThroughTheModel() =>
             // The first rename is recorded; the later ones reuse its name and are left to the model.
             AssertSavesAsTheModel(CreateWorkbook(), sheet => {
-                sheet.Cell(2, 3).SetValue("Temporary");
-                sheet.Cell(2, 3).SetValue("Cost");
-                sheet.Cell(2, 4).SetValue("Temporary");
+                sheet.Cell(2, 3).Value("Temporary");
+                sheet.Cell(2, 3).Value("Cost");
+                sheet.Cell(2, 4).Value("Temporary");
             }, expectOwned: false, out _);
 
         [Fact]
         public void ARenameOfAColumnHoldingAnEscapedAtSignGoesThroughTheModel() {
             byte[] source = CreateWorkbook(structuredReference: true, amount: "Amount@Home");
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out string saved);
             Assert.Contains("SUM(Orders[Total])", saved);
         }
 
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             foreach (bool openSdkFirst in new[] { true, false }) {
                 using var document = ExcelDocument.Load(new MemoryStream(source));
                 if (openSdkFirst) document.OpenDeferredPackage("comparison");
-                Assert.ThrowsAny<ArgumentException>(() => document.Sheets[0].Cell(2, 2).SetValue("Client"));
+                Assert.ThrowsAny<ArgumentException>(() => document.Sheets[0].Cell(2, 2).Value("Client"));
             }
         }
 
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
             // A bold item after the plain one holds the same text as the header D2.
             byte[] source = RewritePart(CreateWorkbook(), "xl/sharedStrings.xml",
                 xml => xml.Replace("</x:sst>", "<x:si><x:r><x:rPr><x:b/></x:rPr><x:t>Paid</x:t></x:r></x:si></x:sst>"));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: true, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: true, out string saved);
             Assert.Contains("D2 s#2 Paid", saved);
         }
 
@@ -144,25 +144,25 @@ namespace OfficeIMO.Tests {
         [InlineData(4, "Paid")]
         public void AHeaderBreakingAcrossLinesGoesThroughTheModel(int column, string name) =>
             // The model wraps the header cell, and a stored line break can differ from the one the reader returns.
-            AssertSavesAsTheModel(CreateWorkbook(paid: "Paid\nOn"), sheet => sheet.Cell(2, column).SetValue(name), expectOwned: false, out _);
+            AssertSavesAsTheModel(CreateWorkbook(paid: "Paid\nOn"), sheet => sheet.Cell(2, column).Value(name), expectOwned: false, out _);
 
         [Fact]
         public void AHeaderNamingAMissingSharedStringGoesThroughTheModel() {
             byte[] source = RewriteWorksheet(CreateWorkbook(), xml => Regex.Replace(xml, "(<c r=\"D2\"[^>]*><v>)\\d+", "${1}2147483647"));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out _);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out _);
         }
 
         [Fact]
         public void AFilterNotCoveringTheTableGoesThroughTheModel() {
             byte[] source = RewritePart(CreateWorkbook(), "xl/tables/table1.xml", xml => Regex.Replace(xml, "(autoFilter ref=\")B2:D4", "${1}B2:C4"));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out string saved);
             Assert.Contains("filter B2:D4", saved);
         }
 
         [Fact]
         public void AnInlineHeaderSplitByACDataSectionGoesThroughTheModel() {
             byte[] source = RewriteWorksheet(CreateWorkbook(inlineHeader: true), xml => Regex.Replace(xml, "(<(?:x:)?t>)Paid(</(?:x:)?t>)", "${1}Pa<![CDATA[id]]>${2}"));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out _);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out _);
         }
 
         [Theory]
@@ -170,20 +170,20 @@ namespace OfficeIMO.Tests {
         [InlineData("<!-- <tablePart/> -->")]
         public void AWorksheetThatDoesNotListItsTableWritesThePlainCell(string replacement) {
             byte[] source = RewriteWorksheet(CreateWorkbook(), xml => Regex.Replace(xml, "<tableParts.*?</tableParts>", replacement));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out string saved);
             Assert.Contains("1:Customer,2:Amount,3:Paid", saved);
         }
 
         [Fact]
         public void ASharedStringHeaderSplitByACDataSectionGoesThroughTheModel() {
             byte[] source = RewritePart(CreateWorkbook(), "xl/sharedStrings.xml", xml => Regex.Replace(xml, "(<(?:x:)?t>)Paid(</(?:x:)?t>)", "${1}Pa<![CDATA[id]]>${2}"));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Total"), expectOwned: false, out _);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Total"), expectOwned: false, out _);
         }
 
         [Fact]
         public void AStaleColumnCountGoesThroughTheModel() {
             byte[] source = RewritePart(CreateWorkbook(), "xl/tables/table1.xml", xml => Regex.Replace(xml, "(tableColumns count=\")3", "${1}2"));
-            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).SetValue("Amount"), expectOwned: false, out string saved);
+            AssertSavesAsTheModel(source, sheet => sheet.Cell(2, 3).Value("Amount"), expectOwned: false, out string saved);
             Assert.Contains("count=3", saved);
         }
 
@@ -257,18 +257,18 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(2, 2).SetValue("Customer");
-                data.Cell(2, 3).SetValue(amount);
-                data.Cell(2, 4).SetValue(paid);
-                data.Cell(3, 2).SetValue("Ann");
-                data.Cell(3, 3).SetValue(10d);
-                data.Cell(3, 4).SetValue(true);
-                data.Cell(4, 2).SetValue("Bob");
-                data.Cell(4, 3).SetValue(20d);
-                data.Cell(4, 4).SetValue(false);
+                data.Cell(2, 2).Value("Customer");
+                data.Cell(2, 3).Value(amount);
+                data.Cell(2, 4).Value(paid);
+                data.Cell(3, 2).Value("Ann");
+                data.Cell(3, 3).Value(10d);
+                data.Cell(3, 4).Value(true);
+                data.Cell(4, 2).Value("Bob");
+                data.Cell(4, 3).Value(20d);
+                data.Cell(4, 4).Value(false);
                 data.AddTable("B2:D4", hasHeader: true, name: "Orders", style: ExcelTableStyle.TableStyleLight9);
-                data.Cell(7, 2).SetFormula(structuredReference ? "SUM(Orders[" + amount.Replace("@", "'@") + "])" : "SUM(C3:C4)");
-                if (latinSheet) document.AddSheet("Notes").Cell(1, 1).SetValue("Notes");
+                data.Cell(7, 2).Formula(structuredReference ? "SUM(Orders[" + amount.Replace("@", "'@") + "])" : "SUM(C3:C4)");
+                if (latinSheet) document.AddSheet("Notes").Cell(1, 1).Value("Notes");
                 document.Save();
             }
             if (!addCalculationChain && !numericHeader && !inlineHeader) return stream.ToArray();

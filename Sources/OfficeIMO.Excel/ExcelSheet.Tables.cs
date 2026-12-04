@@ -87,7 +87,8 @@ namespace OfficeIMO.Excel {
         /// <param name="showLastColumn">Optional last-column emphasis flag.</param>
         /// <param name="showRowStripes">Optional row stripe flag.</param>
         /// <param name="showColumnStripes">Optional column stripe flag.</param>
-        public void SetTableStyle(
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetTableStyle(
             string tableOrRange,
             ExcelTableStyle style,
             bool? showFirstColumn = null,

@@ -24,14 +24,14 @@ public partial class Excel {
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Styled" })) {
             ExcelSheet sheet = document.Sheets[0];
             sheet.Cell(1, 1)
-                .SetValue("StyledCell")
-                .SetFontFamily("Consolas")
-                .SetBold()
-                .SetItalic()
-                .SetUnderline()
-                .SetColor(global::OfficeIMO.OfficeColor.Parse("112233"))
-                .SetFillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
-            sheet.Cell(1, 2).SetValue("PlainCell");
+                .Value("StyledCell")
+                .FontFamily("Consolas")
+                .Bold()
+                .Italic()
+                .Underline()
+                .Color(global::OfficeIMO.OfficeColor.Parse("112233"))
+                .FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
+            sheet.Cell(1, 2).Value("PlainCell");
 
             ExcelCellStyleInfo style = sheet.Cell(1, 1).GetStyle();
             Assert.True(style.Bold);
@@ -66,8 +66,8 @@ public partial class Excel {
     public void SaveAsPdf_ExcelWorkbook_ReportsAccountingUnderlineApproximationOncePerSheet() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Accounting");
-        sheet.Cell(1, 1).SetValue("Single").SetUnderline(ExcelUnderlineStyle.SingleAccounting);
-        sheet.Cell(2, 1).SetValue("Double").SetUnderline(ExcelUnderlineStyle.DoubleAccounting);
+        sheet.Cell(1, 1).Value("Single").Underline(ExcelUnderlineStyle.SingleAccounting);
+        sheet.Cell(2, 1).Value("Double").Underline(ExcelUnderlineStyle.DoubleAccounting);
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
@@ -88,8 +88,8 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Fonts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("ArialCell").SetFontFamily("Arial");
-            sheet.Cell(1, 2).SetValue("PlainCell");
+            sheet.Cell(1, 1).Value("ArialCell").FontFamily("Arial");
+            sheet.Cell(1, 2).Value("PlainCell");
             document.Save();
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -117,8 +117,8 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Fonts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("FirstSerif").SetFontFamily("Times New Roman");
-            sheet.Cell(1, 2).SetValue("SecondSerif").SetFontFamily("Georgia");
+            sheet.Cell(1, 1).Value("FirstSerif").FontFamily("Times New Roman");
+            sheet.Cell(1, 2).Value("SecondSerif").FontFamily("Georgia");
             document.Save();
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -148,8 +148,8 @@ public partial class Excel {
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Fonts" })) {
             document.Sheets[0]
                 .Cell(1, 1)
-                .SetValue("Unavailable font marker")
-                .SetFontFamily(unavailableFamily);
+                .Value("Unavailable font marker")
+                .FontFamily(unavailableFamily);
             document.Save();
 
             result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
@@ -174,8 +174,8 @@ public partial class Excel {
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Fonts" })) {
             document.Sheets[0]
                 .Cell(1, 1)
-                .SetValue("Portable font marker")
-                .SetFontFamily("Arial");
+                .Value("Portable font marker")
+                .FontFamily("Arial");
             document.Save();
 
             result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
@@ -202,7 +202,7 @@ public partial class Excel {
         PdfCore.PdfDocumentConversionResult result;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Fonts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("AB");
+            sheet.Cell(1, 1).Value("AB");
             document.Save();
 
             ExcelCellStyleInfo inheritedStyle = sheet.Cell(1, 1).GetStyle();
@@ -244,8 +244,8 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Fonts" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("StyledSerif").SetFontFamily("Georgia");
-            sheet.Cell(1, 2).SetValue("DefaultSerif");
+            sheet.Cell(1, 1).Value("StyledSerif").FontFamily("Georgia");
+            sheet.Cell(1, 2).Value("DefaultSerif");
             document.Save();
 
             bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -280,10 +280,10 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Conditional" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Score");
-            sheet.Cell(2, 1).SetValue(0);
-            sheet.Cell(3, 1).SetValue(50);
-            sheet.Cell(4, 1).SetValue(100);
+            sheet.Cell(1, 1).Value("Score");
+            sheet.Cell(2, 1).Value(0);
+            sheet.Cell(3, 1).Value(50);
+            sheet.Cell(4, 1).Value(100);
             sheet.Range("A2:A4").ConditionalFormat().ColorScale(global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF), global::OfficeIMO.OfficeColor.FromRgba(0x00, 0xFF, 0x00, 0xFF));
 
             ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules("A2:A4"));
@@ -331,10 +331,10 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Conditional" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Score");
-            sheet.Cell(2, 1).SetValue(0);
-            sheet.Cell(3, 1).SetValue(50);
-            sheet.Cell(4, 1).SetValue(100);
+            sheet.Cell(1, 1).Value("Score");
+            sheet.Cell(2, 1).Value(0);
+            sheet.Cell(3, 1).Value(50);
+            sheet.Cell(4, 1).Value(100);
             sheet.Range("A2:A4").ConditionalFormat().DataBar(global::OfficeIMO.OfficeColor.FromRgba(0x5B, 0x9B, 0xD5, 0xFF));
 
             ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules("A2:A4"));
@@ -370,10 +370,10 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Conditional" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Delta");
-            sheet.Cell(2, 1).SetValue(-100);
-            sheet.Cell(3, 1).SetValue(0);
-            sheet.Cell(4, 1).SetValue(100);
+            sheet.Cell(1, 1).Value("Delta");
+            sheet.Cell(2, 1).Value(-100);
+            sheet.Cell(3, 1).Value(0);
+            sheet.Cell(4, 1).Value(100);
             sheet.Range("A2:A4").ConditionalFormat().DataBar(global::OfficeIMO.OfficeColor.FromRgba(0x5B, 0x9B, 0xD5, 0xFF));
             document.Save();
 
@@ -405,10 +405,10 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Conditional" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Score");
-            sheet.Cell(2, 1).SetValue(0);
-            sheet.Cell(3, 1).SetValue(50);
-            sheet.Cell(4, 1).SetValue(100);
+            sheet.Cell(1, 1).Value("Score");
+            sheet.Cell(2, 1).Value(0);
+            sheet.Cell(3, 1).Value(50);
+            sheet.Cell(4, 1).Value(100);
             sheet.Range("A2:A4").ConditionalFormat().IconSet(ExcelIconSet.ThreeTrafficLights1, showValue: true, reverseIconOrder: false);
 
             ExcelConditionalFormattingInfo rule = Assert.Single(sheet.GetConditionalFormattingRules("A2:A4"));
@@ -453,13 +453,13 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "StyleLayout" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Label");
-            sheet.Cell(1, 2).SetValue("ZZ");
-            sheet.Cell(2, 1).SetValue("Reference");
-            sheet.Cell(2, 2).SetValue("LeftInColumn");
-            sheet.Cell(1, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
-            sheet.Cell(1, 2).SetVerticalAlignment(ExcelVerticalAlignment.Bottom);
-            sheet.Cell(1, 2).SetBorder(ExcelBorderStyle.Medium, global::OfficeIMO.OfficeColor.Parse("445566"));
+            sheet.Cell(1, 1).Value("Label");
+            sheet.Cell(1, 2).Value("ZZ");
+            sheet.Cell(2, 1).Value("Reference");
+            sheet.Cell(2, 2).Value("LeftInColumn");
+            sheet.Cell(1, 2).HorizontalAlignment(ExcelHorizontalAlignment.Right);
+            sheet.Cell(1, 2).VerticalAlignment(ExcelVerticalAlignment.Bottom);
+            sheet.Cell(1, 2).Border(ExcelBorderStyle.Medium, global::OfficeIMO.OfficeColor.Parse("445566"));
 
             ExcelCellStyleInfo style = sheet.Cell(1, 2).GetStyle();
             Assert.Equal("right", style.HorizontalAlignment);
@@ -500,12 +500,12 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "BorderStyles" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Dashed");
-            sheet.Cell(1, 2).SetValue("Dotted");
-            sheet.Cell(1, 3).SetValue("DashDot");
-            sheet.Cell(1, 1).SetBorder(ExcelBorderStyle.Dashed, global::OfficeIMO.OfficeColor.Parse("123456"));
-            sheet.Cell(1, 2).SetBorder(ExcelBorderStyle.Dotted, global::OfficeIMO.OfficeColor.Parse("654321"));
-            sheet.Cell(1, 3).SetBorder(ExcelBorderStyle.MediumDashDot, global::OfficeIMO.OfficeColor.Parse("445566"));
+            sheet.Cell(1, 1).Value("Dashed");
+            sheet.Cell(1, 2).Value("Dotted");
+            sheet.Cell(1, 3).Value("DashDot");
+            sheet.Cell(1, 1).Border(ExcelBorderStyle.Dashed, global::OfficeIMO.OfficeColor.Parse("123456"));
+            sheet.Cell(1, 2).Border(ExcelBorderStyle.Dotted, global::OfficeIMO.OfficeColor.Parse("654321"));
+            sheet.Cell(1, 3).Border(ExcelBorderStyle.MediumDashDot, global::OfficeIMO.OfficeColor.Parse("445566"));
 
             Assert.Equal("dashed", sheet.Cell(1, 1).GetStyle().Border!.Left!.Style);
             Assert.Equal("dotted", sheet.Cell(1, 2).GetStyle().Border!.Left!.Style);
@@ -542,10 +542,10 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "BorderStyles" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Double");
-            sheet.Cell(1, 2).SetValue("Diagonal");
-            sheet.Cell(1, 1).SetBorder(ExcelBorderStyle.Double, global::OfficeIMO.OfficeColor.Parse("123456"));
-            sheet.Cell(1, 2).SetDiagonalBorder(ExcelBorderStyle.Double, global::OfficeIMO.OfficeColor.Parse("654321"), diagonalUp: true, diagonalDown: true);
+            sheet.Cell(1, 1).Value("Double");
+            sheet.Cell(1, 2).Value("Diagonal");
+            sheet.Cell(1, 1).Border(ExcelBorderStyle.Double, global::OfficeIMO.OfficeColor.Parse("123456"));
+            sheet.Cell(1, 2).DiagonalBorder(ExcelBorderStyle.Double, global::OfficeIMO.OfficeColor.Parse("654321"), diagonalUp: true, diagonalDown: true);
 
             ExcelCellStyleInfo doubleStyle = sheet.Cell(1, 1).GetStyle();
             Assert.Equal("double", doubleStyle.Border!.Top!.Style);
@@ -584,20 +584,20 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Formats" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Kind");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Currency");
-            sheet.Cell(2, 2).SetValue(1234.5).SetNumberFormat("\"$\"#,##0.00");
-            sheet.Cell(3, 1).SetValue("Percent");
-            sheet.Cell(3, 2).SetValue(0.257).SetNumberFormat("0.0%");
-            sheet.Cell(4, 1).SetValue("Date");
-            sheet.Cell(4, 2).SetValue(new DateTime(2026, 1, 15)).SetNumberFormat("yyyy-mm-dd");
-            sheet.Cell(5, 1).SetValue("Minutes");
-            sheet.Cell(5, 2).SetValue(new DateTime(2026, 1, 15, 0, 30, 5)).SetNumberFormat("mm:ss");
-            sheet.Cell(6, 1).SetValue("Negative");
-            sheet.Cell(6, 2).SetValue(-1234).SetNumberFormat("#,##0;(#,##0)");
-            sheet.Cell(7, 1).SetValue("Zero");
-            sheet.Cell(7, 2).SetValue(0).SetNumberFormat("#,##0;(#,##0);-");
+            sheet.Cell(1, 1).Value("Kind");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Currency");
+            sheet.Cell(2, 2).Value(1234.5).NumberFormat("\"$\"#,##0.00");
+            sheet.Cell(3, 1).Value("Percent");
+            sheet.Cell(3, 2).Value(0.257).NumberFormat("0.0%");
+            sheet.Cell(4, 1).Value("Date");
+            sheet.Cell(4, 2).Value(new DateTime(2026, 1, 15)).NumberFormat("yyyy-mm-dd");
+            sheet.Cell(5, 1).Value("Minutes");
+            sheet.Cell(5, 2).Value(new DateTime(2026, 1, 15, 0, 30, 5)).NumberFormat("mm:ss");
+            sheet.Cell(6, 1).Value("Negative");
+            sheet.Cell(6, 2).Value(-1234).NumberFormat("#,##0;(#,##0)");
+            sheet.Cell(7, 1).Value("Zero");
+            sheet.Cell(7, 2).Value(0).NumberFormat("#,##0;(#,##0);-");
             // Wide enough that Excel would show each value rather than "####".
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
 
@@ -642,12 +642,12 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Formats" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Kind");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("ManySections");
-            sheet.Cell(2, 2).SetValue(1234).SetNumberFormat("#,##0" + extraSections);
-            sheet.Cell(3, 1).SetValue("QuotedSectionSeparator");
-            sheet.Cell(3, 2).SetValue(-12).SetNumberFormat("0;\"minus;literal\"0" + extraSections);
+            sheet.Cell(1, 1).Value("Kind");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("ManySections");
+            sheet.Cell(2, 2).Value(1234).NumberFormat("#,##0" + extraSections);
+            sheet.Cell(3, 1).Value("QuotedSectionSeparator");
+            sheet.Cell(3, 2).Value(-12).NumberFormat("0;\"minus;literal\"0" + extraSections);
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(24));
 
             document.Save();
@@ -676,14 +676,14 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Formats" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Kind");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Elapsed");
-            sheet.Cell(2, 2).SetValue(1.5).SetNumberFormat("[h]:mm");
-            sheet.Cell(3, 1).SetValue("Units");
-            sheet.Cell(3, 2).SetValue(12).SetNumberFormat("0 \"kg\"");
-            sheet.Cell(4, 1).SetValue("Elapsed units");
-            sheet.Cell(4, 2).SetValue(1.5).SetNumberFormat("[h] \"hours\"");
+            sheet.Cell(1, 1).Value("Kind");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Elapsed");
+            sheet.Cell(2, 2).Value(1.5).NumberFormat("[h]:mm");
+            sheet.Cell(3, 1).Value("Units");
+            sheet.Cell(3, 2).Value(12).NumberFormat("0 \"kg\"");
+            sheet.Cell(4, 1).Value("Elapsed units");
+            sheet.Cell(4, 2).Value(1.5).NumberFormat("[h] \"hours\"");
 
             document.Save();
 

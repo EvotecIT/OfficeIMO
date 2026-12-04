@@ -67,11 +67,11 @@ namespace OfficeIMO.Tests {
         public void Test_TableResize_RemapSortRangesAndRequestsFullCalculation() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(1, 1).SetValue("A");
-            sourceSheet.Cell(1, 2).SetValue("B");
-            sourceSheet.Cell(2, 1).SetValue(1);
-            sourceSheet.Cell(2, 2).SetValue(2);
-            sourceSheet.Cell(1, 4).SetFormula("SUM(Sales[A])");
+            sourceSheet.Cell(1, 1).Value("A");
+            sourceSheet.Cell(1, 2).Value("B");
+            sourceSheet.Cell(2, 1).Value(1);
+            sourceSheet.Cell(2, 2).Value(2);
+            sourceSheet.Cell(1, 4).Formula("SUM(Sales[A])");
             sourceSheet.AddTable("A1:B2", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 Table table = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts).Table!;
@@ -190,7 +190,7 @@ namespace OfficeIMO.Tests {
                 byte[] imageBytes = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                 using (var document = ExcelDocument.Create(path)) {
                     ExcelSheet sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetValue("Move");
+                    sheet.Cell(1, 1).Value("Move");
                     sheet.AddImage(1, 1, imageBytes, new OfficeIMO.Excel.ExcelImageOptions {
                         ContentType = "image/png",
                         Width = OfficeIMO.OfficeLength.Pixels(16),

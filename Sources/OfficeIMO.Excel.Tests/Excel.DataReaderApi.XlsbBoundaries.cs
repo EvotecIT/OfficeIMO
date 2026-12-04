@@ -14,7 +14,7 @@ public partial class Excel {
         string path = Path.Combine(Path.GetTempPath(), $"OfficeIMO.Excel.XlsbEntryCount.{Guid.NewGuid():N}.xlsb");
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 File.WriteAllBytes(path, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             }
             int entries = OfficePackageSecurityOptions.SecureDefaults.MaxPartCount;
@@ -496,11 +496,11 @@ public partial class Excel {
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet first = document.AddSheet("First");
-                first.Cell(1, 1).SetValue("Value");
-                first.Cell(2, 1).SetValue("Ready");
+                first.Cell(1, 1).Value("Value");
+                first.Cell(2, 1).Value("Ready");
                 ExcelSheet second = document.AddSheet("Second");
-                second.Cell(1, 1).SetValue("Value");
-                second.Cell(2, 1).SetValue("Never delivered");
+                second.Cell(1, 1).Value("Value");
+                second.Cell(2, 1).Value("Never delivered");
                 File.WriteAllBytes(path, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             }
             TruncateFirstXlsbCellRecordPayload(
@@ -530,11 +530,11 @@ public partial class Excel {
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet first = document.AddSheet("First");
-                first.Cell(1, 1).SetValue("Value");
-                first.Cell(2, 1).SetValue("Ready");
+                first.Cell(1, 1).Value("Value");
+                first.Cell(2, 1).Value("Ready");
                 ExcelSheet second = document.AddSheet("Second");
-                second.Cell(1, 1).SetValue("Value");
-                second.Cell(2, 1).SetValue("Never delivered");
+                second.Cell(1, 1).Value("Value");
+                second.Cell(2, 1).Value("Never delivered");
                 File.WriteAllBytes(path, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             }
             ReplaceFirstXlsbDataCellStyleIndex(
@@ -564,11 +564,11 @@ public partial class Excel {
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet first = document.AddSheet("First");
-                first.Cell(1, 1).SetValue("Value");
-                first.Cell(2, 1).SetValue("Ready");
+                first.Cell(1, 1).Value("Value");
+                first.Cell(2, 1).Value("Ready");
                 ExcelSheet second = document.AddSheet("Second");
-                second.Cell(1, 1).SetValue("Value");
-                second.Cell(2, 1).SetFormula("1+1");
+                second.Cell(1, 1).Value("Value");
+                second.Cell(2, 1).Formula("1+1");
                 File.WriteAllBytes(path, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             }
 
@@ -596,11 +596,11 @@ public partial class Excel {
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet first = document.AddSheet("First");
-                first.Cell(1, 1).SetValue("Value");
-                first.Cell(2, 1).SetValue("Ready");
+                first.Cell(1, 1).Value("Value");
+                first.Cell(2, 1).Value("Ready");
                 ExcelSheet second = document.AddSheet("Second");
-                second.Cell(1, 1).SetValue("Value");
-                second.Cell(2, 1).SetValue("Never delivered");
+                second.Cell(1, 1).Value("Value");
+                second.Cell(2, 1).Value("Never delivered");
                 File.WriteAllBytes(path, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             }
             DuplicateFirstXlsbRecord(

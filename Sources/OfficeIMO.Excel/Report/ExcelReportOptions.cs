@@ -1,6 +1,7 @@
 namespace OfficeIMO.Excel;
 
 /// <summary>Controls the identity, spacing and optional fill overrides of worksheet report blocks.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelReportOptions {
     /// <summary>Gets or sets the theme used by report content.</summary>
     public OfficeTheme Theme { get; set; } = OfficeTheme.Default;

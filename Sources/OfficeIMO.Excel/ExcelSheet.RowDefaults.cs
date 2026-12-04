@@ -38,7 +38,8 @@ namespace OfficeIMO.Excel {
         /// <param name="height">Default row height. Excel supports physical heights up to 409 points.</param>
         /// <param name="hidden">Whether empty rows should be hidden by default.</param>
         /// <param name="save">Whether to save the worksheet XML immediately.</param>
-        public void SetDefaultRowHeight(ExcelColumnWidth height, bool hidden = false, bool save = true) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetDefaultRowHeight(ExcelColumnWidth height, bool hidden = false, bool save = true) =>
             SetDefaultRowHeightCore(height.ToRowPoints(this), hidden, save, roundToHundredths: true);
 
         /// <summary>Retains native imported height zero independently of the hidden default.</summary>
@@ -78,7 +79,8 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="width">Default column width. Excel supports resolved widths up to 255 character units.</param>
         /// <param name="save">Whether to save the worksheet XML immediately.</param>
-        public void SetDefaultColumnWidth(ExcelColumnWidth width, bool save = true) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetDefaultColumnWidth(ExcelColumnWidth width, bool save = true) =>
             SetDefaultColumnWidthCore(width.ToCharacters(this), save, roundToHundredths: true);
 
         internal void SetDefaultColumnWidthExact(double width, bool save = true) =>

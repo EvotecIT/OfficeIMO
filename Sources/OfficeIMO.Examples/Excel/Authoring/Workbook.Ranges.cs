@@ -25,8 +25,8 @@ namespace OfficeIMO.Examples.Excel
                     var sheet1 = document.AddSheet("Data");
 
                     var range3 = sheet1.Range("A1:B2");
-                    range3.SetValues(values);
-                    range3.SetNumberFormat("@");
+                    range3.Values(values);
+                    range3.NumberFormat("@");
                     document.Save();
                 }
 

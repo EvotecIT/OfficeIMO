@@ -16,18 +16,18 @@ namespace OfficeIMO.Tests {
                     ExcelSheet north = document.AddSheet("North");
                     ExcelSheet south = document.AddSheet("South");
 
-                    north.Cell(1, 1).SetValue(99d);
-                    north.Cell(1, 2).SetValue(10d);
-                    south.Cell(1, 2).SetValue(20d);
+                    north.Cell(1, 1).Value(99d);
+                    north.Cell(1, 2).Value(10d);
+                    south.Cell(1, 2).Value(20d);
 
                     document.SetNamedRange("LocalRate", "'North'!A1", save: false);
                     document.SetNamedRange("LocalRate", "B1", north, save: false);
                     document.SetNamedRange("LocalRate", "B1", south, save: false);
 
-                    north.Cell(2, 1).SetValue(11d);
-                    north.Cell(2, 1).SetFormula("LocalRate+1");
-                    south.Cell(2, 1).SetValue(21d);
-                    south.Cell(2, 1).SetFormula("LocalRate+1");
+                    north.Cell(2, 1).Value(11d);
+                    north.Cell(2, 1).Formula("LocalRate+1");
+                    south.Cell(2, 1).Value(21d);
+                    south.Cell(2, 1).Formula("LocalRate+1");
 
                     document.Save(xlsOutputPath);
                 }
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet data = document.AddSheet("Data");
-                    data.Cell(1, 1).SetValue(41d);
+                    data.Cell(1, 1).Value(41d);
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                         DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
@@ -111,9 +111,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet data = document.AddSheet("Data");
-                    data.Cell(1, 1).SetValue(41d);
-                    data.Cell(2, 1).SetValue(43d);
-                    data.Cell(2, 1).SetFormula("AdjustedAnswer+1");
+                    data.Cell(1, 1).Value(41d);
+                    data.Cell(2, 1).Value(43d);
+                    data.Cell(2, 1).Formula("AdjustedAnswer+1");
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                         DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
@@ -170,12 +170,12 @@ namespace OfficeIMO.Tests {
                     ExcelSheet first = document.AddSheet("Region 1");
                     ExcelSheet second = document.AddSheet("Region 2");
 
-                    first.Cell(1, 1).SetValue(10d);
-                    first.Cell(2, 1).SetValue(20d);
-                    second.Cell(1, 1).SetValue(30d);
-                    second.Cell(2, 1).SetValue(40d);
-                    summary.Cell(1, 1).SetValue(100d);
-                    summary.Cell(1, 1).SetFormula("RegionTotal");
+                    first.Cell(1, 1).Value(10d);
+                    first.Cell(2, 1).Value(20d);
+                    second.Cell(1, 1).Value(30d);
+                    second.Cell(2, 1).Value(40d);
+                    summary.Cell(1, 1).Value(100d);
+                    summary.Cell(1, 1).Formula("RegionTotal");
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                         DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Names");
-                    sheet.Cell(1, 1).SetValue("External workbook");
+                    sheet.Cell(1, 1).Value("External workbook");
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                         DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
                         names.Append(new DefinedName {
@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Names");
-                    sheet.Cell(1, 1).SetValue("External name");
+                    sheet.Cell(1, 1).Value("External name");
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                         DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
                         names.Append(new DefinedName {
@@ -307,8 +307,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ExternalNames");
-                    sheet.Cell(1, 1).SetValue(0.25d);
-                    sheet.Cell(1, 1).SetFormula("'[Budget.xls]Feb'!TaxRate");
+                    sheet.Cell(1, 1).Value(0.25d);
+                    sheet.Cell(1, 1).Formula("'[Budget.xls]Feb'!TaxRate");
 
                     document.Save(xlsOutputPath);
                 }
@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Names");
-                    sheet.Cell(1, 1).SetValue("Scoped external name");
+                    sheet.Cell(1, 1).Value("Scoped external name");
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package => {
                         DefinedNames names = package.WorkbookPart!.Workbook.DefinedNames ??= new DefinedNames();
                         names.Append(new DefinedName {
@@ -389,7 +389,7 @@ namespace OfficeIMO.Tests {
             string longLiteral = "\"" + new string('A', 255) + "\"";
             string formula = string.Join("&", Enumerable.Repeat(longLiteral, 260));
             AssertNativeXlsSaveNotSupportedAfterSheetEdit("defined-name formula payload lengths outside BIFF8 limits",
-                sheet => sheet.Cell(1, 1).SetValue("Oversized defined-name formula"),
+                sheet => sheet.Cell(1, 1).Value("Oversized defined-name formula"),
                 worksheetPart => {
                     DocumentFormat.OpenXml.Packaging.WorkbookPart workbookPart = ((DocumentFormat.OpenXml.Packaging.SpreadsheetDocument)worksheetPart.OpenXmlPackage).WorkbookPart!;
                     DefinedNames names = workbookPart.Workbook.DefinedNames ??= new DefinedNames();

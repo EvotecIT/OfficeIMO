@@ -67,8 +67,8 @@ public sealed class ProjectReportWorkflowTests {
     [Fact]
     public void ExcelIntegralDecimalScaleIsNormalizedBeforeIdentityImport() {
         using var workbook = ExcelDocument.Create(); var sheet = workbook.AddSheet("Tasks");
-        sheet.Cell(1, 1).SetValue("Uid"); sheet.Cell(1, 2).SetValue("Name");
-        sheet.Cell(2, 1).SetValue(1.0m); sheet.Cell(2, 2).SetValue("Task");
+        sheet.Cell(1, 1).Value("Uid"); sheet.Cell(1, 2).Value("Name");
+        sheet.Cell(2, 1).Value(1.0m); sheet.Cell(2, 2).Value("Task");
         Assert.True(sheet.TryGetCellValueSnapshot(2, 1, out var raw)); Assert.Equal("1.0", raw!.RawValue);
         var table = ProjectDataWorkflow.ReadExcel(sheet, 1, 2);
         var mapped = new ProjectMappedTable(ProjectDataKind.Tasks, table, new[] { ProjectDataField.Uid, ProjectDataField.Name }.Select(f => new ProjectDataColumn(f, f.ToString())));
@@ -83,8 +83,8 @@ public sealed class ProjectReportWorkflowTests {
     public void NativeExcelNumbersNormalizeWithoutLosingPrecision(double number, string expected) {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Tasks");
-        sheet.Cell(1, 1).SetValue("Uid"); sheet.Cell(1, 2).SetValue("Name");
-        sheet.Cell(2, 1).SetValue(number); sheet.Cell(2, 2).SetValue("Task");
+        sheet.Cell(1, 1).Value("Uid"); sheet.Cell(1, 2).Value("Name");
+        sheet.Cell(2, 1).Value(number); sheet.Cell(2, 2).Value("Task");
         var table = ProjectDataWorkflow.ReadExcel(sheet, 1, 2);
         Assert.Equal(expected, table.Rows[0][0]);
         var mapped = new ProjectMappedTable(ProjectDataKind.Tasks, table, new[] { ProjectDataField.Uid, ProjectDataField.Name }.Select(f => new ProjectDataColumn(f, f.ToString())));
@@ -97,7 +97,7 @@ public sealed class ProjectReportWorkflowTests {
     [InlineData(-1e-29)]
     public void NativeExcelNumbersRejectDecimalUnderflow(double number) {
         using var workbook = ExcelDocument.Create(); var sheet = workbook.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Cost"); sheet.Cell(2, 1).SetValue(number);
+        sheet.Cell(1, 1).Value("Cost"); sheet.Cell(2, 1).Value(number);
         Assert.Throws<InvalidDataException>(() => ProjectDataWorkflow.ReadExcel(sheet, 1, 1));
     }
 

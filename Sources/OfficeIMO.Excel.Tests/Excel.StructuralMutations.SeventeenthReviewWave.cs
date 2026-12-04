@@ -9,14 +9,14 @@ namespace OfficeIMO.Tests {
         public void Test_TableRename_RewritesStableAndDisplayNameAliases() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
-            authored.Cell(1, 1).SetValue("Amount");
-            authored.Cell(2, 1).SetValue(10);
+            authored.Cell(1, 1).Value("Amount");
+            authored.Cell(2, 1).Value(10);
             authored.AddTable("A1:A2", true, "Internal", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using var document = EditSheetPartAndLoad(created, "Data", part =>
                 Assert.Single(part.TableDefinitionParts).Table!.DisplayName = "Sales");
             ExcelSheet sheet = document["Data"];
-            sheet.Cell(4, 1).SetFormula("SUM(Internal[Amount])");
-            sheet.Cell(5, 1).SetFormula("SUM(Sales[Amount])");
+            sheet.Cell(4, 1).Formula("SUM(Internal[Amount])");
+            sheet.Cell(5, 1).Formula("SUM(Sales[Amount])");
 
             Assert.Equal("Orders", sheet.RenameTable("Sales", "Orders"));
 
@@ -32,8 +32,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaSearch_DoesNotTreatStructuredEscapeAsQuotedQualifier() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula("Table1['#Data]+SUM(A2)");
-            sheet.Cell(2, 1).SetFormula("'SUM(A1)'!B2");
+            sheet.Cell(1, 1).Formula("Table1['#Data]+SUM(A2)");
+            sheet.Cell(2, 1).Formula("'SUM(A1)'!B2");
 
             ExcelFormulaCellInfo match = Assert.Single(sheet.SearchFormulas(
                 new ExcelFormulaSearchOptions { Function = "SUM" }));
@@ -96,10 +96,10 @@ namespace OfficeIMO.Tests {
 
         private static ExcelSheet CreateCellShiftDrawingSheet(ExcelDocument document, string name) {
             ExcelSheet sheet = document.AddSheet(name);
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
             return sheet;
         }

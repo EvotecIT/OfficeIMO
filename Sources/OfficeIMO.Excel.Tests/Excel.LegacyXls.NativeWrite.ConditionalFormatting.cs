@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("MoreConditions");
                     for (int row = 1; row <= 6; row++) {
                         for (int column = 1; column <= 8; column++) {
-                            sheet.Cell(row, column).SetValue(row * column);
+                            sheet.Cell(row, column).Value(row * column);
                         }
                     }
 
@@ -103,9 +103,9 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CfStop");
-                    sheet.Cell(1, 1).SetValue(1d);
-                    sheet.Cell(2, 1).SetValue(5d);
-                    sheet.Cell(3, 1).SetValue(10d);
+                    sheet.Cell(1, 1).Value(1d);
+                    sheet.Cell(2, 1).Value(5d);
+                    sheet.Cell(3, 1).Value(10d);
 
                     sheet.Range("A1:A3").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "3", null, stopIfTrue: true);
 
@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("SingleCf");
-                    sheet.Cell(1, 1).SetValue(3d);
+                    sheet.Cell(1, 1).Value(3d);
                     sheet.Range("A1").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "1");
 
                     document.Save(xlsOutputPath);
@@ -177,13 +177,13 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CfExpressions");
-                    sheet.Cell(1, 1).SetValue("Ready");
-                    sheet.Cell(2, 1).SetValue("Blocked");
-                    sheet.Cell(3, 1).SetValue("Ready");
-                    sheet.Cell(1, 2).SetValue(string.Empty);
-                    sheet.Cell(2, 2).SetValue("Filled");
-                    sheet.Cell(1, 3).SetValue("#N/A");
-                    sheet.Cell(2, 3).SetValue("Ok");
+                    sheet.Cell(1, 1).Value("Ready");
+                    sheet.Cell(2, 1).Value("Blocked");
+                    sheet.Cell(3, 1).Value("Ready");
+                    sheet.Cell(1, 2).Value(string.Empty);
+                    sheet.Cell(2, 2).Value("Filled");
+                    sheet.Cell(1, 3).Value("#N/A");
+                    sheet.Cell(2, 3).Value("Ok");
 
                     sheet.Range("A1:A3").ConditionalFormat().Text(ExcelConditionalFormatType.ContainsText, "Ready");
                     sheet.Range("B1:B3").ConditionalFormat().Blanks();
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ExternalCf");
-                    sheet.Cell(1, 1).SetValue(5d);
+                    sheet.Cell(1, 1).Value(5d);
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
                         package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new OpenXmlConditionalFormatting(
@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ExternalCfName");
-                    sheet.Cell(1, 1).SetValue(5d);
+                    sheet.Cell(1, 1).Value(5d);
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
                         package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new OpenXmlConditionalFormatting(
@@ -306,7 +306,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("ExternalCfName");
-                    sheet.Cell(1, 1).SetValue(5d);
+                    sheet.Cell(1, 1).Value(5d);
 
                     using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
                         package.WorkbookPart!.WorksheetParts.Single().Worksheet!.Append(new OpenXmlConditionalFormatting(
@@ -349,7 +349,7 @@ namespace OfficeIMO.Tests {
             try {
                 using ExcelDocument document = ExcelDocument.Create();
                 ExcelSheet sheet = document.AddSheet("Unsupported");
-                sheet.Cell(1, 1).SetValue("Conditioned");
+                sheet.Cell(1, 1).Value("Conditioned");
                 string longLiteral = "\"" + new string('A', 255) + "\"";
                 string formula = string.Join("&", Enumerable.Repeat(longLiteral, 260));
 
@@ -381,14 +381,14 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CfAggregates");
                     for (int row = 1; row <= 5; row++) {
-                        sheet.Cell(row, 1).SetValue(row == 5 ? 2 : row);
-                        sheet.Cell(row, 2).SetValue(row);
-                        sheet.Cell(row, 3).SetValue(row * 10);
-                        sheet.Cell(row, 4).SetValue(row * 10);
-                        sheet.Cell(row, 5).SetValue(row * 10);
-                        sheet.Cell(row, 6).SetValue(row * 10);
-                        sheet.Cell(row, 7).SetValue(row * 10);
-                        sheet.Cell(row, 8).SetValue(row * 10);
+                        sheet.Cell(row, 1).Value(row == 5 ? 2 : row);
+                        sheet.Cell(row, 2).Value(row);
+                        sheet.Cell(row, 3).Value(row * 10);
+                        sheet.Cell(row, 4).Value(row * 10);
+                        sheet.Cell(row, 5).Value(row * 10);
+                        sheet.Cell(row, 6).Value(row * 10);
+                        sheet.Cell(row, 7).Value(row * 10);
+                        sheet.Cell(row, 8).Value(row * 10);
                     }
 
                     sheet.Range("A1:A5").ConditionalFormat().DuplicateValues();
@@ -445,11 +445,11 @@ namespace OfficeIMO.Tests {
                     ExcelSheet firstRegion = document.AddSheet("Region 1");
                     ExcelSheet secondRegion = document.AddSheet("Region 2");
 
-                    input.Cell(1, 1).SetValue(5d);
-                    firstRegion.Cell(1, 1).SetValue(1d);
-                    firstRegion.Cell(2, 1).SetValue(2d);
-                    secondRegion.Cell(1, 1).SetValue(3d);
-                    secondRegion.Cell(2, 1).SetValue(4d);
+                    input.Cell(1, 1).Value(5d);
+                    firstRegion.Cell(1, 1).Value(1d);
+                    firstRegion.Cell(2, 1).Value(2d);
+                    secondRegion.Cell(1, 1).Value(3d);
+                    secondRegion.Cell(2, 1).Value(4d);
 
                     document.SetNamedRange("Threshold", "'Input'!$A$1", save: false);
                     input.Range("B1:B2").ConditionalFormat().Formula("SUM(Threshold,'Region 1:Region 2'!$A$1:$A$2)>0");
@@ -484,8 +484,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CfTime");
-                    sheet.Cell(1, 1).SetValue(new DateTime(2026, 6, 27));
-                    sheet.Cell(2, 1).SetValue(new DateTime(2026, 6, 26));
+                    sheet.Cell(1, 1).Value(new DateTime(2026, 6, 27));
+                    sheet.Cell(2, 1).Value(new DateTime(2026, 6, 26));
                     sheet.Range("A1:A2").ConditionalFormat().TimePeriod(timePeriod);
 
                     document.Save(xlsOutputPath);

@@ -198,9 +198,9 @@ namespace OfficeIMO.Tests {
                 doc.AddSheet("Summary Sheet");
                 doc.AddSheet("Quote's Sheet");
 
-                main.Cell(1, 1).SetValue("Name");
-                main.Cell(2, 1).SetValue("Summary Sheet");
-                main.Cell(3, 1).SetValue("Quote's Sheet");
+                main.Cell(1, 1).Value("Name");
+                main.Cell(2, 1).Value("Summary Sheet");
+                main.Cell(3, 1).Value("Quote's Sheet");
 
                 main.LinkCellsToInternalSheets("A2:A3", text => text, targetA1: "B2", display: null, styled: false);
 
@@ -222,8 +222,8 @@ namespace OfficeIMO.Tests {
                 var main = doc.AddSheet("Main");
                 var target = doc.AddSheet("Summary??");
 
-                main.Cell(1, 1).SetValue("Name");
-                main.Cell(2, 1).SetValue("Summary??");
+                main.Cell(1, 1).Value("Name");
+                main.Cell(2, 1).Value("Summary??");
 
                 main.LinkCellsToInternalSheets("A2:A2", text => text, targetA1: "B2", display: null, styled: false);
 
@@ -243,8 +243,8 @@ namespace OfficeIMO.Tests {
                 var s = doc.AddSheet("Assets");
 
                 // Headers and one data row
-                s.Cell(1, 1).SetValue("Col1"); s.Cell(1, 2).SetValue("Col2");
-                s.Cell(2, 1).SetValue(1); s.Cell(2, 2).SetValue(2);
+                s.Cell(1, 1).Value("Col1"); s.Cell(1, 2).Value("Col2");
+                s.Cell(2, 1).Value(1); s.Cell(2, 2).Value(2);
                 s.AddTable("A1:B2", hasHeader: true, name: "T", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
 
                 // Add a tiny 1x1 PNG as drawing

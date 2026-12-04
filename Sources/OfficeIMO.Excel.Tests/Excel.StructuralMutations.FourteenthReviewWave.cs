@@ -10,9 +10,9 @@ namespace OfficeIMO.Tests {
         public void Test_TableResize_RemovesAndClampsSortConditionsOutsideShrunkenSchema() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(1, 1).SetValue("A");
-            sourceSheet.Cell(1, 2).SetValue("B");
-            sourceSheet.Cell(1, 3).SetValue("C");
+            sourceSheet.Cell(1, 1).Value("A");
+            sourceSheet.Cell(1, 2).Value("B");
+            sourceSheet.Cell(1, 3).Value("C");
             sourceSheet.AddTable("A1:C10", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using var document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 Table authored = Assert.Single(package.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts).Table!;
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
         public void Test_ColumnPlan_RejectsFormulaReferenceThatWouldOverflowXfd() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula("XFD1");
+            sheet.Cell(1, 1).Formula("XFD1");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanInsertColumns(1));

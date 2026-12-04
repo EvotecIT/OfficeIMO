@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument source = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = source.AddSheet("Alignment");
-                    sheet.Cell(1, 1).SetValue("General horizontal");
-                    sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
+                    sheet.Cell(1, 1).Value("General horizontal");
+                    sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#ABCDEF"));
 
                     using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                         Stylesheet stylesheet = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;

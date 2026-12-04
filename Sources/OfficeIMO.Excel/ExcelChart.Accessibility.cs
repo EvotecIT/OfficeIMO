@@ -13,7 +13,8 @@ namespace OfficeIMO.Excel {
         public bool IsDecorative => ExcelDrawingAccessibility.IsDecorative(DrawingProperties);
 
         /// <summary>Sets the chart's alternative text and optional title, and clears any decorative flag.</summary>
-        public ExcelChart SetAltText(string description, string? title = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelChart SetAltText(string description, string? title = null) {
             OfficeXmlNode properties = DrawingProperties;
             if (properties.Exists) {
                 properties.SetAttribute("descr", description ?? string.Empty);

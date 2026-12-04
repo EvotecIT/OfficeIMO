@@ -74,15 +74,15 @@ internal static class ReaderComparisonCorpus {
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Evidence");
-                sheet.Cell(1, 1).SetValue("Control");
-                sheet.Cell(1, 2).SetValue("Owner");
-                sheet.Cell(1, 3).SetValue("Status");
-                sheet.Cell(2, 1).SetValue("Spreadsheet retention marker");
-                sheet.Cell(2, 2).SetValue("Reader team");
-                sheet.Cell(2, 3).SetValue("Ready");
-                sheet.Cell(3, 1).SetValue("Budget approval marker");
-                sheet.Cell(3, 2).SetValue("Finance team");
-                sheet.Cell(3, 3).SetValue("Pending");
+                sheet.Cell(1, 1).Value("Control");
+                sheet.Cell(1, 2).Value("Owner");
+                sheet.Cell(1, 3).Value("Status");
+                sheet.Cell(2, 1).Value("Spreadsheet retention marker");
+                sheet.Cell(2, 2).Value("Reader team");
+                sheet.Cell(2, 3).Value("Ready");
+                sheet.Cell(3, 1).Value("Budget approval marker");
+                sheet.Cell(3, 2).Value("Finance team");
+                sheet.Cell(3, 3).Value("Pending");
                 sheet.AddTable("A1:C3", name: "EvidenceRecords");
                 document.Properties.Created = FixedPackageTimestamp;
                 document.Properties.Modified = FixedPackageTimestamp;

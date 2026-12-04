@@ -92,7 +92,7 @@ public partial class Excel {
 
     private static byte[] CreateAsyncCultureWorkbook(string rows, string trailingXml = "") {
         using ExcelDocument document = ExcelDocument.Create();
-        document.AddSheet("Data").Cell(1, 1).SetValue("Name");
+        document.AddSheet("Data").Cell(1, 1).Value("Name");
         byte[] original = document.ToBytes();
         using var buffer = new MemoryStream();
         buffer.Write(original, 0, original.Length);

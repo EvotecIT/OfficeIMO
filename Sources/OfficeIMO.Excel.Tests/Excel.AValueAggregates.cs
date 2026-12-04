@@ -9,8 +9,8 @@ public sealed class ExcelAValueAggregateTests {
     public void Numeric_aggregations_ignore_referenced_text_and_booleans_while_scalar_coercion_remains_available() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Values");
-        sheet.Cell(1, 1).SetValue(true); sheet.Cell(2, 1).SetValue(0.2d);
-        sheet.Cell(1, 2).SetValue("25"); sheet.Cell(2, 2).SetValue(0.2d);
+        sheet.Cell(1, 1).Value(true); sheet.Cell(2, 1).Value(0.2d);
+        sheet.Cell(1, 2).Value("25"); sheet.Cell(2, 2).Value(0.2d);
         (string Formula, double Expected)[] cases = {
             ("SUM(A1:B2)", 0.4d), ("AVERAGE(A1:B2)", 0.2d), ("MIN(A1:B2)", 0.2d),
             ("MAX(A1:B2)", 0.2d), ("COUNT(A1:B2)", 2d), ("PRODUCT(A1:B2)", 0.04d),
@@ -21,7 +21,7 @@ public sealed class ExcelAValueAggregateTests {
             ("AVERAGEIF(A1:B2,\">=0\")", 0.2d), ("MINIFS(A1:B2,A1:B2,\">=0\")", 0.2d),
             ("ABS(A1)", 1d)
         };
-        for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 4).SetFormula(cases[index].Formula);
+        for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 4).Formula(cases[index].Formula);
         using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);
         Assert.Equal(cases.Length, reopened.Calculate());
@@ -42,10 +42,10 @@ public sealed class ExcelAValueAggregateTests {
     public void Range_aggregates_keep_error_and_empty_range_results(string formula, string expected) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Values");
-        sheet.Cell(1, 1).SetValue(1d);
-        sheet.Cell(2, 1).SetFormula("NA()");
-        sheet.Cell(3, 1).SetValue(2d);
-        sheet.Cell(1, 5).SetFormula(formula);
+        sheet.Cell(1, 1).Value(1d);
+        sheet.Cell(2, 1).Formula("NA()");
+        sheet.Cell(3, 1).Value(2d);
+        sheet.Cell(1, 5).Formula(formula);
         document.Calculate();
         Assert.True(sheet.TryGetCachedFormulaValue(1, 5, out string? cached));
         Assert.Equal(expected, cached);
@@ -62,13 +62,13 @@ public sealed class ExcelAValueAggregateTests {
     public void Boolean_formula_results_keep_their_type_through_references_and_saved_caches(string formula) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Values");
-        sheet.Cell(1, 1).SetFormula(formula); sheet.Cell(2, 1).SetValue(2d);
-        sheet.Cell(1, 2).SetFormula("A1");
-        sheet.Cell(1, 4).SetFormula("SUM(A1:A2)");
-        sheet.Cell(2, 4).SetFormula("COUNT(A1:A2)");
-        sheet.Cell(3, 4).SetFormula("MINA(A1:A2)");
-        sheet.Cell(4, 4).SetFormula("SUM(B1,2)");
-        sheet.Cell(5, 4).SetFormula("SUM(TRUE,2)");
+        sheet.Cell(1, 1).Formula(formula); sheet.Cell(2, 1).Value(2d);
+        sheet.Cell(1, 2).Formula("A1");
+        sheet.Cell(1, 4).Formula("SUM(A1:A2)");
+        sheet.Cell(2, 4).Formula("COUNT(A1:A2)");
+        sheet.Cell(3, 4).Formula("MINA(A1:A2)");
+        sheet.Cell(4, 4).Formula("SUM(B1,2)");
+        sheet.Cell(5, 4).Formula("SUM(TRUE,2)");
         Assert.Equal(7, document.Calculate());
         Assert.Equal(2d, sheet.Cell(1, 4).GetValue<double>());
         Assert.Equal(1d, sheet.Cell(2, 4).GetValue<double>());
@@ -89,14 +89,14 @@ public sealed class ExcelAValueAggregateTests {
     public void Selected_numeric_looking_text_remains_text_and_information_functions_distinguish_booleans() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Values");
-        sheet.Cell(1, 1).SetValue("25");
-        sheet.Cell(1, 2).SetFormula("IF(TRUE,A1,0)");
-        sheet.Cell(1, 3).SetFormula("B1");
+        sheet.Cell(1, 1).Value("25");
+        sheet.Cell(1, 2).Formula("IF(TRUE,A1,0)");
+        sheet.Cell(1, 3).Formula("B1");
         (string Formula, double Expected)[] cases = {
             ("SUM(C1,2)", 2d), ("MINA(C1,2)", 0d), ("ISTEXT(B1)", 1d),
             ("ISNUMBER(B1)", 0d), ("ISNUMBER(TRUE)", 0d), ("ISNUMBER(AND(TRUE,TRUE))", 0d)
         };
-        for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 4).SetFormula(cases[index].Formula);
+        for (int index = 0; index < cases.Length; index++) sheet.Cell(index + 1, 4).Formula(cases[index].Formula);
         Assert.Equal(cases.Length + 2, document.Calculate());
         using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);
@@ -115,11 +115,11 @@ public sealed class ExcelAValueAggregateTests {
     public void A_value_aggregates_use_referenced_boolean_and_text_types_and_ignore_blank_cells(string function, double numeric, double logical, double text) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Values");
-        sheet.Cell(1, 1).SetValue(true); sheet.Cell(2, 1).SetValue(numeric);
-        sheet.Cell(1, 2).SetValue("25"); sheet.Cell(2, 2).SetValue(0.2d);
-        sheet.Cell(1, 4).SetFormula(function + "(A1:A3)");
-        sheet.Cell(2, 4).SetFormula(function + "(B1:B3)");
-        sheet.Cell(3, 4).SetFormula("SUM(A1:A3)");
+        sheet.Cell(1, 1).Value(true); sheet.Cell(2, 1).Value(numeric);
+        sheet.Cell(1, 2).Value("25"); sheet.Cell(2, 2).Value(0.2d);
+        sheet.Cell(1, 4).Formula(function + "(A1:A3)");
+        sheet.Cell(2, 4).Formula(function + "(B1:B3)");
+        sheet.Cell(3, 4).Formula("SUM(A1:A3)");
         using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);
         Assert.Equal(3, reopened.Calculate());
@@ -135,9 +135,9 @@ public sealed class ExcelAValueAggregateTests {
     public void A_value_aggregates_resolve_empty_ranges_and_preserve_typed_errors(string function, string? emptyError) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Values");
-        sheet.Cell(1, 1).SetFormula("IFNA(#N/A,#N/A)");
-        sheet.Cell(1, 4).SetFormula(function + "(B1:B3)");
-        sheet.Cell(2, 4).SetFormula(function + "(A1:A3)");
+        sheet.Cell(1, 1).Formula("IFNA(#N/A,#N/A)");
+        sheet.Cell(1, 4).Formula(function + "(B1:B3)");
+        sheet.Cell(2, 4).Formula(function + "(A1:A3)");
         Assert.Equal(3, document.Calculate());
         using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);

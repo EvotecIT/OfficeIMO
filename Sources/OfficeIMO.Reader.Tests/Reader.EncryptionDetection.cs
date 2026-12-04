@@ -131,7 +131,7 @@ public sealed class ReaderEncryptionDetectionTests {
         byte[] workbook;
         byte[] plainWorkbook;
         using (ExcelDocument document = ExcelDocument.Create()) {
-            document.AddSheet("Data").Cell(1, 1).SetValue("Legacy");
+            document.AddSheet("Data").Cell(1, 1).Value("Legacy");
             workbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, Password = "legacy-secret", LossPolicy = OfficeConversionLossPolicy.Allow });
             plainWorkbook = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeConversionLossPolicy.Allow });
         }

@@ -54,38 +54,38 @@ namespace OfficeIMO.Tests {
                     var summary = document.AddSheet("Summary");
                     var hidden = document.AddSheet("Hidden");
 
-                    summary.Cell(1, 1).SetValue("Name");
-                    summary.Cell(2, 1).SetValue("Alpha");
-                    summary.Cell(2, 3).SetValue("Accent");
-                    summary.Cell(2, 2).SetFormula("SUM(1,2)");
+                    summary.Cell(1, 1).Value("Name");
+                    summary.Cell(2, 1).Value("Alpha");
+                    summary.Cell(2, 3).Value("Accent");
+                    summary.Cell(2, 2).Formula("SUM(1,2)");
                     summary.SetHyperlink(1, 1, "https://example.org", display: "Name");
                     summary.SetComment(2, 3, "Accent comment", author: "Tester", initials: "TT");
-                    summary.Cell(2, 1).SetNumberFormat("0.00%");
-                    summary.Cell(2, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
-                    summary.Cell(2, 1).SetBold(true);
-                    summary.Cell(2, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    summary.Cell(2, 3).SetColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    summary.Cell(2, 1).NumberFormat("0.00%");
+                    summary.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
+                    summary.Cell(2, 1).Bold(true);
+                    summary.Cell(2, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                    summary.Cell(2, 3).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     summary.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
                     // Row 3 stays free for the totals row that SetTableTotals adds below the table.
-                    summary.Cell(4, 1).SetValue("First line\nSecond line");
-                    summary.Range(4, 1, 4, 1).SetWrapText(); summary.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
+                    summary.Cell(4, 1).Value("First line\nSecond line");
+                    summary.Range(4, 1, 4, 1).WrapText(); summary.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
                     summary.AutoFitRow(4);
-                    summary.Cell(1, 4).SetValue("Status");
-                    summary.Cell(1, 5).SetValue("Region");
-                    summary.Cell(1, 6).SetValue("Score");
-                    summary.Cell(1, 7).SetValue("Budget");
-                    summary.Cell(2, 4).SetValue("Open");
-                    summary.Cell(2, 5).SetValue("North");
-                    summary.Cell(2, 6).SetValue(10d);
-                    summary.Cell(2, 7).SetValue(8d);
-                    summary.Cell(3, 4).SetValue("Closed");
-                    summary.Cell(3, 5).SetValue("South");
-                    summary.Cell(3, 6).SetValue(20d);
-                    summary.Cell(3, 7).SetValue(18d);
-                    summary.Cell(4, 4).SetValue("Open");
-                    summary.Cell(4, 5).SetValue("East");
-                    summary.Cell(4, 6).SetValue(30d);
-                    summary.Cell(4, 7).SetValue(28d);
+                    summary.Cell(1, 4).Value("Status");
+                    summary.Cell(1, 5).Value("Region");
+                    summary.Cell(1, 6).Value("Score");
+                    summary.Cell(1, 7).Value("Budget");
+                    summary.Cell(2, 4).Value("Open");
+                    summary.Cell(2, 5).Value("North");
+                    summary.Cell(2, 6).Value(10d);
+                    summary.Cell(2, 7).Value(8d);
+                    summary.Cell(3, 4).Value("Closed");
+                    summary.Cell(3, 5).Value("South");
+                    summary.Cell(3, 6).Value(20d);
+                    summary.Cell(3, 7).Value(18d);
+                    summary.Cell(4, 4).Value("Open");
+                    summary.Cell(4, 5).Value("East");
+                    summary.Cell(4, 6).Value(30d);
+                    summary.Cell(4, 7).Value(28d);
                     summary.AddTable("A1:B2", hasHeader: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.SetTableTotals("A1:B2", new Dictionary<string, ExcelTableTotalsFunction> {
                         ["Name"] = ExcelTableTotalsFunction.Count,
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
                         AllowAutoFilter = true,
                         AllowInsertRows = true,
                     });
-                    hidden.SetHidden(true);
+                    hidden.Hidden(true);
                     document.SetNamedRange("GlobalData", "'Summary'!A1:B2", save: false);
                     document.Save();
                 }
@@ -212,22 +212,22 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var sheet = document.AddSheet("Summary");
 
-                    sheet.Cell(2, 1).SetValue(12.34d);
-                    sheet.Cell(2, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
-                    sheet.Cell(2, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
-                    sheet.Cell(2, 1).SetBold(true);
-                    sheet.Cell(2, 1).SetItalic(true);
-                    sheet.Cell(2, 1).SetUnderline(true);
-                    sheet.Cell(2, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    sheet.Cell(2, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-                    sheet.Cell(2, 1).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("#445566"));
-                    sheet.Cell(2, 1).SetNumberFormat("0.00%");
+                    sheet.Cell(2, 1).Value(12.34d);
+                    sheet.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                    sheet.Cell(2, 1).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    sheet.Cell(2, 1).Bold(true);
+                    sheet.Cell(2, 1).Italic(true);
+                    sheet.Cell(2, 1).Underline(true);
+                    sheet.Cell(2, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                    sheet.Cell(2, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+                    sheet.Cell(2, 1).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("#445566"));
+                    sheet.Cell(2, 1).NumberFormat("0.00%");
 
-                    sheet.Cell(3, 1).SetValue("First line\nSecond line");
-                    sheet.Range(3, 1, 3, 1).SetWrapText(); sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
-                    sheet.Cell(3, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("#445566"));
-                    sheet.Cell(3, 1).SetBold(true);
-                    sheet.Cell(3, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Left);
+                    sheet.Cell(3, 1).Value("First line\nSecond line");
+                    sheet.Range(3, 1, 3, 1).WrapText(); sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
+                    sheet.Cell(3, 1).Color(global::OfficeIMO.OfficeColor.Parse("#445566"));
+                    sheet.Cell(3, 1).Bold(true);
+                    sheet.Cell(3, 1).HorizontalAlignment(ExcelHorizontalAlignment.Left);
 
                     document.Save();
                 }
@@ -275,50 +275,50 @@ namespace OfficeIMO.Tests {
                     var summary = document.AddSheet("Summary");
                     var hidden = document.AddSheet("Hidden");
 
-                    summary.Cell(1, 1).SetValue("Name");
-                    summary.Cell(1, 2).SetValue("Count");
-                    summary.Cell(2, 1).SetValue("Alpha");
-                    summary.Cell(2, 2).SetValue(12);
-                    summary.Cell(2, 3).SetValue(true);
-                    summary.Cell(2, 4).SetValue(new DateTime(2024, 12, 24, 10, 30, 0, DateTimeKind.Utc));
-                    summary.Cell(2, 6).SetValue("Accent");
-                    summary.Cell(2, 5).SetFormula("SUM(B2:B2)");
+                    summary.Cell(1, 1).Value("Name");
+                    summary.Cell(1, 2).Value("Count");
+                    summary.Cell(2, 1).Value("Alpha");
+                    summary.Cell(2, 2).Value(12);
+                    summary.Cell(2, 3).Value(true);
+                    summary.Cell(2, 4).Value(new DateTime(2024, 12, 24, 10, 30, 0, DateTimeKind.Utc));
+                    summary.Cell(2, 6).Value("Accent");
+                    summary.Cell(2, 5).Formula("SUM(B2:B2)");
                     summary.SetHyperlink(2, 1, "https://alpha.example/", display: "Alpha");
                     summary.SetComment(2, 6, "Accent comment", author: "Tester", initials: "TT");
-                    summary.Cell(2, 2).SetNumberFormat("0.00%");
-                    summary.Cell(2, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
-                    summary.Cell(2, 2).SetBold(true);
-                    summary.Cell(2, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-                    summary.Cell(2, 6).SetColor(global::OfficeIMO.OfficeColor.Parse("#112233"));
+                    summary.Cell(2, 2).NumberFormat("0.00%");
+                    summary.Cell(2, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
+                    summary.Cell(2, 2).Bold(true);
+                    summary.Cell(2, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+                    summary.Cell(2, 6).Color(global::OfficeIMO.OfficeColor.Parse("#112233"));
                     summary.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
-                    summary.Cell(3, 2).SetValue("Wrapped\nRow");
-                    summary.Range(3, 2, 3, 2).SetWrapText(); summary.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
+                    summary.Cell(3, 2).Value("Wrapped\nRow");
+                    summary.Range(3, 2, 3, 2).WrapText(); summary.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
                     summary.AutoFitRow(3);
                     // Row 3 is written as the table's totals row before SetTableTotals marks it.
-                    summary.Cell(3, 1).SetValue("Total");
-                    summary.Cell(1, 7).SetValue("Status");
-                    summary.Cell(1, 8).SetValue("Region");
-                    summary.Cell(1, 9).SetValue("Score");
-                    summary.Cell(1, 10).SetValue("Budget");
-                    summary.Cell(2, 7).SetValue("Open");
-                    summary.Cell(2, 8).SetValue("North");
-                    summary.Cell(2, 9).SetValue(10d);
-                    summary.Cell(2, 10).SetValue(8d);
-                    summary.Cell(3, 7).SetValue("Closed");
-                    summary.Cell(3, 8).SetValue("South");
-                    summary.Cell(3, 9).SetValue(20d);
-                    summary.Cell(3, 10).SetValue(18d);
-                    summary.Cell(4, 7).SetValue("Open");
-                    summary.Cell(4, 8).SetValue("East");
-                    summary.Cell(4, 9).SetValue(30d);
-                    summary.Cell(4, 10).SetValue(28d);
+                    summary.Cell(3, 1).Value("Total");
+                    summary.Cell(1, 7).Value("Status");
+                    summary.Cell(1, 8).Value("Region");
+                    summary.Cell(1, 9).Value("Score");
+                    summary.Cell(1, 10).Value("Budget");
+                    summary.Cell(2, 7).Value("Open");
+                    summary.Cell(2, 8).Value("North");
+                    summary.Cell(2, 9).Value(10d);
+                    summary.Cell(2, 10).Value(8d);
+                    summary.Cell(3, 7).Value("Closed");
+                    summary.Cell(3, 8).Value("South");
+                    summary.Cell(3, 9).Value(20d);
+                    summary.Cell(3, 10).Value(18d);
+                    summary.Cell(4, 7).Value("Open");
+                    summary.Cell(4, 8).Value("East");
+                    summary.Cell(4, 9).Value(30d);
+                    summary.Cell(4, 10).Value(28d);
                     summary.AddTable("A1:B3", hasHeader: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.SetTableTotals("A1:B3", new Dictionary<string, ExcelTableTotalsFunction> {
                         ["Name"] = ExcelTableTotalsFunction.Count,
                         ["Count"] = ExcelTableTotalsFunction.Sum,
                     });
-                    summary.Cell(3, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
-                    summary.Cell(3, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                    summary.Cell(3, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                    summary.Cell(3, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
                     summary.Range("G1:J4").AutoFilter().Column(0).Equals(new[] { "Open" });
                     summary.Range("G1:J4").AutoFilter().Column("Region").Contains("or");
                     summary.Range("G1:J4").AutoFilter().Column("Score").GreaterThanOrEqual(15d);
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
                         AllowAutoFilter = true,
                         AllowInsertRows = true,
                     });
-                    hidden.SetHidden(true);
+                    hidden.Hidden(true);
                     summary.SetInternalLink(5, 1, hidden, "B5", display: "Go hidden");
                     summary.SetInternalLink(6, 1, "LocalData", display: "Go local");
                     summary.SetComment(6, 1, "Jump note", author: "Tester", initials: "TT");
@@ -471,7 +471,7 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 sheet.PageSetup.PrintArea = "A1:A5";
 
                 var batch = document.BuildGoogleSheetsBatch();
@@ -493,26 +493,26 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data");
 
-                    data.Cell(1, 1).SetValue("Prefix");
-                    data.Cell(1, 2).SetValue("Suffix");
-                    data.Cell(1, 3).SetValue("Variance");
-                    data.Cell(1, 4).SetValue("Notes");
-                    data.Cell(1, 5).SetValue("Delta");
-                    data.Cell(2, 1).SetValue("Ops-West");
-                    data.Cell(2, 2).SetValue("NorthOps");
-                    data.Cell(2, 3).SetValue(5d);
-                    data.Cell(2, 4).SetValue("keep");
-                    data.Cell(2, 5).SetValue(5d);
-                    data.Cell(3, 1).SetValue("Sales-East");
-                    data.Cell(3, 2).SetValue("WestTeam");
-                    data.Cell(3, 3).SetValue(15d);
-                    data.Cell(3, 4).SetValue("review later");
-                    data.Cell(3, 5).SetValue(10d);
-                    data.Cell(4, 1).SetValue("Ops-Central");
-                    data.Cell(4, 2).SetValue("FieldOps");
-                    data.Cell(4, 3).SetValue(25d);
-                    data.Cell(4, 4).SetValue("done");
-                    data.Cell(4, 5).SetValue(15d);
+                    data.Cell(1, 1).Value("Prefix");
+                    data.Cell(1, 2).Value("Suffix");
+                    data.Cell(1, 3).Value("Variance");
+                    data.Cell(1, 4).Value("Notes");
+                    data.Cell(1, 5).Value("Delta");
+                    data.Cell(2, 1).Value("Ops-West");
+                    data.Cell(2, 2).Value("NorthOps");
+                    data.Cell(2, 3).Value(5d);
+                    data.Cell(2, 4).Value("keep");
+                    data.Cell(2, 5).Value(5d);
+                    data.Cell(3, 1).Value("Sales-East");
+                    data.Cell(3, 2).Value("WestTeam");
+                    data.Cell(3, 3).Value(15d);
+                    data.Cell(3, 4).Value("review later");
+                    data.Cell(3, 5).Value(10d);
+                    data.Cell(4, 1).Value("Ops-Central");
+                    data.Cell(4, 2).Value("FieldOps");
+                    data.Cell(4, 3).Value(25d);
+                    data.Cell(4, 4).Value("done");
+                    data.Cell(4, 5).Value(15d);
 
                     data.Range("A1:E4").AutoFilter();
                     data.Range("A1:E4").AutoFilter().Column("Prefix").BeginsWith("Op");
@@ -586,28 +586,28 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var summary = document.AddSheet("Summary");
 
-                    summary.Cell(1, 1).SetValue("Name");
-                    summary.Cell(1, 2).SetValue("Amount");
-                    summary.Cell(2, 1).SetValue("Alpha");
-                    summary.Cell(2, 2).SetValue(10d);
-                    summary.Cell(3, 1).SetValue("Beta");
-                    summary.Cell(3, 2).SetValue(20d);
-                    summary.Cell(4, 1).SetValue("Total");
-                    summary.Cell(4, 2).SetValue(30d);
+                    summary.Cell(1, 1).Value("Name");
+                    summary.Cell(1, 2).Value("Amount");
+                    summary.Cell(2, 1).Value("Alpha");
+                    summary.Cell(2, 2).Value(10d);
+                    summary.Cell(3, 1).Value("Beta");
+                    summary.Cell(3, 2).Value(20d);
+                    summary.Cell(4, 1).Value("Total");
+                    summary.Cell(4, 2).Value(30d);
 
                     summary.AddTable("A1:B4", hasHeader: true, name: "StyledTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.SetTableTotals("A1:B4", new Dictionary<string, ExcelTableTotalsFunction> {
                         ["Name"] = ExcelTableTotalsFunction.Count,
                         ["Amount"] = ExcelTableTotalsFunction.Sum,
                     });
-                    summary.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#B6D7A8"));
-                    summary.Cell(1, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#B6D7A8"));
-                    summary.Cell(2, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#E2F0D9"));
-                    summary.Cell(2, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#E2F0D9"));
-                    summary.Cell(3, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#FFF2CC"));
-                    summary.Cell(3, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#FFF2CC"));
-                    summary.Cell(4, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
-                    summary.Cell(4, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                    summary.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#B6D7A8"));
+                    summary.Cell(1, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#B6D7A8"));
+                    summary.Cell(2, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#E2F0D9"));
+                    summary.Cell(2, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#E2F0D9"));
+                    summary.Cell(3, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#FFF2CC"));
+                    summary.Cell(3, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#FFF2CC"));
+                    summary.Cell(4, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                    summary.Cell(4, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
 
                     document.Save();
                 }
@@ -662,12 +662,12 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var summary = document.AddSheet("Summary");
 
-                    summary.Cell(1, 1).SetValue("Name");
-                    summary.Cell(1, 2).SetValue("Status");
-                    summary.Cell(2, 1).SetValue("Alpha");
-                    summary.Cell(2, 2).SetValue("Open");
-                    summary.Cell(3, 1).SetValue("Beta");
-                    summary.Cell(3, 2).SetValue("Closed");
+                    summary.Cell(1, 1).Value("Name");
+                    summary.Cell(1, 2).Value("Status");
+                    summary.Cell(2, 1).Value("Alpha");
+                    summary.Cell(2, 2).Value("Open");
+                    summary.Cell(3, 1).Value("Beta");
+                    summary.Cell(3, 2).Value("Closed");
 
                     summary.AddTable("A1:B3", hasHeader: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.Range("B2:B3").Validation().List(new[] { "Open", "Closed", "Pending" });
@@ -721,17 +721,17 @@ namespace OfficeIMO.Tests {
                     var options = document.AddSheet("Options");
                     var summary = document.AddSheet("Summary");
 
-                    options.Cell(1, 1).SetValue("Open");
-                    options.Cell(2, 1).SetValue("Closed");
-                    options.Cell(3, 1).SetValue("Pending");
+                    options.Cell(1, 1).Value("Open");
+                    options.Cell(2, 1).Value("Closed");
+                    options.Cell(3, 1).Value("Pending");
                     document.SetNamedRange("StatusOptions", "'Options'!A1:A3", save: false);
 
-                    summary.Cell(1, 1).SetValue("Name");
-                    summary.Cell(1, 2).SetValue("Status");
-                    summary.Cell(2, 1).SetValue("Alpha");
-                    summary.Cell(2, 2).SetValue("Open");
-                    summary.Cell(3, 1).SetValue("Beta");
-                    summary.Cell(3, 2).SetValue("Closed");
+                    summary.Cell(1, 1).Value("Name");
+                    summary.Cell(1, 2).Value("Status");
+                    summary.Cell(2, 1).Value("Alpha");
+                    summary.Cell(2, 2).Value("Open");
+                    summary.Cell(3, 1).Value("Beta");
+                    summary.Cell(3, 2).Value("Closed");
 
                     summary.AddTable("A1:B3", hasHeader: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.Range("B2:B3").Validation().ListNamedRange("StatusOptions");
@@ -780,16 +780,16 @@ namespace OfficeIMO.Tests {
                     var options = document.AddSheet("Options");
                     var summary = document.AddSheet("Summary");
 
-                    options.Cell(1, 1).SetValue("Open");
-                    options.Cell(2, 1).SetValue("Closed");
-                    options.Cell(3, 1).SetValue("Pending");
+                    options.Cell(1, 1).Value("Open");
+                    options.Cell(2, 1).Value("Closed");
+                    options.Cell(3, 1).Value("Pending");
 
-                    summary.Cell(1, 1).SetValue("Name");
-                    summary.Cell(1, 2).SetValue("Status");
-                    summary.Cell(2, 1).SetValue("Alpha");
-                    summary.Cell(2, 2).SetValue("Open");
-                    summary.Cell(3, 1).SetValue("Beta");
-                    summary.Cell(3, 2).SetValue("Closed");
+                    summary.Cell(1, 1).Value("Name");
+                    summary.Cell(1, 2).Value("Status");
+                    summary.Cell(2, 1).Value("Alpha");
+                    summary.Cell(2, 2).Value("Open");
+                    summary.Cell(3, 1).Value("Beta");
+                    summary.Cell(3, 2).Value("Closed");
 
                     summary.AddTable("A1:B3", hasHeader: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.Range("B2:B3").Validation().ListRange("A1:A3", "Options");
@@ -837,16 +837,16 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var summary = document.AddSheet("Summary");
 
-                    summary.Cell(1, 1).SetValue("Name");
-                    summary.Cell(1, 2).SetValue("Status");
-                    summary.Cell(1, 4).SetValue("Allowed Status");
-                    summary.Cell(2, 1).SetValue("Alpha");
-                    summary.Cell(2, 2).SetValue("Open");
-                    summary.Cell(2, 4).SetValue("Open");
-                    summary.Cell(3, 1).SetValue("Beta");
-                    summary.Cell(3, 2).SetValue("Closed");
-                    summary.Cell(3, 4).SetValue("Closed");
-                    summary.Cell(4, 4).SetValue("Pending");
+                    summary.Cell(1, 1).Value("Name");
+                    summary.Cell(1, 2).Value("Status");
+                    summary.Cell(1, 4).Value("Allowed Status");
+                    summary.Cell(2, 1).Value("Alpha");
+                    summary.Cell(2, 2).Value("Open");
+                    summary.Cell(2, 4).Value("Open");
+                    summary.Cell(3, 1).Value("Beta");
+                    summary.Cell(3, 2).Value("Closed");
+                    summary.Cell(3, 4).Value("Closed");
+                    summary.Cell(4, 4).Value("Pending");
 
                     summary.AddTable("A1:B3", hasHeader: true, name: "StatusTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.Range("B2:B3").Validation().ListRange("D2:D4");
@@ -894,12 +894,12 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data");
 
-                    data.Cell(1, 1).SetValue("Quantity");
-                    data.Cell(1, 2).SetValue("Score");
-                    data.Cell(2, 1).SetValue(2);
-                    data.Cell(3, 1).SetValue(8);
-                    data.Cell(2, 2).SetValue(5.75);
-                    data.Cell(3, 2).SetValue(7.25);
+                    data.Cell(1, 1).Value("Quantity");
+                    data.Cell(1, 2).Value("Score");
+                    data.Cell(2, 1).Value(2);
+                    data.Cell(3, 1).Value(8);
+                    data.Cell(2, 2).Value(5.75);
+                    data.Cell(3, 2).Value(7.25);
 
                     data.Range("A2:A3").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
                     data.Range("B2:B3").Validation().Decimal(ExcelDataValidationOperator.GreaterThanOrEqual, 5.5);
@@ -977,9 +977,9 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data");
 
-                    data.Cell(1, 1).SetValue("Start");
-                    data.Cell(2, 1).SetValue(minimumDate);
-                    data.Cell(3, 1).SetValue(new DateTime(2024, 6, 15));
+                    data.Cell(1, 1).Value("Start");
+                    data.Cell(2, 1).Value(minimumDate);
+                    data.Cell(3, 1).Value(new DateTime(2024, 6, 15));
 
                     data.Range("A2:A3").Validation().Date(ExcelDataValidationOperator.Between, minimumDate, maximumDate);
 
@@ -1038,9 +1038,9 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data");
 
-                    data.Cell(1, 1).SetValue("Code");
-                    data.Cell(2, 1).SetValue("ABCD");
-                    data.Cell(3, 1).SetValue("WXYZ");
+                    data.Cell(1, 1).Value("Code");
+                    data.Cell(2, 1).Value("ABCD");
+                    data.Cell(3, 1).Value("WXYZ");
 
                     data.Range("A2:A3").Validation().TextLength(ExcelDataValidationOperator.Equal, 4);
 
@@ -1100,8 +1100,8 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data");
 
-                    data.Cell(1, 1).SetValue("Quantity");
-                    data.Cell(2, 1).SetValue(2);
+                    data.Cell(1, 1).Value("Quantity");
+                    data.Cell(2, 1).Value(2);
                     data.Range("A2:A2000").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
 
                     document.Save();
@@ -1156,7 +1156,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data");
-                    data.Cell(1, 1).SetValue("Quantity");
+                    data.Cell(1, 1).Value("Quantity");
                     data.Range("A1:A1048576").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
                     document.Save();
                 }
@@ -1195,8 +1195,8 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data");
 
-                    data.Cell(1, 1).SetValue("Status");
-                    data.Cell(2, 1).SetValue("Open");
+                    data.Cell(1, 1).Value("Status");
+                    data.Cell(2, 1).Value("Open");
                     data.Range("A2:A4").Validation().List(new[] { "Open", "Closed", "Pending" });
 
                     document.Save();
@@ -1245,43 +1245,43 @@ namespace OfficeIMO.Tests {
                     var summary = document.AddSheet("Summary");
                     var hidden = document.AddSheet("Hidden");
 
-                    summary.Cell(1, 1).SetValue("Name");
-                    summary.Cell(2, 2).SetValue(12);
+                    summary.Cell(1, 1).Value("Name");
+                    summary.Cell(2, 2).Value(12);
                     summary.SetHyperlink(2, 1, "https://alpha.example/", display: "Alpha");
                     summary.SetComment(2, 1, "External link note", author: "Tester", initials: "TT");
-                    summary.Cell(2, 2).SetNumberFormat("0.00%");
-                    summary.Cell(2, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
-                    summary.Cell(2, 2).SetBold(true);
-                    summary.Cell(2, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+                    summary.Cell(2, 2).NumberFormat("0.00%");
+                    summary.Cell(2, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#00FF00"));
+                    summary.Cell(2, 2).Bold(true);
+                    summary.Cell(2, 2).HorizontalAlignment(ExcelHorizontalAlignment.Center);
                     summary.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
-                    summary.Cell(3, 2).SetValue("Wrapped\nRow");
-                    summary.Range(3, 2, 3, 2).SetWrapText(); summary.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
+                    summary.Cell(3, 2).Value("Wrapped\nRow");
+                    summary.Range(3, 2, 3, 2).WrapText(); summary.SetColumnWidth(2, ExcelColumnWidth.Characters(20));
                     summary.AutoFitRow(3);
                     // Row 3 is written as the table's totals row before SetTableTotals marks it.
-                    summary.Cell(3, 1).SetValue("Total");
-                    summary.Cell(1, 7).SetValue("Status");
-                    summary.Cell(1, 8).SetValue("Region");
-                    summary.Cell(1, 9).SetValue("Score");
-                    summary.Cell(1, 10).SetValue("Budget");
-                    summary.Cell(2, 7).SetValue("Open");
-                    summary.Cell(2, 8).SetValue("North");
-                    summary.Cell(2, 9).SetValue(10d);
-                    summary.Cell(2, 10).SetValue(8d);
-                    summary.Cell(3, 7).SetValue("Closed");
-                    summary.Cell(3, 8).SetValue("South");
-                    summary.Cell(3, 9).SetValue(20d);
-                    summary.Cell(3, 10).SetValue(18d);
-                    summary.Cell(4, 7).SetValue("Open");
-                    summary.Cell(4, 8).SetValue("East");
-                    summary.Cell(4, 9).SetValue(30d);
-                    summary.Cell(4, 10).SetValue(28d);
+                    summary.Cell(3, 1).Value("Total");
+                    summary.Cell(1, 7).Value("Status");
+                    summary.Cell(1, 8).Value("Region");
+                    summary.Cell(1, 9).Value("Score");
+                    summary.Cell(1, 10).Value("Budget");
+                    summary.Cell(2, 7).Value("Open");
+                    summary.Cell(2, 8).Value("North");
+                    summary.Cell(2, 9).Value(10d);
+                    summary.Cell(2, 10).Value(8d);
+                    summary.Cell(3, 7).Value("Closed");
+                    summary.Cell(3, 8).Value("South");
+                    summary.Cell(3, 9).Value(20d);
+                    summary.Cell(3, 10).Value(18d);
+                    summary.Cell(4, 7).Value("Open");
+                    summary.Cell(4, 8).Value("East");
+                    summary.Cell(4, 9).Value(30d);
+                    summary.Cell(4, 10).Value(28d);
                     summary.AddTable("A1:B3", hasHeader: true, name: "SummaryTable", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2, includeAutoFilter: true);
                     summary.SetTableTotals("A1:B3", new Dictionary<string, ExcelTableTotalsFunction> {
                         ["Name"] = ExcelTableTotalsFunction.Count,
                         ["Count"] = ExcelTableTotalsFunction.Sum,
                     });
-                    summary.Cell(3, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
-                    summary.Cell(3, 2).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                    summary.Cell(3, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
+                    summary.Cell(3, 2).FillColor(global::OfficeIMO.OfficeColor.Parse("#D9EAD3"));
                     summary.Range("G1:J4").AutoFilter().Column(0).Equals(new[] { "Open" });
                     summary.Range("G1:J4").AutoFilter().Column("Region").Contains("or");
                     summary.Range("G1:J4").AutoFilter().Column("Score").GreaterThanOrEqual(15d);
@@ -1297,7 +1297,7 @@ namespace OfficeIMO.Tests {
                     summary.SetInternalLink(5, 1, hidden, "B5", display: "Go hidden");
                     summary.SetInternalLink(6, 1, "LocalData", display: "Go local");
                     summary.SetComment(6, 1, "Jump note", author: "Tester", initials: "TT");
-                    hidden.SetHidden(true);
+                    hidden.Hidden(true);
                     document.SetNamedRange("GlobalData", "'Summary'!A1:B3", save: false);
                     summary.SetNamedRange("LocalData", "B2:B3", save: false);
                     document.Save();
@@ -1434,13 +1434,13 @@ namespace OfficeIMO.Tests {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
                 var target = document.AddSheet("Target");
-                summary.Cell(1, 1).SetValue("Name");
+                summary.Cell(1, 1).Value("Name");
                 summary.SetHyperlink(2, 1, "https://alpha.example/", display: "Alpha");
                 summary.SetInternalLink(3, 1, target, "B5", display: "Target");
                 summary.SetNamedRange("LocalData", "B2:B3", save: false);
                 summary.SetInternalLink(4, 1, "LocalData", display: "Local");
                 summary.SetComment(4, 1, "Jump note", author: "Tester", initials: "TT");
-                summary.Cell(2, 2).SetValue(5);
+                summary.Cell(2, 2).Value(5);
 
                 var recordedRequests = new List<(Uri Uri, string Method, string? Body, string? Authorization)>();
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(async request => {
@@ -1514,8 +1514,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 int createAttempts = 0;
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
@@ -1568,8 +1568,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 int createAttempts = 0;
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
@@ -1624,8 +1624,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 var recordedRequests = new List<(Uri Uri, string Method, string? Body)>();
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(async request => {
@@ -1699,8 +1699,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 int driveMetadataAttempts = 0;
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
@@ -1773,8 +1773,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 var recordedRequests = new List<(Uri Uri, string Method, string? Body)>();
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(async request => {
@@ -1840,8 +1840,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
                 summary.SetColumnWidth(1, ExcelColumnWidth.Characters(18));
 
                 var recordedRequests = new List<(Uri Uri, string Method, string? Body)>();
@@ -1930,8 +1930,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 int replaceAttempts = 0;
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(async request => {
@@ -1996,8 +1996,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 var session = GoogleTestSession(
                     new DelegateGoogleWorkspaceCredentialSource((scopes, cancellationToken) =>

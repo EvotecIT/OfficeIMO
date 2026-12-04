@@ -63,7 +63,7 @@ public sealed class OfficeVbaSourceBoundaryTests {
             using var excel = ExcelDocument.Load(path);
             var project = OfficeVbaProject.Create();
             project.AddDocumentModule("SheetCode", "", new Guid("00020819-0000-0000-C000-000000000046"));
-            Assert.Throws<ArgumentException>(() => excel.SetVbaProject(project)); Assert.Null(excel.ReadVbaProject());
+            Assert.Throws<ArgumentException>(() => excel.VbaProject(project)); Assert.Null(excel.ReadVbaProject());
         } finally { if (File.Exists(path)) File.Delete(path); }
     }
 
@@ -77,8 +77,8 @@ public sealed class OfficeVbaSourceBoundaryTests {
         Assert.True(OfficeCompoundFileReader.TryRead(largeBytes, out OfficeCompoundFile? compound, out _));
         largeBytes = OfficeCompoundFileWriter.Rewrite(compound!, new Dictionary<string, byte[]> { ["Opaque"] = new byte[limit + 1000] });
         large = OfficeVbaProject.Load(largeBytes);
-        using var excel = ExcelDocument.Create(); excel.AddSheet("Data"); excel.SetVbaProject(large);
-        excel.SetVbaProject(small, new OfficeVbaWriteOptions { MaximumProjectBytes = limit });
+        using var excel = ExcelDocument.Create(); excel.AddSheet("Data"); excel.VbaProject(large);
+        excel.VbaProject(small, new OfficeVbaWriteOptions { MaximumProjectBytes = limit });
         Assert.Equal("Helpers", Assert.Single(excel.ReadVbaProject()!.Modules).Name);
         using var presentation = PowerPointDocument.Create(); presentation.SetVbaProject(large);
         presentation.SetVbaProject(small, new OfficeVbaWriteOptions { MaximumProjectBytes = limit });

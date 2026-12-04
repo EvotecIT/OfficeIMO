@@ -35,7 +35,7 @@ public sealed class OfficeDocumentInspectionTests {
                     }
                     break;
                 case ReaderInputKind.Excel:
-                    using (var document = ExcelDocument.Create()) { document.AddSheet("Data").Cell(1, 1).SetValue("Inspection content"); document.Save(path); }
+                    using (var document = ExcelDocument.Create()) { document.AddSheet("Data").Cell(1, 1).Value("Inspection content"); document.Save(path); }
                     using (var package = SpreadsheetDocument.Open(path, true)) {
                         var workbook = package.WorkbookPart!;
                         var chartSheet = workbook.AddNewPart<ChartsheetPart>();

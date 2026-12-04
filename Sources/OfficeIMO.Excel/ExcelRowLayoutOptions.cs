@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Describes row-level layout and style changes that should be applied together.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelRowLayoutOptions {
         /// <summary>
         /// Explicit row height as characters or a physical length. Use <see cref="ClearHeight"/> to remove a custom height.

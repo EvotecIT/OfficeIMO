@@ -14,11 +14,11 @@ namespace OfficeIMO.Tests
             try {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetRichText(new[] {
+                sheet.Cell(1, 1).RichText(new[] {
                     new ExcelRichTextRun("Bold") { Bold = true, Color = global::OfficeIMO.OfficeColor.FromRgba(0x11, 0x22, 0x33, 0xFF) },
                     new ExcelRichTextRun(" plain"),
                 });
-                sheet.Cell(2, 1).SetValue(12);
+                sheet.Cell(2, 1).Value(12);
                 sheet.Range("A2:A5").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xC6, 0xEF, 0xCE, 0xFF));
                 sheet.GroupRows(2, 5, outlineLevel: 1);
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests
             try {
                 using (var document = ExcelDocument.Create(path)) {
                     ExcelSheet sheet = document.AddSheet("Data");
-                    sheet.Cell(2, 1).SetValue(12);
+                    sheet.Cell(2, 1).Value(12);
                     sheet.Range("A2:A5").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "10", fillColor: global::OfficeIMO.OfficeColor.FromRgba(0xC6, 0xEF, 0xCE, 0xFF));
                     document.Save();
                 }
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests
         public void Test_GoogleSheetsBatch_PreservesConditionalStrike(bool strike) {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
+            sheet.Cell(1, 1).Value(1);
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
                 Range = "A1",
                 Type = "CellIs",
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests
             try {
                 using (var document = ExcelDocument.Create(path)) {
                     ExcelSheet dashboard = document.AddSheet("ChartData");
-                    dashboard.Cell(1, 1).SetValue("User content");
+                    dashboard.Cell(1, 1).Value("User content");
                     dashboard.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "A", "B" }, new[] { new ExcelChartSeries("Sales", new[] { 2d, 5d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4, Title = "Sales" });
                     document.Save();
                 }
@@ -320,9 +320,9 @@ namespace OfficeIMO.Tests
             try {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("=1+1");
-                sheet.Cell(1, 2).SetValue("00123");
-                sheet.Cell(1, 3).SetFormula("1+1");
+                sheet.Cell(1, 1).Value("=1+1");
+                sheet.Cell(1, 2).Value("00123");
+                sheet.Cell(1, 3).Formula("1+1");
 
                 GoogleSheetsBatch batch = new GoogleSheetsExporter().BuildBatch(document);
                 var ids = GoogleSheetsApiPayloadBuilder.BuildSheetIdMap(batch);
@@ -347,7 +347,7 @@ namespace OfficeIMO.Tests
                 using (var document = ExcelDocument.Create(path)) {
                     document.ApplyTheme(theme);
                     ExcelSheet sheet = document.AddSheet("Data");
-                    sheet.Cell(1, 1).SetRichText(new[] {
+                    sheet.Cell(1, 1).RichText(new[] {
                         new ExcelRichTextRun("Bold") {
                             Bold = true, Underline = true, Strikethrough = true,
                             FontFamily = "Courier New", FontSize = global::OfficeIMO.OfficeLength.Points(15),
@@ -433,7 +433,7 @@ namespace OfficeIMO.Tests
             try {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Protected");
-                sheet.Cell(1, 1).SetValue("Value");
+                sheet.Cell(1, 1).Value("Value");
                 sheet.Protect();
                 var options = new GoogleSheetsSaveOptions {
                     Spreadsheet = new GoogleSheetsSpreadsheetOptions { Locale = "pl_PL", TimeZone = "Europe/Warsaw", RecalculationInterval = GoogleSheetsRecalculationInterval.Minute },
@@ -485,14 +485,14 @@ namespace OfficeIMO.Tests
             {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("South");
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(4, 1).SetValue("North");
-                sheet.Cell(4, 2).SetValue(30d);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("South");
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(4, 1).Value("North");
+                sheet.Cell(4, 2).Value(30d);
                 sheet.AddPivotTable("A1:B4", "D1", options: new ExcelPivotTableOptions { Name = "PopulationPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Count, "Non-empty count"), new ExcelPivotDataField("Value", ExcelPivotDataFunction.CountNumbers, "Numeric count"), new ExcelPivotDataField("Value", ExcelPivotDataFunction.StandardDeviationP, "Population SD"), new ExcelPivotDataField("Value", ExcelPivotDataFunction.VarianceP, "Population Variance"), } });
                 GoogleSheetsBatch batch = document.BuildGoogleSheetsBatch();
                 GoogleSheetsAddPivotTableRequest pivot = Assert.Single(batch.Requests.OfType<GoogleSheetsAddPivotTableRequest>());
@@ -513,16 +513,16 @@ namespace OfficeIMO.Tests
             {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("South");
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(1, 4).SetValue("Cached Region");
-                sheet.Cell(1, 5).SetValue("Cached Total");
-                sheet.Cell(2, 4).SetValue("North");
-                sheet.Cell(2, 5).SetValue(10d);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("South");
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(1, 4).Value("Cached Region");
+                sheet.Cell(1, 5).Value("Cached Total");
+                sheet.Cell(2, 4).Value("North");
+                sheet.Cell(2, 5).Value(10d);
                 sheet.AddPivotTable("A1:B3", "D1", options: new ExcelPivotTableOptions { Name = "CachedPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Value", ExcelPivotDataFunction.Sum, "Total") } });
                 GoogleSheetsBatch batch = document.BuildGoogleSheetsBatch();
                 GoogleSheetsAddPivotTableRequest pivot = Assert.Single(batch.Requests.OfType<GoogleSheetsAddPivotTableRequest>());

@@ -5,6 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class ExcelChart {
     private const int Sml = OfficeXmlNamespaces.SpreadsheetML;
 

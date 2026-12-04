@@ -5,7 +5,8 @@ namespace OfficeIMO.Excel {
         /// <summary>Sets a literal or theme-based worksheet tab color.</summary>
         /// <param name="color">A literal RGBA color, native theme role or status color.</param>
         /// <remarks>Native theme roles follow later workbook theme edits; status roles are written as literals.</remarks>
-        public void SetTabColor(OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetTabColor(OfficeColor color) {
             uint? theme = OfficeOpenXmlThemeColorResolver.GetSpreadsheetThemeColorIndex(color.ThemeSlot);
             OfficeTheme? palette = _excelDocument.ColorTheme;
             string? rgb = theme.HasValue ? null : (palette != null ? color.Resolve(palette) : color).ToArgbHex();

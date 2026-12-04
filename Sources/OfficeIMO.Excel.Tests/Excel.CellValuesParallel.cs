@@ -357,7 +357,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
                 string longText = new string('a', 32768);
-                Assert.Throws<ArgumentException>(() => sheet.Cell(1, 1).SetValue(longText));
+                Assert.Throws<ArgumentException>(() => sheet.Cell(1, 1).Value(longText));
             }
         }
 

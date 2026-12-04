@@ -13,8 +13,8 @@ namespace OfficeIMO.Tests {
         public void Test_TableSchema_RewritesWorksheetChartExAndChartsheetFormulaRoots() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(1, 1).SetValue("Amount");
-            sourceSheet.Cell(2, 1).SetValue(10);
+            sourceSheet.Cell(1, 1).Value("Amount");
+            sourceSheet.Cell(2, 1).Value(10);
             sourceSheet.AddTable("A1:A2", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 DrawingsPart worksheetDrawings = package.WorkbookPart!.WorksheetParts.Single().AddNewPart<DrawingsPart>();
@@ -62,10 +62,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralColumns_RemoveStaleRowSpans() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet insertSheet = document.AddSheet("Insert");
-            insertSheet.Cell(1, 1).SetValue("A");
-            insertSheet.Cell(1, 2).SetValue("B");
-            insertSheet.Cell(1, 3).SetValue("C");
-            insertSheet.Cell(2, 1).SetValue("Unchanged");
+            insertSheet.Cell(1, 1).Value("A");
+            insertSheet.Cell(1, 2).Value("B");
+            insertSheet.Cell(1, 3).Value("C");
+            insertSheet.Cell(2, 1).Value("Unchanged");
             var insertRows = insertSheet.GetWorksheetGridIncludingPendingCells().Rows;
             ExcelGridRow insertedRow = insertRows.Single(row => row.RowIndex == 1U);
             ExcelGridRow unchangedRow = insertRows.Single(row => row.RowIndex == 2U);
@@ -80,9 +80,9 @@ namespace OfficeIMO.Tests {
                 insertedRow.Cells().Select(cell => cell.Reference).ToArray());
 
             ExcelSheet deleteSheet = document.AddSheet("Delete");
-            deleteSheet.Cell(1, 1).SetValue("A");
-            deleteSheet.Cell(1, 2).SetValue("B");
-            deleteSheet.Cell(1, 3).SetValue("C");
+            deleteSheet.Cell(1, 1).Value("A");
+            deleteSheet.Cell(1, 2).Value("B");
+            deleteSheet.Cell(1, 3).Value("C");
             ExcelGridRow deletedRow = Assert.Single(deleteSheet.GetWorksheetGridIncludingPendingCells().Rows);
             deletedRow.Spans = "1:3";
 

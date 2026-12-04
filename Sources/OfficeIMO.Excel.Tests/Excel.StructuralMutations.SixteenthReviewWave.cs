@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests {
         public void Test_ColumnCellShiftAndMove_RemapCellWatchesAndSmartTags() {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
-            sourceSheet.Cell(2, 2).SetValue("Move");
-            sourceSheet.Cell(3, 3).SetValue("Keep");
+            sourceSheet.Cell(2, 2).Value("Move");
+            sourceSheet.Cell(3, 3).Value("Keep");
             const string spreadsheetNamespace =
                 "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
         public void Test_FileBackedEdit_ReportsPackageSecuritySizeRuleForActiveLimit() {
             string path = Path.Combine(_directoryWithFiles, "FileBackedPackageSecurityLimit.xlsx");
             using (var created = ExcelDocument.Create()) {
-                created.AddSheet("Data").Cell(1, 1).SetValue("value");
+                created.AddSheet("Data").Cell(1, 1).Value("value");
                 created.Save(path);
             }
 
@@ -77,8 +77,8 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaDependencies_ResolveDynamicArraySpillAnchor() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Spill");
-            sheet.Cell(1, 2).SetValue(1);
-            sheet.Cell(1, 1).SetFormula("SUM(B1#)");
+            sheet.Cell(1, 2).Value(1);
+            sheet.Cell(1, 1).Formula("SUM(B1#)");
 
             ExcelFormulaCellInfo formula = Assert.Single(sheet.InspectFormulas().Formulas);
 

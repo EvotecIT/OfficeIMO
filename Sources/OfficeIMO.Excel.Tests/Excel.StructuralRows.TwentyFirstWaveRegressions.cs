@@ -10,15 +10,15 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_HonorsEscapedStructuredReferenceBrackets() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Cost [ old");
-            sheet.Cell(2, 1).SetValue(10);
-            sheet.Cell(5, 1).SetValue(20);
+            sheet.Cell(1, 1).Value("Cost [ old");
+            sheet.Cell(2, 1).Value(10);
+            sheet.Cell(5, 1).Value(20);
             sheet.AddTable(
                 "A1:A2",
                 hasHeader: true,
                 name: "Table1",
                 OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
-            sheet.Cell(1, 3).SetFormula("Table1[Cost '[ old]+Data!A5");
+            sheet.Cell(1, 3).Formula("Table1[Cost '[ old]+Data!A5");
 
             sheet.InsertRows(5);
 
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_PreflightsQueryTableRefreshSortRanges() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Keep");
+            sheet.Cell(1, 1).Value("Keep");
             string reference = $"A{ExcelA1.MaxRows}:C{ExcelA1.MaxRows}";
             SortState sortState = AddQueryTableRefreshSortState(
                 document,

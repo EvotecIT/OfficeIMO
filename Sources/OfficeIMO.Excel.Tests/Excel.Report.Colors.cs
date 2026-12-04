@@ -134,15 +134,15 @@ namespace OfficeIMO.Tests {
                 XNamespace drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
                 themeXml.Descendants(drawing + "accent1").Single().ReplaceNodes(
                     new XElement(drawing + "srgbClr", new XAttribute("val", "102030")));
-                document.SetWorkbookThemeXml(themeXml.ToString());
+                document.WorkbookThemeXml(themeXml.ToString());
 
                 // DrawingML has no status slots. Only the report has a palette for these roles.
                 foreach (OfficeColor role in new[] { OfficeColor.Success, OfficeColor.Warning, OfficeColor.Danger }) {
-                    Assert.Throws<InvalidOperationException>(() => sheet.Cell(99, 1).SetFillColor(role));
+                    Assert.Throws<InvalidOperationException>(() => sheet.Cell(99, 1).FillColor(role));
                     Assert.Throws<InvalidOperationException>(() => sheet.Range("B99:B100").ConditionalFormat().ColorScale(OfficeColor.Accent1, role));
                     Assert.Throws<InvalidOperationException>(() => sheet.Range("C99:C100").ConditionalFormat().DataBar(role));
                 }
-                sheet.Cell(1, 1).SetFillColor(OfficeColor.Accent1);
+                sheet.Cell(1, 1).FillColor(OfficeColor.Accent1);
                 Assert.Equal("FF102030", document.ResolveThemeColorArgb(4U));
                 document.Save(output);
             }

@@ -30,26 +30,26 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         try {
             switch (value.Kind) {
                 case OdsCellValueKind.Empty: return ExcelValueProjectionStatus.Exact;
-                case OdsCellValueKind.String: target.SetValue(value.LexicalValue); return ExcelValueProjectionStatus.Exact;
+                case OdsCellValueKind.String: target.Value(value.LexicalValue); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Number:
                 case OdsCellValueKind.Percentage:
-                case OdsCellValueKind.Currency: target.SetValue(value.AsDecimal()); return ExcelValueProjectionStatus.Exact;
-                case OdsCellValueKind.Boolean: target.SetValue(value.AsBoolean()); return ExcelValueProjectionStatus.Exact;
+                case OdsCellValueKind.Currency: target.Value(value.AsDecimal()); return ExcelValueProjectionStatus.Exact;
+                case OdsCellValueKind.Boolean: target.Value(value.AsBoolean()); return ExcelValueProjectionStatus.Exact;
                 case OdsCellValueKind.Date:
                     DateTimeOffset dateTime = value.AsDateTimeOffset();
                     bool hasTimeZone = HasExplicitTimeZone(value.LexicalValue);
-                    target.SetValue(hasTimeZone ? dateTime.UtcDateTime : dateTime.DateTime);
+                    target.Value(hasTimeZone ? dateTime.UtcDateTime : dateTime.DateTime);
                     return hasTimeZone
                         ? ExcelValueProjectionStatus.TimeZoneNormalized
                         : ExcelValueProjectionStatus.Exact;
-                case OdsCellValueKind.Time: target.SetValue(value.AsTimeSpan()); return ExcelValueProjectionStatus.Exact;
-                default: target.SetValue(value.ToString()); return ExcelValueProjectionStatus.Invalid;
+                case OdsCellValueKind.Time: target.Value(value.AsTimeSpan()); return ExcelValueProjectionStatus.Exact;
+                default: target.Value(value.ToString()); return ExcelValueProjectionStatus.Invalid;
             }
         } catch (FormatException) {
-            target.SetValue(value.ToString());
+            target.Value(value.ToString());
             return ExcelValueProjectionStatus.Invalid;
         } catch (OverflowException) {
-            target.SetValue(value.ToString());
+            target.Value(value.ToString());
             return ExcelValueProjectionStatus.Invalid;
         }
     }
@@ -210,23 +210,23 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         CultureInfo textCaseCulture) {
         int unsupported = 0;
         unsupportedDataStyleFormat = false;
-        if (style.Bold.HasValue) target.SetBold(style.Bold.Value);
-        if (style.Italic.HasValue) target.SetItalic(style.Italic.Value);
+        if (style.Bold.HasValue) target.Bold(style.Bold.Value);
+        if (style.Italic.HasValue) target.Italic(style.Italic.Value);
         ExcelUnderlineStyle? underline = MapOdfUnderline(
             style.Underline,
             style.UnderlineStyle,
             style.UnderlineType,
             out bool approximatedUnderline);
-        if (underline.HasValue) target.SetUnderline(underline.Value);
+        if (underline.HasValue) target.Underline(underline.Value);
         if (approximatedUnderline) approximatedTextDecorations++;
         bool hasStrike = style.Strikethrough == true &&
             style.LineThroughStyle != OdfTextDecorationStyle.None &&
             style.LineThroughType != OdfTextDecorationType.None;
-        if (hasStrike) target.SetStrikethrough();
+        if (hasStrike) target.Strikethrough();
         if (hasStrike && (style.LineThroughStyle is not null and not OdfTextDecorationStyle.Solid ||
                           style.LineThroughType == OdfTextDecorationType.Double)) approximatedTextDecorations++;
         if (style.TextPosition.HasValue) {
-            target.SetVerticalTextAlignment(style.TextPosition.Value switch {
+            target.VerticalTextAlignment(style.TextPosition.Value switch {
                 OdfTextPosition.Superscript => ExcelVerticalTextAlignment.Superscript,
                 OdfTextPosition.Subscript => ExcelVerticalTextAlignment.Subscript,
                 _ => ExcelVerticalTextAlignment.Baseline
@@ -246,14 +246,14 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         }
         if (style.SmallCaps == true) unsupportedCapitalization++;
         if (style.FontSize.HasValue) {
-            if (style.FontSize.Value.TryToPoints(out double points)) target.SetFontSize(global::OfficeIMO.OfficeLength.Points(points));
+            if (style.FontSize.Value.TryToPoints(out double points)) target.FontSize(global::OfficeIMO.OfficeLength.Points(points));
             else unsupported++;
         }
         string? fontFamily = SelectOdfFontFamily(style.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
-        if (fontFamily != null) target.SetFontFamily(fontFamily);
-        if (style.Color.HasValue) target.SetColor(OfficeColor.Parse(style.Color.Value.ToString()));
-        if (style.BackgroundColor.HasValue) target.SetFillColor(OfficeColor.Parse(style.BackgroundColor.Value.ToString()));
+        if (fontFamily != null) target.FontFamily(fontFamily);
+        if (style.Color.HasValue) target.Color(OfficeColor.Parse(style.Color.Value.ToString()));
+        if (style.BackgroundColor.HasValue) target.FillColor(OfficeColor.Parse(style.BackgroundColor.Value.ToString()));
         string? textAlign = style.TextAlign;
         string? textAlignSource = style.TextAlignSource;
         ExcelHorizontalAlignment? horizontal = null;
@@ -285,7 +285,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         }
         target.Sheet.CellLayout(target.Row, target.Column, horizontal, vertical, wrap, layoutStyleIndexes);
         if (style.NumberFormatName != null && dataStyles.TryGetValue(style.NumberFormatName, out OdsDataStyle? dataStyle)) {
-            if (dataStyle.TryGetExcelNumberFormatCode(out string formatCode)) target.SetNumberFormat(formatCode);
+            if (dataStyle.TryGetExcelNumberFormatCode(out string formatCode)) target.NumberFormat(formatCode);
             else unsupportedDataStyleFormat = true;
         }
         return unsupported;

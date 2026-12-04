@@ -21,7 +21,7 @@ public sealed class OfficeDocumentValidationTests {
                     using (var word = WordDocument.Create()) { word.AddParagraph("Structure"); word.Save(path); }
                     break;
                 case ".xlsx":
-                    using (var book = ExcelDocument.Create()) { book.AddSheet("Data").Cell(1, 1).SetValue("Structure"); book.Save(path); }
+                    using (var book = ExcelDocument.Create()) { book.AddSheet("Data").Cell(1, 1).Value("Structure"); book.Save(path); }
                     break;
                 case ".pptx":
                     using (var presentation = PowerPointDocument.Create()) { presentation.AddSlide().AddTextBox("Structure"); presentation.Save(path); }
@@ -54,10 +54,10 @@ public sealed class OfficeDocumentValidationTests {
             string path = Path.Combine(root, "book.xlsx");
             using var book = ExcelDocument.Create();
             var sheet = book.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(7);
+            sheet.Cell(1, 1).Value(7);
             book.Save(path);
             byte[] before = File.ReadAllBytes(path);
-            sheet.Cell(1, 2).SetFormula("UNSUPPORTED(A1)");
+            sheet.Cell(1, 2).Formula("UNSUPPORTED(A1)");
             var options = new OfficeExcelValidationOptions {
                 Doctor = new ExcelWorkbookDoctorOptions { ValidateOpenXml = false },
                 Capability = new[] { ExcelPreflightCapability.CalculateFormulas },
@@ -71,7 +71,7 @@ public sealed class OfficeDocumentValidationTests {
             Assert.Throws<InvalidOperationException>(() => report.ThrowIfFailed());
             Assert.Equal("UNSUPPORTED(A1)", sheet.GetFormulaText(1, 2));
             Assert.Equal(before, File.ReadAllBytes(path));
-            sheet.Cell(2, 1).SetValue("Still caller-owned");
+            sheet.Cell(2, 1).Value("Still caller-owned");
             options.Doctor.RepairDefinedNames = true;
             Assert.Throws<ArgumentException>(() => OfficeDocument.Validate(book, options: new OfficeDocumentValidationOptions { Excel = options }));
             Assert.True(options.Doctor.RepairDefinedNames);
@@ -124,7 +124,7 @@ public sealed class OfficeDocumentValidationTests {
     [Fact]
     public void ExcelSchemaDoesNotClaimCompleteCoverageForACleanWorkbook() {
         using ExcelDocument workbook = ExcelDocument.Create();
-        workbook.AddSheet("Data").Cell(1, 1).SetValue("Valid workbook");
+        workbook.AddSheet("Data").Cell(1, 1).Value("Valid workbook");
 
         Assert.True(workbook.DocumentIsValid);
         Assert.True(OfficeDocument.Validate(workbook, new[] { OfficeDocumentCheck.Structure }).IsValid);

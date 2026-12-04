@@ -171,9 +171,9 @@ public static partial class HtmlExcelConverterExtensions {
         }
 
         if (visibility!.Equals("veryHidden", StringComparison.OrdinalIgnoreCase)) {
-            sheet.SetVeryHidden(true);
+            sheet.VeryHidden(true);
         } else if (visibility.Equals("hidden", StringComparison.OrdinalIgnoreCase)) {
-            sheet.SetHidden(true);
+            sheet.Hidden(true);
         }
     }
 
@@ -251,7 +251,7 @@ public static partial class HtmlExcelConverterExtensions {
                 continue;
             }
 
-            sheet.Cell(row, column).SetFormula(formula);
+            sheet.Cell(row, column).Formula(formula);
             importedFormulaCells.Add(cellKey);
             result.Formulas++;
         }
@@ -514,7 +514,7 @@ public static partial class HtmlExcelConverterExtensions {
                 } else {
                     chart = sheet.AddChart(type, range, new OfficeIMO.Excel.ExcelChartOptions { Row = row, Column = column, Width = chartWidth, Height = chartHeight, Title = title.Length == 0 ? null : title });
                 }
-                if (isRadial) chart.SetRadialLayout(radialLayout);
+                if (isRadial) chart.RadialLayout(radialLayout);
 
                 reservation.Commit();
                 result.Charts++;
@@ -722,7 +722,7 @@ public static partial class HtmlExcelConverterExtensions {
     private static void ApplyImageTransforms(IElement item, ExcelImage image, HtmlImportBudget budget, HtmlToExcelResult result) {
         if (TryReadDoubleAttribute(item, "data-officeimo-rotation", out double rotation)) {
             if (budget.TryNormalizeRange(rotation, 0D, -budget.Limits.MaxAbsoluteGeometry, budget.Limits.MaxAbsoluteGeometry, out double normalizedRotation)) {
-                image.SetRotation(normalizedRotation);
+                image.Rotation(normalizedRotation);
             } else {
                 AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticValueInvalid,
                     "Invalid image rotation used the neutral fallback.", lossKind: OfficeConversionLossKind.Approximation);
@@ -732,7 +732,7 @@ public static partial class HtmlExcelConverterExtensions {
         bool hasHorizontalFlip = TryReadBoolAttribute(item, "data-officeimo-flip-horizontal", out bool horizontalFlip);
         bool hasVerticalFlip = TryReadBoolAttribute(item, "data-officeimo-flip-vertical", out bool verticalFlip);
         if (hasHorizontalFlip || hasVerticalFlip) {
-            image.SetFlip(hasHorizontalFlip && horizontalFlip, hasVerticalFlip && verticalFlip);
+            image.Flip(hasHorizontalFlip && horizontalFlip, hasVerticalFlip && verticalFlip);
         }
 
         double left = NormalizeCrop(item, "data-officeimo-crop-left", budget, result);
@@ -742,7 +742,7 @@ public static partial class HtmlExcelConverterExtensions {
         NormalizeCropPair(ref left, ref right, result, "horizontal");
         NormalizeCropPair(ref top, ref bottom, result, "vertical");
         if (left > 0D || top > 0D || right > 0D || bottom > 0D) {
-            image.SetCropRatio(left, top, right, bottom);
+            image.CropRatio(left, top, right, bottom);
         }
     }
 
@@ -888,7 +888,7 @@ public static partial class HtmlExcelConverterExtensions {
             return false;
         }
 
-        sheet.Cell(row, column).SetValue(text);
+        sheet.Cell(row, column).Value(text);
         return true;
     }
 

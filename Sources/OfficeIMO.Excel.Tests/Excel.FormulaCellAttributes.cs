@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
     public class ExcelFormulaCellAttributes {
         [Fact]
         public void RecalculationReplacesAnUnreadableCalculateFlag() {
-            byte[] bytes = Workbook(sheet => sheet.Cell(1, 1).SetFormula("1+1"), cell => {
+            byte[] bytes = Workbook(sheet => sheet.Cell(1, 1).Formula("1+1"), cell => {
                 cell.CellFormula!.CalculateCell = new BooleanValue { InnerText = "invalid" };
             });
 
@@ -24,15 +24,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AnArrayFormulaWithAnOutOfRangeMetadataIndexStillCalculates() {
             byte[] bytes = Workbook(sheet => {
-                sheet.Cell(1, 1).SetValue(2d);
-                sheet.Cell(2, 1).SetValue(3d);
+                sheet.Cell(1, 1).Value(2d);
+                sheet.Cell(2, 1).Value(3d);
                 sheet.SetArrayFormula("B1:B2", "A1:A2");
             }, cell => {
                 if (cell.CellReference?.Value == "B1") cell.CellMetaIndex = new UInt32Value { InnerText = "4294967296" };
             });
 
             using var document = ExcelDocument.Load(new MemoryStream(bytes, false));
-            document.Sheets[0].Cell(2, 1).SetValue(7d);
+            document.Sheets[0].Cell(2, 1).Value(7d);
             document.Sheets[0].RecalculateSupportedFormulas();
 
             Assert.Equal(7d, document.Sheets[0].Cell(2, 2).GetValue().Value);

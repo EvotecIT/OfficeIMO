@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel.Reports {
     /// <summary>
     /// Options for building a dashboard table and chart from tabular data.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelDashboardOptions {
         /// <summary>Optional dashboard title.</summary>
         public string? Title { get; set; }

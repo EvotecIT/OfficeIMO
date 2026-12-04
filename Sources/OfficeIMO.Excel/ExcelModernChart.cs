@@ -21,6 +21,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>Native or imported worksheet ChartEx drawing.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelModernChart {
         private readonly OfficeXmlNode _frame;
         private readonly ExcelPartRef _drawingsPart;
@@ -88,7 +89,8 @@ namespace OfficeIMO.Excel {
         });
 
         /// <summary>Sets the chart title while preserving unrelated imported ChartEx markup.</summary>
-        public ExcelModernChart SetTitle(string? title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelModernChart SetTitle(string? title) {
             ExcelSheet.ValidateModernChartText(title, nameof(title));
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 ExcelPartRef part = GetChartPart();
@@ -113,7 +115,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Changes the native series layout while preserving data, formatting, and unknown siblings.</summary>
-        public ExcelModernChart SetChartType(ExcelModernChartType chartType) {
+        [PowerForge.Fluent.FluentMutator]
+        internal ExcelModernChart SetChartType(ExcelModernChartType chartType) {
             string layout = ExcelSheet.GetModernChartLayout(chartType);
             return Locking.ExecuteWrite(_sheet.Document.EnsureLock(), () => {
                 ExcelPartRef part = GetChartPart();

@@ -182,12 +182,12 @@ public sealed class ReaderDocumentReadResultTests {
         try {
             using (var workbook = ExcelDocument.Create(path)) {
                 var sheet = workbook.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(2, 2).SetValue(1);
-                sheet.Cell(3, 1).SetValue("Beta");
-                sheet.Cell(3, 2).SetValue(2);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(2, 2).Value(1);
+                sheet.Cell(3, 1).Value("Beta");
+                sheet.Cell(3, 2).Value(2);
                 workbook.Save();
             }
 
@@ -250,14 +250,14 @@ public sealed class ReaderDocumentReadResultTests {
         try {
             using (var workbook = ExcelDocument.Create(path)) {
                 var sheet = workbook.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(2, 2).SetValue(1);
-                sheet.Cell(3, 1).SetValue("Beta");
-                sheet.Cell(3, 2).SetValue(2);
-                sheet.Cell(4, 1).SetValue("Gamma");
-                sheet.Cell(4, 2).SetValue(3);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(2, 2).Value(1);
+                sheet.Cell(3, 1).Value("Beta");
+                sheet.Cell(3, 2).Value(2);
+                sheet.Cell(4, 1).Value("Gamma");
+                sheet.Cell(4, 2).Value(3);
                 workbook.Save();
             }
 
@@ -279,11 +279,11 @@ public sealed class ReaderDocumentReadResultTests {
         try {
             using (var workbook = ExcelDocument.Create(path)) {
                 var zSheet = workbook.AddSheet("Z");
-                zSheet.Cell(1, 1).SetValue("Name");
-                zSheet.Cell(2, 1).SetValue("Zulu");
+                zSheet.Cell(1, 1).Value("Name");
+                zSheet.Cell(2, 1).Value("Zulu");
                 var aSheet = workbook.AddSheet("A");
-                aSheet.Cell(1, 1).SetValue("Name");
-                aSheet.Cell(2, 1).SetValue("Alpha");
+                aSheet.Cell(1, 1).Value("Name");
+                aSheet.Cell(2, 1).Value("Alpha");
                 workbook.Save();
             }
 

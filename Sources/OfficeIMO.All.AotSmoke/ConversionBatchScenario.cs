@@ -1,6 +1,7 @@
 using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
+using OfficeIMO.Excel;
 
 internal static class ConversionBatchScenario {
     internal static async Task RunAsync(string root) {
@@ -16,7 +17,7 @@ internal static class ConversionBatchScenario {
             word.AddParagraph("Native checkpoint Word"); word.Save();
         }
         using (var excel = OfficeIMO.Excel.ExcelDocument.Create(Path.Combine(input, "excel.xlsx"))) {
-            excel.AddSheet("Data").Cell(1, 1).SetValue("Native checkpoint Excel"); excel.Save();
+            excel.AddSheet("Data").Cell(1, 1).Value("Native checkpoint Excel"); excel.Save();
         }
         using (var slides = OfficeIMO.PowerPoint.PowerPointDocument.Create(Path.Combine(input, "slides.pptx"))) {
             slides.AddSlide().AddTextBox("Native checkpoint slide",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(500),global::OfficeIMO.OfficeLength.Points(60)); slides.Save();

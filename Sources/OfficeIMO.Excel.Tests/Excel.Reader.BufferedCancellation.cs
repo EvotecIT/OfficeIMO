@@ -22,8 +22,8 @@ public partial class Excel {
         try {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                for (int row = 2; row <= 4; row++) sheet.Cell(row, 1).SetValue("Row " + row);
+                sheet.Cell(1, 1).Value("Name");
+                for (int row = 2; row <= 4; row++) sheet.Cell(row, 1).Value("Row " + row);
                 document.Save();
             }
 

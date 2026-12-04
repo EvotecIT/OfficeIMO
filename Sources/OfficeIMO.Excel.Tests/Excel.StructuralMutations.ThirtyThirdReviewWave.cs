@@ -87,8 +87,8 @@ namespace OfficeIMO.Tests {
         public void Test_TableResize_MapsSortReferencesToDataBoundaryAboveTotalsRow() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet source = created.AddSheet("Data");
-            source.Cell(1, 1).SetValue("A");
-            source.Cell(1, 2).SetValue("B");
+            source.Cell(1, 1).Value("A");
+            source.Cell(1, 2).Value("B");
             source.AddTable("A1:B4", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             using ExcelDocument document = SdkMarkupEdits.EditTableAndLoad(created, "Data", authored => {
                 authored.TotalsRowShown = true;

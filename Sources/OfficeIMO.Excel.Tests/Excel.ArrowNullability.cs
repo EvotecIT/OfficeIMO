@@ -11,11 +11,11 @@ public partial class Excel {
     public void DataReader_RequiredArrowColumnRejectsNullFromTheWorkbookFastPath() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Id");
-        sheet.Cell(1, 2).SetValue("Name");
-        sheet.Cell(2, 2).SetValue("Alpha");
-        sheet.Cell(3, 1).SetValue(42);
-        sheet.Cell(3, 2).SetValue("Beta");
+        sheet.Cell(1, 1).Value("Id");
+        sheet.Cell(1, 2).Value("Name");
+        sheet.Cell(2, 2).Value("Alpha");
+        sheet.Cell(3, 1).Value(42);
+        sheet.Cell(3, 2).Value("Beta");
         byte[] workbook = document.ToBytes();
 
         using (ExcelWorkbookDataReader nullableReader = ExcelDocument.OpenReader(workbook)) {

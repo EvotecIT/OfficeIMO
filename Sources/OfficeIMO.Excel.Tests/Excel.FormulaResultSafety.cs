@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
         public void FormulaResults_SaveFiniteNumbersOrTypedErrors(string formula, string type, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell("A1").SetFormula(formula);
+            sheet.Cell("A1").Formula(formula);
             XElement cell = SaveFormulaSafetyCell(document, "A1");
             Assert.Equal(type, (string?)cell.Attribute("t"));
             string actual = cell.Elements().Single(x => x.Name.LocalName == "v").Value;
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
         public void FormulaResults_TextCoercionPreservesExcelNumericAndTextSemantics(string formula, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell("A1").SetFormula(formula);
+            sheet.Cell("A1").Formula(formula);
             XElement cell = SaveFormulaSafetyCell(document, "A1");
             Assert.Equal("str", (string?)cell.Attribute("t"));
             Assert.Equal(expected, cell.Elements().Single(x => x.Name.LocalName == "v").Value);
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
         public void FormulaResults_TextCachesPreserveLiteralSpreadsheetEscapeTokens(string text, string serialized) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell("A1").SetFormula("CONCAT(\"" + text + "\")");
+            sheet.Cell("A1").Formula("CONCAT(\"" + text + "\")");
             XElement cell = SaveFormulaSafetyCell(document, "A1");
             Assert.Equal(serialized, cell.Elements().Single(x => x.Name.LocalName == "v").Value);
             Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? cached));
@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
         public void FormulaResults_ApplyPrecisionAtTheReportedArithmeticBoundary(string formula, string expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell("A1").SetFormula(formula);
+            sheet.Cell("A1").Formula(formula);
             XElement cell = SaveFormulaSafetyCell(document, "A1");
             Assert.Equal(expected, cell.Elements().Single(x => x.Name.LocalName == "v").Value);
         }
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
         public void FormulaResults_DeferTextSlicesThatCannotBeStoredAsXml(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell("A1").SetFormula(formula);
+            sheet.Cell("A1").Formula(formula);
             XElement cell = SaveFormulaSafetyCell(document, "A1");
             Assert.Equal(formula, cell.Elements().Single(x => x.Name.LocalName == "f").Value);
             Assert.DoesNotContain(cell.Elements(), x => x.Name.LocalName == "v");
@@ -99,8 +99,8 @@ namespace OfficeIMO.Tests {
         public void FormulaResults_ArrayCachesDoNotPublishNonfiniteValues(bool dynamic) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell("A1").SetValue(9E307);
-            sheet.Cell("A2").SetValue(9E307);
+            sheet.Cell("A1").Value(9E307);
+            sheet.Cell("A2").Value(9E307);
             if (dynamic) sheet.SetDynamicArrayFormula("B1", "SUM(A1:A2)");
             else sheet.SetArrayFormula("B1:B1", "SUM(A1:A2)");
             XElement cell = SaveFormulaSafetyCell(document, "B1");
@@ -112,9 +112,9 @@ namespace OfficeIMO.Tests {
         public void FormulaResults_KeepIntermediateAndParenthesizedArithmeticPrecision() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell("A1").SetFormula("(43.1-43.2)+1");
-            sheet.Cell("A2").SetFormula("(SUM(0.1,0.2)-0.3)");
-            sheet.Cell("A3").SetFormula("1/7");
+            sheet.Cell("A1").Formula("(43.1-43.2)+1");
+            sheet.Cell("A2").Formula("(SUM(0.1,0.2)-0.3)");
+            sheet.Cell("A3").Formula("1/7");
             document.Calculate();
             Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? intermediate));
             Assert.Equal((43.1d - 43.2d) + 1d, double.Parse(intermediate!, CultureInfo.InvariantCulture));
@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Data");
             document.Calculation.RegisterCustomFunction("APPTEXT", (_, _) =>
                 ExcelFormulaValue.FromText(new string((char)character, 1)));
-            sheet.Cell("A1").SetFormula("APPTEXT()");
+            sheet.Cell("A1").Formula("APPTEXT()");
             XElement cell = SaveFormulaSafetyCell(document, "A1");
             Assert.DoesNotContain(cell.Elements(), x => x.Name.LocalName == "v");
         }

@@ -8,10 +8,10 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Calc");
 
-            sheet.Cell(1, 1).SetValue(4d);
-            sheet.Cell(1, 2).SetValue(4d);
-            sheet.Cell(1, 3).SetValue(4d);
-            sheet.Cell(1, 1).SetFormula("2+2");
+            sheet.Cell(1, 1).Value(4d);
+            sheet.Cell(1, 2).Value(4d);
+            sheet.Cell(1, 3).Value(4d);
+            sheet.Cell(1, 1).Formula("2+2");
             sheet.SetArrayFormula("B1:B1", "2+2");
             sheet.SetLegacyArrayFormula("C1:C1", "2+2");
 
@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
                 Assert.False(formula.State.HasFlag(ExcelFormulaState.Evaluated));
             });
 
-            sheet.Cell(1, 1).SetFormula("3+3");
+            sheet.Cell(1, 1).Formula("3+3");
 
             Assert.All(sheet.GetFormulaCells(), formula => {
                 Assert.Equal("4", formula.CachedValue);
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
         public void Test_NamedStyleValidation_RejectsInvalidXmlBeforeStylesheetMutation() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetBold();
+            sheet.Cell(1, 1).Bold();
             string originalStyles = document.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.OuterXml;
 
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             Assert.True(batchEntered.Wait(TimeSpan.FromSeconds(10)));
 
             Task write = Task.Factory.StartNew(
-                () => sheet.Cell(1, 1).SetValue("Serialized"),
+                () => sheet.Cell(1, 1).Value("Serialized"),
                 CancellationToken.None,
                 TaskCreationOptions.LongRunning,
                 TaskScheduler.Default);

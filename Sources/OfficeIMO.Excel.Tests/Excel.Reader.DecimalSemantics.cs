@@ -14,11 +14,11 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Amount");
-                sheet.Cell(1, 2).SetValue("TextAmount");
-                sheet.Cell(2, 1).SetValue(1d);
-                sheet.Cell(2, 2).SetValue(storedNumber);
-                sheet.Cell(4098, 1).SetValue(1d);
+                sheet.Cell(1, 1).Value("Amount");
+                sheet.Cell(1, 2).Value("TextAmount");
+                sheet.Cell(2, 1).Value(1d);
+                sheet.Cell(2, 2).Value(storedNumber);
+                sheet.Cell(4098, 1).Value(1d);
                 document.Save();
             }
 

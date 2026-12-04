@@ -20,7 +20,7 @@ internal static class NativeNumbersIntegerReferenceSmoke {
             && sheet.GetFormulaText(2, 8) == "LCM($B$2,$C$2:$D$2,1)"
             && sheet.Cell(2, 7).GetValue<double>() == 6 && sheet.Cell(2, 8).GetValue<double>() == 180
             && reopened.Calculate() == 39, "Native reference forms/caches did not survive saved conversion.");
-        sheet.Cell(2, 2).SetValue(24d);
+        sheet.Cell(2, 2).Value(24d);
         Require(reopened.Calculate() == 39 && sheet.Cell(2, 5).GetValue<double>() == 12
             && sheet.Cell(2, 7).GetValue<double>() == 12 && sheet.Cell(2, 6).GetValue<double>() == 360
             && sheet.Cell(2, 8).GetValue<double>() == 360, "Saved reference operands did not recalculate.");

@@ -54,10 +54,10 @@ public sealed partial class IWorkBoundaryTests {
         string target = result.WorksheetMappings[1].DestinationName.Replace("'", "''");
         Assert.Equal(name + "('" + target + "'!$A$1)", reopened.Sheets[0].GetFormulaText(1, 1));
         Assert.Equal(13d, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
-        reopened.Sheets[1].Cell(1, 1).SetValue(123d);
+        reopened.Sheets[1].Cell(1, 1).Value(123d);
         Assert.True(reopened.Calculate() > 0);
         Assert.Equal(numberResult, reopened.Sheets[0].Cell(1, 1).GetValue<bool>());
-        reopened.Sheets[1].Cell(1, 1).SetValue("123");
+        reopened.Sheets[1].Cell(1, 1).Value("123");
         Assert.True(reopened.Calculate() > 0);
         Assert.Equal(textResult, reopened.Sheets[0].Cell(1, 1).GetValue<bool>());
         reopened.Sheets[1].Cell(1, 1).Clear();

@@ -69,8 +69,8 @@ namespace OfficeIMO.Tests {
         public void ImportedRowLayoutPreservesCellsPrecisionAndHiddenState() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(3, 1).SetValue("Keep");
-            sheet.Cell(1002, 1).SetValue("Tail");
+            sheet.Cell(3, 1).Value("Keep");
+            sheet.Cell(1002, 1).Value("Tail");
             sheet.SetRowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(25)));
             sheet.SetRowHidden(1002, true);
             var heights = Enumerable.Range(1, 1000).Reverse().ToDictionary(index => index, _ => 20.123456789d);
@@ -103,10 +103,10 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(5));
-            sheet.Cell(1, 1).SetValue(visible);
-            sheet.Cell(2, 1).SetValue(new string('\u200B', 30000) + visible);
-            sheet.Cell(1, 1).SetWrapText();
-            sheet.Cell(2, 1).SetWrapText();
+            sheet.Cell(1, 1).Value(visible);
+            sheet.Cell(2, 1).Value(new string('\u200B', 30000) + visible);
+            sheet.Cell(1, 1).WrapText();
+            sheet.Cell(2, 1).WrapText();
             sheet.AutoFitRows();
             var rows = sheet.GetOrCreateSheetData().Rows;
             Assert.True(rows[0].Height!.Value > 15);

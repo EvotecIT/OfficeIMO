@@ -152,10 +152,10 @@ public partial class Excel {
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Amount");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(2, 2).SetValue(42);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Amount");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(2, 2).Value(42);
                 File.WriteAllBytes(path, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             }
             ReplaceXlsbWorksheetLastColumn(path, 16_383);
@@ -189,11 +189,11 @@ public partial class Excel {
             $"OfficeIMO.Excel.SheetRelationships.{Guid.NewGuid():N}.xlsb");
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet first = document.AddSheet("First");
-        first.Cell(1, 1).SetValue("Value");
-        first.Cell(2, 1).SetValue("Ready");
+        first.Cell(1, 1).Value("Value");
+        first.Cell(2, 1).Value("Ready");
         ExcelSheet second = document.AddSheet("Second");
-        second.Cell(1, 1).SetValue("Value");
-        second.Cell(2, 1).SetValue("Ignored");
+        second.Cell(1, 1).Value("Value");
+        second.Cell(2, 1).Value("Ignored");
         File.WriteAllBytes(path, document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         return path;
     }

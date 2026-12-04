@@ -17,9 +17,9 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Alignment");
-            sourceSheet.Cell(1, 1).SetValue("First");
-            sourceSheet.Cell(2, 1).SetValue("Second");
-            sourceSheet.Cell(1, 1).SetBold();
+            sourceSheet.Cell(1, 1).Value("First");
+            sourceSheet.Cell(2, 1).Value("Second");
+            sourceSheet.Cell(1, 1).Bold();
             uint boldStyleIndex = sourceSheet.TryGetExistingCell(1, 1)!.StyleIndex!.Value;
             var expected = new List<CellFormat>();
             var styleIndexes = new List<uint>();
@@ -49,11 +49,11 @@ namespace OfficeIMO.Tests {
             for (int index = 0; index < cells.Length; index++) cells[index].StyleIndex = styleIndexes[index];
 
             sheet.Batch(target => {
-                if (route == "range") target.Range(1, 1, 2, 1).SetWrapText();
+                if (route == "range") target.Range(1, 1, 2, 1).WrapText();
                 else for (int row = 1; row <= 2; row++) {
-                    if (route == "newline") target.Cell(row, 1).SetValue("First\nSecond");
-                    else if (route == "richtext") target.Cell(row, 1).SetRichText(new ExcelRichTextRun("First"), new ExcelRichTextRun("\nSecond"));
-                    else target.Cell(row, 1).SetWrapText();
+                    if (route == "newline") target.Cell(row, 1).Value("First\nSecond");
+                    else if (route == "richtext") target.Cell(row, 1).RichText(new ExcelRichTextRun("First"), new ExcelRichTextRun("\nSecond"));
+                    else target.Cell(row, 1).WrapText();
                 }
             });
             document.Save(stream, new ExcelSaveOptions { ValidateOpenXml = true });
@@ -70,18 +70,18 @@ namespace OfficeIMO.Tests {
         public void BulkMutation_nested_cross_sheet_styles_save_once_and_survive_a_callback_failure() {
             using var stream = new MemoryStream();
             using var document = ExcelDocument.Create(stream);
-            document.AddSheet("First").Cell(1, 1).SetValue("Original");
-            document.AddSheet("Second").Cell(1, 1).SetValue("Other");
+            document.AddSheet("First").Cell(1, 1).Value("Original");
+            document.AddSheet("Second").Cell(1, 1).Value("Other");
             document.Save(stream);
             ExcelSheet first = document.Sheets[0];
             ExcelSheet second = document.Sheets[1];
-            first.Cell(1, 1).SetBold();
+            first.Cell(1, 1).Bold();
             Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
             Assert.Throws<InvalidOperationException>(() => first.Batch(target => {
-                target.Cell(1, 1).SetValue("Changed");
+                target.Cell(1, 1).Value("Changed");
                 second.Batch(other => {
-                    other.Cell(1, 1).SetBold();
-                    other.Range(1, 1, 1, 1).SetWrapText();
+                    other.Cell(1, 1).Bold();
+                    other.Range(1, 1, 1, 1).WrapText();
                 });
                 throw new InvalidOperationException("Callback failed after editing");
             }));
@@ -102,16 +102,16 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(stream)) {
                 document.SheetCachingEnabled = sheetCaching;
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("First");
-                sheet.Cell(2, 2).SetValue(7);
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("First");
+                sheet.Cell(2, 2).Value(7);
                 Func<int> worksheetSaves = TrackPartSaves(sheet.WorksheetPart);
                 sheet.AddTable("A1:B2", true, "ReportTable", ExcelTableStyle.TableStyleMedium2);
                 Func<int> tableSaves = TrackPartSaves(Assert.Single(sheet.WorksheetPart.PartsOfKind(ExcelPartKind.Table)));
-                sheet.SetTableStyle("ReportTable", ExcelTableStyle.TableStyleMedium4);
-                sheet.SetTableStyle("ReportTable", ExcelTableStyle.TableStyleMedium9);
-                sheet.Cell(3, 2).SetFormula("SUM(B2:B2)");
+                sheet.TableStyle("ReportTable", ExcelTableStyle.TableStyleMedium4);
+                sheet.TableStyle("ReportTable", ExcelTableStyle.TableStyleMedium9);
+                sheet.Cell(3, 2).Formula("SUM(B2:B2)");
                 sheet.SetComment(2, 1, "First comment");
                 Func<int> commentSaves = TrackPartSaves(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments));
                 sheet.SetComment(2, 1, "Replacement");
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(source);
             OfficeIMO.Tests.ExcelPackageWriterFixtures.WithoutOptionalTheme(document);
             ExcelSheet sheet = document.AddSheet("Validated");
-            sheet.Cell(1, 1).SetValue("First");
+            sheet.Cell(1, 1).Value("First");
             using var valid = new MemoryStream();
             var options = new ExcelSaveOptions { ValidateOpenXml = true };
             if (asynchronous) await document.SaveAsync(valid, options: options);
@@ -162,8 +162,8 @@ namespace OfficeIMO.Tests {
             using (var package = SpreadsheetDocument.Open(valid, false)) Assert.Empty(new OpenXmlValidator().Validate(package));
 
             // A font cannot be a child of a cell format. Validate the fixture before testing destination safety.
-            sheet.Cell(2, 1).SetValue("Invalid");
-            sheet.Cell(2, 1).SetBold();
+            sheet.Cell(2, 1).Value("Invalid");
+            sheet.Cell(2, 1).Bold();
             using ExcelDocument invalid = SdkPackageSnapshot.EditAndLoad(document, package =>
                 package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().Last()
                     .Append(new DocumentFormat.OpenXml.Spreadsheet.Font()));
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using var document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Rollback");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
             sheet.SetComment(1, 1, "Before transaction");
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
                 sheet.SetComment(1, 1, "Failed replacement");
@@ -209,13 +209,13 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Number formats");
-            sourceSheet.Cell(1, 1).SetValue(12);
-            sourceSheet.Cell(1, 1).SetBold();
+            sourceSheet.Cell(1, 1).Value(12);
+            sourceSheet.Cell(1, 1).Bold();
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package =>
                 package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.NumberingFormats =
                     new NumberingFormats(new NumberingFormat { NumberFormatId = 57U, FormatCode = "0.0" }));
             ExcelSheet sheet = document.Sheets[0];
-            void Format() => sheet.Cell(1, 1).SetNumberFormat("0.000");
+            void Format() => sheet.Cell(1, 1).NumberFormat("0.000");
             if (scope == "batch") sheet.Batch(_ => Format());
             else if (scope == "converter") { using (sheet.BeginStyleBatch()) Format(); }
             else Format();
@@ -234,15 +234,15 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Named style");
             ExcelSheet other = document.AddSheet("Other");
-            sheet.Cell(1, 1).SetBold();
-            sheet.Cell(1, 2).SetItalic();
+            sheet.Cell(1, 1).Bold();
+            sheet.Cell(1, 2).Italic();
             sheet.DefineNamedStyle("Input", 1, 1);
             sheet.ApplyNamedStyle("Input", "A2:A3");
             sheet.Batch(target => {
-                target.Cell(2, 1).SetWrapText();
+                target.Cell(2, 1).WrapText();
                 if (nested) other.Batch(_ => target.DefineNamedStyle("Input", 1, 2));
                 else target.DefineNamedStyle("Input", 1, 2);
-                target.Cell(3, 1).SetWrapText();
+                target.Cell(3, 1).WrapText();
             });
             document.Save(stream);
             using var reopened = ExcelDocument.Load(stream);
@@ -258,16 +258,16 @@ namespace OfficeIMO.Tests {
         public void BulkMutation_successive_imported_xlsb_formula_edits_mark_the_workbook_dirty(bool sheetCaching) {
             using var seedStream = new MemoryStream();
             using (var seed = ExcelDocument.Create(new MemoryStream())) {
-                seed.AddSheet("Native").Cell(1, 1).SetValue(1);
+                seed.AddSheet("Native").Cell(1, 1).Value(1);
                 seed.Save(seedStream, ExcelFileFormat.Xlsb);
             }
             using var document = ExcelDocument.Load(seedStream);
             document.SheetCachingEnabled = sheetCaching;
             using var first = new MemoryStream();
-            document.Sheets.Single().Cell(1, 1).SetFormula("SUM(1,2)");
+            document.Sheets.Single().Cell(1, 1).Formula("SUM(1,2)");
             document.Save(first, ExcelFileFormat.Xlsb);
             using var second = new MemoryStream();
-            document.Sheets.Single().Cell(1, 1).SetFormula("SUM(3,4)");
+            document.Sheets.Single().Cell(1, 1).Formula("SUM(3,4)");
             document.Save(second, ExcelFileFormat.Xlsb);
             using var reopened = ExcelDocument.Load(second);
             Assert.Equal("SUM(3,4)", reopened.Sheets.Single().GetFormulaText(1, 1));
@@ -279,7 +279,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(new MemoryStream())) {
                 ExcelSheet sheet = document.AddSheet("Native comments");
                 sheet.Batch(target => {
-                    target.Cell(1, 1).SetValue("Move with note");
+                    target.Cell(1, 1).Value("Move with note");
                     target.SetComment(1, 1, "Pending note");
                     target.InsertRows(1);
                     document.Save(native, ExcelFileFormat.Xls);
@@ -295,7 +295,7 @@ namespace OfficeIMO.Tests {
         [InlineData("id")]
         public void BulkMutation_validated_save_rejects_missing_required_sheet_metadata_without_replacing_destination(string missing) {
             using var document = ExcelDocument.Create(new MemoryStream());
-            document.AddSheet("Invalid").Cell(1, 1).SetValue("Value");
+            document.AddSheet("Invalid").Cell(1, 1).Value("Value");
             Assert.True(document.Sheets.Single().SheetEntryMarkup.RemoveAttribute(missing == "name" ? "name" : "sheetId"));
             using var destination = new MemoryStream();
             byte[] original = { 7, 8, 9 };

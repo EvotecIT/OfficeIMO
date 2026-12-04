@@ -1,6 +1,7 @@
 namespace OfficeIMO.Excel;
 
 /// <summary>Controls the title, size, worksheet anchor and native range source of an editable Excel chart.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelChartOptions : OfficeChartOptions {
     /// <summary>Gets or sets the one-based anchor row. Defaults to 1.</summary>
     public int Row { get; set; } = 1;

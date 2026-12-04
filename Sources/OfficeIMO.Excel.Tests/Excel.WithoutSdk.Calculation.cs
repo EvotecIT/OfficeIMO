@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
         public void CalculatingAndSavingALoadedWorkbookDoesNotOpenTheSdk() {
             byte[] source = CreateWorkbook();
             using var document = ExcelDocument.Load(new MemoryStream(source));
-            document.Sheets[0].Cell(2, 1).SetValue(5d);
+            document.Sheets[0].Cell(2, 1).Value(5d);
 
             Assert.Equal(8, document.Calculate());
             Assert.True(document.Sheets[0].TryGetCachedFormulaValue(2, 2, out string? doubled));
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             byte[] expected = Calculate(source, openSdkFirst: true);
             byte[] actual;
             using (var document = ExcelDocument.Load(new MemoryStream(source))) {
-                document.Sheets[0].Cell(2, 1).SetValue(5d);
+                document.Sheets[0].Cell(2, 1).Value(5d);
                 document.Calculate();
                 Assert.NotNull(document.SdkSnapshot());
                 using var output = new MemoryStream();
@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
             document.Calculate();
             document.Save(new MemoryStream());
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(3, 1).SetValue(10d);
+            sheet.Cell(3, 1).Value(10d);
             Assert.Equal(6d, Assert.Single(sheet.EnumerateRange("F1:F1")).Value);
             document.Calculate();
 
@@ -148,7 +148,7 @@ namespace OfficeIMO.Tests {
         private static byte[] Calculate(byte[] source, bool openSdkFirst, bool edit) {
             using var document = ExcelDocument.Load(new MemoryStream(source));
             if (openSdkFirst) Assert.NotNull(document.SdkSnapshot());
-            if (edit) document.Sheets[0].Cell(2, 1).SetValue(5d);
+            if (edit) document.Sheets[0].Cell(2, 1).Value(5d);
             document.Calculate();
             using var output = new MemoryStream();
             document.Save(output);
@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
         private static byte[] Calculate(byte[] source, bool openSdkFirst) {
             using var document = ExcelDocument.Load(new MemoryStream(source));
             if (openSdkFirst) Assert.NotNull(document.SdkSnapshot());
-            document.Sheets[0].Cell(2, 1).SetValue(5d);
+            document.Sheets[0].Cell(2, 1).Value(5d);
             document.Calculate();
             using var output = new MemoryStream();
             document.Save(output);

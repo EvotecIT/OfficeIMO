@@ -130,7 +130,7 @@ internal static class OfficeProtectionDispatch {
                 return word;
             case ExcelDocument excel:
                 if (options.HasWorkbook) excel.ProtectWorkbook(options.Workbook);
-                if (options.HasReservation) excel.SetWriteReservation(options.Reservation);
+                if (options.HasReservation) excel.WriteReservation(options.Reservation);
                 if (output != null) {
                     var save = new ExcelSaveOptions();
                     if (encrypt) save.Password = password;

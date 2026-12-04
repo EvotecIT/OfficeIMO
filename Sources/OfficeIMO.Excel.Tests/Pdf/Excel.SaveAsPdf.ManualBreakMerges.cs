@@ -70,7 +70,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
         for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
-        sheet.Cell(1, 1).SetValue(0); sheet.Cell(2, 2).SetValue(50); sheet.Cell(4, 4).SetValue(100);
+        sheet.Cell(1, 1).Value(0); sheet.Cell(2, 2).Value(50); sheet.Cell(4, 4).Value(100);
         sheet.Range("B2:C3").Merge();
         if (bar) sheet.Range("A1:D4").ConditionalFormat().DataBar(global::OfficeIMO.OfficeColor.FromRgba(0x5B, 0x9B, 0xD5, 0xFF));
         else sheet.Range("A1:D4").ConditionalFormat().ColorScale(global::OfficeIMO.OfficeColor.FromRgba(0xFF, 0x00, 0x00, 0xFF), global::OfficeIMO.OfficeColor.FromRgba(0x00, 0xFF, 0x00, 0xFF));
@@ -96,9 +96,9 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
         for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
-        sheet.Cell(1, 1).SetValue("Start"); sheet.Cell(2, 2).SetValue("End");
+        sheet.Cell(1, 1).Value("Start"); sheet.Cell(2, 2).Value("End");
         sheet.Range("B2:C3").Merge();
-        sheet.Cell(2, 2).SetDiagonalBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("B91C1C"), diagonalUp: true, diagonalDown: true);
+        sheet.Cell(2, 2).DiagonalBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("B91C1C"), diagonalUp: true, diagonalDown: true);
         sheet.PageSetup.PrintArea = "A1:D4";
         sheet.AddManualRowPageBreak(2); sheet.AddManualColumnPageBreak(2);
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -118,12 +118,12 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(50)));
         for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
-        sheet.Cell(1, 1).SetValue("Start"); sheet.Cell(4, 4).SetValue("End");
+        sheet.Cell(1, 1).Value("Start"); sheet.Cell(4, 4).Value("End");
         sheet.Range("A2:B3").Merge();
-        sheet.Cell(2, 1).SetValue("WrapOne\nWrapTwo\nWrapThree\nWrapFour");
-        sheet.Cell(2, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-        sheet.Cell(2, 1).SetVerticalAlignment(ExcelVerticalAlignment.Center);
-        sheet.Cell(2, 1).SetFontFamily("Arial"); sheet.Cell(2, 1).SetFontSize(global::OfficeIMO.OfficeLength.Points(11)); sheet.Cell(2, 1).SetWrapText();
+        sheet.Cell(2, 1).Value("WrapOne\nWrapTwo\nWrapThree\nWrapFour");
+        sheet.Cell(2, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+        sheet.Cell(2, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
+        sheet.Cell(2, 1).FontFamily("Arial"); sheet.Cell(2, 1).FontSize(global::OfficeIMO.OfficeLength.Points(11)); sheet.Cell(2, 1).WrapText();
         sheet.PageSetup.PrintArea = "A1:D4"; sheet.AddManualRowPageBreak(2);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout,
@@ -145,10 +145,10 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
         for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
-        sheet.Cell(1, 1).SetValue("Start");
-        sheet.Cell(2, 2).SetValue("End");
-        sheet.Cell(2, 2).SetHorizontalAlignment(ExcelHorizontalAlignment.Right);
-        sheet.Cell(2, 2).SetVerticalAlignment(ExcelVerticalAlignment.Bottom);
+        sheet.Cell(1, 1).Value("Start");
+        sheet.Cell(2, 2).Value("End");
+        sheet.Cell(2, 2).HorizontalAlignment(ExcelHorizontalAlignment.Right);
+        sheet.Cell(2, 2).VerticalAlignment(ExcelVerticalAlignment.Bottom);
         sheet.Range("B2:C3").Merge();
         sheet.PageSetup.PrintArea = "A1:D4";
         sheet.AddManualRowPageBreak(2);
@@ -175,10 +175,10 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         for (int row = 1; row <= 4; row++) sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36)));
         for (int column = 1; column <= 4; column++) sheet.SetColumnWidth(column, ExcelColumnWidth.Characters(15));
-        sheet.Cell(1, 1).SetValue("FirstPage");
-        sheet.Cell(4, 4).SetValue("LastPage");
-        sheet.Cell(rowBreak ? 2 : 1, rowBreak ? 1 : 2).SetValue("Merged");
-        if (explicitAlignment) sheet.Cell(rowBreak ? 2 : 1, rowBreak ? 1 : 2).SetVerticalAlignment(ExcelVerticalAlignment.Bottom);
+        sheet.Cell(1, 1).Value("FirstPage");
+        sheet.Cell(4, 4).Value("LastPage");
+        sheet.Cell(rowBreak ? 2 : 1, rowBreak ? 1 : 2).Value("Merged");
+        if (explicitAlignment) sheet.Cell(rowBreak ? 2 : 1, rowBreak ? 1 : 2).VerticalAlignment(ExcelVerticalAlignment.Bottom);
         sheet.Range(rowBreak ? "A2:A3" : "B1:C1").Merge();
         sheet.PageSetup.PrintArea = "A1:D4";
         if (rowBreak) sheet.AddManualRowPageBreak(2);
@@ -202,15 +202,15 @@ public partial class Excel {
     public void SaveAsPdf_ManualBreakIsRetainedWhenNextMergeDoesNotCrossItsAxis(ExcelPdfWorksheetLayoutMode layout, bool rowBreak) {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.Cell(1, 1).SetValue("BeforeBreak");
-        sheet.Cell(rowBreak ? 3 : 1, rowBreak ? 1 : 3).SetValue("AfterBreak");
+        sheet.Cell(1, 1).Value("BeforeBreak");
+        sheet.Cell(rowBreak ? 3 : 1, rowBreak ? 1 : 3).Value("AfterBreak");
         sheet.Range(rowBreak ? "A3:B3" : "C1:C2").Merge();
         sheet.PageSetup.PrintArea = "A1:D4";
         if (rowBreak) {
-            sheet.PageSetup.SetPrintTitles(firstRow: 3, lastRow: 3, firstColumn: null, lastColumn: null);
+            sheet.PageSetup.PrintTitles(firstRow: 3, lastRow: 3, firstColumn: null, lastColumn: null);
             sheet.AddManualRowPageBreak(2);
         } else {
-            sheet.PageSetup.SetPrintTitles(firstRow: null, lastRow: null, firstColumn: 3, lastColumn: 3);
+            sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 3, lastColumn: 3);
             sheet.AddManualColumnPageBreak(2);
         }
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {

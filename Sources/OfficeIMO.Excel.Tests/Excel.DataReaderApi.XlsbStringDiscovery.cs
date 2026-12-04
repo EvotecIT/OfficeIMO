@@ -88,20 +88,20 @@ namespace OfficeIMO.Excel.Tests {
         private static byte[] CreateStringDiscoveryWorkbook(int recordType, ushort[] units, string? failure = null, bool large = false) {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Text");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("Ready");
-            sheet.Cell(2, 2).SetValue(42);
+            sheet.Cell(1, 1).Value("Text");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("Ready");
+            sheet.Cell(2, 2).Value(42);
             int targetRow = large ? 4099 : 3;
             string padding = large ? new string('X', 128) : string.Empty;
             for (int row = 3; row < targetRow; row++) {
-                sheet.Cell(row, 1).SetValue(padding);
-                sheet.Cell(row, 2).SetValue(row);
+                sheet.Cell(row, 1).Value(padding);
+                sheet.Cell(row, 2).Value(row);
             }
-            sheet.Cell(targetRow, 1).SetValue("Replace");
-            sheet.Cell(targetRow, 2).SetValue(43);
-            sheet.Cell(targetRow + 1, 1).SetValue("After");
-            sheet.Cell(targetRow + 1, 2).SetValue(44);
+            sheet.Cell(targetRow, 1).Value("Replace");
+            sheet.Cell(targetRow, 2).Value(43);
+            sheet.Cell(targetRow + 1, 1).Value("After");
+            sheet.Cell(targetRow + 1, 2).Value(44);
             byte[] original = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  XlsbUseSharedStrings = false });
             using MemoryStream package = new MemoryStream();
             package.Write(original, 0, original.Length);

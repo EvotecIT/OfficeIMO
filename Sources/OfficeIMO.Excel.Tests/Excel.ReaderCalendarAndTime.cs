@@ -30,17 +30,17 @@ namespace OfficeIMO.Tests {
                 document.DateSystem = system;
                 var sheet = document.AddSheet("Data");
                 string[] headers = { "Calendar", "Duration", "Time", "Numeric", "Text" };
-                for (int c = 0; c < headers.Length; c++) sheet.Cell(1, c + 1).SetValue(headers[c]);
+                for (int c = 0; c < headers.Length; c++) sheet.Cell(1, c + 1).Value(headers[c]);
                 for (int row = 2; row <= 3; row++) {
-                    sheet.Cell(row, 1).SetValue(row == 2 ? 1.5d : 59.5d);
-                    sheet.Cell(row, 2).SetValue(1.5d);
-                    sheet.Cell(row, 3).SetValue(0.5d);
-                    sheet.Cell(row, 4).SetValue(1.5d);
-                    sheet.Cell(row, 5).SetValue(1.5d);
+                    sheet.Cell(row, 1).Value(row == 2 ? 1.5d : 59.5d);
+                    sheet.Cell(row, 2).Value(1.5d);
+                    sheet.Cell(row, 3).Value(0.5d);
+                    sheet.Cell(row, 4).Value(1.5d);
+                    sheet.Cell(row, 5).Value(1.5d);
                 }
-                sheet.ColumnStyleByHeader("Calendar").SetNumberFormat("yyyy-mm-dd hh:mm:ss");
-                foreach (string header in new[] { "Duration", "Numeric", "Text" }) sheet.ColumnStyleByHeader(header).SetNumberFormat("[h]:mm");
-                sheet.ColumnStyleByHeader("Time").SetNumberFormat("hh:mm:ss");
+                sheet.ColumnStyleByHeader("Calendar").NumberFormat("yyyy-mm-dd hh:mm:ss");
+                foreach (string header in new[] { "Duration", "Numeric", "Text" }) sheet.ColumnStyleByHeader(header).NumberFormat("[h]:mm");
+                sheet.ColumnStyleByHeader("Time").NumberFormat("hh:mm:ss");
                 document.Save();
             }
             if (unsorted) {
@@ -93,9 +93,9 @@ namespace OfficeIMO.Tests {
                 document.DateSystem = system;
                 var sheet = document.AddSheet("Data");
                 for (int c = 0; c < formats.Length; c++) {
-                    sheet.Cell(1, c + 1).SetValue("Field" + c);
-                    sheet.Cell(2, c + 1).SetValue(1.5d);
-                    sheet.ColumnStyleByHeader("Field" + c).SetNumberFormat(formats[c]);
+                    sheet.Cell(1, c + 1).Value("Field" + c);
+                    sheet.Cell(2, c + 1).Value(1.5d);
+                    sheet.ColumnStyleByHeader("Field" + c).NumberFormat(formats[c]);
                 }
                 document.Save();
             }

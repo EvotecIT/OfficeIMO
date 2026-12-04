@@ -15,12 +15,12 @@ namespace OfficeIMO.Tests
         {
             using var created = ExcelDocument.Create();
             var authored = created.AddSheet("Data");
-            authored.Cell(1, 1).SetValue("Region");
-            authored.Cell(1, 2).SetValue("Product");
-            authored.Cell(1, 3).SetValue("Amount");
-            authored.Cell(2, 1).SetValue("North");
-            authored.Cell(2, 2).SetValue("A");
-            authored.Cell(2, 3).SetValue(10d);
+            authored.Cell(1, 1).Value("Region");
+            authored.Cell(1, 2).Value("Product");
+            authored.Cell(1, 3).Value("Amount");
+            authored.Cell(2, 1).Value("North");
+            authored.Cell(2, 2).Value("A");
+            authored.Cell(2, 3).Value(10d);
             var fields = new[]
             {
                 "Region",
@@ -49,10 +49,10 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Values");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("North");
-            sheet.Cell(2, 2).SetValue(10d);
+            sheet.Cell(1, 1).Value("Values");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("North");
+            sheet.Cell(2, 2).Value(10d);
             sheet.AddPivotTable("A1:B2", "D1", options: new ExcelPivotTableOptions { Name = "Pivot", RowFields = new[] { "Values" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum, "Revenue"), new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Count, "Entries") }, DataOnRows = valuesOnRows });
             var metadata = Assert.Single(sheet.GetPivotTables());
             Assert.Equal(new[] { "Values" }, metadata.RowSourceFields);

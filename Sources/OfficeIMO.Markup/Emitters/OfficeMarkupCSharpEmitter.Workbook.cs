@@ -25,7 +25,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
                 case OfficeMarkupFormulaBlock formula:
                     var (formulaSheetExpression, formulaCell) = ResolveWorkbookTarget(formula.Sheet, formula.Cell);
                     if (TryParseCellAddress(formulaCell, out var formulaRow, out var formulaColumn)) {
-                        sb.AppendLine($"{formulaSheetExpression}.Cell({formulaRow}, {formulaColumn}).SetFormula({CsString(formula.Expression)});");
+                        sb.AppendLine($"{formulaSheetExpression}.Cell({formulaRow}, {formulaColumn}).Formula({CsString(formula.Expression)});");
                     } else {
                         sb.AppendLine($"// Set formula {CsString(formula.Expression)} in cell {CsString(formula.Cell)}.");
                     }
@@ -63,7 +63,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
         for (int row = 0; row < range.Values.Count; row++) {
             var values = range.Values[row];
             for (int column = 0; column < values.Count; column++) {
-                sb.AppendLine($"{sheetExpression}.Cell({startRow + row}, {startColumn + column}).SetValue({CsString(values[column])});");
+                sb.AppendLine($"{sheetExpression}.Cell({startRow + row}, {startColumn + column}).Value({CsString(values[column])});");
             }
         }
     }
@@ -89,46 +89,46 @@ public sealed partial class OfficeMarkupCSharpEmitter {
         string subject = FormattingSubject(sheetExpression, cells, CsString);
         {
             if (!string.IsNullOrWhiteSpace(formatting.NumberFormat)) {
-                sb.AppendLine($"{subject}.SetNumberFormat({CsString(formatting.NumberFormat!)});");
+                sb.AppendLine($"{subject}.NumberFormat({CsString(formatting.NumberFormat!)});");
             }
 
             if (!string.IsNullOrWhiteSpace(fill)) {
-                sb.AppendLine($"{subject}.SetFillColor(OfficeIMO.OfficeColor.Parse({CsString(fill!)}));");
+                sb.AppendLine($"{subject}.FillColor(OfficeIMO.OfficeColor.Parse({CsString(fill!)}));");
             }
 
             if (!string.IsNullOrWhiteSpace(fontColor)) {
-                sb.AppendLine($"{subject}.SetColor(OfficeIMO.OfficeColor.Parse({CsString(fontColor!)}));");
+                sb.AppendLine($"{subject}.Color(OfficeIMO.OfficeColor.Parse({CsString(fontColor!)}));");
             }
 
             if (!string.IsNullOrWhiteSpace(bold) && IsTruthy(bold!)) {
-                sb.AppendLine($"{subject}.SetBold();");
+                sb.AppendLine($"{subject}.Bold();");
             }
 
             if (!string.IsNullOrWhiteSpace(italic) && IsTruthy(italic!)) {
-                sb.AppendLine($"{subject}.SetItalic();");
+                sb.AppendLine($"{subject}.Italic();");
             }
 
             if (!string.IsNullOrWhiteSpace(underline) && IsTruthy(underline!)) {
-                sb.AppendLine($"{subject}.SetUnderline();");
+                sb.AppendLine($"{subject}.Underline();");
             }
 
             if (TryGetHorizontalAlignmentIdentifier(alignment, out var alignmentIdentifier)) {
-                sb.AppendLine($"{subject}.SetHorizontalAlignment(ExcelHorizontalAlignment.{alignmentIdentifier});");
+                sb.AppendLine($"{subject}.HorizontalAlignment(ExcelHorizontalAlignment.{alignmentIdentifier});");
             }
 
             if (TryGetVerticalAlignmentIdentifier(verticalAlignment, out var verticalAlignmentIdentifier)) {
-                sb.AppendLine($"{subject}.SetVerticalAlignment(ExcelVerticalAlignment.{verticalAlignmentIdentifier});");
+                sb.AppendLine($"{subject}.VerticalAlignment(ExcelVerticalAlignment.{verticalAlignmentIdentifier});");
             }
 
             if (!string.IsNullOrWhiteSpace(wrap) && IsTruthy(wrap!)) {
-                sb.AppendLine($"{subject}.SetWrapText();");
+                sb.AppendLine($"{subject}.WrapText();");
             }
 
             if (TryGetBorderStyleIdentifier(border, out var borderStyleIdentifier)) {
                 var borderColorArgument = !string.IsNullOrWhiteSpace(borderColor)
                     ? $", OfficeIMO.OfficeColor.Parse({CsString(borderColor!)})"
                     : string.Empty;
-                sb.AppendLine($"{subject}.SetBorder(ExcelBorderStyle.{borderStyleIdentifier}{borderColorArgument});");
+                sb.AppendLine($"{subject}.Border(ExcelBorderStyle.{borderStyleIdentifier}{borderColorArgument});");
             }
         }
     }

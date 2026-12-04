@@ -64,12 +64,12 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "ModernErrors.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue(1d); sheet.Cell(2, 1).SetValue(1d);
-                sheet.Cell(1, 2).SetValue(0d); sheet.Cell(2, 2).SetValue(0d);
+                sheet.Cell(1, 1).Value(1d); sheet.Cell(2, 1).Value(1d);
+                sheet.Cell(1, 2).Value(0d); sheet.Cell(2, 2).Value(0d);
                 if (includeImage) sheet.SetInCellImage(1, 4, TinyPng, altText: "Retained image");
                 sheet.SetArrayFormula("G1:G1", formula);
-                sheet.Cell(1, 9).SetFormula("G1");
-                sheet.Cell(1, 10).SetFormula("IFERROR(G1,\"empty\")");
+                sheet.Cell(1, 9).Formula("G1");
+                sheet.Cell(1, 10).Formula("IFERROR(G1,\"empty\")");
                 Assert.Equal(3, document.Calculate());
                 Assert.Equal("#CALC!", sheet.Cell(1, 7).GetValue().Value);
                 Assert.Equal("#CALC!", sheet.Cell(1, 9).GetValue().Value);

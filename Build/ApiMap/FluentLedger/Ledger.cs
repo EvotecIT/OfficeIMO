@@ -410,10 +410,15 @@ internal sealed class Ledger {
         return false;
     }
 
-    /// <summary>A first parameter that addresses what is written (an index, key, name or coordinate) rather than being the value.</summary>
+    /// <summary>
+    /// A first parameter that addresses what is written (an index, key, name, coordinate, A1 address or range) rather than
+    /// being the value.
+    /// </summary>
     private static bool IsKey(IParameterSymbol parameter) {
         string name = parameter.Name.ToLowerInvariant();
-        return name is "x" or "row" or "column" or "col" or "level" or "point" or "series" or "slot" or "position" or "key" or "name" or "id" or "tag" or "section" or "cell" or "address" or "reference"
+        return name is "x" or "row" or "column" or "col" or "level" or "point" or "series" or "slot" or "position" or "key" or "name" or "id" or "tag" or "section" or "cell" or "cells" or "address" or "reference"
+            || name.StartsWith("a1", StringComparison.Ordinal) || name.EndsWith("range", StringComparison.Ordinal)
+            || name.EndsWith("indexes", StringComparison.Ordinal) || name.EndsWith("indices", StringComparison.Ordinal)
             || name.EndsWith("index", StringComparison.Ordinal) || name.EndsWith("key", StringComparison.Ordinal) || name.EndsWith("name", StringComparison.Ordinal)
             || name.EndsWith("id", StringComparison.Ordinal) || name.EndsWith("number", StringComparison.Ordinal) || name.EndsWith("row", StringComparison.Ordinal)
             || name.EndsWith("column", StringComparison.Ordinal);

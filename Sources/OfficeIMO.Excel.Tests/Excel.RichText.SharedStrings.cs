@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                     ExcelSheet sheet = document.AddSheet("Rich Text");
-                    sheet.Cell(1, 1).SetValue("placeholder");
+                    sheet.Cell(1, 1).Value("placeholder");
                     document.Save();
                 }
 

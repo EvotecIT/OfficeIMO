@@ -15,7 +15,7 @@ public sealed class ExcelLegacyVbaProducerPreservationTests {
         Assert.NotEmpty(originalVba);
         using var document = ExcelDocument.LoadLegacyXls(new MemoryStream(source),
             new LegacyXlsImportOptions { PreserveExternalWorkbookLinks = true });
-        document.Sheets[0].Cell(1, 1).SetValue("Cell edit with original VBA retained");
+        document.Sheets[0].Cell(1, 1).Value("Cell edit with original VBA retained");
         Assert.NotEmpty(document.LegacyXlsChartSheets);
         using var destination = new MemoryStream();
         document.Save(destination, ExcelFileFormat.Xls);

@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Controls safety checks applied when an existing pivot table source is changed.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelPivotSourceUpdateOptions {
         /// <summary>
         /// When true, the new source header names must match the existing pivot cache database fields.

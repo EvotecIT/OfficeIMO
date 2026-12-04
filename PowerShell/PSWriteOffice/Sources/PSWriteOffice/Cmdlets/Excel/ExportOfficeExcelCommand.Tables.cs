@@ -115,8 +115,8 @@ public sealed partial class ExportOfficeExcelCommand {
         var fieldCount = reader.FieldCount;
         if (!string.IsNullOrWhiteSpace(Title))
         {
-            sheet.Cell(dataStartRow, StartColumn).SetValue(Title!);
-            sheet.Cell(dataStartRow, StartColumn).SetBold(true);
+            sheet.Cell(dataStartRow, StartColumn).Value(Title!);
+            sheet.Cell(dataStartRow, StartColumn).Bold(true);
             dataStartRow++;
         }
 
@@ -457,7 +457,7 @@ public sealed partial class ExportOfficeExcelCommand {
     {
         for (var column = startColumn; column < startColumn + columnCount; column++)
         {
-            sheet.Cell(row, column).SetBold(true);
+            sheet.Cell(row, column).Bold(true);
         }
     }
 

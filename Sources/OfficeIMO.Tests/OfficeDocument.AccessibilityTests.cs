@@ -60,7 +60,7 @@ public sealed class OfficeDocumentAccessibilityTests {
     public void SarifWithoutAnArtifactUsesLogicalLocationsAndStaysValid() {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Q1 Sales");
-        sheet.Cell(1, 1).SetValue("Total").SetColor(OfficeColor.FromRgb(0xDD, 0xDD, 0xDD));
+        sheet.Cell(1, 1).Value("Total").Color(OfficeColor.FromRgb(0xDD, 0xDD, 0xDD));
         sheet.Range("A1:B1").Merge();
         OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(workbook, OfficeAccessibilityPolicyProfile.Strict);
 
@@ -102,7 +102,7 @@ public sealed class OfficeDocumentAccessibilityTests {
     [Fact]
     public void RelativeArtifactPathsStayRelative() {
         using ExcelDocument workbook = ExcelDocument.Create();
-        workbook.AddSheet("Data").Cell(1, 1).SetValue("x");
+        workbook.AddSheet("Data").Cell(1, 1).Value("x");
         workbook.Sheets[0].Range("A1:B1").Merge();
         using JsonDocument log = JsonDocument.Parse(OfficeDocument.InspectAccessibility(workbook).ToSarif(Path.Combine("docs", "Q1 report.xlsx")));
         Assert.Equal("docs/Q1%20report.xlsx", log.RootElement.GetProperty("runs")[0].GetProperty("artifacts")[0]
@@ -127,7 +127,7 @@ public sealed class OfficeDocumentAccessibilityTests {
     [Fact]
     public void ValidationRunsTheExcelCheckerWithItsCodes() {
         using ExcelDocument workbook = ExcelDocument.Create();
-        workbook.AddSheet("Sheet1").Cell(1, 1).SetValue("Heading");
+        workbook.AddSheet("Sheet1").Cell(1, 1).Value("Heading");
         workbook.Sheets[0].Range("A1:B1").Merge();
 
         OfficeValidationReport report = OfficeDocument.Validate(workbook, new[] { OfficeDocumentCheck.Accessibility },
@@ -151,7 +151,7 @@ public sealed class OfficeDocumentAccessibilityTests {
             case ".xlsx":
                 using (ExcelDocument document = ExcelDocument.Create(path)) {
                     ExcelSheet sheet = document.AddSheet("Sheet1");
-                    sheet.Cell(1, 1).SetValue("Total");
+                    sheet.Cell(1, 1).Value("Total");
                     sheet.Range("A1:B1").Merge();
                     sheet.SetHyperlink("A3", "https://officeimo.com", "here");
                     document.Save();

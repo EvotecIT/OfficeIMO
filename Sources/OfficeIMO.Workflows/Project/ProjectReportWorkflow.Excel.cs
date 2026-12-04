@@ -18,8 +18,8 @@ public static partial class ProjectReportWorkflow {
         WriteHeaders(status, "UID", "Name", "Status", "Group");
         for (int r = 0; r < view.Rows.Count; r++) {
             token.ThrowIfCancellationRequested(); var row = view.Rows[r];
-            status.Cell(r + 2, 1).SetValue(row.Uid); status.Cell(r + 2, 2).SetValue(row.Name);
-            status.Cell(r + 2, 3).SetValue(Status(view, row)); status.Cell(r + 2, 4).SetValue(row.Group);
+            status.Cell(r + 2, 1).Value(row.Uid); status.Cell(r + 2, 2).Value(row.Name);
+            status.Cell(r + 2, 3).Value(Status(view, row)); status.Cell(r + 2, 4).Value(row.Group);
         }
         FinishSheet(status, token, view.Rows.Count + 1);
         if (view.Rows.Any(r => r.BaselineStart.HasValue || r.BaselineFinish.HasValue)) {
@@ -27,7 +27,7 @@ public static partial class ProjectReportWorkflow {
             WriteHeaders(baseline, "UID", "Name", "Baseline start", "Baseline finish");
             for (int r = 0; r < view.Rows.Count; r++) {
                 token.ThrowIfCancellationRequested(); var row = view.Rows[r];
-                baseline.Cell(r + 2, 1).SetValue(row.Uid); baseline.Cell(r + 2, 2).SetValue(row.Name);
+                baseline.Cell(r + 2, 1).Value(row.Uid); baseline.Cell(r + 2, 2).Value(row.Name);
                 if (row.BaselineStart.HasValue) SetExcelDate(baseline, r + 2, 3, row.BaselineStart.Value);
                 if (row.BaselineFinish.HasValue) SetExcelDate(baseline, r + 2, 4, row.BaselineFinish.Value);
             }
@@ -38,30 +38,30 @@ public static partial class ProjectReportWorkflow {
             WriteHeaders(dependencies, "Predecessor UID", "Successor UID", "Type", "Lag");
             for (int r = 0; r < view.Links.Count; r++) {
                 token.ThrowIfCancellationRequested(); var link = view.Links[r];
-                dependencies.Cell(r + 2, 1).SetValue(link.PredecessorUid); dependencies.Cell(r + 2, 2).SetValue(link.SuccessorUid);
-                dependencies.Cell(r + 2, 3).SetValue(DependencyText(link.Type)); dependencies.Cell(r + 2, 4).SetValue(link.LagText);
+                dependencies.Cell(r + 2, 1).Value(link.PredecessorUid); dependencies.Cell(r + 2, 2).Value(link.SuccessorUid);
+                dependencies.Cell(r + 2, 3).Value(DependencyText(link.Type)); dependencies.Cell(r + 2, 4).Value(link.LagText);
             }
             FinishSheet(dependencies, token, view.Links.Count + 1);
         }
     }
 
     private static void WriteHeaders(ExcelSheet sheet, params string[] headers) {
-        for (int c = 0; c < headers.Length; c++) sheet.Cell(1, c + 1).SetValue(headers[c]);
+        for (int c = 0; c < headers.Length; c++) sheet.Cell(1, c + 1).Value(headers[c]);
     }
 
     private static void SetExcelDate(ExcelSheet sheet, int row, int column, DateTime value) {
-        sheet.Cell(row, column).SetValue(value); sheet.Cell(row, column).SetNumberFormat("yyyy-mm-dd hh:mm");
+        sheet.Cell(row, column).Value(value); sheet.Cell(row, column).NumberFormat("yyyy-mm-dd hh:mm");
     }
 
     private static void FinishSheet(ExcelSheet sheet, CancellationToken token, int rows, int columns = 4, int repeatedColumns = 0) {
-        sheet.UsedRange.SetFontFamily("Arial").SetFontSize(global::OfficeIMO.OfficeLength.Points(12)).SetColor(OfficeColor.Parse("183047"));
-        sheet.Range("A1:" + sheet.Cell(1, columns).Address).SetBold().SetFillColor(OfficeColor.Parse("183047")).SetColor(OfficeColor.Parse("FFFFFF"));
+        sheet.UsedRange.FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(12)).Color(OfficeColor.Parse("183047"));
+        sheet.Range("A1:" + sheet.Cell(1, columns).Address).Bold().FillColor(OfficeColor.Parse("183047")).Color(OfficeColor.Parse("FFFFFF"));
         sheet.View.Freeze(1); sheet.AutoFitColumns(ct: token);
         for (int c = 1; c <= columns; c++) {
             token.ThrowIfCancellationRequested();
             sheet.TryGetCellText(1, c, out string? header);
             if (header == "Name" || header == "Group") {
-                sheet.Range(1, c, rows, c).SetWrapText();
+                sheet.Range(1, c, rows, c).WrapText();
                 sheet.SetColumnWidth(c, ExcelColumnWidth.Characters(header == "Name" ? 40 : 24));
             }
             else if (header == "Cost" || header == "Critical") sheet.SetColumnWidth(c, ExcelColumnWidth.Characters(12));

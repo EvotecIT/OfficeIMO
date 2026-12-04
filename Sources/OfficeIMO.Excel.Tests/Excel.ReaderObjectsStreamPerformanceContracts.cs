@@ -21,19 +21,19 @@ namespace OfficeIMO.Tests {
                 PersistenceMode = OfficeIMO.DocumentPersistenceMode.SaveOnDispose
             })) {
                 var sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Id");
-                sheet.Cell(1, 2).SetValue("Name");
-                sheet.Cell(1, 3).SetValue("CreatedOn");
-                sheet.Cell(1, 4).SetValue("Amount");
-                sheet.Cell(1, 5).SetValue("Active");
+                sheet.Cell(1, 1).Value("Id");
+                sheet.Cell(1, 2).Value("Name");
+                sheet.Cell(1, 3).Value("CreatedOn");
+                sheet.Cell(1, 4).Value("Amount");
+                sheet.Cell(1, 5).Value("Active");
 
                 for (int index = 1; index <= dataRowCount; index++) {
                     int row = index + 1;
-                    sheet.Cell(row, 1).SetValue(index);
-                    sheet.Cell(row, 2).SetValue("Row " + index);
-                    sheet.Cell(row, 3).SetValue(start.AddDays(index));
-                    sheet.Cell(row, 4).SetValue(index + 0.25d);
-                    sheet.Cell(row, 5).SetValue((index & 1) == 0);
+                    sheet.Cell(row, 1).Value(index);
+                    sheet.Cell(row, 2).Value("Row " + index);
+                    sheet.Cell(row, 3).Value(start.AddDays(index));
+                    sheet.Cell(row, 4).Value(index + 0.25d);
+                    sheet.Cell(row, 5).Value((index & 1) == 0);
                 }
             }
 

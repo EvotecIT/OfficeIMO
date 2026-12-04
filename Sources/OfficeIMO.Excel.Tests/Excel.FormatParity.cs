@@ -11,10 +11,10 @@ namespace OfficeIMO.Tests {
             byte[] bytes;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Depth");
-                sheet.Cell(4, 1).SetValue(1d);
-                sheet.Cell(3, 1).SetFormula("A4+1");
-                sheet.Cell(2, 1).SetFormula("A3+1");
-                sheet.Cell(1, 1).SetFormula("A2+1");
+                sheet.Cell(4, 1).Value(1d);
+                sheet.Cell(3, 1).Formula("A4+1");
+                sheet.Cell(2, 1).Formula("A3+1");
+                sheet.Cell(1, 1).Formula("A2+1");
 
                 Assert.Equal(3, document.Calculate());
                 Assert.Equal(3, document.InspectFormulas().DependencyGraph.MaximumDependencyDepth);

@@ -131,7 +131,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
                 new XElement(Spreadsheet + "end", new XAttribute("style", "double")));
         });
         using ExcelDocument document = ExcelDocument.Load(input);
-        document.Sheets[0].Cell(1, 1).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
+        document.Sheets[0].Cell(1, 1).Border(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
 
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(saved);
@@ -158,10 +158,10 @@ public sealed partial class ExcelStylesheetTransactionTests {
         ExcelCell cell = document.Sheets[0].Cell(1, 1);
         NotSupportedException error;
         if (deferred) {
-            cell.SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
+            cell.Border(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
             error = Assert.Throws<NotSupportedException>(() => document.ToBytes());
         } else {
-            error = Assert.Throws<NotSupportedException>(() => cell.SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin));
+            error = Assert.Throws<NotSupportedException>(() => cell.Border(ExcelCellBorders.Left, ExcelBorderStyle.Thin));
         }
         Assert.Contains("markup-compatibility branches", error.Message);
 
@@ -177,7 +177,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         using MemoryStream input = CreateBranchDependentBorder("bottom");
         using ExcelDocument document = ExcelDocument.Load(input);
         _ = document.WorkbookPartRoot;
-        document.Sheets[0].Cell(1, 1).SetBorder(ExcelCellBorders.Top, ExcelBorderStyle.Thin);
+        document.Sheets[0].Cell(1, 1).Border(ExcelCellBorders.Top, ExcelBorderStyle.Thin);
 
         byte[] saved = document.ToBytes();
         ExcelCellStyleInfo fallback = ReopenStyle(saved, OfficeOpenXmlFileFormatVersion.Office2007);
@@ -225,8 +225,8 @@ public sealed partial class ExcelStylesheetTransactionTests {
         using ExcelDocument document = ExcelDocument.Load(input, options);
         ExcelSheet sheet = document.Sheets[0];
         Assert.True(sheet.Cell(1, 1).GetStyle().Bold);
-        sheet.Cell(1, 2).SetValue(2);
-        sheet.Cell(1, 2).SetBold(false);
+        sheet.Cell(1, 2).Value(2);
+        sheet.Cell(1, 2).Bold(false);
 
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(saved, options);
@@ -262,7 +262,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
             }
         };
         using ExcelDocument document = ExcelDocument.Load(input, options);
-        document.Sheets[0].Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
+        document.Sheets[0].Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
 
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = ExcelDocument.Load(saved, options);
@@ -317,9 +317,9 @@ public sealed partial class ExcelStylesheetTransactionTests {
         using ExcelDocument document = OpenUnprocessed(input);
         _ = document.WorkbookPartRoot;
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(1, 1).SetWrapText();
-        sheet.Batch(batch => batch.Cell(1, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center));
-        sheet.Cell(1, 1).SetVerticalAlignment(ExcelVerticalAlignment.Top);
+        sheet.Cell(1, 1).WrapText();
+        sheet.Batch(batch => batch.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center));
+        sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
 
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = OpenUnprocessed(saved);
@@ -342,10 +342,10 @@ public sealed partial class ExcelStylesheetTransactionTests {
         });
         using ExcelDocument document = OpenUnprocessed(input);
         ExcelSheet sheet = document.Sheets[0];
-        sheet.Cell(1, 1).SetBold();
-        sheet.Cell(2, 1).SetValue(45000);
+        sheet.Cell(1, 1).Bold();
+        sheet.Cell(2, 1).Value(45000);
         sheet.SetCellStyleIndex(2, 1, 1, save: false);
-        sheet.Cell(2, 1).SetBold();
+        sheet.Cell(2, 1).Bold();
 
         using var saved = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = OpenUnprocessed(saved);
@@ -521,9 +521,9 @@ public sealed partial class ExcelStylesheetTransactionTests {
         ExcelCell cell = document.Sheets[0].Cell(1, 1);
 
         if (layout == "different-number-format-tables") {
-            Assert.Throws<NotSupportedException>(() => cell.SetNumberFormat("0.0000"));
+            Assert.Throws<NotSupportedException>(() => cell.NumberFormat("0.0000"));
         } else {
-            Assert.Throws<NotSupportedException>(() => cell.SetBold());
+            Assert.Throws<NotSupportedException>(() => cell.Bold());
         }
         Assert.Equal(original, document.SdkWorkbookPart().WorkbookStylesPart!.Stylesheet!.OuterXml);
         Assert.Equal(0U, cell.GetStyle().StyleIndex);
@@ -543,7 +543,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
         using MemoryStream input = CreateWorkbook(styles => styles.Element(Spreadsheet + "borders")!
             .ReplaceWith(new XElement(Spreadsheet + "borders", new XAttribute("count", 0))));
         using ExcelDocument document = ExcelDocument.Load(input);
-        document.Sheets[0].Cell(1, 1).SetBorder(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
+        document.Sheets[0].Cell(1, 1).Border(ExcelCellBorders.Left, ExcelBorderStyle.Thin);
         Assert.True(document.IsPackageDeferred);
 
         using var output = new MemoryStream(document.ToBytes());
@@ -566,7 +566,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
     public void StylesheetCharacterLimitAllowsMultibyteTextWithinTheLimit() {
         using MemoryStream input = CreateWorkbook(styles => styles.Add(new XComment(new string('界', 4_000))));
         using ExcelDocument document = OpenUnprocessed(input, maxCharacters: 8192);
-        document.Sheets[0].Cell(1, 1).SetBold();
+        document.Sheets[0].Cell(1, 1).Bold();
 
         using var output = new MemoryStream(document.ToBytes());
         using ExcelDocument reopened = OpenUnprocessed(output, maxCharacters: 8192);
@@ -593,9 +593,9 @@ public sealed partial class ExcelStylesheetTransactionTests {
         _ = document.Inspect();
         ExcelSheet sheet = document.Sheets[0];
         sheet.Batch(batch => {
-            batch.Cell(1, 1).SetNumberFormat(existing);
-            batch.Cell(1, 2).SetValue(2).SetNumberFormat(newFormat);
-            batch.Cell(1, 3).SetValue(3).SetNumberFormat(newFormat);
+            batch.Cell(1, 1).NumberFormat(existing);
+            batch.Cell(1, 2).Value(2).NumberFormat(newFormat);
+            batch.Cell(1, 3).Value(3).NumberFormat(newFormat);
         });
 
         using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
@@ -627,13 +627,13 @@ public sealed partial class ExcelStylesheetTransactionTests {
         static long Measure(int count) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            ExcelCell cell = sheet.Cell(1, 1).SetValue(1);
+            ExcelCell cell = sheet.Cell(1, 1).Value(1);
             _ = document.Inspect();
             string[] codes = Enumerable.Range(0, count).Select(index => $"0.00 \"unit {index}\"").ToArray();
 
             Stopwatch stopwatch = Stopwatch.StartNew();
             sheet.Batch(_ => {
-                foreach (string code in codes) cell.SetNumberFormat(code);
+                foreach (string code in codes) cell.NumberFormat(code);
             });
             stopwatch.Stop();
             Assert.Equal(codes.Last(), cell.GetStyle().NumberFormatCode);
@@ -682,7 +682,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
 
     private static MemoryStream CreateWorkbook(Action<XElement> edit, Action<XElement>? editWorksheet = null) {
         using ExcelDocument document = ExcelDocument.Create();
-        document.AddSheet("Data").Cell(1, 1).SetValue(1);
+        document.AddSheet("Data").Cell(1, 1).Value(1);
         var package = new MemoryStream();
         document.Save(package);
         using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {

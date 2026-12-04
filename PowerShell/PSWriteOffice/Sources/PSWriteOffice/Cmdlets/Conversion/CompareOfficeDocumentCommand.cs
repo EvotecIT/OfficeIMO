@@ -150,11 +150,11 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Differences");
         string[] headers = { "Category", "Sheet", "Address", "Reference", "Difference", "Message" };
-        for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).SetValue(headers[column]);
+        for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).Value(headers[column]);
         int row = 2;
         foreach (var finding in report.Differences) {
             string?[] values = { finding.Category, finding.SheetName, finding.Address, finding.LeftValue, finding.RightValue, finding.Message };
-            for (int column = 0; column < values.Length; column++) sheet.Cell(row, column + 1).SetValue(values[column] ?? string.Empty);
+            for (int column = 0; column < values.Length; column++) sheet.Cell(row, column + 1).Value(values[column] ?? string.Empty);
             row++;
         }
         WriteArtifact(output, temporary => workbook.Save(temporary));

@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
         public void Test_InspectionCountsSlicerAndTimelinePackageParts() {
             string filePath = Path.Combine(_directoryWithFiles, "PackageInteractions.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
         public void Test_LegacyOfficeImoPivotInteractionMetadata_IsRecognizedWithoutMaskingNativeCaches() {
             string filePath = Path.Combine(_directoryWithFiles, "PackageInteractions.LegacyOfficeImoMetadata.xlsx");
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
             string destinationPath = Path.Combine(_directoryWithFiles, "PackageClone.Target.xlsm");
 
             using (var document = ExcelDocument.Create(sourcePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 
@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "PackageInteractions.ChartSheetInspection.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 
@@ -206,7 +206,7 @@ namespace OfficeIMO.Tests {
             string destinationPath = Path.Combine(_directoryWithFiles, "PackageClone.MacroBlocked.xlsx");
 
             using (var document = ExcelDocument.Create(sourcePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             const string queryTableXml = "<queryTable xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" name=\"SalesQuery\" connectionId=\"1\"/>";
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Region");
+                document.AddSheet("Data").Cell(1, 1).Value("Region");
                 document.AddWorkbookConnectionMetadata(connectionXml);
                 document.AddWorksheetQueryTableMetadata("Data", queryTableXml);
                 document.Save();
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "PackageInteractions.SlicerTimelineMetadata.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Region");
+                document.AddSheet("Data").Cell(1, 1).Value("Region");
                 document.AddWorkbookSlicerCache(new ExcelSlicerCacheOptions {
                     Name = "RegionSlicer",
                     SourceName = "Region",
@@ -344,7 +344,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "PackageInteractions.LegacyPivotMetadataMigration.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Region");
+                document.AddSheet("Data").Cell(1, 1).Value("Region");
                 document.Save();
             }
 
@@ -393,7 +393,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "PackageInteractions.LargeUnrelatedCustomXml.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.Save();
             }
 
@@ -419,7 +419,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "PackageInteractions.OversizedAggregate.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).SetValue("Value");
+                document.AddSheet("Data").Cell(1, 1).Value("Value");
                 document.AddWorkbookSlicerCache(new ExcelSlicerCacheOptions {
                     Xml = "<customSlicer name=\"Region\"><payload>" + new string('s', 600_000) + "</payload></customSlicer>"
                 });

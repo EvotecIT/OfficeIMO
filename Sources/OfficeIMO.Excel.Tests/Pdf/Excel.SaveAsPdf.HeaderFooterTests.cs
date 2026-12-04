@@ -21,8 +21,8 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Dashboard" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Metric");
-            sheet.Cell(2, 1).SetValue("HeaderFooterBody");
+            sheet.Cell(1, 1).Value("Metric");
+            sheet.Cell(2, 1).Value("HeaderFooterBody");
             sheet.PageSetup.Header.Left.Text = "Left Header";
             sheet.PageSetup.Header.Center.Text = "Dashboard Header";
             sheet.PageSetup.Header.Right.Text = "Page &P of &N";
@@ -63,7 +63,7 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Dashboard" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("HeaderFooterFieldBody");
+            sheet.Cell(1, 1).Value("HeaderFooterFieldBody");
             sheet.PageSetup.Header.Left.Text = "Printed &D &T Dir &Z File &F";
             sheet.PageSetup.Footer.Right.Text = "Page &P of &N";
             document.Save();
@@ -95,7 +95,7 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Dashboard" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("DynamicHeaderFooterBody");
+            sheet.Cell(1, 1).Value("DynamicHeaderFooterBody");
             sheet.PageSetup.Header.Center.Text = "Source &F";
             document.Save();
 
@@ -122,7 +122,7 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Formatting" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("HeaderFooterFormattingBody");
+            sheet.Cell(1, 1).Value("HeaderFooterFormattingBody");
             sheet.PageSetup.Header.Center.Text = "&\"Arial,Bold\"&18&KFF0000Styled Header";
             sheet.PageSetup.Footer.Center.Text = "&\"Times New Roman,Italic\"&10&K0000FFStyled Footer";
             document.Save();
@@ -160,7 +160,7 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "FontAliases" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("HeaderFooterFontAliasBody");
+            sheet.Cell(1, 1).Value("HeaderFooterFontAliasBody");
             sheet.PageSetup.Header.Center.Text = "&\"Aptos,Bold\"Alias Header";
             sheet.PageSetup.Footer.Center.Text = "&\"Consolas,Italic\"Alias Footer";
             document.Save();
@@ -200,7 +200,7 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "NamedFont" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("NamedHeaderFooterBody");
+            sheet.Cell(1, 1).Value("NamedHeaderFooterBody");
             sheet.PageSetup.Header.Center.Text = "&\"Studio Serif,Bold\"Named Header";
             sheet.PageSetup.Footer.Center.Text = "&\"Studio Serif,Italic\"Named Footer";
             document.Save();
@@ -235,7 +235,7 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "EscapedFontToken" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("EscapedHeaderFooterBody");
+            sheet.Cell(1, 1).Value("EscapedHeaderFooterBody");
             sheet.PageSetup.Header.Center.Text = "&&\"Times New Roman\" Literal Header";
             document.Save();
 
@@ -267,7 +267,7 @@ public partial class Excel {
         PdfCore.PdfDocumentConversionResult result;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "MixedFormatting" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("MixedFormattingBody");
+            sheet.Cell(1, 1).Value("MixedFormattingBody");
             sheet.PageSetup.Header.Left.Text = "&KFF0000Red Left";
             sheet.PageSetup.Header.Center.Text = "Plain Center";
             sheet.PageSetup.Footer.Center.Text = "Plain Footer";
@@ -295,11 +295,11 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Ledger" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Entry");
-            sheet.Cell(1, 2).SetValue("Amount");
+            sheet.Cell(1, 1).Value("Entry");
+            sheet.Cell(1, 2).Value("Amount");
             for (int row = 2; row <= 90; row++) {
-                sheet.Cell(row, 1).SetValue("Ledger row " + row.ToString(CultureInfo.InvariantCulture));
-                sheet.Cell(row, 2).SetValue(row * 10);
+                sheet.Cell(row, 1).Value("Ledger row " + row.ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 2).Value(row * 10);
             }
 
             sheet.PageSetup.Header.Center.Text = "Odd Header &A";
@@ -346,9 +346,9 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Ledger" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Entry");
+            sheet.Cell(1, 1).Value("Entry");
             for (int row = 2; row <= 90; row++) {
-                sheet.Cell(row, 1).SetValue("Ledger row " + row.ToString(CultureInfo.InvariantCulture));
+                sheet.Cell(row, 1).Value("Ledger row " + row.ToString(CultureInfo.InvariantCulture));
             }
 
             sheet.PageSetup.Header.Center.Text = "Odd Header &A";
@@ -391,10 +391,10 @@ public partial class Excel {
         byte[] disabledBytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Dashboard" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Metric");
-            sheet.Cell(2, 1).SetValue("HeaderFooterImageBody");
+            sheet.Cell(1, 1).Value("Metric");
+            sheet.Cell(2, 1).Value("HeaderFooterImageBody");
             sheet.PageSetup.Header.Center.Text = "Logo Header";
-            sheet.PageSetup.Header.Center.SetImage(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
+            sheet.PageSetup.Header.Center.Image(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
 
             ExcelSheet.ExcelHeaderFooterInfo snapshot = sheet.GetHeaderFooter();
             Assert.True(snapshot.HeaderHasPicturePlaceholder);
@@ -445,14 +445,14 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument source = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Ledger" })) {
             ExcelSheet sourceSheet = source.Sheets[0];
-            sourceSheet.Cell(1, 1).SetValue("Entry");
+            sourceSheet.Cell(1, 1).Value("Entry");
             for (int row = 2; row <= 90; row++) {
-                sourceSheet.Cell(row, 1).SetValue("Ledger row " + row.ToString(CultureInfo.InvariantCulture));
+                sourceSheet.Cell(row, 1).Value("Ledger row " + row.ToString(CultureInfo.InvariantCulture));
             }
 
             sourceSheet.PageSetup.Header.Center.Text = "Odd Header &A";
             sourceSheet.PageSetup.Footer.Center.Text = "Odd Footer &P";
-            sourceSheet.PageSetup.Header.Center.SetImage(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
+            sourceSheet.PageSetup.Header.Center.Image(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
 
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;
@@ -506,8 +506,8 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(workbookPath, new ExcelCreateOptions { FirstSheetName = "Dashboard" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Metric");
-            sheet.Cell(2, 1).SetValue("BodyOnly");
+            sheet.Cell(1, 1).Value("Metric");
+            sheet.Cell(2, 1).Value("BodyOnly");
             sheet.PageSetup.Header.Center.Text = "DoNotExportHeader &F";
             sheet.PageSetup.Footer.Center.Text = "DoNotExportFooter";
             document.Save();

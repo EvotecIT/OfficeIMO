@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for Excel write-reservation metadata. This is not package encryption and does not protect worksheet or workbook structure.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelWorkbookWriteReservationOptions {
         /// <summary>
         /// Suggests opening the workbook as read-only.
@@ -74,7 +75,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Writes workbook write-reservation metadata. This is not package encryption and does not protect worksheet or workbook structure.
         /// </summary>
-        public void SetWriteReservation(ExcelWorkbookWriteReservationOptions? options = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetWriteReservation(ExcelWorkbookWriteReservationOptions? options = null) {
             var opts = options ?? new ExcelWorkbookWriteReservationOptions { ReadOnlyRecommended = true };
             string? hash = ExcelProtectionHash.ResolveLegacyHash(opts.Password, opts.LegacyPasswordHash);
             string? requestedName = opts.UserName;

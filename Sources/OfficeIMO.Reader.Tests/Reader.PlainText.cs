@@ -34,8 +34,8 @@ public sealed class ReaderPlainTextTests {
     public void WorksheetTextDoesNotRepeatPromotedChunkTables(ReaderProjection projection) {
         using var workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Evidence");
-        sheet.Cell(1, 1).SetValue("Item"); sheet.Cell(1, 2).SetValue("Value");
-        sheet.Cell(2, 1).SetValue("Delivery"); sheet.Cell(2, 2).SetValue("42");
+        sheet.Cell(1, 1).Value("Item"); sheet.Cell(1, 2).Value("Value");
+        sheet.Cell(2, 1).Value("Delivery"); sheet.Cell(2, 2).Value("42");
         var document = new OfficeDocumentReaderBuilder().AddExcelHandler().Build()
             .ReadDocument(workbook.ToBytes(), "evidence.xlsx", new ReaderOptions { Projection = projection });
         Assert.Single(document.EnumerateTables());

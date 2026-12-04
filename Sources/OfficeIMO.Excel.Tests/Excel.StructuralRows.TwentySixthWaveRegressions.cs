@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanIncludesPendingFormulaFromAnotherSheet() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet summary = document.AddSheet("Summary");
-            summary.Cell(1, 1).SetFormula("Data!A5");
+            summary.Cell(1, 1).Formula("Data!A5");
             Assert.True(document.HasPendingDirectCellValues);
             ExcelSheet data = AddWorksheetWithoutMaterializingPending(document, "Data");
 
@@ -33,9 +33,9 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet summary = document.AddSheet("Summary");
             for (int column = 1; column <= 128; column++) {
-                summary.Cell(1, column).SetValue(column);
+                summary.Cell(1, column).Value(column);
             }
-            summary.Cell(1, 129).SetFormula($"Data!A{ExcelA1.MaxRows}");
+            summary.Cell(1, 129).Formula($"Data!A{ExcelA1.MaxRows}");
             Assert.True(document.HasPendingDirectCellValues);
             ExcelSheet data = AddWorksheetWithoutMaterializingPending(document, "Data");
 
@@ -101,10 +101,10 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_MutationPlanUsesAnchoredTableFormulaSemantics() {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet createdSheet = created.AddSheet("Data");
-            createdSheet.Cell(1, 1).SetValue("Value");
-            createdSheet.Cell(1, 2).SetValue("Result");
-            createdSheet.Cell(2, 1).SetValue(10);
-            createdSheet.Cell(3, 1).SetValue(20);
+            createdSheet.Cell(1, 1).Value("Value");
+            createdSheet.Cell(1, 2).Value("Result");
+            createdSheet.Cell(2, 1).Value(10);
+            createdSheet.Cell(3, 1).Value(20);
             createdSheet.AddTable(
                 "A1:B3",
                 hasHeader: true,
@@ -162,10 +162,10 @@ namespace OfficeIMO.Tests {
 
         private static void AddChartOwnerSheet(ExcelDocument document, string name) {
             ExcelSheet sheet = document.AddSheet(name);
-            sheet.Cell(1, 1).SetValue("Category");
-            sheet.Cell(1, 2).SetValue("Value");
-            sheet.Cell(2, 1).SetValue("One");
-            sheet.Cell(2, 2).SetValue(1);
+            sheet.Cell(1, 1).Value("Category");
+            sheet.Cell(1, 2).Value("Value");
+            sheet.Cell(2, 1).Value("One");
+            sheet.Cell(2, 2).Value(1);
             sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
         }
 

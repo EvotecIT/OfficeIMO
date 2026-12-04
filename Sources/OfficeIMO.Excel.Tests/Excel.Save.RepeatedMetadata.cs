@@ -20,7 +20,7 @@ public sealed class ExcelRepeatedMetadataSaveTests {
         try {
             using var document = ExcelDocument.Create();
             ExcelSheet retainedSheet = document.AddSheet("Report");
-            retainedSheet.Cell(1, 1).SetValue(42);
+            retainedSheet.Cell(1, 1).Value(42);
             retainedSheet.AddChart(OfficeChartType.ColumnClustered, new ExcelChartData(new[] { "Value" },
                     new[] { new ExcelChartSeries("Series", new[] { 42d }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(180), Title = "Metadata chart" });
             string outputPath = Path.Combine(directory, "report.xlsx");
@@ -40,7 +40,7 @@ public sealed class ExcelRepeatedMetadataSaveTests {
             }
 
             // Keep package metadata clean so the next save exercises the same extended writer.
-            retainedSheet.Cell(1, 1).SetValue(84);
+            retainedSheet.Cell(1, 1).Value(84);
             document.Save(outputPath);
             Assert.Equal(ExcelSavePackageWriter.ExtendedPackage, document.LastSaveDiagnostics.Writer);
             AssertRepeatedMetadataPackage(outputPath, 84);
@@ -54,7 +54,7 @@ public sealed class ExcelRepeatedMetadataSaveTests {
         // Some producers write docProps/core.xml without relating it from _rels/.rels.
         byte[] source;
         using (var created = ExcelDocument.Create()) {
-            created.AddSheet("Data").Cell(1, 1).SetValue(7);
+            created.AddSheet("Data").Cell(1, 1).Value(7);
             source = created.ToBytes();
         }
         source = PackageEntries.RewriteXml(source, "_rels/.rels", root => root.Elements()
@@ -63,7 +63,7 @@ public sealed class ExcelRepeatedMetadataSaveTests {
 
         byte[] saved;
         using (var document = ExcelDocument.Load(new MemoryStream(source))) {
-            document["Data"].Cell(2, 1).SetValue(8);
+            document["Data"].Cell(2, 1).Value(8);
             using var output = new MemoryStream();
             document.Save(output);
             saved = output.ToArray();

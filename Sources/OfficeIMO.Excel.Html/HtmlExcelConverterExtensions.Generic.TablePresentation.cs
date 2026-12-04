@@ -24,8 +24,8 @@ public static partial class HtmlExcelConverterExtensions {
         if (!TrySetCellTextValue(sheet, captionRow, 1, table.Caption, result, budget)) return;
         result.Cells++;
         if (lastColumn > 1) sheet.Range(BuildCellReference(captionRow, 1) + ":" + BuildCellReference(captionRow, lastColumn)).Merge();
-        sheet.Cell(captionRow, 1).SetBold();
-        sheet.Cell(captionRow, 1).SetWrapText();
+        sheet.Cell(captionRow, 1).Bold();
+        sheet.Cell(captionRow, 1).WrapText();
         sheet.AutoFitRow(captionRow);
 
         HtmlSemanticRun[] textRuns = table.CaptionRuns
@@ -90,11 +90,11 @@ public static partial class HtmlExcelConverterExtensions {
                     fittedWidths.Add(index, ExcelColumnWidth.Characters(width));
                 }
             }
-            sheet.SetColumnWidths(fittedWidths);
+            sheet.ColumnWidths(fittedWidths);
         }
 
         sheet.Batch(batch => {
-            foreach (ExcelCellValueInfo cell in importedCells) batch.Cell(cell.Row, cell.Column).SetWrapText();
+            foreach (ExcelCellValueInfo cell in importedCells) batch.Cell(cell.Row, cell.Column).WrapText();
         });
         sheet.AutoFitRows();
     }

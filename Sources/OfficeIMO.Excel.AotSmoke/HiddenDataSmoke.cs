@@ -6,7 +6,7 @@ internal static class HiddenDataSmoke {
         using var stream = new MemoryStream();
         using ExcelDocument document = ExcelDocument.Create(stream);
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Value");
+        sheet.Cell(1, 1).Value("Value");
         sheet.SetComment(1, 1, "Private note", "NativeAOT Author");
         OfficeHiddenDataReport report = document.RemoveHiddenData();
         if (!report.Changed || sheet.GetComments().Count != 0) {

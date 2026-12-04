@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
             // The dependency sorts before the array owner in the worksheet.
-            sheet.Cell(1, 1).SetFormula("H3");
+            sheet.Cell(1, 1).Formula("H3");
             sheet.SetArrayFormula("G2:H3", formula);
             Assert.Equal(2, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? cached));
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
             sheet.SetArrayFormula("G1:H2", "SEQUENCE(3,2)");
-            sheet.Cell(2, 8).SetValue("preserve");
+            sheet.Cell(2, 8).Value("preserve");
             Assert.Equal(0, document.Calculate());
             Assert.False(Assert.Single(sheet.InspectFormulas().Formulas).IsSupportedByOfficeIMO);
         }
@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
             sheet.SetArrayFormula("G1:H2", "SEQUENCE(2,2)");
-            sheet.Cell(2, 8).SetFormula("99");
+            sheet.Cell(2, 8).Formula("99");
             Assert.Equal(1, document.Calculate());
             var formulas = sheet.InspectFormulas().Formulas;
             Assert.False(formulas.Single(f => f.CellReference == "G1").IsSupportedByOfficeIMO);
@@ -92,8 +92,8 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "ArrayAnchorReference.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Arrays");
-                sheet.Cell(1, 1).SetFormula("G2");
-                sheet.Cell(1, 2).SetValue("neighbor");
+                sheet.Cell(1, 1).Formula("G2");
+                sheet.Cell(1, 2).Value("neighbor");
                 sheet.SetArrayFormula("G2:H3", "SEQUENCE(2,2)");
                 Assert.Equal(2, document.Calculate());
                 document.Save();
@@ -110,10 +110,10 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_TextLookingLikeNumberOrErrorRetainsItsType() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetValue("12");
-            sheet.Cell(2, 1).SetValue("#N/A");
-            sheet.Cell(1, 2).SetFormula("ISNUMBER(A1)");
-            sheet.Cell(2, 2).SetFormula("ISERROR(A2)");
+            sheet.Cell(1, 1).Value("12");
+            sheet.Cell(2, 1).Value("#N/A");
+            sheet.Cell(1, 2).Formula("ISNUMBER(A1)");
+            sheet.Cell(2, 2).Formula("ISERROR(A2)");
             Assert.Equal(2, document.Calculate());
             Assert.All(sheet.InspectFormulas().Formulas, formula => Assert.Equal("0", formula.CachedValue));
         }
@@ -124,8 +124,8 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_UnsupportedFormulaCacheIsNotSortKey(bool cachedAsText) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
-            sheet.Cell(2, 1).SetFormula("UNSUPPORTED()");
+            sheet.Cell(1, 1).Formula("UNSUPPORTED()");
+            sheet.Cell(2, 1).Formula("UNSUPPORTED()");
             var cells = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).ToArray();
             foreach (var cell in cells) {
                 cell.ValueText = cell.Reference == "A1" ? "12" : "2";
@@ -142,10 +142,10 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_DerivedUnsupportedFormulaCacheIsNotSortKey(bool crossSheet) {
             using var document = ExcelDocument.Create();
             var source = document.AddSheet(crossSheet ? "Inputs" : "Sort");
-            source.Cell(1, 1).SetFormula("UNSUPPORTED()");
+            source.Cell(1, 1).Formula("UNSUPPORTED()");
             var sheet = crossSheet ? document.AddSheet("Sort") : source;
-            sheet.Cell(1, 2).SetFormula(crossSheet ? "Inputs!A1+1" : "A1+1");
-            sheet.Cell(2, 2).SetValue(2d);
+            sheet.Cell(1, 2).Formula(crossSheet ? "Inputs!A1+1" : "A1+1");
+            sheet.Cell(2, 2).Value(2d);
             var cachedSource = source.TryGetExistingCell(1, 1)!;
             cachedSource.ValueText = "12";
             cachedSource.ValueType = ExcelCellValueType.Number;
@@ -161,8 +161,8 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_ComparedUnsupportedFormulaCacheIsNotSortKey() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Sort");
-            sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
-            sheet.Cell(2, 1).SetValue(2d);
+            sheet.Cell(1, 1).Formula("UNSUPPORTED()");
+            sheet.Cell(2, 1).Value(2d);
             var cachedSource = sheet.TryGetExistingCell(1, 1)!;
             cachedSource.ValueText = "12";
             cachedSource.ValueType = ExcelCellValueType.Number;
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_SpillChildFromUnsupportedFormulaCacheIsNotSortKey(bool dynamicSpill) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Sort");
-            sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
+            sheet.Cell(1, 1).Formula("UNSUPPORTED()");
             var cachedSource = sheet.TryGetExistingCell(1, 1)!;
             cachedSource.ValueText = "12";
             cachedSource.ValueType = ExcelCellValueType.Number;
@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests {
             string path = Path.Combine(_directoryWithFiles, "ArrayTextCache.xlsx");
             using (var document = ExcelDocument.Create(path)) {
                 var sheet = document.AddSheet("Arrays");
-                sheet.Cell(1, 1).SetFormula("UNSUPPORTED()");
+                sheet.Cell(1, 1).Formula("UNSUPPORTED()");
                 var cell = sheet.TryGetExistingCell(1, 1)!;
                 cell.ValueText = "#N/A";
                 cell.ValueType = ExcelCellValueType.String;
@@ -215,10 +215,10 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_SmallNonzeroComparisonIsNotEqualToZero() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetValue(5e-8);
-            sheet.Cell(2, 1).SetValue(-5e-8);
+            sheet.Cell(1, 1).Value(5e-8);
+            sheet.Cell(2, 1).Value(-5e-8);
             sheet.SetArrayFormula("G1:G1", "FILTER(A1:A2,A1:A2>0,\"empty\")");
-            sheet.Cell(1, 8).SetFormula("A1=0");
+            sheet.Cell(1, 8).Formula("A1=0");
             Assert.Equal(2, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out string? cached));
             Assert.Equal(5e-8, double.Parse(cached!, System.Globalization.CultureInfo.InvariantCulture));
@@ -239,7 +239,7 @@ namespace OfficeIMO.Tests {
                         string start = i == 149 ? "1" : "G" + (row + 2) + "+1";
                         sheet.SetArrayFormula("G" + row + ":G" + (row + 1), "SEQUENCE(2,1," + start + ")");
                     }
-                    sheet.Cell(1, 8).SetFormula("42");
+                    sheet.Cell(1, 8).Formula("42");
                     Assert.InRange(document.Calculate(), 1, 151);
                     Assert.True(sheet.TryGetCachedFormulaValue(1, 8, out string? cached));
                     Assert.Equal("42", cached);
@@ -273,7 +273,7 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_UnqualifiedMixedComparisonStaysDeferred() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetValue(1d);
+            sheet.Cell(1, 1).Value(1d);
             sheet.SetArrayFormula("H1:H1", "FILTER(A1:A1,A1:A1=\"1\",\"none\")");
             Assert.Equal(0, document.Calculate());
         }
@@ -282,9 +282,9 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_BlankMaskCellIsFalse() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetValue(2d);
-            sheet.Cell(2, 1).SetValue(3d);
-            sheet.Cell(1, 4).SetValue(true);
+            sheet.Cell(1, 1).Value(2d);
+            sheet.Cell(2, 1).Value(3d);
+            sheet.Cell(1, 4).Value(true);
             sheet.SetArrayFormula("G1:G1", "FILTER(A1:A2,D1:D2)");
             Assert.Equal(1, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out string? cached));
@@ -312,8 +312,8 @@ namespace OfficeIMO.Tests {
                     (context, arguments) => ExcelFormulaValue.FromNumber(1)));
             }
             var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetFormula("SEQUENCE(2)");
-            sheet.Cell(2, 1).SetValue("neighbor");
+            sheet.Cell(1, 1).Formula("SEQUENCE(2)");
+            sheet.Cell(2, 1).Value("neighbor");
             Assert.Equal(0, document.Calculate());
             Assert.False(Assert.Single(sheet.InspectFormulas().Formulas).IsSupportedByOfficeIMO);
             Assert.Equal("neighbor", sheet.Cell(2, 1).GetValue().Value);
@@ -326,8 +326,8 @@ namespace OfficeIMO.Tests {
         public void Test_ArrayCalculation_UnqualifiedTextSortStaysDeferred(string first, string second) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
-            sheet.Cell(1, 1).SetValue(first);
-            sheet.Cell(2, 1).SetValue(second);
+            sheet.Cell(1, 1).Value(first);
+            sheet.Cell(2, 1).Value(second);
             sheet.SetArrayFormula("G1:G2", "SORT(A1:A2)");
             Assert.Equal(0, document.Calculate());
         }

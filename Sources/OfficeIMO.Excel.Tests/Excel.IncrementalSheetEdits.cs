@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<InvalidOperationException>(() => sheet.AddTable("B2:C4", true, "Overlap"));
                 AddKeyValueTable(sheet, 7, "Third");
                 // The header of the table just added is owned by its schema.
-                sheet.Cell(7, 2).SetValue("Amount");
+                sheet.Cell(7, 2).Value("Amount");
                 Assert.Throws<InvalidOperationException>(() => sheet.AddTable("A8:B9", true, "Overlap"));
                 document.Save();
             }
@@ -120,9 +120,9 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 2).SetFormula("A1*2");
+                sheet.Cell(1, 2).Formula("A1*2");
                 for (int i = 1; i <= 4; i++) {
-                    sheet.Cell(i, 1).SetValue(i);
+                    sheet.Cell(i, 1).Value(i);
                     document.SetNamedRange($"Name{i}", $"'Data'!$A${i}", scope: null, save: false);
                     if (i == 2) document.Save();
                 }
@@ -171,10 +171,10 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AddKeyValueTable(ExcelSheet sheet, int top, string name) {
-            sheet.Cell(top, 1).SetValue("Key");
-            sheet.Cell(top, 2).SetValue("Value");
-            sheet.Cell(top + 1, 1).SetValue(top);
-            sheet.Cell(top + 1, 2).SetValue("v");
+            sheet.Cell(top, 1).Value("Key");
+            sheet.Cell(top, 2).Value("Value");
+            sheet.Cell(top + 1, 1).Value(top);
+            sheet.Cell(top + 1, 2).Value("v");
             sheet.AddTable($"A{top}:B{top + 1}", true, name);
         }
 

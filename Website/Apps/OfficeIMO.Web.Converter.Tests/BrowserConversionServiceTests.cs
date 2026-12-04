@@ -321,8 +321,8 @@ public sealed class BrowserConversionServiceTests {
     public void ExcelBrowserReadPlan_AutomaticallyBoundsSparseWorksheetBeyondBrowserCellBudget() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("First");
-        sheet.Cell(300, 200).SetValue("Last");
+        sheet.Cell(1, 1).Value("First");
+        sheet.Cell(300, 200).Value("Last");
 
         BrowserConversionService.ExcelBrowserReadPlan plan =
             BrowserConversionService.CreateExcelBrowserReadPlan(document, previewRequested: false);
@@ -336,8 +336,8 @@ public sealed class BrowserConversionServiceTests {
     public void ExcelBrowserReadPlan_LeavesNormalWorksheetUnboundedUnlessPreviewIsRequested() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(2, 2).SetValue("Value");
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(2, 2).Value("Value");
 
         BrowserConversionService.ExcelBrowserReadPlan fullPlan =
             BrowserConversionService.CreateExcelBrowserReadPlan(document, previewRequested: false);
@@ -646,10 +646,10 @@ public sealed class BrowserConversionServiceTests {
     public void ExcelConversion_UsesThePortableTaggedPdfProfile() {
         using ExcelDocument workbook = ExcelDocument.Create();
         var sheet = workbook.AddSheet("Delivery");
-        sheet.Cell(1, 1).SetValue("Workstream").SetFontFamily("Calibri Light");
-        sheet.Cell(1, 2).SetValue("Status");
-        sheet.Cell(2, 1).SetValue("Platform");
-        sheet.Cell(2, 2).SetValue("Ready");
+        sheet.Cell(1, 1).Value("Workstream").FontFamily("Calibri Light");
+        sheet.Cell(1, 2).Value("Status");
+        sheet.Cell(2, 1).Value("Platform");
+        sheet.Cell(2, 2).Value("Ready");
         Assert.Equal("Calibri Light", sheet.Cell(1, 1).GetStyle().FontName);
         Assert.True(sheet.Cell(1, 1).GetStyle().IsFontFamilyExplicit);
         byte[] bytes = workbook.ToBytes();

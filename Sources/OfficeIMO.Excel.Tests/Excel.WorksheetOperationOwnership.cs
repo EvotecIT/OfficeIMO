@@ -12,11 +12,11 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             document.SheetCachingEnabled = cacheSheets;
             ExcelSheet original = document.AddSheet("Data");
-            original.Cell(1, 1).SetValue("Region");
-            original.Cell(2, 1).SetValue("Original");
+            original.Cell(1, 1).Value("Region");
+            original.Cell(2, 1).Value("Original");
             ExcelSheet other = document.AddSheet("Other");
-            other.Cell(1, 1).SetValue("Region");
-            other.Cell(2, 1).SetValue("Keep");
+            other.Cell(1, 1).Value("Region");
+            other.Cell(2, 1).Value("Keep");
             using var saved = new MemoryStream();
             document.Save(saved);
             int destination = 1;
@@ -24,8 +24,8 @@ namespace OfficeIMO.Tests {
 
             document.RemoveWorksheet("Data");
             ExcelSheet replacement = document.AddSheet("Data");
-            replacement.Cell(1, 1).SetValue("Region");
-            replacement.Cell(2, 1).SetValue("Replacement");
+            replacement.Cell(1, 1).Value("Region");
+            replacement.Cell(2, 1).Value("Replacement");
             string[] names = document.GetSheetNames().ToArray();
             destination = 0;
             Assert.Throws<ArgumentException>(() => Apply(original));

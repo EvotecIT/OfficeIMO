@@ -166,13 +166,13 @@ public class StreamingAutoFitTests {
         };
         using (var writer = ExcelDocument.CreateWriter(output, options, leaveOpen: true)) {
             writer.WriteTable("Styled", new[] { 1, 2 }, new[] { "Percent", "Money", "Date", "Duration", "Small", "Large", "Lines", "Boolean", "Blank" }, (row, index) => {
-                row.SetRowStyle(null); // Exercise column inheritance as well as explicit cell and row styles.
-                row.SetNextCellStyle("Percent").Write(0.123456);
+                row.RowStyle(null); // Exercise column inheritance as well as explicit cell and row styles.
+                row.NextCellStyle("Percent").Write(0.123456);
                 row.Write(12.5m);
-                row.SetNextCellStyle("Large").Write(new DateTime(2026, 11, index, 13, 45, 0));
+                row.NextCellStyle("Large").Write(new DateTime(2026, 11, index, 13, 45, 0));
                 row.Write(TimeSpan.FromHours(125));
                 row.Write("matched text");
-                row.SetNextCellStyle("Large").Write("matched text");
+                row.NextCellStyle("Large").Write("matched text");
 #if NET8_0_OR_GREATER
                 row.WriteUtf8(System.Text.Encoding.UTF8.GetBytes("one & <two>\r\nlonger Unicode 日本語"));
 #else
@@ -181,7 +181,7 @@ public class StreamingAutoFitTests {
                 row.Write(false).WriteBlank();
             });
             // A different schema also exercises the workbook's deferred multi-sheet metadata.
-            writer.WriteTable("RowStyle", new[] { 1 }, new[] { "Text", "Other" }, (row, _) => row.SetRowStyle("Large").Write("row font").WriteBlank());
+            writer.WriteTable("RowStyle", new[] { 1 }, new[] { "Text", "Other" }, (row, _) => row.RowStyle("Large").Write("row font").WriteBlank());
         }
         byte[] bytes = output.ToArray();
         using (var package = SpreadsheetDocument.Open(new MemoryStream(bytes), false)) {

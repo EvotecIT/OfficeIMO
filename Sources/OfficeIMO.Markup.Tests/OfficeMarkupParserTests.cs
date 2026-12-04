@@ -804,18 +804,18 @@ A,120
 
         var code = new OfficeMarkupCSharpEmitter().Emit(result.Document);
 
-        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(3, 2).SetValue(@""Product"")", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(4, 3).SetValue(@""120"")", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(4, 4).SetFormula(@""=C4-B4"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(3, 2).Value(@""Product"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(4, 3).Value(@""120"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(4, 4).Formula(@""=C4-B4"")", code, StringComparison.Ordinal);
         Assert.Contains(@"var chart1 = GetOrAddSheet(@""Sheet1"").AddChart(OfficeChartType.ColumnClustered, @""B3:C4"", new ExcelChartOptions { Row = 2, Column = 6", code, StringComparison.Ordinal);
         Assert.Contains("OfficeChartType.ColumnClustered", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetCategoryAxisTitle(@\"Product\")", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetValueAxisTitle(@\"Revenue\")", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetValueAxisNumberFormat(@\"#,##0\")", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.CategoryAxisTitle(@\"Product\")", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.ValueAxisTitle(@\"Revenue\")", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.ValueAxisNumberFormat(@\"#,##0\")", code, StringComparison.Ordinal);
         Assert.Contains("chart1.SetLegend(OfficeChartLegendPosition.Right)", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetDataLabels(showValue: true", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.DataLabels(showValue: true", code, StringComparison.Ordinal);
         Assert.Contains("OfficeChartDataLabelPosition.OutsideEnd", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetValueAxisGridlines(showMajor: true", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.ValueAxisGridlines(showMajor: true", code, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -835,8 +835,8 @@ Revenue,120
 
         var code = new OfficeMarkupCSharpEmitter().Emit(result.Document);
 
-        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(1, 1).SetValue(@""Metric"")", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(2, 3).SetFormula(@""=B2*2"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(1, 1).Value(@""Metric"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Sheet1"").Cell(2, 3).Formula(@""=B2*2"")", code, StringComparison.Ordinal);
         Assert.DoesNotContain("sheet!", code, StringComparison.Ordinal);
     }
 
@@ -864,18 +864,18 @@ Revenue,120,
         var code = new OfficeMarkupCSharpEmitter().Emit(result.Document);
 
         Assert.Contains("ExcelSheet GetOrAddSheet(string name)", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Cell(1, 1).SetValue(@""Metric"")", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Cell(2, 3).SetFormula(@""=B2*2"")", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetNumberFormat(@""#,##0"")", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetFillColor(OfficeIMO.OfficeColor.Parse(@""#D9EAD3""))", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetColor(OfficeIMO.OfficeColor.Parse(@""#112233""))", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetBold()", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetItalic()", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetUnderline()", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetHorizontalAlignment(ExcelHorizontalAlignment.Center)", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetVerticalAlignment(ExcelVerticalAlignment.Center)", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetWrapText()", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").SetBorder(ExcelBorderStyle.Thin, OfficeIMO.OfficeColor.Parse(@""#445566""))", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Cell(1, 1).Value(@""Metric"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Cell(2, 3).Formula(@""=B2*2"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").NumberFormat(@""#,##0"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").FillColor(OfficeIMO.OfficeColor.Parse(@""#D9EAD3""))", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Color(OfficeIMO.OfficeColor.Parse(@""#112233""))", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Bold()", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Italic()", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Underline()", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").HorizontalAlignment(ExcelHorizontalAlignment.Center)", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").VerticalAlignment(ExcelVerticalAlignment.Center)", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").WrapText()", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Border(ExcelBorderStyle.Thin, OfficeIMO.OfficeColor.Parse(@""#445566""))", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").AddTable(@""A1:C2""", code, StringComparison.Ordinal);
         Assert.Contains(@"var chartSourceSheet1 = GetOrAddSheet(@""Data"")", code, StringComparison.Ordinal);
         Assert.Contains(@"chartSourceSheet1.GetTableRange(@""DataTable"")", code, StringComparison.Ordinal);
@@ -906,18 +906,18 @@ Revenue,120,
         var code = new OfficeMarkupPowerShellEmitter().Emit(result.Document);
 
         Assert.Contains("function Get-OrAddOfficeExcelWorksheet", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Cell(1, 1).SetValue('Metric')", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Cell(2, 3).SetFormula('=B2*2')", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetNumberFormat('#,##0')", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetFillColor([OfficeIMO.OfficeColor]::Parse('#D9EAD3'))", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetColor([OfficeIMO.OfficeColor]::Parse('#112233'))", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetBold()", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetItalic()", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetUnderline()", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetHorizontalAlignment('Center')", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetVerticalAlignment('Center')", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetWrapText()", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2').SetBorder('Thin', [OfficeIMO.OfficeColor]::Parse('#445566'))", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelCellFluent]::Value((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Cell(1, 1), 'Metric')", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelCellFluent]::Formula((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Cell(2, 3), '=B2*2')", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::NumberFormat((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), '#,##0')", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::FillColor((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), [OfficeIMO.OfficeColor]::Parse('#D9EAD3'))", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Color((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), [OfficeIMO.OfficeColor]::Parse('#112233'))", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Bold((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Italic((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Underline((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::HorizontalAlignment((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), 'Center')", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::VerticalAlignment((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), 'Center')", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::WrapText((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Border((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), 'Thin', [OfficeIMO.OfficeColor]::Parse('#445566'))", code, StringComparison.Ordinal);
         Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').AddTable('A1:C2', $true, 'DataTable', 'TableStyleMedium2')", code, StringComparison.Ordinal);
         Assert.Contains("# TODO: bind chart source 'Data!DataTable' to an Excel range or table before adding the chart at 'B2'.", code, StringComparison.Ordinal);
         Assert.DoesNotContain("AddChartFromRange('Data!DataTable'", code, StringComparison.Ordinal);
@@ -940,8 +940,8 @@ Revenue,120
 
         var code = new OfficeMarkupPowerShellEmitter().Emit(result.Document);
 
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Sheet1').Cell(1, 1).SetValue('Metric')", code, StringComparison.Ordinal);
-        Assert.Contains("(Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Sheet1').Cell(2, 3).SetFormula('=B2*2')", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelCellFluent]::Value((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Sheet1').Cell(1, 1), 'Metric')", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelCellFluent]::Formula((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Sheet1').Cell(2, 3), '=B2*2')", code, StringComparison.Ordinal);
         Assert.DoesNotContain("-Worksheet $sheet", code, StringComparison.Ordinal);
     }
 

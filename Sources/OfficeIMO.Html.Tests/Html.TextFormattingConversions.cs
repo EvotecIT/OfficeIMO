@@ -234,10 +234,10 @@ public class HtmlTextFormattingConversionTests {
     public void ExcelSemanticHtmlRoundTripRetainsCellAndRichRunTypography() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Text");
-        sheet.Cell(1, 1).SetValue("Cell").SetBold().SetItalic()
-            .SetUnderline(ExcelUnderlineStyle.DoubleAccounting).SetStrikethrough()
-            .SetSuperscript().SetFontFamily("Aptos").SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetColor(global::OfficeIMO.OfficeColor.Parse("336699"));
-        sheet.Cell(2, 1).SetRichText(
+        sheet.Cell(1, 1).Value("Cell").Bold().Italic()
+            .Underline(ExcelUnderlineStyle.DoubleAccounting).Strikethrough()
+            .Superscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(global::OfficeIMO.OfficeColor.Parse("336699"));
+        sheet.Cell(2, 1).RichText(
             new ExcelRichTextRun("Rich") {
                 Bold = true,
                 Underline = true,
@@ -286,10 +286,10 @@ public class HtmlTextFormattingConversionTests {
     public void ExcelSemanticHtmlRoundTripRetainsTypographyOnEmptyTemplateCells() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Template");
-        sheet.Cell(1, 1).SetValue("Anchor");
-        sheet.Cell(1, 2).SetBold().SetItalic()
-            .SetUnderline(ExcelUnderlineStyle.DoubleAccounting).SetStrikethrough()
-            .SetSubscript().SetFontFamily("Aptos").SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetColor(global::OfficeIMO.OfficeColor.Parse("336699"));
+        sheet.Cell(1, 1).Value("Anchor");
+        sheet.Cell(1, 2).Bold().Italic()
+            .Underline(ExcelUnderlineStyle.DoubleAccounting).Strikethrough()
+            .Subscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         string html = source.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
         Assert.Contains("data-officeimo-empty=\"true\"", html, StringComparison.Ordinal);
@@ -335,7 +335,7 @@ public class HtmlTextFormattingConversionTests {
     [Fact]
     public void ExcelHtmlImportWalksPlainAndNestedStyledTextInDomOrder() {
         using ExcelDocument source = ExcelDocument.Create();
-        source.AddSheet("Text").Cell(1, 1).SetValue("Placeholder");
+        source.AddSheet("Text").Cell(1, 1).Value("Placeholder");
         ExcelHtmlExportOptions options = ExcelHtmlExportOptions.CreateSemanticTablesProfile();
         options.HeaderMode = ExcelHtmlHeaderMode.None;
         string html = source.ToHtml(options)
@@ -382,16 +382,16 @@ public class HtmlTextFormattingConversionTests {
     public void ExcelSemanticHtmlRoundTripAppliesCellTypographyToRichRuns() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelCell cell = source.AddSheet("Text").Cell(1, 1)
-            .SetRichText(
+            .RichText(
                 new ExcelRichTextRun("Inherited"),
                 new ExcelRichTextRun(" Override") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("CC0000") })
-            .SetBold()
-            .SetUnderline(ExcelUnderlineStyle.Double)
-            .SetStrikethrough()
-            .SetSuperscript()
-            .SetFontFamily("Aptos")
-            .SetFontSize(global::OfficeIMO.OfficeLength.Points(15))
-            .SetColor(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .Bold()
+            .Underline(ExcelUnderlineStyle.Double)
+            .Strikethrough()
+            .Superscript()
+            .FontFamily("Aptos")
+            .FontSize(global::OfficeIMO.OfficeLength.Points(15))
+            .Color(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         string html = source.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
         using ExcelDocument imported = HtmlConversionDocument
@@ -419,15 +419,15 @@ public class HtmlTextFormattingConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Text");
         sheet.Cell(1, 1)
-            .SetRichText(new ExcelRichTextRun("Direct off") {
+            .RichText(new ExcelRichTextRun("Direct off") {
                 Bold = false,
                 Italic = false,
                 Underline = false,
                 Strikethrough = false,
                 VerticalTextAlignment = ExcelVerticalTextAlignment.Baseline
             })
-            .SetBold().SetItalic().SetUnderline().SetStrikethrough().SetSuperscript();
-        sheet.Cell(2, 1).SetValue("Plain script").SetSubscript();
+            .Bold().Italic().Underline().Strikethrough().Superscript();
+        sheet.Cell(2, 1).Value("Plain script").Subscript();
 
         string html = source.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
         Assert.Contains("font-weight:normal", html, StringComparison.OrdinalIgnoreCase);
@@ -729,7 +729,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Null(Assert.Single(word.Paragraphs).Underline);
 
         using ExcelDocument excelSource = ExcelDocument.Create();
-        excelSource.AddSheet("Text").Cell(1, 1).SetRichText(
+        excelSource.AddSheet("Text").Cell(1, 1).RichText(
             new ExcelRichTextRun("Ex") { Bold = true },
             new ExcelRichTextRun("cel") { Italic = true });
         string excelHtml = excelSource.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile())
@@ -760,7 +760,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.EndsWith("'", quoted, StringComparison.Ordinal);
 
         using ExcelDocument excel = ExcelDocument.Create();
-        excel.AddSheet("Text").Cell(1, 1).SetValue("Excel").SetFontFamily(hostile);
+        excel.AddSheet("Text").Cell(1, 1).Value("Excel").FontFamily(hostile);
         string excelHtml = excel.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
         Assert.Contains(OfficeHtmlText.EscapeAttribute(quoted), excelHtml, StringComparison.Ordinal);
 

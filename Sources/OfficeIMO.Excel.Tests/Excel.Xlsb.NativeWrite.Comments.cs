@@ -15,11 +15,11 @@ public sealed class ExcelXlsbCommentTests {
     public void Comments_from_several_authors_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
+            sheet.Cell(1, 1).Value("Value");
             sheet.SetComment("B2", "Check this total", "Alice");
             sheet.SetComment("D5", "Line one\nLine two", "Bob");
             sheet.SetComment("A10", "Second note", "Alice");
-            document.AddSheet("Empty").Cell(1, 1).SetValue(1);
+            document.AddSheet("Empty").Cell(1, 1).Value(1);
         });
 
         byte[] xlsb = SaveAsXlsb(xlsx);
@@ -79,13 +79,13 @@ public sealed class ExcelXlsbCommentTests {
     public void Saving_a_loaded_xlsb_with_a_cell_edit_copies_its_comment_parts() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Before");
+            sheet.Cell(1, 1).Value("Before");
             sheet.SetComment("B2", "Keep me", "Alice");
         }));
 
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].Cell(1, 1).SetValue("After");
+            loaded["Data"].Cell(1, 1).Value("After");
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
@@ -128,7 +128,7 @@ public sealed class ExcelXlsbCommentTests {
 
     [Fact]
     public void Adding_comments_to_a_loaded_xlsb_sheet_without_comments_is_refused() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).SetValue(1)));
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         loaded["Data"].SetComment("A1", "New", "Alice");

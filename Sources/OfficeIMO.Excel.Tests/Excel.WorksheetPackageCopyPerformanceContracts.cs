@@ -12,12 +12,12 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Create(sourcePath)) {
                 ExcelSheet source = sourceDocument.AddSheet("Source");
-                source.Cell(1, 1).SetValue("Region");
-                source.Cell(1, 2).SetValue("Revenue");
-                source.Cell(2, 1).SetValue("NA");
-                source.Cell(2, 2).SetValue(125.5m);
-                source.Cell(1, 1).SetBold(true);
-                source.Cell(1, 2).SetBold(true);
+                source.Cell(1, 1).Value("Region");
+                source.Cell(1, 2).Value("Revenue");
+                source.Cell(2, 1).Value("NA");
+                source.Cell(2, 2).Value(125.5m);
+                source.Cell(1, 1).Bold(true);
+                source.Cell(1, 2).Bold(true);
                 source.AddTable("A1:B2", hasHeader: true, name: "SourceSales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 sourceDocument.Save();
             }
@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheetNameValidationMode.Sanitize,
                     new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 targetDocument.Save();
-                targetDocument.AddSheet("AfterCopy").Cell(1, 1).SetValue("New shared string");
+                targetDocument.AddSheet("AfterCopy").Cell(1, 1).Value("New shared string");
                 targetDocument.Save();
             }
 

@@ -5,8 +5,8 @@
 One row per exported member and overload of every authoring receiver, with its proposed 4.0 form under the [#3344](https://github.com/EvotecIT/OfficeIMO/issues/3344) maps. 
 Built from the Release assemblies for net10.0, netstandard2.0. Treatments and flags are described in [the ledger tool's README](../FluentLedger/README.md).
 
-- net10.0: 4897 public types, 1205 authoring receivers, 19374 members
-- netstandard2.0: 4886 public types, 1205 authoring receivers, 19363 members
+- net10.0: 5067 public types, 1207 authoring receivers, 21035 members
+- netstandard2.0: 5056 public types, 1207 authoring receivers, 21024 members
 
 ## Treatments by package
 
@@ -21,7 +21,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Core](OfficeIMO.Core.json) | 1 | 661 | 18 | 9 | 73 | 69 | 66 | 251 | 14 | 669 |  | 23 | 200 |  | 2 | 2056 |
 | [OfficeIMO.Email](OfficeIMO.Email.json) | 7 | 389 | 17 |  | 37 |  | 17 | 99 | 11 | 134 |  | 6 | 21 |  | 17 | 755 |
 | [OfficeIMO.Epub](OfficeIMO.Epub.json) | 7 | 112 | 2 | 1 | 17 | 1 | 18 | 29 |  | 20 |  |  | 5 |  |  | 212 |
-| [OfficeIMO.Excel](OfficeIMO.Excel.json) | 177 | 705 | 14 | 7 | 271 | 1 | 101 | 185 | 52 | 327 |  | 59 | 102 | 7 | 20 | 2028 |
+| [OfficeIMO.Excel](OfficeIMO.Excel.json) |  | 705 | 14 | 7 | 409 | 1 | 102 | 186 | 59 | 353 |  | 873 | 102 | 7 | 25 | 2843 |
 | [OfficeIMO.Excel.Pdf](OfficeIMO.Excel.Pdf.json) |  | 35 |  | 1 |  |  |  | 2 | 7 |  |  |  |  |  | 2 | 47 |
 | [OfficeIMO.Html](OfficeIMO.Html.json) |  | 164 |  | 3 | 2 | 14 | 5 | 46 | 2 | 70 |  | 2 | 17 |  | 3 | 328 |
 | [OfficeIMO.Html.Pdf](OfficeIMO.Html.Pdf.json) |  | 40 |  |  | 1 |  |  | 7 | 45 | 4 |  |  | 3 |  |  | 100 |
@@ -45,13 +45,13 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Rtf.Pdf](OfficeIMO.Rtf.Pdf.json) |  | 22 |  | 1 |  |  |  | 4 | 20 |  |  |  | 1 |  |  | 48 |
 | [OfficeIMO.Visio](OfficeIMO.Visio.json) | 70 | 586 | 9 | 2 | 143 |  | 92 | 124 | 48 | 207 |  | 427 | 74 |  | 6 | 1788 |
 | [OfficeIMO.Visio.Pdf](OfficeIMO.Visio.Pdf.json) |  | 7 |  |  |  |  |  | 2 | 7 |  |  |  |  |  |  | 16 |
-| [OfficeIMO.Word](OfficeIMO.Word.json) | 78 | 741 | 65 |  | 179 |  | 228 | 114 | 24 | 453 |  | 3 | 70 | 2 | 9 | 1966 |
+| [OfficeIMO.Word](OfficeIMO.Word.json) |  | 741 | 65 |  | 244 |  | 228 | 114 | 25 | 490 |  | 822 | 70 | 2 | 11 | 2812 |
 | [OfficeIMO.Word.Html](OfficeIMO.Word.Html.json) |  | 88 | 1 | 1 |  |  | 12 | 9 | 14 | 13 |  |  | 1 |  |  | 139 |
 | [OfficeIMO.Word.Markdown](OfficeIMO.Word.Markdown.json) |  | 73 | 1 | 5 |  |  |  | 8 | 14 | 3 |  |  | 1 |  |  | 105 |
 | [OfficeIMO.Word.Pdf](OfficeIMO.Word.Pdf.json) |  | 25 |  |  |  | 2 |  | 4 | 21 | 5 |  |  | 3 |  | 2 | 62 |
 | [OfficeIMO.Word.Rtf](OfficeIMO.Word.Rtf.json) |  | 5 |  |  | 2 |  |  | 4 | 14 | 2 |  |  | 1 |  |  | 28 |
 | [OfficeIMO.Xps](OfficeIMO.Xps.json) |  | 7 |  |  | 16 |  | 8 | 10 | 10 | 17 |  |  |  |  |  | 68 |
-| **All** | 774 | 7799 | 213 | 56 | 1431 | 142 | 1026 | 1756 | 500 | 3391 | 166 | 999 | 914 | 9 | 198 | 19374 |
+| **All** | 519 | 7799 | 213 | 56 | 1634 | 142 | 1027 | 1757 | 508 | 3454 | 166 | 2632 | 914 | 9 | 205 | 21035 |
 
 ## Decisions by reason
 
@@ -59,7 +59,7 @@ Every `decision` row carries one of these codes in `flags`.
 
 | Code | Rows | Receivers | Examples |
 | --- | ---: | ---: | --- |
-| `use-prefix` | 48 | 16 | `OfficeImageExportOptions.UseQuality`, `OfficeImageExportOptions.UseRenderingProfile`, `ExcelPdfExportOptions.UseProfile`, `ExcelPdfExportOptions.UseRenderingProfile`, `HtmlRenderOptions.UseBrowserUserAgentStyles`, `HtmlRenderOptions.UseFontFallbackPack` |
+| `use-prefix` | 55 | 22 | `OfficeImageExportOptions.UseQuality`, `OfficeImageExportOptions.UseRenderingProfile`, `ExcelExecutionPolicy.UseOpenXmlValidatorInDebug`, `ExcelImageExportOptions.UsePrintArea`, `ExcelReaderOptions.UseCachedFormulaResult`, `ExcelWriterOptions.UseCellValueNumberFormats` |
 | `returns-other` | 45 | 17 | `ContentLineComponent.SetProperty`, `ContentLineComponent.SetTemporalValue`, `ContentLineComponent.SetVCardText`, `MapiPropertyBag.SetNull`, `OutlookUserPropertyCollection.SetDuration`, `OutlookUserPropertyCollection.SetKeywords` |
 | `with-mutates` | 29 | 8 | `CsvColumnBuilder.WithDefault`, `CsvDocument.WithCulture`, `CsvDocument.WithDateTimeFormats`, `CsvDocument.WithDelimiter`, `CsvDocument.WithEncoding`, `CsvDocument.WithHeader` |
 | `conversion-request` | 21 | 1 | `OfficeConverter.Convert`, `OfficeConverter.ConvertAsync` |
@@ -81,8 +81,8 @@ What PowerForge.Generators produces for each member once its receiver is marked 
 
 | Form | Rows | Receivers | Examples |
 | --- | ---: | ---: | --- |
-| `generated` | 7911 | 913 | `AccessCreateOptions.CreatedAt`, `AccessCreateOptions.DatabaseTitle`, `AccessCreateOptions.Format`, `AccessCreateOptions.Profile`, `AccessLoadOptions.DecodeApplicationObjects`, `AccessLoadOptions.DecodeCatalog` |
-| `[FluentMutator]` | 657 | 88 | `AccessApplicationObject.SetCodeBehind`, `AccessApplicationObject.SetEventBinding`, `AccessDocument.SetVbaProject`, `OfficeShape.SetStrokeDashArray`, `OutlookFollowUp.SetFlagged`, `EmailStoreItemPatch.SetCategories` |
+| `generated` | 7889 | 913 | `AccessCreateOptions.CreatedAt`, `AccessCreateOptions.DatabaseTitle`, `AccessCreateOptions.Format`, `AccessCreateOptions.Profile`, `AccessLoadOptions.DecodeApplicationObjects`, `AccessLoadOptions.DecodeCatalog` |
+| `[FluentMutator]` | 424 | 56 | `AccessApplicationObject.SetCodeBehind`, `AccessApplicationObject.SetEventBinding`, `AccessDocument.SetVbaProject`, `OfficeShape.SetStrokeDashArray`, `OutlookFollowUp.SetFlagged`, `EmailStoreItemPatch.SetCategories` |
 | `generated-collection` | 213 | 88 | `ObjectFlattenerOptions.ExpandProperties`, `OfficeInkStroke.RecognitionAlternatives`, `OfficeRemoteImageLoadOptions.AllowedHosts`, `ContentLineComponent.Components`, `ContentLineComponent.Properties`, `ContentLineParameter.Values` |
 | `generated-configure` | 195 | 92 | `OfficeDrawing.Fonts`, `OfficeDrawingShape.Shape`, `OfficeSvgDrawingReaderOptions.Fonts`, `EmailDocument.Body`, `EmailDocument.MessageMetadata`, `EmailMailboxEntry.Document` |
 | `PFF015` | 158 | 14 | `ExcelDocument.DocumentValidationErrors`, `HtmlRenderRequest.Options`, `PowerPointDocument.DocumentValidationErrors`, `WordComment.Replies`, `WordDocument.Bookmarks`, `WordDocument.Breaks` |
@@ -99,187 +99,126 @@ Set-style configuration methods that become property-named extensions, by family
 
 | Current | 4.0 | Overloads | Receivers |
 | --- | --- | ---: | ---: |
-| `SetValue` | `Value` | 19 | 1 |
-| `SetUnderline` | `Underline` | 17 | 11 |
-| `SetBold` | `Bold` | 13 | 13 |
-| `SetFontSize` | `FontSize` | 13 | 13 |
-| `SetItalic` | `Italic` | 13 | 13 |
-| `SetColor` | `Color` | 12 | 12 |
-| `SetFontFamily` | `FontFamily` | 10 | 10 |
-| `SetBackgroundColor` | `BackgroundColor` | 9 | 9 |
-| `SetHyperlink` | `Hyperlink` | 9 | 5 |
-| `SetStrikethrough` | `Strikethrough` | 9 | 9 |
-| `SetValueAxisDisplayUnits` | `ValueAxisDisplayUnits` | 8 | 2 |
-| `SetBaseline` | `Baseline` | 7 | 7 |
-| `SetBorder` | `Border` | 7 | 5 |
-| `SetMargins` | `Margins` | 7 | 4 |
-| `SetSize` | `Size` | 6 | 5 |
-| `SetStyle` | `Style` | 6 | 5 |
-| `SetVbaProject` | `VbaProject` | 6 | 4 |
-| `SetAlignment` | `Alignment` | 5 | 5 |
+| `SetBold` | `Bold` | 8 | 8 |
+| `SetFontSize` | `FontSize` | 8 | 8 |
+| `SetItalic` | `Italic` | 8 | 8 |
+| `SetUnderline` | `Underline` | 8 | 6 |
+| `SetBackgroundColor` | `BackgroundColor` | 7 | 7 |
+| `SetHyperlink` | `Hyperlink` | 7 | 4 |
 | `SetAuthor` | `Author` | 5 | 5 |
+| `SetBaseline` | `Baseline` | 5 | 5 |
+| `SetColor` | `Color` | 5 | 5 |
 | `SetDirection` | `Direction` | 5 | 5 |
-| `SetImage` | `Image` | 5 | 3 |
+| `SetFontFamily` | `FontFamily` | 5 | 5 |
+| `SetMargins` | `Margins` | 5 | 3 |
 | `SetOutputIntent` | `OutputIntent` | 5 | 1 |
-| `SetSubscript` | `Subscript` | 5 | 5 |
-| `SetSuperscript` | `Superscript` | 5 | 5 |
-| `SetText` | `Text` | 5 | 4 |
-| `SetTitle` | `Title` | 5 | 5 |
+| `SetStrikethrough` | `Strikethrough` | 5 | 5 |
+| `SetAlignment` | `Alignment` | 4 | 4 |
 | `SetBackgroundImage` | `BackgroundImage` | 4 | 2 |
-| `SetLanguage` | `Language` | 4 | 4 |
 | `SetLayout` | `Layout` | 4 | 1 |
 | `SetScatterXAxisDisplayUnits` | `ScatterXAxisDisplayUnits` | 4 | 1 |
 | `SetScatterYAxisDisplayUnits` | `ScatterYAxisDisplayUnits` | 4 | 1 |
-| `SetVerticalAlignment` | `VerticalAlignment` | 4 | 4 |
-| `SetVerticalTextAlignment` | `VerticalTextAlignment` | 4 | 4 |
-| `SetActiveWorksheet` | `ActiveWorksheet` | 3 | 1 |
-| `SetCategoryAxisNumberFormat` | `CategoryAxisNumberFormat` | 3 | 2 |
-| `SetCategoryAxisTitle` | `CategoryAxisTitle` | 3 | 2 |
-| `SetFillColor` | `FillColor` | 3 | 3 |
-| `SetHorizontalAlignment` | `HorizontalAlignment` | 3 | 3 |
-| `SetNumberFormat` | `NumberFormat` | 3 | 3 |
+| `SetSize` | `Size` | 4 | 3 |
+| `SetText` | `Text` | 4 | 3 |
+| `SetValueAxisDisplayUnits` | `ValueAxisDisplayUnits` | 4 | 1 |
+| `SetVbaProject` | `VbaProject` | 4 | 2 |
+| `SetLanguage` | `Language` | 3 | 3 |
 | `SetNumbered` | `Numbered` | 3 | 1 |
 | `SetPosition` | `Position` | 3 | 3 |
-| `SetRadialLayout` | `RadialLayout` | 3 | 3 |
-| `SetSecondaryValueAxis` | `SecondaryValueAxis` | 3 | 3 |
-| `SetShadow` | `Shadow` | 3 | 3 |
-| `SetValueAxisNumberFormat` | `ValueAxisNumberFormat` | 3 | 2 |
-| `SetValueAxisTitle` | `ValueAxisTitle` | 3 | 2 |
-| `SetWrapText` | `WrapText` | 3 | 3 |
 | `SetAlias` | `Alias` | 2 | 2 |
-| `SetAltText` | `AltText` | 2 | 2 |
-| `SetBorders` | `Borders` | 2 | 2 |
+| `SetBorder` | `Border` | 2 | 2 |
 | `SetCalendar` | `Calendar` | 2 | 2 |
 | `SetCapitalization` | `Capitalization` | 2 | 2 |
-| `SetCapsStyle` | `CapsStyle` | 2 | 2 |
-| `SetCategoryAxisCrossing` | `CategoryAxisCrossing` | 2 | 2 |
-| `SetCategoryAxisGridlines` | `CategoryAxisGridlines` | 2 | 2 |
-| `SetCategoryAxisLabelRotation` | `CategoryAxisLabelRotation` | 2 | 2 |
-| `SetCategoryAxisLabelTextStyle` | `CategoryAxisLabelTextStyle` | 2 | 2 |
-| `SetCategoryAxisReverseOrder` | `CategoryAxisReverseOrder` | 2 | 2 |
-| `SetCategoryAxisTitleTextStyle` | `CategoryAxisTitleTextStyle` | 2 | 2 |
 | `SetCellAlignment` | `CellAlignment` | 2 | 1 |
 | `SetCellPadding` | `CellPadding` | 2 | 1 |
 | `SetCharacterSet` | `CharacterSet` | 2 | 2 |
-| `SetCharacterStyle` | `CharacterStyle` | 2 | 1 |
-| `SetChartAreaStyle` | `ChartAreaStyle` | 2 | 2 |
 | `SetClassicAnimationSound` | `ClassicAnimationSound` | 2 | 1 |
 | `SetClickSound` | `ClickSound` | 2 | 2 |
 | `SetClickStopsSound` | `ClickStopsSound` | 2 | 2 |
-| `SetColumnWidths` | `ColumnWidths` | 2 | 2 |
 | `SetConnectorSpacing` | `ConnectorSpacing` | 2 | 1 |
 | `SetCustomFieldLookupValue` | `CustomFieldLookupValue` | 2 | 1 |
-| `SetDataLabelCallouts` | `DataLabelCallouts` | 2 | 2 |
-| `SetDataLabelLeaderLines` | `DataLabelLeaderLines` | 2 | 2 |
-| `SetDataLabelSeparator` | `DataLabelSeparator` | 2 | 2 |
-| `SetDataLabelShapeStyle` | `DataLabelShapeStyle` | 2 | 2 |
-| `SetDataLabelTextStyle` | `DataLabelTextStyle` | 2 | 2 |
-| `SetDataLabels` | `DataLabels` | 2 | 2 |
 | `SetDefaultFont` | `DefaultFont` | 2 | 2 |
 | `SetDefaultTabWidth` | `DefaultTabWidth` | 2 | 2 |
-| `SetDiagonalBorder` | `DiagonalBorder` | 2 | 2 |
 | `SetDifferentFirstPageHeaderFooter` | `DifferentFirstPageHeaderFooter` | 2 | 2 |
-| `SetDoubleStrikethrough` | `DoubleStrikethrough` | 2 | 2 |
 | `SetDrawingGrid` | `DrawingGrid` | 2 | 2 |
 | `SetDuration` | `Duration` | 2 | 2 |
 | `SetElectronicInvoiceMetadata` | `ElectronicInvoiceMetadata` | 2 | 1 |
-| `SetEmboss` | `Emboss` | 2 | 2 |
 | `SetEncryption` | `Encryption` | 2 | 1 |
-| `SetExpression` | `Expression` | 2 | 2 |
 | `SetFont` | `FontFamily` | 2 | 2 |
 | `SetFooter` | `Footer` | 2 | 1 |
 | `SetFrame` | `Frame` | 2 | 2 |
-| `SetGradientFill` | `GradientFill` | 2 | 2 |
 | `SetHeader` | `Header` | 2 | 1 |
 | `SetHeaderFooterDistance` | `HeaderFooterDistance` | 2 | 2 |
-| `SetHidden` | `Hidden` | 2 | 2 |
-| `SetHighlight` | `Highlight` | 2 | 2 |
 | `SetLabel` | `Label` | 2 | 1 |
 | `SetLandscape` | `Landscape` | 2 | 2 |
 | `SetLayoutGridSizing` | `LayoutGridSizing` | 2 | 1 |
 | `SetLegacyNumbering` | `LegacyNumbering` | 2 | 2 |
-| `SetLegendTextStyle` | `LegendTextStyle` | 2 | 2 |
 | `SetLineJumps` | `LineJumps` | 2 | 2 |
 | `SetLineSpacing` | `LineSpacing` | 2 | 2 |
 | `SetListText` | `ListText` | 2 | 1 |
 | `SetMouseOverSound` | `MouseOverSound` | 2 | 2 |
 | `SetMouseOverStopsSound` | `MouseOverStopsSound` | 2 | 2 |
 | `SetName` | `Name` | 2 | 2 |
-| `SetOutline` | `Outline` | 2 | 2 |
 | `SetPadding` | `Padding` | 2 | 2 |
 | `SetPageNumbering` | `PageNumbering` | 2 | 2 |
 | `SetPdfAIdentification` | `PdfAIdentification` | 2 | 1 |
 | `SetPdfUaIdentification` | `PdfUaIdentification` | 2 | 1 |
 | `SetPlacementFlip` | `PlacementFlip` | 2 | 2 |
 | `SetPlacementStyle` | `PlacementStyle` | 2 | 2 |
-| `SetPlotAreaStyle` | `PlotAreaStyle` | 2 | 2 |
 | `SetPrinterPaper` | `PrinterPaper` | 2 | 2 |
 | `SetRawData` | `RawData` | 2 | 2 |
 | `SetRevisionRootSaveId` | `RevisionRootSaveId` | 2 | 2 |
 | `SetRevisionTracking` | `RevisionTracking` | 2 | 2 |
-| `SetRichText` | `RichText` | 2 | 1 |
-| `SetScatterXAxisCrossing` | `ScatterXAxisCrossing` | 2 | 2 |
-| `SetScatterXAxisScale` | `ScatterXAxisScale` | 2 | 2 |
-| `SetScatterYAxisCrossing` | `ScatterYAxisCrossing` | 2 | 2 |
-| `SetScatterYAxisScale` | `ScatterYAxisScale` | 2 | 2 |
+| `SetShadow` | `Shadow` | 2 | 2 |
 | `SetShapeSheetSection` | `ShapeSheetSection` | 2 | 2 |
 | `SetShapeSplitting` | `ShapeSplitting` | 2 | 2 |
-| `SetShrinkToFit` | `ShrinkToFit` | 2 | 2 |
-| `SetSmallCaps` | `SmallCaps` | 2 | 2 |
-| `SetSpacing` | `Spacing` | 2 | 2 |
-| `SetStartNumberingValue` | `StartNumberingValue` | 2 | 2 |
-| `SetStyleId` | `StyleId` | 2 | 2 |
+| `SetStyle` | `Style` | 2 | 2 |
+| `SetSubscript` | `Subscript` | 2 | 2 |
+| `SetSuperscript` | `Superscript` | 2 | 2 |
 | `SetTabStops` | `TabStops` | 2 | 2 |
 | `SetTextAutoFit` | `TextAutoFit` | 2 | 2 |
 | `SetTextColor` | `TextColor` | 2 | 2 |
-| `SetTextRotation` | `TextRotation` | 2 | 2 |
-| `SetTitleTextStyle` | `TitleTextStyle` | 2 | 2 |
+| `SetTitle` | `Title` | 2 | 2 |
 | `SetTransitionSound` | `TransitionSound` | 2 | 1 |
 | `SetUnicodeSkipCount` | `UnicodeSkipCount` | 2 | 2 |
-| `SetValueAxisCrossBetween` | `ValueAxisCrossBetween` | 2 | 2 |
-| `SetValueAxisCrossing` | `ValueAxisCrossing` | 2 | 2 |
-| `SetValueAxisGridlines` | `ValueAxisGridlines` | 2 | 2 |
-| `SetValueAxisLabelRotation` | `ValueAxisLabelRotation` | 2 | 2 |
-| `SetValueAxisLabelTextStyle` | `ValueAxisLabelTextStyle` | 2 | 2 |
-| `SetValueAxisScale` | `ValueAxisScale` | 2 | 2 |
-| `SetValueAxisTitleTextStyle` | `ValueAxisTitleTextStyle` | 2 | 2 |
-| `SetValues` | `Values` | 2 | 2 |
 | `SetAccessibility` | `Accessibility` | 1 | 1 |
 | `SetAccessibilityMetadata` | `AccessibilityMetadata` | 1 | 1 |
 | `SetAcroFormDefaultTextAlignment` | `AcroFormDefaultTextAlignment` | 1 | 1 |
 | `SetAdjustRightIndent` | `AdjustRightIndent` | 1 | 1 |
 | `SetAnchors` | `Anchors` | 1 | 1 |
 | `SetAnsiCodePage` | `AnsiCodePage` | 1 | 1 |
-| `SetArrayFormula` | `ArrayFormula` | 1 | 1 |
 | `SetArrowEnd` | `ArrowEnd` | 1 | 1 |
 | `SetArrowStart` | `ArrowStart` | 1 | 1 |
 | `SetAutoFit` | `AutoFit` | 1 | 1 |
 | `SetAutoResizeDrawing` | `AutoResizeDrawing` | 1 | 1 |
-| `SetAxisTitleFormat` | `AxisTitleFormat` | 1 | 1 |
 | `SetBackgroundGradient` | `BackgroundGradient` | 1 | 1 |
 | `SetBackgroundNoFill` | `BackgroundNoFill` | 1 | 1 |
 | `SetBackgroundPage` | `BackgroundPage` | 1 | 1 |
 | `SetBitmap` | `Bitmap` | 1 | 1 |
 | `SetBlur` | `Blur` | 1 | 1 |
-| `SetBoldByTextSet` | `BoldByTextSet` | 1 | 1 |
-| `SetBoldWhenTextEquals` | `BoldWhenTextEquals` | 1 | 1 |
 | `SetBoolean` | `Boolean` | 1 | 1 |
-| `SetBordersForAllSides` | `BordersForAllSides` | 1 | 1 |
-| `SetBordersOutsideInside` | `BordersOutsideInside` | 1 | 1 |
+| `SetBorders` | `Borders` | 1 | 1 |
 | `SetBubbleSizing` | `BubbleSizing` | 1 | 1 |
 | `SetBullet` | `Bullet` | 1 | 1 |
 | `SetBulletFontFamily` | `BulletFontFamily` | 1 | 1 |
 | `SetBulletSize` | `BulletSize` | 1 | 1 |
 | `SetBulletSizePercent` | `BulletSizePercent` | 1 | 1 |
 | `SetCalculationOrder` | `CalculationOrder` | 1 | 1 |
+| `SetCapsStyle` | `CapsStyle` | 1 | 1 |
 | `SetCatalogPageLayout` | `CatalogPageLayout` | 1 | 1 |
 | `SetCatalogPageMode` | `CatalogPageMode` | 1 | 1 |
 | `SetCatalogUriBase` | `CatalogUriBase` | 1 | 1 |
 | `SetCatalogView` | `CatalogView` | 1 | 1 |
 | `SetCategories` | `Categories` | 1 | 1 |
-| `SetCategoryAxisLine` | `CategoryAxisLine` | 1 | 1 |
-| `SetCategoryAxisScale` | `CategoryAxisScale` | 1 | 1 |
+| `SetCategoryAxisCrossing` | `CategoryAxisCrossing` | 1 | 1 |
+| `SetCategoryAxisGridlines` | `CategoryAxisGridlines` | 1 | 1 |
+| `SetCategoryAxisLabelRotation` | `CategoryAxisLabelRotation` | 1 | 1 |
+| `SetCategoryAxisLabelTextStyle` | `CategoryAxisLabelTextStyle` | 1 | 1 |
+| `SetCategoryAxisNumberFormat` | `CategoryAxisNumberFormat` | 1 | 1 |
+| `SetCategoryAxisReverseOrder` | `CategoryAxisReverseOrder` | 1 | 1 |
 | `SetCategoryAxisTickLabelPosition` | `CategoryAxisTickLabelPosition` | 1 | 1 |
+| `SetCategoryAxisTitle` | `CategoryAxisTitle` | 1 | 1 |
+| `SetCategoryAxisTitleTextStyle` | `CategoryAxisTitleTextStyle` | 1 | 1 |
 | `SetCellBorders` | `CellBorders` | 1 | 1 |
 | `SetCellGap` | `CellGap` | 1 | 1 |
 | `SetCharacterBackgroundColor` | `CharacterBackgroundColor` | 1 | 1 |
@@ -288,78 +227,65 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetCharacterScale` | `CharacterScale` | 1 | 1 |
 | `SetCharacterSpacing` | `CharacterSpacing` | 1 | 1 |
 | `SetCharacterSpacingTwips` | `CharacterSpacingTwips` | 1 | 1 |
-| `SetCharacterStyleId` | `CharacterStyleId` | 1 | 1 |
-| `SetChartType` | `ChartType` | 1 | 1 |
-| `SetCheckBoxValue` | `CheckBoxValue` | 1 | 1 |
+| `SetChartAreaStyle` | `ChartAreaStyle` | 1 | 1 |
 | `SetClassicAnimationStopsSound` | `ClassicAnimationStopsSound` | 1 | 1 |
 | `SetCodeBehind` | `CodeBehind` | 1 | 1 |
-| `SetColorByTextMap` | `ColorByTextMap` | 1 | 1 |
+| `SetColumnWidths` | `ColumnWidths` | 1 | 1 |
 | `SetColumnWidthsByRatio` | `ColumnWidthsByRatio` | 1 | 1 |
 | `SetColumnWidthsEvenly` | `ColumnWidthsEvenly` | 1 | 1 |
-| `SetColumnWidthsPercentage` | `ColumnWidthsPercentage` | 1 | 1 |
-| `SetComment` | `Comment` | 1 | 1 |
-| `SetCommentRichText` | `CommentRichText` | 1 | 1 |
 | `SetConnectorPermeability` | `ConnectorPermeability` | 1 | 1 |
 | `SetConnectorRoute` | `ConnectorRoute` | 1 | 1 |
 | `SetConnectorRouteAppearance` | `ConnectorRouteAppearance` | 1 | 1 |
 | `SetConnectorRouteStyle` | `ConnectorRouteStyle` | 1 | 1 |
 | `SetContentXml` | `ContentXml` | 1 | 1 |
 | `SetContextualSpacing` | `ContextualSpacing` | 1 | 1 |
-| `SetCountAxis` | `CountAxis` | 1 | 1 |
 | `SetCoverImage` | `CoverImage` | 1 | 1 |
-| `SetCrop` | `Crop` | 1 | 1 |
-| `SetCropRatio` | `CropRatio` | 1 | 1 |
 | `SetCurrency` | `Currency` | 1 | 1 |
-| `SetCustomBorders` | `CustomBorders` | 1 | 1 |
-| `SetCustomFormat` | `CustomFormat` | 1 | 1 |
-| `SetData` | `Data` | 1 | 1 |
+| `SetDataLabelCallouts` | `DataLabelCallouts` | 1 | 1 |
+| `SetDataLabelLeaderLines` | `DataLabelLeaderLines` | 1 | 1 |
 | `SetDataLabelNumberFormat` | `DataLabelNumberFormat` | 1 | 1 |
 | `SetDataLabelPosition` | `DataLabelPosition` | 1 | 1 |
+| `SetDataLabelSeparator` | `DataLabelSeparator` | 1 | 1 |
+| `SetDataLabelShapeStyle` | `DataLabelShapeStyle` | 1 | 1 |
 | `SetDataLabelTemplate` | `DataLabelTemplate` | 1 | 1 |
-| `SetDataValidationMessages` | `DataValidationMessages` | 1 | 1 |
+| `SetDataLabelTextStyle` | `DataLabelTextStyle` | 1 | 1 |
+| `SetDataLabels` | `DataLabels` | 1 | 1 |
 | `SetDate` | `Date` | 1 | 1 |
 | `SetDateTime` | `DateTime` | 1 | 1 |
 | `SetDates` | `Dates` | 1 | 1 |
 | `SetDecimal` | `Decimal` | 1 | 1 |
 | `SetDefaultAlternateLanguage` | `DefaultAlternateLanguage` | 1 | 1 |
-| `SetDefaultColumnWidth` | `DefaultColumnWidth` | 1 | 1 |
 | `SetDefaultFarEastLanguage` | `DefaultFarEastLanguage` | 1 | 1 |
 | `SetDefaultLanguage` | `DefaultLanguage` | 1 | 1 |
-| `SetDefaultRowHeight` | `DefaultRowHeight` | 1 | 1 |
 | `SetDisplayOptions` | `DisplayOptions` | 1 | 1 |
 | `SetDocumentDirection` | `DocumentDirection` | 1 | 1 |
 | `SetDocumentHyphenation` | `DocumentHyphenation` | 1 | 1 |
 | `SetDocumentLayoutOptions` | `DocumentLayoutOptions` | 1 | 1 |
 | `SetDocumentProtection` | `DocumentProtection` | 1 | 1 |
 | `SetDocumentView` | `DocumentView` | 1 | 1 |
+| `SetDoubleStrikethrough` | `DoubleStrikethrough` | 1 | 1 |
 | `SetDrawingSize` | `DrawingSize` | 1 | 1 |
 | `SetDropCap` | `DropCap` | 1 | 1 |
-| `SetDynamicArrayFormula` | `DynamicArrayFormula` | 1 | 1 |
+| `SetEmboss` | `Emboss` | 1 | 1 |
 | `SetEnableLayoutGrid` | `EnableLayoutGrid` | 1 | 1 |
 | `SetEndnoteNumbering` | `EndnoteNumbering` | 1 | 1 |
 | `SetEndnotePlacement` | `EndnotePlacement` | 1 | 1 |
-| `SetError` | `Error` | 1 | 1 |
 | `SetErrorMessage` | `ErrorMessage` | 1 | 1 |
 | `SetEventBinding` | `EventBinding` | 1 | 1 |
+| `SetExpression` | `Expression` | 1 | 1 |
 | `SetField` | `Field` | 1 | 1 |
 | `SetFileReference` | `FileReference` | 1 | 1 |
 | `SetFileVersion` | `FileVersion` | 1 | 1 |
 | `SetFill` | `Fill` | 1 | 1 |
-| `SetFillColorByTextMap` | `FillColorByTextMap` | 1 | 1 |
-| `SetFillColorWhenTextEquals` | `FillColorWhenTextEquals` | 1 | 1 |
 | `SetFitText` | `FitText` | 1 | 1 |
-| `SetFixedWidth` | `FixedWidth` | 1 | 1 |
 | `SetFlagged` | `Flagged` | 1 | 1 |
 | `SetFlattenVisualAnnotations` | `FlattenVisualAnnotations` | 1 | 1 |
-| `SetFlip` | `Flip` | 1 | 1 |
 | `SetFollowUp` | `FollowUp` | 1 | 1 |
 | `SetFont` | `Font` | 1 | 1 |
 | `SetFootnoteNumbering` | `FootnoteNumbering` | 1 | 1 |
 | `SetFootnotePlacement` | `FootnotePlacement` | 1 | 1 |
 | `SetForegroundColor` | `ForegroundColor` | 1 | 1 |
 | `SetFormFieldData` | `FormFieldData` | 1 | 1 |
-| `SetFormat` | `Format` | 1 | 1 |
-| `SetFormula` | `Formula` | 1 | 1 |
 | `SetGenerator` | `Generator` | 1 | 1 |
 | `SetGlow` | `Glow` | 1 | 1 |
 | `SetGridSpacing` | `GridSpacing` | 1 | 1 |
@@ -368,6 +294,7 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetGutterWidth` | `GutterWidth` | 1 | 1 |
 | `SetHanging` | `Hanging` | 1 | 1 |
 | `SetHelpMessage` | `HelpMessage` | 1 | 1 |
+| `SetHidden` | `Hidden` | 1 | 1 |
 | `SetHideCellMark` | `HideCellMark` | 1 | 1 |
 | `SetHighlightColor` | `HighlightColor` | 1 | 1 |
 | `SetHorizontalTextScaling` | `HorizontalTextScaling` | 1 | 1 |
@@ -385,27 +312,24 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetLeader` | `Leader` | 1 | 1 |
 | `SetLeftIndent` | `LeftIndent` | 1 | 1 |
 | `SetLeftMargin` | `LeftMargin` | 1 | 1 |
+| `SetLegendTextStyle` | `LegendTextStyle` | 1 | 1 |
 | `SetLevel` | `Level` | 1 | 1 |
-| `SetLevels` | `Levels` | 1 | 1 |
 | `SetLineChartGrouping` | `LineChartGrouping` | 1 | 1 |
 | `SetLineColor` | `LineColor` | 1 | 1 |
 | `SetLineEnds` | `LineEnds` | 1 | 1 |
 | `SetLinePattern` | `LinePattern` | 1 | 1 |
 | `SetLineSpacingMultiplier` | `LineSpacingMultiplier` | 1 | 1 |
 | `SetLineWeight` | `LineWeight` | 1 | 1 |
-| `SetList` | `List` | 1 | 1 |
 | `SetLockDuplicate` | `LockDuplicate` | 1 | 1 |
 | `SetLockReplace` | `LockReplace` | 1 | 1 |
 | `SetManual` | `Manual` | 1 | 1 |
 | `SetMaterial` | `Material` | 1 | 1 |
 | `SetMathExpression` | `MathExpression` | 1 | 1 |
 | `SetMaxUnits` | `MaxUnits` | 1 | 1 |
-| `SetMaximumWidth` | `MaximumWidth` | 1 | 1 |
 | `SetMetadataProperty` | `MetadataProperty` | 1 | 1 |
 | `SetMilestone` | `Milestone` | 1 | 1 |
 | `SetMoveShapesAwayOnDrop` | `MoveShapesAwayOnDrop` | 1 | 1 |
 | `SetNavigation` | `Navigation` | 1 | 1 |
-| `SetNextCellStyle` | `NextCellStyle` | 1 | 1 |
 | `SetNoWrap` | `NoWrap` | 1 | 1 |
 | `SetNote` | `Note` | 1 | 1 |
 | `SetNotes` | `Notes` | 1 | 1 |
@@ -413,9 +337,9 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetNumbersCellBoolean` | `NumbersCellBoolean` | 1 | 1 |
 | `SetNumbersCellNumber` | `NumbersCellNumber` | 1 | 1 |
 | `SetOpenAction` | `OpenAction` | 1 | 1 |
+| `SetOutline` | `Outline` | 1 | 1 |
 | `SetOutlineCodeValue` | `OutlineCodeValue` | 1 | 1 |
 | `SetOutlineLevel` | `OutlineLevel` | 1 | 1 |
-| `SetOutlineSummary` | `OutlineSummary` | 1 | 1 |
 | `SetPageBorder` | `PageBorder` | 1 | 1 |
 | `SetPageBorderOptions` | `PageBorderOptions` | 1 | 1 |
 | `SetPageLabels` | `PageLabels` | 1 | 1 |
@@ -423,7 +347,6 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetPagesBodyParagraphText` | `PagesBodyParagraphText` | 1 | 1 |
 | `SetPagination` | `Pagination` | 1 | 1 |
 | `SetPaperSize` | `PaperSize` | 1 | 1 |
-| `SetPaperStyle` | `PaperStyle` | 1 | 1 |
 | `SetParagraphSpacing` | `ParagraphSpacing` | 1 | 1 |
 | `SetPathCommands` | `PathCommands` | 1 | 1 |
 | `SetPdfXIdentification` | `PdfXIdentification` | 1 | 1 |
@@ -433,6 +356,7 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetPlacementDepth` | `PlacementDepth` | 1 | 1 |
 | `SetPlacementOnTop` | `PlacementOnTop` | 1 | 1 |
 | `SetPlaybackOptions` | `PlaybackOptions` | 1 | 1 |
+| `SetPlotAreaStyle` | `PlotAreaStyle` | 1 | 1 |
 | `SetPlow` | `Plow` | 1 | 1 |
 | `SetPoints` | `Points` | 1 | 1 |
 | `SetPortfolio` | `Portfolio` | 1 | 1 |
@@ -440,49 +364,50 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetPreferredWidth` | `PreferredWidth` | 1 | 1 |
 | `SetPreset` | `Preset` | 1 | 1 |
 | `SetPrintOrientation` | `PrintOrientation` | 1 | 1 |
-| `SetPrintTitles` | `PrintTitles` | 1 | 1 |
 | `SetProtection` | `Protection` | 1 | 1 |
-| `SetProtectionType` | `ProtectionType` | 1 | 1 |
 | `SetPublicationDetails` | `PublicationDetails` | 1 | 1 |
+| `SetRadialLayout` | `RadialLayout` | 1 | 1 |
 | `SetReadState` | `ReadState` | 1 | 1 |
 | `SetReflection` | `Reflection` | 1 | 1 |
 | `SetReminder` | `Reminder` | 1 | 1 |
 | `SetRenditionLayout` | `RenditionLayout` | 1 | 1 |
 | `SetRerouteBehavior` | `RerouteBehavior` | 1 | 1 |
 | `SetResizePageToFitLayout` | `ResizePageToFitLayout` | 1 | 1 |
-| `SetResolved` | `Resolved` | 1 | 1 |
 | `SetRevisionSaveId` | `RevisionSaveId` | 1 | 1 |
 | `SetRevisionSaveIds` | `RevisionSaveIds` | 1 | 1 |
-| `SetRotation` | `Rotation` | 1 | 1 |
 | `SetRouteAppearance` | `RouteAppearance` | 1 | 1 |
 | `SetRouteStyle` | `RouteStyle` | 1 | 1 |
 | `SetRowHeights` | `RowHeights` | 1 | 1 |
 | `SetRowHeightsByRatio` | `RowHeightsByRatio` | 1 | 1 |
 | `SetRowHeightsEvenly` | `RowHeightsEvenly` | 1 | 1 |
-| `SetRowStyle` | `RowStyle` | 1 | 1 |
-| `SetRowsLayout` | `RowsLayout` | 1 | 1 |
 | `SetRtlGutter` | `RtlGutter` | 1 | 1 |
+| `SetScatterXAxisCrossing` | `ScatterXAxisCrossing` | 1 | 1 |
 | `SetScatterXAxisGridlines` | `ScatterXAxisGridlines` | 1 | 1 |
 | `SetScatterXAxisLabelRotation` | `ScatterXAxisLabelRotation` | 1 | 1 |
 | `SetScatterXAxisLabelTextStyle` | `ScatterXAxisLabelTextStyle` | 1 | 1 |
 | `SetScatterXAxisNumberFormat` | `ScatterXAxisNumberFormat` | 1 | 1 |
+| `SetScatterXAxisScale` | `ScatterXAxisScale` | 1 | 1 |
 | `SetScatterXAxisTickLabelPosition` | `ScatterXAxisTickLabelPosition` | 1 | 1 |
 | `SetScatterXAxisTitle` | `ScatterXAxisTitle` | 1 | 1 |
 | `SetScatterXAxisTitleTextStyle` | `ScatterXAxisTitleTextStyle` | 1 | 1 |
+| `SetScatterYAxisCrossing` | `ScatterYAxisCrossing` | 1 | 1 |
 | `SetScatterYAxisGridlines` | `ScatterYAxisGridlines` | 1 | 1 |
 | `SetScatterYAxisLabelRotation` | `ScatterYAxisLabelRotation` | 1 | 1 |
 | `SetScatterYAxisLabelTextStyle` | `ScatterYAxisLabelTextStyle` | 1 | 1 |
 | `SetScatterYAxisNumberFormat` | `ScatterYAxisNumberFormat` | 1 | 1 |
+| `SetScatterYAxisScale` | `ScatterYAxisScale` | 1 | 1 |
 | `SetScatterYAxisTickLabelPosition` | `ScatterYAxisTickLabelPosition` | 1 | 1 |
 | `SetScatterYAxisTitle` | `ScatterYAxisTitle` | 1 | 1 |
 | `SetScatterYAxisTitleTextStyle` | `ScatterYAxisTitleTextStyle` | 1 | 1 |
+| `SetSecondaryValueAxis` | `SecondaryValueAxis` | 1 | 1 |
 | `SetSensitivity` | `Sensitivity` | 1 | 1 |
-| `SetSizePercent` | `SizePercent` | 1 | 1 |
 | `SetSlides` | `Slides` | 1 | 1 |
+| `SetSmallCaps` | `SmallCaps` | 1 | 1 |
 | `SetSnapToLineGrid` | `SnapToLineGrid` | 1 | 1 |
 | `SetSoftEdges` | `SoftEdges` | 1 | 1 |
 | `SetSpaceAfter` | `SpaceAfter` | 1 | 1 |
 | `SetSpaceBefore` | `SpaceBefore` | 1 | 1 |
+| `SetSpacing` | `Spacing` | 1 | 1 |
 | `SetSrgbOutputIntent` | `SrgbOutputIntent` | 1 | 1 |
 | `SetStandardFont` | `StandardFont` | 1 | 1 |
 | `SetStandardRate` | `StandardRate` | 1 | 1 |
@@ -490,15 +415,10 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetStroke` | `Stroke` | 1 | 1 |
 | `SetStrokeDashArray` | `StrokeDashArray` | 1 | 1 |
 | `SetStyledZones` | `StyledZones` | 1 | 1 |
-| `SetTabColor` | `TabColor` | 1 | 1 |
-| `SetTableBorders` | `TableBorders` | 1 | 1 |
-| `SetTableStyle` | `TableStyle` | 1 | 1 |
-| `SetTableTotals` | `TableTotals` | 1 | 1 |
 | `SetTaggedStructureMode` | `TaggedStructureMode` | 1 | 1 |
 | `SetTextAlignment` | `TextAlignment` | 1 | 1 |
 | `SetTextFlow` | `TextFlow` | 1 | 1 |
 | `SetTextHyphenation` | `TextHyphenation` | 1 | 1 |
-| `SetTextItems` | `TextItems` | 1 | 1 |
 | `SetTextLineBreaks` | `TextLineBreaks` | 1 | 1 |
 | `SetTextMargins` | `TextMargins` | 1 | 1 |
 | `SetTextShapingMode` | `TextShapingMode` | 1 | 1 |
@@ -515,23 +435,24 @@ Set-style configuration methods that become property-named extensions, by family
 | `SetThemeName` | `ThemeName` | 1 | 1 |
 | `SetThemeNameForAllMasters` | `ThemeNameForAllMasters` | 1 | 1 |
 | `SetTime` | `Time` | 1 | 1 |
-| `SetTotals` | `Totals` | 1 | 1 |
+| `SetTitleTextStyle` | `TitleTextStyle` | 1 | 1 |
 | `SetTrappingStatus` | `TrappingStatus` | 1 | 1 |
 | `SetUiVisibility` | `UiVisibility` | 1 | 1 |
 | `SetUnderlineColor` | `UnderlineColor` | 1 | 1 |
 | `SetUserProperty` | `UserProperty` | 1 | 1 |
-| `SetValueAxisLine` | `ValueAxisLine` | 1 | 1 |
+| `SetValueAxisCrossBetween` | `ValueAxisCrossBetween` | 1 | 1 |
+| `SetValueAxisCrossing` | `ValueAxisCrossing` | 1 | 1 |
+| `SetValueAxisGridlines` | `ValueAxisGridlines` | 1 | 1 |
+| `SetValueAxisLabelRotation` | `ValueAxisLabelRotation` | 1 | 1 |
+| `SetValueAxisLabelTextStyle` | `ValueAxisLabelTextStyle` | 1 | 1 |
+| `SetValueAxisNumberFormat` | `ValueAxisNumberFormat` | 1 | 1 |
+| `SetValueAxisScale` | `ValueAxisScale` | 1 | 1 |
 | `SetValueAxisTickLabelPosition` | `ValueAxisTickLabelPosition` | 1 | 1 |
-| `SetVeryHidden` | `VeryHidden` | 1 | 1 |
+| `SetValueAxisTitle` | `ValueAxisTitle` | 1 | 1 |
+| `SetValueAxisTitleTextStyle` | `ValueAxisTitleTextStyle` | 1 | 1 |
+| `SetVerticalAlignment` | `VerticalAlignment` | 1 | 1 |
 | `SetView` | `View` | 1 | 1 |
 | `SetViewerPreferences` | `ViewerPreferences` | 1 | 1 |
-| `SetWidthPercentage` | `WidthPercentage` | 1 | 1 |
-| `SetWidthToPageContent` | `WidthToPageContent` | 1 | 1 |
 | `SetWork` | `Work` | 1 | 1 |
-| `SetWorkbookThemeName` | `WorkbookThemeName` | 1 | 1 |
-| `SetWorkbookThemeXml` | `WorkbookThemeXml` | 1 | 1 |
 | `SetWrapping` | `Wrapping` | 1 | 1 |
-| `SetWriteReservation` | `WriteReservation` | 1 | 1 |
-| `SetXAxisTitle` | `XAxisTitle` | 1 | 1 |
-| `SetYAxisTitle` | `YAxisTitle` | 1 | 1 |
 | `SetZones` | `Zones` | 1 | 1 |

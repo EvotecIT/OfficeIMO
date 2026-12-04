@@ -5,6 +5,7 @@ namespace OfficeIMO.Excel {
     /// Declares a complete cell style based on the workbook's Normal style, without requiring a source cell.
     /// Definitions are copied when a named style or tabular export is created.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelStyleDefinition {
         /// <summary>Displays text in bold.</summary>
         public bool Bold { get; set; }

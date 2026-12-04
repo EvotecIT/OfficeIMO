@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests {
         public void Factorial_retains_finite_large_results_through_saved_output(double input, double expected) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Factorial");
-            sheet.Cell(1, 1).SetValue(input);
-            sheet.Cell(1, 2).SetValue(42d); sheet.Cell(1, 2).SetFormula("FACT(A1)");
+            sheet.Cell(1, 1).Value(input);
+            sheet.Cell(1, 2).Value(42d); sheet.Cell(1, 2).Formula("FACT(A1)");
             Assert.Equal(1, document.Calculate());
             Assert.InRange(Math.Abs(sheet.Cell(1, 2).GetValue<double>() / expected - 1), 0, 1e-14);
             using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;

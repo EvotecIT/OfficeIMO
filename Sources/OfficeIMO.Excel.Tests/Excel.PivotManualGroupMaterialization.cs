@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests
             var expectedView = oracle.GetSheet("Grouped").ReadRange("A4:C12");
             var expectedLookups = oracle.GetSheet("Lookups").ReadRange("B1:B6");
             using (var document = ExcelDocument.Load(PivotManualGroupOraclePath)) {
-                document.GetSheet("Source").Cell(2, 1).SetValue("Carrot");
+                document.GetSheet("Source").Cell(2, 1).Value("Carrot");
                 var sheet = document.GetSheet("Grouped");
                 Assert.Equal("A4:C12", sheet.MaterializePivotTable("PivotManualGrouped").OutputRange);
                 for (int index = 0; index < ManualGroupSelections.Length; index++)
@@ -80,18 +80,18 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create())
             {
                 var sheet = document.AddSheet("Source");
-                sheet.Cell(1, 1).SetValue("Product");
-                sheet.Cell(1, 2).SetValue("Sales");
-                sheet.Cell(2, 1).SetValue("Apple");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("Pear");
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(4, 1).SetValue("Carrot");
-                sheet.Cell(4, 2).SetValue(30d);
-                sheet.Cell(5, 1).SetValue("Broccoli");
-                sheet.Cell(5, 2).SetValue(40d);
-                sheet.Cell(6, 1).SetValue("Apple");
-                sheet.Cell(6, 2).SetValue(5d);
+                sheet.Cell(1, 1).Value("Product");
+                sheet.Cell(1, 2).Value("Sales");
+                sheet.Cell(2, 1).Value("Apple");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("Pear");
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(4, 1).Value("Carrot");
+                sheet.Cell(4, 2).Value(30d);
+                sheet.Cell(5, 1).Value("Broccoli");
+                sheet.Cell(5, 2).Value(40d);
+                sheet.Cell(6, 1).Value("Apple");
+                sheet.Cell(6, 2).Value(5d);
                 {
                     var pivotOptions1 = new ExcelPivotTableOptions();
                     pivotOptions1.RowFields.Add("Product");
@@ -124,14 +124,14 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Source");
-            sheet.Cell(1, 1).SetValue("Product");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("Apple");
-            sheet.Cell(2, 2).SetValue(10d);
-            sheet.Cell(3, 1).SetValue("Pear");
-            sheet.Cell(3, 2).SetValue(20d);
-            sheet.Cell(4, 1).SetValue("Carrot");
-            sheet.Cell(4, 2).SetValue(30d);
+            sheet.Cell(1, 1).Value("Product");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("Apple");
+            sheet.Cell(2, 2).Value(10d);
+            sheet.Cell(3, 1).Value("Pear");
+            sheet.Cell(3, 2).Value(20d);
+            sheet.Cell(4, 1).Value("Carrot");
+            sheet.Cell(4, 2).Value(30d);
             {
                 var pivotOptions2 = new ExcelPivotTableOptions();
                 pivotOptions2.RowFields.Add("Product");
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests
 
             sheet.AddPivotManualGrouping("Grouped", "Product", "Product2", new Dictionary<string, string[]> { ["Fruit"] = new[] { "Apple", "Pear" } });
             sheet.MaterializePivotTable("Grouped");
-            sheet.Cell(2, 1).SetValue("Kiwi");
+            sheet.Cell(2, 1).Value("Kiwi");
             Assert.True(sheet.MaterializePivotTable("Grouped").Mutation.PackageIsValid);
             Assert.Equal(20d, sheet.GetPivotData("Grouped", "Metric", new Dictionary<string, object?> { ["Product2"] = "Fruit" }).Value);
             Assert.Equal(10d, sheet.GetPivotData("Grouped", "Metric", new Dictionary<string, object?> { ["Product2"] = "Kiwi" }).Value);
@@ -154,18 +154,18 @@ namespace OfficeIMO.Tests
             string output = Path.Combine(_directoryWithFiles, "ManualGroup.Columns.xlsx");
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Source");
-            sheet.Cell(1, 1).SetValue("Product");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("Apple");
-            sheet.Cell(2, 2).SetValue(10d);
-            sheet.Cell(3, 1).SetValue("Pear");
-            sheet.Cell(3, 2).SetValue(20d);
-            sheet.Cell(4, 1).SetValue("Carrot");
-            sheet.Cell(4, 2).SetValue(30d);
-            sheet.Cell(5, 1).SetValue("Broccoli");
-            sheet.Cell(5, 2).SetValue(40d);
-            sheet.Cell(6, 1).SetValue("Banana");
-            sheet.Cell(6, 2).SetValue(5d);
+            sheet.Cell(1, 1).Value("Product");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("Apple");
+            sheet.Cell(2, 2).Value(10d);
+            sheet.Cell(3, 1).Value("Pear");
+            sheet.Cell(3, 2).Value(20d);
+            sheet.Cell(4, 1).Value("Carrot");
+            sheet.Cell(4, 2).Value(30d);
+            sheet.Cell(5, 1).Value("Broccoli");
+            sheet.Cell(5, 2).Value(40d);
+            sheet.Cell(6, 1).Value("Banana");
+            sheet.Cell(6, 2).Value(5d);
             {
                 var pivotOptions3 = new ExcelPivotTableOptions();
                 pivotOptions3.ColumnFields.Add("Product");
@@ -187,14 +187,14 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Source");
-            sheet.Cell(1, 1).SetValue("Product");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("Apple");
-            sheet.Cell(2, 2).SetValue(10d);
-            sheet.Cell(3, 1).SetValue("Pear");
-            sheet.Cell(3, 2).SetValue(20d);
-            sheet.Cell(4, 1).SetValue("Carrot");
-            sheet.Cell(4, 2).SetValue(30d);
+            sheet.Cell(1, 1).Value("Product");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("Apple");
+            sheet.Cell(2, 2).Value(10d);
+            sheet.Cell(3, 1).Value("Pear");
+            sheet.Cell(3, 2).Value(20d);
+            sheet.Cell(4, 1).Value("Carrot");
+            sheet.Cell(4, 2).Value(30d);
             sheet.AddPivotTable("A1:B4", "E4", options: new ExcelPivotTableOptions { Name = "Grouped", RowFields = new[] { "Product" } });
             sheet.AddPivotTable("A1:B4", "J4", options: new ExcelPivotTableOptions { Name = "Grouped", RowFields = new[] { "Product" } });
             string renamed = document.GetPivotTables().Single(pivot => pivot.Name != "Grouped").Name;

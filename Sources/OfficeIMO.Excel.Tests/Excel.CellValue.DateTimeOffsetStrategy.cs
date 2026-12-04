@@ -17,21 +17,21 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             int row = 1;
             if (route == "dom") {
-                sheet.Cell(1, 1).SetValue("Existing\nmultiline cell");
+                sheet.Cell(1, 1).Value("Existing\nmultiline cell");
                 row = 2;
             } else if (route == "multipleSheets") {
                 document.AddSheet("Other");
             } else if (route == "outsideA1") {
                 row = 2;
             } else if (route == "overwrite" || route == "skipRow") {
-                sheet.Cell(1, 1).SetValue("Existing");
+                sheet.Cell(1, 1).Value("Existing");
                 row = route == "skipRow" ? 3 : 1;
             }
             var date = new DateTimeOffset(route == "beforeEpoch" ? 1800 : 2026, 10, 11, 8, 30, 0, TimeSpan.Zero);
             int conversions = 0;
             document.DateTimeOffsetWriteStrategy = value => value.UtcDateTime.AddDays(conversions++);
 
-            sheet.Cell(row, 1).SetValue(date);
+            sheet.Cell(row, 1).Value(date);
 
             Assert.Equal(1, conversions);
             using var saved = new MemoryStream();

@@ -15,6 +15,7 @@ public enum ExcelXmlTableValueType {
 }
 
 /// <summary>A named direct child element or attribute mapped to one worksheet column.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelXmlTableColumn {
     /// <summary>Worksheet header and exported table column name.</summary>
     public string Name { get; set; } = string.Empty;
@@ -28,6 +29,7 @@ public sealed class ExcelXmlTableColumn {
 }
 
 /// <summary>Schema and resource policy for XML tables, separate from XML Spreadsheet workbooks.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class ExcelXmlTableOptions {
     /// <summary>Required root local name. Default: Table.</summary>
     public string RootElementName { get; set; } = "Table";

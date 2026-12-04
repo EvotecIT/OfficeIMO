@@ -2,6 +2,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Configures package-native tabular Excel exports.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelWriterOptions {
         /// <summary>
         /// Rejects settings that require materializing the source rows before writing.

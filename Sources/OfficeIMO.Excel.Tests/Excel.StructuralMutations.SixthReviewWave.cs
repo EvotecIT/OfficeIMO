@@ -60,9 +60,9 @@ namespace OfficeIMO.Tests {
         public void Test_TableResize_RejectsMergedCellIntersectionBeforeMutation() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(2, 1).SetValue(1);
-            sheet.Cell(3, 1).SetValue(2);
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(2, 1).Value(1);
+            sheet.Cell(3, 1).Value(2);
             sheet.AddTable("A1:A3", true, "Sales", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
             sheet.Range("B2:C2").Merge();
 

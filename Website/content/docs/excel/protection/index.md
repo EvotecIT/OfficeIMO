@@ -80,7 +80,7 @@ using OfficeIMO.Excel;
 string password = Environment.GetEnvironmentVariable("PAYROLL_PASSWORD")!;
 
 using (var book = ExcelDocument.Create("Payroll.xlsx")) {
-    book.AddSheet("Payroll").Cell("A1").SetValue("Confidential");
+    book.AddSheet("Payroll").Cell("A1").Value("Confidential");
     book.Save("Payroll.xlsx", new ExcelSaveOptions { Password = password });
 }
 

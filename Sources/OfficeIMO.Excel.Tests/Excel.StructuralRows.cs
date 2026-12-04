@@ -18,20 +18,20 @@ namespace OfficeIMO.Tests
                 ExcelSheet data = document.AddSheet("Data");
                 ExcelSheet summary = document.AddSheet("Summary");
 
-                data.Cell(1, 1).SetValue("Value");
-                data.Cell(1, 2).SetValue("Link");
-                data.Cell(2, 1).SetValue(10);
-                data.Cell(2, 2).SetValue("First");
-                data.Cell(3, 1).SetValue(20);
-                data.Cell(3, 2).SetValue("Second");
-                data.Cell(1, 5).SetFormula("SUM(A2:A3)+$A$3+SUM(2:3)+SUM(A3:A2)+SUM(3:2)+SUM(Data!A2:Data!A3)+SUM(Data!2:Data!3)");
+                data.Cell(1, 1).Value("Value");
+                data.Cell(1, 2).Value("Link");
+                data.Cell(2, 1).Value(10);
+                data.Cell(2, 2).Value("First");
+                data.Cell(3, 1).Value(20);
+                data.Cell(3, 2).Value("Second");
+                data.Cell(1, 5).Formula("SUM(A2:A3)+$A$3+SUM(2:3)+SUM(A3:A2)+SUM(3:2)+SUM(Data!A2:Data!A3)+SUM(Data!2:Data!3)");
                 data.SetArrayFormula("C2:C3", "A2:A3*2");
                 data.AddTable("A1:B3", hasHeader: true, name: "DataTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
                 data.SetNamedRange("LocalData", "A2:A3", save: false);
                 summary.SetNamedRange("SummaryLocal", "A2:A3", save: false);
                 document.SetNamedRange("GlobalData", "'Data'!A2:A3", save: false);
-                data.PageSetup.SetPrintTitles(firstRow: 2, lastRow: 3, firstColumn: null, lastColumn: null);
-                summary.Cell(1, 1).SetFormula("'Data'!A3+A3");
+                data.PageSetup.PrintTitles(firstRow: 2, lastRow: 3, firstColumn: null, lastColumn: null);
+                summary.Cell(1, 1).Formula("'Data'!A3+A3");
                 summary.SetInternalLink(2, 1, data, "A3", display: "Second value");
                 data.Range("A2:A3").Validation().CustomFormula("A2>0");
                 data.Range("B2:B3").ConditionalFormat().Formula("A2>0");
@@ -111,12 +111,12 @@ namespace OfficeIMO.Tests
                 ExcelSheet data = document.AddSheet("Data");
                 ExcelSheet summary = document.AddSheet("Summary");
                 for (int row = 1; row <= 5; row++) {
-                    data.Cell(row, 1).SetValue(row);
+                    data.Cell(row, 1).Value(row);
                 }
 
-                data.Cell(1, 5).SetFormula("SUM(A2:A5)+A3+A5+SUM(2:5)+SUM(3:4)+SUM(A5:A2)+SUM(5:2)+SUM(Data!A2:Data!A5)+SUM(Data!2:Data!5)");
+                data.Cell(1, 5).Formula("SUM(A2:A5)+A3+A5+SUM(2:5)+SUM(3:4)+SUM(A5:A2)+SUM(5:2)+SUM(Data!A2:Data!A5)+SUM(Data!2:Data!5)");
                 data.SetArrayFormula("C2:C5", "A2:A5*2");
-                summary.Cell(1, 1).SetFormula("'Data'!A2:A5+'Data'!A3+A3");
+                summary.Cell(1, 1).Formula("'Data'!A2:A5+'Data'!A3+A3");
 
                 data.DeleteRows(3, 2);
                 document.Save();
@@ -148,14 +148,14 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Region");
-                data.Cell(1, 2).SetValue("Sales");
-                data.Cell(2, 1).SetValue("East");
-                data.Cell(2, 2).SetValue(10);
-                data.Cell(3, 1).SetValue("West");
-                data.Cell(3, 2).SetValue(20);
-                data.Cell(4, 1).SetValue("East");
-                data.Cell(4, 2).SetValue(30);
+                data.Cell(1, 1).Value("Region");
+                data.Cell(1, 2).Value("Sales");
+                data.Cell(2, 1).Value("East");
+                data.Cell(2, 2).Value(10);
+                data.Cell(3, 1).Value("West");
+                data.Cell(3, 2).Value(20);
+                data.Cell(4, 1).Value("East");
+                data.Cell(4, 2).Value(30);
                 data.AddPivotTable("A1:B4", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
                 data.InsertRows(2);
                 document.Save();
@@ -181,12 +181,12 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet data = document.AddSheet("Data");
-                data.Cell(1, 1).SetValue("Category");
-                data.Cell(1, 2).SetValue("Value");
-                data.Cell(2, 1).SetValue("First");
-                data.Cell(2, 2).SetValue(10);
-                data.Cell(3, 1).SetValue("Second");
-                data.Cell(3, 2).SetValue(20);
+                data.Cell(1, 1).Value("Category");
+                data.Cell(1, 2).Value("Value");
+                data.Cell(2, 1).Value("First");
+                data.Cell(2, 2).Value(10);
+                data.Cell(3, 1).Value("Second");
+                data.Cell(3, 2).Value(20);
                 data.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Title = "Values" });
 
                 ChartPart chartPart = data.SdkWorksheetPart().DrawingsPart!.ChartParts.Single();
@@ -226,7 +226,7 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet data = document.AddSheet("Data");
                 for (int row = 2; row <= 4; row++) {
-                    data.Cell(row, 1).SetValue(row);
+                    data.Cell(row, 1).Value(row);
                 }
 
                 ExcelWorksheetGrid grid = data.GetOrCreateSheetData();
@@ -279,8 +279,8 @@ namespace OfficeIMO.Tests
                 ExcelSheet data = document.AddSheet("Data");
                 ExcelSheet summary = document.AddSheet("Summary");
                 for (int row = 2; row <= 4; row++) {
-                    data.Cell(row, 1).SetValue(row);
-                    summary.Cell(row, 1).SetValue(row);
+                    data.Cell(row, 1).Value(row);
+                    summary.Cell(row, 1).Value(row);
                 }
 
                 ExcelWorksheetGrid grid = summary.GetOrCreateSheetData();
@@ -300,7 +300,7 @@ namespace OfficeIMO.Tests
                             }
                     });
                 }
-                summary.Cell(1, 4).SetFormula("[Other.xlsx]Data!A3+'[Other.xlsx]Data'!A3+Data:Other!A3+Other:Data!A3+'Data'!A3");
+                summary.Cell(1, 4).Formula("[Other.xlsx]Data!A3+'[Other.xlsx]Data'!A3+Data:Other!A3+Other:Data!A3+'Data'!A3");
 
                 data.InsertRows(3);
                 document.Save();
@@ -324,8 +324,8 @@ namespace OfficeIMO.Tests
         public void Test_InsertRows_RejectsSharedFormulaFollowerOverflowBeforeMaterialization() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(1);
-            sheet.Cell(2, 1).SetValue(2);
+            sheet.Cell(1, 1).Value(1);
+            sheet.Cell(2, 1).Value(2);
             ExcelWorksheetGrid grid = sheet.GetOrCreateSheetData();
             ExcelGridRow firstRow = grid.Rows.Single(row => row.RowIndex == 1U);
             ExcelGridRow secondRow = grid.Rows.Single(row => row.RowIndex == 2U);
@@ -358,11 +358,11 @@ namespace OfficeIMO.Tests
             ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             try {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.Cell(1, 1).SetValue("Keep");
-                sheet.Cell(1, 2).SetValue("Value");
-                sheet.Cell(2, 1).SetValue("Item");
-                sheet.Cell(2, 2).SetValue(1);
-                sheet.Cell(1, 10).SetFormula($"A{ExcelA1.MaxRows}");
+                sheet.Cell(1, 1).Value("Keep");
+                sheet.Cell(1, 2).Value("Value");
+                sheet.Cell(2, 1).Value("Item");
+                sheet.Cell(2, 2).Value(1);
+                sheet.Cell(1, 10).Formula($"A{ExcelA1.MaxRows}");
                 document.SetNamedRange("Bottom", $"'Data'!A{ExcelA1.MaxRows}", save: false);
                 sheet.Range("C1").Validation().CustomFormula($"A{ExcelA1.MaxRows}>0");
                 sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, "A1:B2", new OfficeIMO.Excel.ExcelChartOptions { Row = 4, Column = 4 });
@@ -384,7 +384,7 @@ namespace OfficeIMO.Tests
 
                 Edit(part => ChartFormula(part).Text = $"'Data'!$A${ExcelA1.MaxRows}");
                 Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
-                sheet.Cell(1, 10).SetFormula("A1");
+                sheet.Cell(1, 10).Formula("A1");
                 Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
                 document.SetNamedRange("Bottom", "'Data'!A1", save: false);
                 Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(1));
@@ -420,12 +420,12 @@ namespace OfficeIMO.Tests
         {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue(10);
-            sheet.Cell(3, 1).SetValue("West");
-            sheet.Cell(3, 2).SetValue(20);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value(10);
+            sheet.Cell(3, 1).Value("West");
+            sheet.Cell(3, 2).Value(20);
             sheet.AddPivotTable("A1:B3", "E5", options: new ExcelPivotTableOptions { RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             Assert.Throws<InvalidOperationException>(() => sheet.InsertRows(6));
             Assert.Throws<InvalidOperationException>(() => sheet.DeleteRows(5));
@@ -438,11 +438,11 @@ namespace OfficeIMO.Tests
 
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(1, 2).SetValue("Result");
+            sheet.Cell(1, 1).Value("Value");
+            sheet.Cell(1, 2).Value("Result");
             for (int row = 2; row <= 4; row++) {
-                sheet.Cell(row, 1).SetValue(row);
-                sheet.Cell(row, 2).SetValue(row * 2);
+                sheet.Cell(row, 1).Value(row);
+                sheet.Cell(row, 2).Value(row * 2);
             }
 
             sheet.SetArrayFormula("C2:C4", "A2:A4*2");
@@ -466,7 +466,7 @@ namespace OfficeIMO.Tests
 
             using var document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(ExcelA1.MaxRows, 1).SetValue("Last");
+            sheet.Cell(ExcelA1.MaxRows, 1).Value("Last");
 
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.InsertRows(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => sheet.InsertRows(1, 0));

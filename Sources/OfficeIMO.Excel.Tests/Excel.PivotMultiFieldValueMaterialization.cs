@@ -518,9 +518,9 @@ namespace OfficeIMO.Tests
         }
 
         private static void PopulateWidePivotSource(ExcelSheet source, string kind) {
-            source.Cell(1, 1).SetValue("Region");
-            source.Cell(1, 2).SetValue("Product");
-            source.Cell(1, 3).SetValue("Sales");
+            source.Cell(1, 1).Value("Region");
+            source.Cell(1, 2).Value("Product");
+            source.Cell(1, 3).Value("Sales");
             string[] regions = { "East", "East", "East", "West", "West", "West", "South", "South", "South" };
             string[] products = { "A", "B", "C", "A", "B", "C", "A", "B", "C" };
             double[] amounts = kind.StartsWith("outer-negative-", StringComparison.Ordinal)
@@ -529,14 +529,14 @@ namespace OfficeIMO.Tests
                     ? new[] { -10d, 10d, 0d, -5d, 5d, 0d, 20d, 20d, 0d }
                     : new[] { 10d, 50d, -20d, 40d, 20d, 0d, 5d, 60d, 30d };
             for (int index = 0; index < amounts.Length; index++) {
-                source.Cell(index + 2, 1).SetValue(regions[index]);
-                source.Cell(index + 2, 2).SetValue(products[index]);
+                source.Cell(index + 2, 1).Value(regions[index]);
+                source.Cell(index + 2, 2).Value(products[index]);
                 if (kind.StartsWith("inner-errorparent-", StringComparison.Ordinal) && index < 3) {
                     string[] errors = { "#N/A", "#DIV/0!", "#VALUE!" };
-                    source.Cell(index + 2, 3).SetError(errors[index]);
+                    source.Cell(index + 2, 3).Error(errors[index]);
                 } else if (kind == "inner-wide-error-top2" && index == 2)
-                    source.Cell(index + 2, 3).SetError("#N/A");
-                else source.Cell(index + 2, 3).SetValue(amounts[index]);
+                    source.Cell(index + 2, 3).Error("#N/A");
+                else source.Cell(index + 2, 3).Value(amounts[index]);
             }
         }
 
@@ -603,18 +603,18 @@ namespace OfficeIMO.Tests
         }
 
         private static void PopulateMultiFieldPivotSource(ExcelSheet source) {
-            source.Cell(1, 1).SetValue("Region");
-            source.Cell(1, 2).SetValue("Product");
-            source.Cell(1, 3).SetValue("Sales");
+            source.Cell(1, 1).Value("Region");
+            source.Cell(1, 2).Value("Product");
+            source.Cell(1, 3).Value("Sales");
             var rows = new[] {
                 ("East", "A", 10d), ("East", "B", 50d),
                 ("West", "A", 40d), ("West", "B", 20d),
                 ("South", "A", 5d), ("South", "B", 60d)
             };
             for (int index = 0; index < rows.Length; index++) {
-                source.Cell(index + 2, 1).SetValue(rows[index].Item1);
-                source.Cell(index + 2, 2).SetValue(rows[index].Item2);
-                source.Cell(index + 2, 3).SetValue(rows[index].Item3);
+                source.Cell(index + 2, 1).Value(rows[index].Item1);
+                source.Cell(index + 2, 2).Value(rows[index].Item2);
+                source.Cell(index + 2, 3).Value(rows[index].Item3);
             }
         }
 

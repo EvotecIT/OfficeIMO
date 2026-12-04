@@ -97,14 +97,14 @@ public sealed class AccessibilityCommandTests {
         string path = Path.Combine(directory, name);
         using ExcelDocument document = ExcelDocument.Create(path);
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Name");
-        sheet.Cell(1, 2).SetValue("Score");
-        sheet.Cell(2, 1).SetValue("Ada");
-        sheet.Cell(2, 2).SetValue(10);
+        sheet.Cell(1, 1).Value("Name");
+        sheet.Cell(1, 2).Value("Score");
+        sheet.Cell(2, 1).Value("Ada");
+        sheet.Cell(2, 2).Value(10);
         if (withHeaderlessTable) sheet.AddTable("A1:B2", hasHeader: false, name: "Scores");
-        sheet.Cell(4, 1).SetValue("Note");
+        sheet.Cell(4, 1).Value("Note");
         sheet.Range("A4:B4").Merge();
-        sheet.Cell(3, 1).SetValue("Spacer");
+        sheet.Cell(3, 1).Value("Spacer");
         document.Save();
         return path;
     }

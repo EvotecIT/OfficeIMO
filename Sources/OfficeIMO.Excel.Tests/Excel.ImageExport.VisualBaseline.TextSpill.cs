@@ -66,21 +66,21 @@ namespace OfficeIMO.Tests {
             ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Spill");
 
-            sheet.Cell(1, 1).SetValue("Excel Text Spill");
-            sheet.Range("A1:E1").SetFillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).SetColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).SetBold();
-            sheet.Cell(2, 1).SetValue("Plain text spills through blanks");
-            sheet.Cell(2, 4).SetValue("Stop");
-            sheet.Cell(2, 5).SetValue("occupied cell blocks");
-            sheet.Cell(3, 1).SetRichText(
+            sheet.Cell(1, 1).Value("Excel Text Spill");
+            sheet.Range("A1:E1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Cell(2, 1).Value("Plain text spills through blanks");
+            sheet.Cell(2, 4).Value("Stop");
+            sheet.Cell(2, 5).Value("occupied cell blocks");
+            sheet.Cell(3, 1).RichText(
                 new ExcelRichTextRun("Rich") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun(" spill keeps runs") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
-            sheet.Cell(3, 4).SetValue("Stop");
-            sheet.Cell(3, 5).SetValue("rich text path");
-            sheet.Cell(4, 1).SetValue("Wrapped\ncell text");
-            sheet.Cell(4, 4).SetValue("No spill");
-            sheet.Cell(5, 1).SetValue("Centered");
-            sheet.Cell(5, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Center);
-            sheet.Cell(5, 4).SetValue("Policy");
+            sheet.Cell(3, 4).Value("Stop");
+            sheet.Cell(3, 5).Value("rich text path");
+            sheet.Cell(4, 1).Value("Wrapped\ncell text");
+            sheet.Cell(4, 4).Value("No spill");
+            sheet.Cell(5, 1).Value("Centered");
+            sheet.Cell(5, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
+            sheet.Cell(5, 4).Value("Policy");
 
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(9));
             sheet.SetColumnWidth(2, ExcelColumnWidth.Characters(16));
@@ -94,14 +94,14 @@ namespace OfficeIMO.Tests {
             sheet.SetRowHeight(5, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
 
             for (int row = 2; row <= 5; row++) {
-                sheet.Cell(row, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
-                sheet.Cell(row, 4).SetFillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).SetBold();
-                sheet.Cell(row, 5).SetColor(global::OfficeIMO.OfficeColor.Parse("475569"));
+                sheet.Cell(row, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("F8FAFC"));
+                sheet.Cell(row, 4).FillColor(global::OfficeIMO.OfficeColor.Parse("E2E8F0")).Bold();
+                sheet.Cell(row, 5).Color(global::OfficeIMO.OfficeColor.Parse("475569"));
             }
 
             for (int row = 1; row <= 5; row++) {
                 for (int column = 1; column <= 5; column++) {
-                    sheet.Cell(row, column).SetBorder(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
+                    sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
                 }
             }
 

@@ -19,10 +19,10 @@ namespace OfficeIMO.Tests {
             double[] frequencies = { 4.14, 4.19, 5.17, 5.77, 6.39 };
             string[] colors = { "red", "orange", "yellow", "green", "blue" };
             for (int index = 0; index < frequencies.Length; index++) {
-                sheet.Cell(index + 2, 1).SetValue(frequencies[index]);
-                sheet.Cell(index + 2, 2).SetValue(colors[index]);
+                sheet.Cell(index + 2, 1).Value(frequencies[index]);
+                sheet.Cell(index + 2, 2).Value(colors[index]);
             }
-            sheet.Cell(1, 4).SetFormula(formula);
+            sheet.Cell(1, 4).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 4, out string? value));
             Assert.Equal(expected, value);
@@ -71,21 +71,21 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
             ExcelSheet other = document.AddSheet("Other");
-            other.Cell(1, 1).SetValue(7);
-            document.AddSheet("Data (2)").Cell(1, 1).SetValue(8);
-            sheet.Cell(2, 1).SetValue("B2");
-            sheet.Cell(3, 1).SetValue("B3");
-            sheet.Cell(4, 1).SetValue("George");
-            sheet.Cell(5, 1).SetValue(5);
-            sheet.Cell(2, 2).SetValue(1.333);
-            sheet.Cell(3, 2).SetValue(45);
-            sheet.Cell(4, 2).SetValue(10);
-            sheet.Cell(5, 2).SetValue(62);
+            other.Cell(1, 1).Value(7);
+            document.AddSheet("Data (2)").Cell(1, 1).Value(8);
+            sheet.Cell(2, 1).Value("B2");
+            sheet.Cell(3, 1).Value("B3");
+            sheet.Cell(4, 1).Value("George");
+            sheet.Cell(5, 1).Value(5);
+            sheet.Cell(2, 2).Value(1.333);
+            sheet.Cell(3, 2).Value(45);
+            sheet.Cell(4, 2).Value(10);
+            sheet.Cell(5, 2).Value(62);
             document.SetNamedRange("George", "Data!$B$4", save: false);
-            other.Cell(2, 2).SetValue(9);
+            other.Cell(2, 2).Value(9);
             document.SetNamedRange("LocalTarget", "Other!$B$2", scope: other, save: false);
             AddFormulaName(document, "BadTarget", "INDIRECT(\"not a reference\")");
-            sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(1, 1, out string? value));
             Assert.Equal(expected, value);
@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_IndirectLeavesUnsupportedTextToExcel(string formula) {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(0, document.Calculate());
         }
 
@@ -108,9 +108,9 @@ namespace OfficeIMO.Tests {
         public void Test_FormulaEvaluator_IndirectFollowsTheCellItNames() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue(20);
-            sheet.Cell(2, 1).SetFormula("A1*2");
-            sheet.Cell(3, 1).SetFormula("INDIRECT(\"A\"&(1+1))+1");
+            sheet.Cell(1, 1).Value(20);
+            sheet.Cell(2, 1).Formula("A1*2");
+            sheet.Cell(3, 1).Formula("INDIRECT(\"A\"&(1+1))+1");
             Assert.Equal(2, document.Calculate());
             Assert.True(sheet.TryGetCachedFormulaValue(3, 1, out string? value));
             Assert.Equal("41", value);

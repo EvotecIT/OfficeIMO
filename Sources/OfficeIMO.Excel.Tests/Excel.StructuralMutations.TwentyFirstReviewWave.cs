@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
         public void Test_CellShiftPlans_RejectFormulaReferencesBeyondWorksheetCapacity() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(2, 2).SetFormula("XFD1+A1048576");
+            sheet.Cell(2, 2).Formula("XFD1+A1048576");
 
             Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanInsertCells("A1", ExcelCellShiftDirection.Right));
@@ -29,9 +29,9 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralMutationPlans_RejectRemovedWorksheetAcrossEveryKind() {
             using var document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Data");
-            document.AddSheet("Survivor").Cell(1, 1).SetValue("Unchanged");
-            sheet.Cell(1, 1).SetValue("A");
-            sheet.Cell(2, 1).SetValue("B");
+            document.AddSheet("Survivor").Cell(1, 1).Value("Unchanged");
+            sheet.Cell(1, 1).Value("A");
+            sheet.Cell(2, 1).Value("B");
             ExcelStructuralMutationPlan[] plans = {
                 sheet.PlanInsertColumns(1),
                 sheet.PlanDeleteColumns(1),
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet middle = document.AddSheet("Middle");
             document.AddSheet("Last Sheet");
             ExcelSheet formulas = document.AddSheet("Formulas");
-            formulas.Cell(1, 1).SetFormula("SUM('First Sheet':'Last Sheet'!A1)");
+            formulas.Cell(1, 1).Formula("SUM('First Sheet':'Last Sheet'!A1)");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 middle.PlanInsertColumns(1));

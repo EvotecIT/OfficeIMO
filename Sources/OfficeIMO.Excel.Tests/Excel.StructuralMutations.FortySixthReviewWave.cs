@@ -8,9 +8,9 @@ namespace OfficeIMO.Tests {
         public void Test_PartialFormulaRecalculation_KeepsFailedCachedFormulasDirty() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Calc");
-            sheet.Cell(1, 1).SetValue(1d);
-            sheet.Cell(1, 2).SetFormula("A1+1");
-            sheet.Cell(1, 3).SetFormula("UNSUPPORTED(A1)");
+            sheet.Cell(1, 1).Value(1d);
+            sheet.Cell(1, 2).Formula("A1+1");
+            sheet.Cell(1, 3).Formula("UNSUPPORTED(A1)");
             ExcelGridCell supported = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
                 .Single(cell => cell.Reference == "B1");
             ExcelGridCell unsupported = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             document.MarkFormulaSheetRecalculated(
                 sheet.WorksheetPart.Uri,
                 document.CaptureFormulaInputMutationVersion());
-            sheet.Cell(1, 1).SetValue(2d);
+            sheet.Cell(1, 1).Value(2d);
             Assert.All(sheet.GetFormulaCells(), formula =>
                 Assert.True(formula.State.HasFlag(ExcelFormulaState.Dirty)));
 

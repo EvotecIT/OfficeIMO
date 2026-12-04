@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests
                     var sheet1 = document.AddSheet("Data");
 
                     var range3 = sheet1.Range("A1:B2");
-                    range3.SetValues(values);
+                    range3.Values(values);
                 }
 
                 document.Save();
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests
                     var sheet4 = document.AddSheet("Data");
 
                     var range6 = sheet4.Range("A1:C3");
-                    sheet4.Cell(range6.Cell(2, 2).Row, range6.Cell(2, 2).Column).SetValue("X");
+                    sheet4.Cell(range6.Cell(2, 2).Row, range6.Cell(2, 2).Column).Value("X");
                 }
 
                 document.Save();
@@ -111,8 +111,8 @@ namespace OfficeIMO.Tests
                     var sheet7 = document.AddSheet("Data");
 
                     var range9 = sheet7.Range("A1:B2");
-                    range9.SetValues(values);
-                    range9.SetNumberFormat("0.00");
+                    range9.Values(values);
+                    range9.NumberFormat("0.00");
                 }
 
                 document.Save();
@@ -165,10 +165,10 @@ namespace OfficeIMO.Tests
                     var sheet10 = document.AddSheet("Data");
 
                     var range12 = sheet10.Range("A1:B2");
-                    range12.SetValues(values);
+                    range12.Values(values);
                     for (int r = range12.FirstRow; r <= range12.LastRow; r++)
                         for (int column = range12.FirstColumn; column <= range12.LastColumn; column++)
-                            sheet10.Cell(r, column).SetValue(string.Empty);
+                            sheet10.Cell(r, column).Value(string.Empty);
                 }
 
                 document.Save();

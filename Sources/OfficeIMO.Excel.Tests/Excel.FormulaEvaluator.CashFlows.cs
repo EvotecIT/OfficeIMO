@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
         [InlineData("XNPV(0.1,{-100,110},{40000.9,40365.1})", 0)]
         public void Financial_results_match_reference_equations_and_survive_save(string formula, double expected) {
             using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Finance");
-            sheet.Cell(1, 1).SetValue(99d); sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Value(99d); sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.InRange(Math.Abs(sheet.Cell(1, 1).GetValue<double>() - expected), 0, 1e-7);
             using var copy = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
         [InlineData("IFERROR(IRR({1,2,3}),42)", "42")]
         public void Financial_failures_replace_stale_caches_with_typed_errors(string formula, string expected) {
             using var document = ExcelDocument.Create(); var sheet = document.AddSheet("Finance");
-            sheet.Cell(1, 1).SetValue(99d); sheet.Cell(1, 1).SetFormula(formula);
+            sheet.Cell(1, 1).Value(99d); sheet.Cell(1, 1).Formula(formula);
             Assert.Equal(1, document.Calculate());
             Assert.Equal(expected, Assert.Single(document.InspectFormulas().Formulas).CachedValue);
         }
@@ -91,14 +91,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Financial_vectors_share_reference_budgets_and_recalculate_cross_sheet_dependencies() {
             using var document = ExcelDocument.Create(); var inputs = document.AddSheet("Inputs");
-            inputs.Cell(1, 1).SetValue(-100d); inputs.Cell(2, 1).SetValue("ignored"); inputs.Cell(4, 1).SetValue(110d);
-            var sheet = document.AddSheet("Results"); sheet.Cell(1, 1).SetFormula("IRR(Inputs!A1:A4)");
-            sheet.Cell(2, 1).SetFormula("XNPV(0.1,Inputs!A1:A1,Inputs!A4:A4)");
+            inputs.Cell(1, 1).Value(-100d); inputs.Cell(2, 1).Value("ignored"); inputs.Cell(4, 1).Value(110d);
+            var sheet = document.AddSheet("Results"); sheet.Cell(1, 1).Formula("IRR(Inputs!A1:A4)");
+            sheet.Cell(2, 1).Formula("XNPV(0.1,Inputs!A1:A1,Inputs!A4:A4)");
             Assert.Equal(2, document.Calculate());
             Assert.InRange(sheet.Cell(1, 1).GetValue<double>(), 0.0999999999, 0.1000000001);
-            inputs.Cell(4, 1).SetValue(120d); Assert.Equal(2, document.Calculate());
+            inputs.Cell(4, 1).Value(120d); Assert.Equal(2, document.Calculate());
             Assert.InRange(sheet.Cell(1, 1).GetValue<double>(), 0.1999999999, 0.2000000001);
-            sheet.Cell(3, 1).SetValue(42d); sheet.Cell(3, 1).SetFormula("IRR(Inputs!A1:A100001)");
+            sheet.Cell(3, 1).Value(42d); sheet.Cell(3, 1).Formula("IRR(Inputs!A1:A100001)");
             document.Calculate(); Assert.Equal(42d, sheet.Cell(3, 1).GetValue<double>());
             foreach (string function in new[] { "RATE", "IRR", "XIRR", "XNPV" })
                 Assert.Contains(function, document.InspectFormulas().Capabilities.SupportedFunctions);

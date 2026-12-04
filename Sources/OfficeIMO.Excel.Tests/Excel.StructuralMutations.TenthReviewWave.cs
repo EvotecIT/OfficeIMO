@@ -30,9 +30,9 @@ namespace OfficeIMO.Tests {
         public void Test_StructuralRows_EnforcesAffectedCellBudgetAndReportsAppliedCount() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Header");
-            sheet.Cell(2, 1).SetValue(10);
-            sheet.Cell(3, 1).SetValue(20);
+            sheet.Cell(1, 1).Value("Header");
+            sheet.Cell(2, 1).Value(10);
+            sheet.Cell(3, 1).Value(20);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanInsertRows(

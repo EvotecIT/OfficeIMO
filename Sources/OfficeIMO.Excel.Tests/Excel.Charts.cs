@@ -183,12 +183,12 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Summary");
-                sheet.Cell(1, 1).SetValue("Quarter");
-                sheet.Cell(1, 2).SetValue("Sales");
-                sheet.Cell(2, 1).SetValue("Q1");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(3, 1).SetValue("Q2");
-                sheet.Cell(3, 2).SetValue(20);
+                sheet.Cell(1, 1).Value("Quarter");
+                sheet.Cell(1, 2).Value("Sales");
+                sheet.Cell(2, 1).Value("Q1");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(3, 1).Value("Q2");
+                sheet.Cell(3, 2).Value(20);
                 sheet.AddChart(OfficeChartType.Line, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Title = "First", HasHeaders = true });
                 document.Save();
             }
@@ -236,15 +236,15 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Summary");
-                sheet.Cell(1, 1).SetValue("Quarter");
-                sheet.Cell(1, 2).SetValue("Sales");
-                sheet.Cell(1, 3).SetValue("Target");
-                sheet.Cell(2, 1).SetValue("Q1");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(2, 3).SetValue(12);
-                sheet.Cell(3, 1).SetValue("Q2");
-                sheet.Cell(3, 2).SetValue(20);
-                sheet.Cell(3, 3).SetValue(22);
+                sheet.Cell(1, 1).Value("Quarter");
+                sheet.Cell(1, 2).Value("Sales");
+                sheet.Cell(1, 3).Value("Target");
+                sheet.Cell(2, 1).Value("Q1");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(2, 3).Value(12);
+                sheet.Cell(3, 1).Value("Q2");
+                sheet.Cell(3, 2).Value(20);
+                sheet.Cell(3, 3).Value(22);
                 sheet.AddChart(OfficeChartType.Line, "A1:C3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Quarterly", IncludeCachedData = true, HasHeaders = true });
                 document.Save();
             }
@@ -269,18 +269,18 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Coverage");
-                sheet.Cell(1, 1).SetValue("Area");
-                sheet.Cell(1, 2).SetValue("Current");
-                sheet.Cell(1, 3).SetValue("Target");
-                sheet.Cell(2, 1).SetValue("Mail");
-                sheet.Cell(2, 2).SetValue(3);
-                sheet.Cell(2, 3).SetValue(5);
-                sheet.Cell(3, 1).SetValue("DNS");
-                sheet.Cell(3, 2).SetValue(4);
-                sheet.Cell(3, 3).SetValue(5);
-                sheet.Cell(4, 1).SetValue("Identity");
-                sheet.Cell(4, 2).SetValue(2);
-                sheet.Cell(4, 3).SetValue(5);
+                sheet.Cell(1, 1).Value("Area");
+                sheet.Cell(1, 2).Value("Current");
+                sheet.Cell(1, 3).Value("Target");
+                sheet.Cell(2, 1).Value("Mail");
+                sheet.Cell(2, 2).Value(3);
+                sheet.Cell(2, 3).Value(5);
+                sheet.Cell(3, 1).Value("DNS");
+                sheet.Cell(3, 2).Value(4);
+                sheet.Cell(3, 3).Value(5);
+                sheet.Cell(4, 1).Value("Identity");
+                sheet.Cell(4, 2).Value(2);
+                sheet.Cell(4, 3).Value(5);
                 var chart = sheet.AddChart(OfficeChartType.Radar, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "Coverage", IncludeCachedData = true, HasHeaders = true });
                 chart.UpdateData(new ExcelChartData(new[] { "Mail", "DNS", "Identity", "Device" }, new[] { new ExcelChartSeries("Current", new[] { 4d, 3d, 5d, 2d }, OfficeChartType.Radar), new ExcelChartSeries("Target", new[] { 5d, 5d, 5d, 4d }, OfficeChartType.Radar) }));
                 chart.SetSeriesLineColor("Current", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarkerByName("Target", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12"));
@@ -325,26 +325,26 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Prices");
-                sheet.Cell(1, 1).SetValue("Date");
-                sheet.Cell(1, 2).SetValue("Open");
-                sheet.Cell(1, 3).SetValue("High");
-                sheet.Cell(1, 4).SetValue("Low");
-                sheet.Cell(1, 5).SetValue("Close");
-                sheet.Cell(2, 1).SetValue("2026-01-01");
-                sheet.Cell(2, 2).SetValue(102);
-                sheet.Cell(2, 3).SetValue(108);
-                sheet.Cell(2, 4).SetValue(99);
-                sheet.Cell(2, 5).SetValue(105);
-                sheet.Cell(3, 1).SetValue("2026-01-02");
-                sheet.Cell(3, 2).SetValue(105);
-                sheet.Cell(3, 3).SetValue(111);
-                sheet.Cell(3, 4).SetValue(101);
-                sheet.Cell(3, 5).SetValue(109);
-                sheet.Cell(4, 1).SetValue("2026-01-03");
-                sheet.Cell(4, 2).SetValue(109);
-                sheet.Cell(4, 3).SetValue(116);
-                sheet.Cell(4, 4).SetValue(106);
-                sheet.Cell(4, 5).SetValue(113);
+                sheet.Cell(1, 1).Value("Date");
+                sheet.Cell(1, 2).Value("Open");
+                sheet.Cell(1, 3).Value("High");
+                sheet.Cell(1, 4).Value("Low");
+                sheet.Cell(1, 5).Value("Close");
+                sheet.Cell(2, 1).Value("2026-01-01");
+                sheet.Cell(2, 2).Value(102);
+                sheet.Cell(2, 3).Value(108);
+                sheet.Cell(2, 4).Value(99);
+                sheet.Cell(2, 5).Value(105);
+                sheet.Cell(3, 1).Value("2026-01-02");
+                sheet.Cell(3, 2).Value(105);
+                sheet.Cell(3, 3).Value(111);
+                sheet.Cell(3, 4).Value(101);
+                sheet.Cell(3, 5).Value(109);
+                sheet.Cell(4, 1).Value("2026-01-03");
+                sheet.Cell(4, 2).Value(109);
+                sheet.Cell(4, 3).Value(116);
+                sheet.Cell(4, 4).Value(106);
+                sheet.Cell(4, 5).Value(113);
                 var chart = sheet.AddChart(OfficeChartType.Stock, "A1:E4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 7, Width = OfficeLength.Pixels(560), Height = OfficeLength.Pixels(340), Title = "Price Range", IncludeCachedData = true, HasHeaders = true });
                 chart.UpdateData(new ExcelChartData(new[] { "2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04" }, new[] { new ExcelChartSeries("Open", new[] { 102d, 105d, 109d, 112d }, OfficeChartType.Stock), new ExcelChartSeries("High", new[] { 108d, 111d, 116d, 118d }, OfficeChartType.Stock), new ExcelChartSeries("Low", new[] { 99d, 101d, 106d, 110d }, OfficeChartType.Stock), new ExcelChartSeries("Close", new[] { 105d, 109d, 113d, 116d }, OfficeChartType.Stock) }));
                 chart.SetSeriesLineColor("Close", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25));
@@ -388,22 +388,22 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Terrain");
-                sheet.Cell(1, 1).SetValue("Zone");
-                sheet.Cell(1, 2).SetValue("Low");
-                sheet.Cell(1, 3).SetValue("Mid");
-                sheet.Cell(1, 4).SetValue("High");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(12);
-                sheet.Cell(2, 3).SetValue(18);
-                sheet.Cell(2, 4).SetValue(24);
-                sheet.Cell(3, 1).SetValue("Central");
-                sheet.Cell(3, 2).SetValue(16);
-                sheet.Cell(3, 3).SetValue(21);
-                sheet.Cell(3, 4).SetValue(29);
-                sheet.Cell(4, 1).SetValue("South");
-                sheet.Cell(4, 2).SetValue(14);
-                sheet.Cell(4, 3).SetValue(20);
-                sheet.Cell(4, 4).SetValue(27);
+                sheet.Cell(1, 1).Value("Zone");
+                sheet.Cell(1, 2).Value("Low");
+                sheet.Cell(1, 3).Value("Mid");
+                sheet.Cell(1, 4).Value("High");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(12);
+                sheet.Cell(2, 3).Value(18);
+                sheet.Cell(2, 4).Value(24);
+                sheet.Cell(3, 1).Value("Central");
+                sheet.Cell(3, 2).Value(16);
+                sheet.Cell(3, 3).Value(21);
+                sheet.Cell(3, 4).Value(29);
+                sheet.Cell(4, 1).Value("South");
+                sheet.Cell(4, 2).Value(14);
+                sheet.Cell(4, 3).Value(20);
+                sheet.Cell(4, 4).Value(27);
                 var chart = sheet.AddChart(OfficeChartType.Surface, "A1:D4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(560), Height = OfficeLength.Pixels(340), Title = "Surface", IncludeCachedData = true, HasHeaders = true });
                 chart.UpdateData(new ExcelChartData(new[] { "North", "Central", "South", "West" }, new[] { new ExcelChartSeries("Low", new[] { 11d, 15d, 13d, 17d }, OfficeChartType.Surface), new ExcelChartSeries("Mid", new[] { 18d, 22d, 19d, 23d }, OfficeChartType.Surface), new ExcelChartSeries("High", new[] { 25d, 30d, 28d, 32d }, OfficeChartType.Surface) }));
                 chart.SetSeriesFillColor("High", OfficeColor.Parse("22C55E"));
@@ -446,22 +446,22 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Surface");
-                sheet.Cell(1, 1).SetValue("Bucket");
-                sheet.Cell(1, 2).SetValue("Low");
-                sheet.Cell(1, 3).SetValue("Mid");
-                sheet.Cell(1, 4).SetValue("High");
-                sheet.Cell(2, 1).SetValue("North");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(2, 3).SetValue(18);
-                sheet.Cell(2, 4).SetValue(25);
-                sheet.Cell(3, 1).SetValue("East");
-                sheet.Cell(3, 2).SetValue(14);
-                sheet.Cell(3, 3).SetValue(22);
-                sheet.Cell(3, 4).SetValue(30);
-                sheet.Cell(4, 1).SetValue("South");
-                sheet.Cell(4, 2).SetValue(12);
-                sheet.Cell(4, 3).SetValue(20);
-                sheet.Cell(4, 4).SetValue(28);
+                sheet.Cell(1, 1).Value("Bucket");
+                sheet.Cell(1, 2).Value("Low");
+                sheet.Cell(1, 3).Value("Mid");
+                sheet.Cell(1, 4).Value("High");
+                sheet.Cell(2, 1).Value("North");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(2, 3).Value(18);
+                sheet.Cell(2, 4).Value(25);
+                sheet.Cell(3, 1).Value("East");
+                sheet.Cell(3, 2).Value(14);
+                sheet.Cell(3, 3).Value(22);
+                sheet.Cell(3, 4).Value(30);
+                sheet.Cell(4, 1).Value("South");
+                sheet.Cell(4, 2).Value(12);
+                sheet.Cell(4, 3).Value(20);
+                sheet.Cell(4, 4).Value(28);
                 var wireframeChart = sheet.AddChart(OfficeChartType.SurfaceWireframe, "A1:D4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "Wireframe Surface", IncludeCachedData = true, HasHeaders = true });
                 wireframeChart.UpdateData(new ExcelChartData(new[] { "North", "East", "South", "West" }, new[] { new ExcelChartSeries("Low", new[] { 11d, 15d, 13d, 17d }, OfficeChartType.SurfaceWireframe), new ExcelChartSeries("Mid", new[] { 18d, 22d, 19d, 23d }, OfficeChartType.SurfaceWireframe), new ExcelChartSeries("High", new[] { 25d, 30d, 28d, 32d }, OfficeChartType.SurfaceWireframe) }));
                 wireframeChart.SetSeriesFillColor("High", OfficeColor.Parse("22C55E"));
@@ -515,17 +515,17 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Mix");
-                sheet.Cell(1, 1).SetValue("Category");
-                sheet.Cell(1, 2).SetValue("Share");
-                sheet.Cell(2, 1).SetValue("Mail");
-                sheet.Cell(2, 2).SetValue(42);
-                sheet.Cell(3, 1).SetValue("DNS");
-                sheet.Cell(3, 2).SetValue(28);
-                sheet.Cell(4, 1).SetValue("Identity");
-                sheet.Cell(4, 2).SetValue(30);
+                sheet.Cell(1, 1).Value("Category");
+                sheet.Cell(1, 2).Value("Share");
+                sheet.Cell(2, 1).Value("Mail");
+                sheet.Cell(2, 2).Value(42);
+                sheet.Cell(3, 1).Value("DNS");
+                sheet.Cell(3, 2).Value(28);
+                sheet.Cell(4, 1).Value("Identity");
+                sheet.Cell(4, 2).Value(30);
                 var chart = sheet.AddChart(OfficeChartType.Pie3D, "A1:B4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "Workload Mix", IncludeCachedData = true, HasHeaders = true });
                 chart.UpdateData(new ExcelChartData(new[] { "Mail", "DNS", "Identity", "Device" }, new[] { new ExcelChartSeries("Share", new[] { 40d, 24d, 26d, 10d }, OfficeChartType.Pie3D) }));
-                chart.SetDataLabels(showValue: true, showCategoryName: true, showSeriesName: false, showLegendKey: false, showPercent: false).SetSeriesFillColor("Share", OfficeColor.Parse("2563EB"));
+                chart.DataLabels(showValue: true, showCategoryName: true, showSeriesName: false, showLegendKey: false, showPercent: false).SetSeriesFillColor("Share", OfficeColor.Parse("2563EB"));
                 document.Save();
             }
 
@@ -564,19 +564,19 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Share");
-                sheet.Cell(1, 1).SetValue("Segment");
-                sheet.Cell(1, 2).SetValue("Share");
-                sheet.Cell(2, 1).SetValue("Core");
-                sheet.Cell(2, 2).SetValue(40);
-                sheet.Cell(3, 1).SetValue("Growth");
-                sheet.Cell(3, 2).SetValue(24);
-                sheet.Cell(4, 1).SetValue("Services");
-                sheet.Cell(4, 2).SetValue(26);
-                sheet.Cell(5, 1).SetValue("Other");
-                sheet.Cell(5, 2).SetValue(10);
+                sheet.Cell(1, 1).Value("Segment");
+                sheet.Cell(1, 2).Value("Share");
+                sheet.Cell(2, 1).Value("Core");
+                sheet.Cell(2, 2).Value(40);
+                sheet.Cell(3, 1).Value("Growth");
+                sheet.Cell(3, 2).Value(24);
+                sheet.Cell(4, 1).Value("Services");
+                sheet.Cell(4, 2).Value(26);
+                sheet.Cell(5, 1).Value("Other");
+                sheet.Cell(5, 2).Value(10);
                 var pieChart = sheet.AddChart(OfficeChartType.PieOfPie, "A1:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "Pie of Pie", IncludeCachedData = true, HasHeaders = true });
                 pieChart.UpdateData(new ExcelChartData(new[] { "Core", "Growth", "Services", "Other", "Legacy" }, new[] { new ExcelChartSeries("Share", new[] { 38d, 25d, 24d, 9d, 4d }, OfficeChartType.PieOfPie) }));
-                pieChart.SetDataLabels(showValue: true, showCategoryName: true, showSeriesName: false, showLegendKey: false, showPercent: false).SetSeriesFillColor("Share", OfficeColor.Parse("2563EB"));
+                pieChart.DataLabels(showValue: true, showCategoryName: true, showSeriesName: false, showLegendKey: false, showPercent: false).SetSeriesFillColor("Share", OfficeColor.Parse("2563EB"));
                 sheet.AddChart(OfficeChartType.BarOfPie, "A1:B5", new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "Bar of Pie", IncludeCachedData = true, HasHeaders = true });
                 document.Save();
             }
@@ -622,21 +622,21 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Mix");
-                sheet.Cell(1, 1).SetValue("Quarter");
-                sheet.Cell(1, 2).SetValue("Sales");
-                sheet.Cell(1, 3).SetValue("Target");
-                sheet.Cell(2, 1).SetValue("Q1");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(2, 3).SetValue(12);
-                sheet.Cell(3, 1).SetValue("Q2");
-                sheet.Cell(3, 2).SetValue(18);
-                sheet.Cell(3, 3).SetValue(20);
-                sheet.Cell(4, 1).SetValue("Q3");
-                sheet.Cell(4, 2).SetValue(24);
-                sheet.Cell(4, 3).SetValue(26);
+                sheet.Cell(1, 1).Value("Quarter");
+                sheet.Cell(1, 2).Value("Sales");
+                sheet.Cell(1, 3).Value("Target");
+                sheet.Cell(2, 1).Value("Q1");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(2, 3).Value(12);
+                sheet.Cell(3, 1).Value("Q2");
+                sheet.Cell(3, 2).Value(18);
+                sheet.Cell(3, 3).Value(20);
+                sheet.Cell(4, 1).Value("Q3");
+                sheet.Cell(4, 2).Value(24);
+                sheet.Cell(4, 3).Value(26);
                 var columnChart = sheet.AddChart(OfficeChartType.ColumnStacked100, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "100% Stacked Columns", IncludeCachedData = true, HasHeaders = true });
                 columnChart.UpdateData(new ExcelChartData(new[] { "Q1", "Q2", "Q3", "Q4" }, new[] { new ExcelChartSeries("Sales", new[] { 12d, 19d, 25d, 31d }, OfficeChartType.ColumnStacked100), new ExcelChartSeries("Target", new[] { 14d, 21d, 28d, 34d }, OfficeChartType.ColumnStacked100) }));
-                columnChart.SetSeriesFillColor("Sales", OfficeColor.Parse("2563EB")).SetDataLabels(showValue: true);
+                columnChart.SetSeriesFillColor("Sales", OfficeColor.Parse("2563EB")).DataLabels(showValue: true);
                 sheet.AddChart(OfficeChartType.BarStacked100, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "100% Stacked Bars", IncludeCachedData = true, HasHeaders = true });
                 document.Save();
             }
@@ -679,21 +679,21 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Quarter");
-                sheet.Cell(1, 2).SetValue("Sales");
-                sheet.Cell(1, 3).SetValue("Target");
-                sheet.Cell(2, 1).SetValue("Q1");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(2, 3).SetValue(12);
-                sheet.Cell(3, 1).SetValue("Q2");
-                sheet.Cell(3, 2).SetValue(18);
-                sheet.Cell(3, 3).SetValue(20);
-                sheet.Cell(4, 1).SetValue("Q3");
-                sheet.Cell(4, 2).SetValue(24);
-                sheet.Cell(4, 3).SetValue(26);
+                sheet.Cell(1, 1).Value("Quarter");
+                sheet.Cell(1, 2).Value("Sales");
+                sheet.Cell(1, 3).Value("Target");
+                sheet.Cell(2, 1).Value("Q1");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(2, 3).Value(12);
+                sheet.Cell(3, 1).Value("Q2");
+                sheet.Cell(3, 2).Value(18);
+                sheet.Cell(3, 3).Value(20);
+                sheet.Cell(4, 1).Value("Q3");
+                sheet.Cell(4, 2).Value(24);
+                sheet.Cell(4, 3).Value(26);
                 var columnChart = sheet.AddChart(OfficeChartType.Column3DClustered, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "3D Columns", IncludeCachedData = true, HasHeaders = true });
                 columnChart.UpdateData(new ExcelChartData(new[] { "Q1", "Q2", "Q3", "Q4" }, new[] { new ExcelChartSeries("Sales", new[] { 12d, 19d, 25d, 31d }, OfficeChartType.Column3DClustered), new ExcelChartSeries("Target", new[] { 14d, 21d, 28d, 34d }, OfficeChartType.Column3DClustered) }));
-                columnChart.SetSeriesFillColor("Sales", OfficeColor.Parse("2563EB")).SetDataLabels(showValue: true);
+                columnChart.SetSeriesFillColor("Sales", OfficeColor.Parse("2563EB")).DataLabels(showValue: true);
                 sheet.AddChart(OfficeChartType.Bar3DStacked, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "3D Bars", IncludeCachedData = true, HasHeaders = true });
                 sheet.AddChart(OfficeChartType.Column3DStacked100, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 35, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "3D 100% Columns", IncludeCachedData = true, HasHeaders = true });
                 sheet.AddChart(OfficeChartType.Bar3DStacked100, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 52, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "3D 100% Bars", IncludeCachedData = true, HasHeaders = true });
@@ -748,21 +748,21 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Trend");
-                sheet.Cell(1, 1).SetValue("Month");
-                sheet.Cell(1, 2).SetValue("Actual");
-                sheet.Cell(1, 3).SetValue("Plan");
-                sheet.Cell(2, 1).SetValue("Jan");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(2, 3).SetValue(12);
-                sheet.Cell(3, 1).SetValue("Feb");
-                sheet.Cell(3, 2).SetValue(15);
-                sheet.Cell(3, 3).SetValue(17);
-                sheet.Cell(4, 1).SetValue("Mar");
-                sheet.Cell(4, 2).SetValue(20);
-                sheet.Cell(4, 3).SetValue(23);
+                sheet.Cell(1, 1).Value("Month");
+                sheet.Cell(1, 2).Value("Actual");
+                sheet.Cell(1, 3).Value("Plan");
+                sheet.Cell(2, 1).Value("Jan");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(2, 3).Value(12);
+                sheet.Cell(3, 1).Value("Feb");
+                sheet.Cell(3, 2).Value(15);
+                sheet.Cell(3, 3).Value(17);
+                sheet.Cell(4, 1).Value("Mar");
+                sheet.Cell(4, 2).Value(20);
+                sheet.Cell(4, 3).Value(23);
                 var stackedChart = sheet.AddChart(OfficeChartType.LineStacked, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "Stacked Line", IncludeCachedData = true, HasHeaders = true });
                 stackedChart.UpdateData(new ExcelChartData(new[] { "Jan", "Feb", "Mar", "Apr" }, new[] { new ExcelChartSeries("Actual", new[] { 11d, 16d, 22d, 27d }, OfficeChartType.LineStacked), new ExcelChartSeries("Plan", new[] { 12d, 18d, 24d, 29d }, OfficeChartType.LineStacked) }));
-                stackedChart.SetSeriesLineColor("Actual", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarkerByName("Plan", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12")).SetDataLabels(showValue: true);
+                stackedChart.SetSeriesLineColor("Actual", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarkerByName("Plan", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12")).DataLabels(showValue: true);
                 sheet.AddChart(OfficeChartType.LineStacked100, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "100% Stacked Line", IncludeCachedData = true, HasHeaders = true });
                 document.Save();
             }
@@ -808,18 +808,18 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Share");
-                sheet.Cell(1, 1).SetValue("Segment");
-                sheet.Cell(1, 2).SetValue("Current");
-                sheet.Cell(1, 3).SetValue("Previous");
-                sheet.Cell(2, 1).SetValue("Core");
-                sheet.Cell(2, 2).SetValue(40);
-                sheet.Cell(2, 3).SetValue(35);
-                sheet.Cell(3, 1).SetValue("Growth");
-                sheet.Cell(3, 2).SetValue(24);
-                sheet.Cell(3, 3).SetValue(20);
-                sheet.Cell(4, 1).SetValue("Services");
-                sheet.Cell(4, 2).SetValue(26);
-                sheet.Cell(4, 3).SetValue(30);
+                sheet.Cell(1, 1).Value("Segment");
+                sheet.Cell(1, 2).Value("Current");
+                sheet.Cell(1, 3).Value("Previous");
+                sheet.Cell(2, 1).Value("Core");
+                sheet.Cell(2, 2).Value(40);
+                sheet.Cell(2, 3).Value(35);
+                sheet.Cell(3, 1).Value("Growth");
+                sheet.Cell(3, 2).Value(24);
+                sheet.Cell(3, 3).Value(20);
+                sheet.Cell(4, 1).Value("Services");
+                sheet.Cell(4, 2).Value(26);
+                sheet.Cell(4, 3).Value(30);
 
                 var exception = Assert.Throws<NotSupportedException>(() =>
                     sheet.AddChart(type, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 }));
@@ -835,21 +835,21 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Trend");
-                sheet.Cell(1, 1).SetValue("Month");
-                sheet.Cell(1, 2).SetValue("Actual");
-                sheet.Cell(1, 3).SetValue("Plan");
-                sheet.Cell(2, 1).SetValue("Jan");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(2, 3).SetValue(12);
-                sheet.Cell(3, 1).SetValue("Feb");
-                sheet.Cell(3, 2).SetValue(15);
-                sheet.Cell(3, 3).SetValue(17);
-                sheet.Cell(4, 1).SetValue("Mar");
-                sheet.Cell(4, 2).SetValue(20);
-                sheet.Cell(4, 3).SetValue(23);
+                sheet.Cell(1, 1).Value("Month");
+                sheet.Cell(1, 2).Value("Actual");
+                sheet.Cell(1, 3).Value("Plan");
+                sheet.Cell(2, 1).Value("Jan");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(2, 3).Value(12);
+                sheet.Cell(3, 1).Value("Feb");
+                sheet.Cell(3, 2).Value(15);
+                sheet.Cell(3, 3).Value(17);
+                sheet.Cell(4, 1).Value("Mar");
+                sheet.Cell(4, 2).Value(20);
+                sheet.Cell(4, 3).Value(23);
                 var chart = sheet.AddChart(OfficeChartType.Line3D, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "3D Line", IncludeCachedData = true, HasHeaders = true });
                 chart.UpdateData(new ExcelChartData(new[] { "Jan", "Feb", "Mar", "Apr" }, new[] { new ExcelChartSeries("Actual", new[] { 11d, 16d, 22d, 27d }, OfficeChartType.Line3D), new ExcelChartSeries("Plan", new[] { 12d, 18d, 24d, 29d }, OfficeChartType.Line3D) }));
-                chart.SetSeriesLineColor("Actual", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarkerByName("Plan", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12")).SetDataLabels(showValue: true);
+                chart.SetSeriesLineColor("Actual", OfficeColor.Parse("2563EB"), width: OfficeLength.Points(1.25)).SetSeriesMarkerByName("Plan", OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), fillColor: OfficeColor.Parse("F97316"), lineColor: OfficeColor.Parse("7C2D12")).DataLabels(showValue: true);
                 document.Save();
             }
 
@@ -890,21 +890,21 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Mix");
-                sheet.Cell(1, 1).SetValue("Month");
-                sheet.Cell(1, 2).SetValue("Services");
-                sheet.Cell(1, 3).SetValue("Licenses");
-                sheet.Cell(2, 1).SetValue("Jan");
-                sheet.Cell(2, 2).SetValue(35);
-                sheet.Cell(2, 3).SetValue(18);
-                sheet.Cell(3, 1).SetValue("Feb");
-                sheet.Cell(3, 2).SetValue(42);
-                sheet.Cell(3, 3).SetValue(23);
-                sheet.Cell(4, 1).SetValue("Mar");
-                sheet.Cell(4, 2).SetValue(48);
-                sheet.Cell(4, 3).SetValue(29);
+                sheet.Cell(1, 1).Value("Month");
+                sheet.Cell(1, 2).Value("Services");
+                sheet.Cell(1, 3).Value("Licenses");
+                sheet.Cell(2, 1).Value("Jan");
+                sheet.Cell(2, 2).Value(35);
+                sheet.Cell(2, 3).Value(18);
+                sheet.Cell(3, 1).Value("Feb");
+                sheet.Cell(3, 2).Value(42);
+                sheet.Cell(3, 3).Value(23);
+                sheet.Cell(4, 1).Value("Mar");
+                sheet.Cell(4, 2).Value(48);
+                sheet.Cell(4, 3).Value(29);
                 var stackedChart = sheet.AddChart(OfficeChartType.AreaStacked, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "Stacked Area", IncludeCachedData = true, HasHeaders = true });
                 stackedChart.UpdateData(new ExcelChartData(new[] { "Jan", "Feb", "Mar", "Apr" }, new[] { new ExcelChartSeries("Services", new[] { 36d, 44d, 50d, 54d }, OfficeChartType.AreaStacked), new ExcelChartSeries("Licenses", new[] { 19d, 25d, 31d, 34d }, OfficeChartType.AreaStacked) }));
-                stackedChart.SetSeriesFillColor("Services", OfficeColor.Parse("2563EB")).SetDataLabels(showValue: true);
+                stackedChart.SetSeriesFillColor("Services", OfficeColor.Parse("2563EB")).DataLabels(showValue: true);
                 sheet.AddChart(OfficeChartType.AreaStacked100, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "100% Stacked Area", IncludeCachedData = true, HasHeaders = true });
                 document.Save();
             }
@@ -946,21 +946,21 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Volume");
-                sheet.Cell(1, 1).SetValue("Month");
-                sheet.Cell(1, 2).SetValue("Actual");
-                sheet.Cell(1, 3).SetValue("Plan");
-                sheet.Cell(2, 1).SetValue("Jan");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(2, 3).SetValue(12);
-                sheet.Cell(3, 1).SetValue("Feb");
-                sheet.Cell(3, 2).SetValue(16);
-                sheet.Cell(3, 3).SetValue(18);
-                sheet.Cell(4, 1).SetValue("Mar");
-                sheet.Cell(4, 2).SetValue(21);
-                sheet.Cell(4, 3).SetValue(24);
+                sheet.Cell(1, 1).Value("Month");
+                sheet.Cell(1, 2).Value("Actual");
+                sheet.Cell(1, 3).Value("Plan");
+                sheet.Cell(2, 1).Value("Jan");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(2, 3).Value(12);
+                sheet.Cell(3, 1).Value("Feb");
+                sheet.Cell(3, 2).Value(16);
+                sheet.Cell(3, 3).Value(18);
+                sheet.Cell(4, 1).Value("Mar");
+                sheet.Cell(4, 2).Value(21);
+                sheet.Cell(4, 3).Value(24);
                 var areaChart = sheet.AddChart(OfficeChartType.Area3D, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "3D Area", IncludeCachedData = true, HasHeaders = true });
                 areaChart.UpdateData(new ExcelChartData(new[] { "Jan", "Feb", "Mar", "Apr" }, new[] { new ExcelChartSeries("Actual", new[] { 11d, 17d, 22d, 28d }, OfficeChartType.Area3D), new ExcelChartSeries("Plan", new[] { 13d, 19d, 25d, 31d }, OfficeChartType.Area3D) }));
-                areaChart.SetSeriesFillColor("Actual", OfficeColor.Parse("2563EB")).SetDataLabels(showValue: true);
+                areaChart.SetSeriesFillColor("Actual", OfficeColor.Parse("2563EB")).DataLabels(showValue: true);
                 sheet.AddChart(OfficeChartType.Area3DStacked, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 18, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "3D Stacked Area", IncludeCachedData = true, HasHeaders = true });
                 sheet.AddChart(OfficeChartType.Area3DStacked100, "A1:C4", new OfficeIMO.Excel.ExcelChartOptions { Row = 35, Column = 5, Width = OfficeLength.Pixels(520), Height = OfficeLength.Pixels(340), Title = "3D 100% Stacked Area", IncludeCachedData = true, HasHeaders = true });
                 document.Save();
@@ -1007,14 +1007,14 @@ namespace OfficeIMO.Tests
             using (var document = ExcelDocument.Create(filePath))
             {
                 var sheet = document.AddSheet("Dashboard");
-                sheet.Cell(1, 1).SetValue("Month");
-                sheet.Cell(1, 2).SetValue("Revenue");
-                sheet.Cell(2, 1).SetValue("Jan");
-                sheet.Cell(2, 2).SetValue(10);
-                sheet.Cell(3, 1).SetValue("Feb");
-                sheet.Cell(3, 2).SetValue(16);
-                sheet.Cell(4, 1).SetValue("Mar");
-                sheet.Cell(4, 2).SetValue(13);
+                sheet.Cell(1, 1).Value("Month");
+                sheet.Cell(1, 2).Value("Revenue");
+                sheet.Cell(2, 1).Value("Jan");
+                sheet.Cell(2, 2).Value(10);
+                sheet.Cell(3, 1).Value("Feb");
+                sheet.Cell(3, 2).Value(16);
+                sheet.Cell(4, 1).Value("Mar");
+                sheet.Cell(4, 2).Value(13);
                 sheet.AddTable("A1:B4", hasHeader: true, name: "RevenueData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9);
                 sheet.AddRevenueTrendChart("A1:B4", row: 1, column: 5);
                 sheet.AddTopNBarChart("A1:B4", row: 18, column: 5, title: "Top Revenue");
@@ -1052,12 +1052,12 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Dashboard");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(1, 2).SetValue("Rules");
-                sheet.Cell(2, 1).SetValue("High");
-                sheet.Cell(2, 2).SetValue(5);
-                sheet.Cell(3, 1).SetValue("Medium");
-                sheet.Cell(3, 2).SetValue(3);
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(1, 2).Value("Rules");
+                sheet.Cell(2, 1).Value("High");
+                sheet.Cell(2, 2).Value(5);
+                sheet.Cell(3, 1).Value("Medium");
+                sheet.Cell(3, 2).Value(3);
                 sheet.AddTable("A1:B3", hasHeader: true, name: "StatusData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4);
 
                 ExcelChartGridLayout layout = sheet.ChartLayout(row: 12, column: 4, width: OfficeLength.Pixels(520), height: OfficeLength.Pixels(300));
@@ -1096,15 +1096,15 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Pie");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(1, 2).SetValue("Rules");
-                sheet.Cell(2, 1).SetValue("High");
-                sheet.Cell(2, 2).SetValue(5);
-                sheet.Cell(3, 1).SetValue("Medium");
-                sheet.Cell(3, 2).SetValue(3);
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(1, 2).Value("Rules");
+                sheet.Cell(2, 1).Value("High");
+                sheet.Cell(2, 2).Value(5);
+                sheet.Cell(3, 1).Value("Medium");
+                sheet.Cell(3, 2).Value(3);
 
                 sheet.AddChart(OfficeChartType.Pie, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(300), Title = "Status" })
-                    .SetDataLabels(
+                    .DataLabels(
                         showValue: false,
                         showCategoryName: true,
                         showSeriesName: false,
@@ -1131,15 +1131,15 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Pie");
-                sheet.Cell(1, 1).SetValue("Status");
-                sheet.Cell(1, 2).SetValue("Rules");
-                sheet.Cell(2, 1).SetValue("High");
-                sheet.Cell(2, 2).SetValue(5);
-                sheet.Cell(3, 1).SetValue("Medium");
-                sheet.Cell(3, 2).SetValue(3);
+                sheet.Cell(1, 1).Value("Status");
+                sheet.Cell(1, 2).Value("Rules");
+                sheet.Cell(2, 1).Value("High");
+                sheet.Cell(2, 2).Value(5);
+                sheet.Cell(3, 1).Value("Medium");
+                sheet.Cell(3, 2).Value(3);
 
                 sheet.AddChart(OfficeChartType.Pie, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(300), Title = "Status" })
-                    .SetDataLabels(
+                    .DataLabels(
                         showValue: false,
                         showCategoryName: true,
                         showSeriesName: false,
@@ -1289,12 +1289,12 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Report!2026's");
-                sheet.Cell(1, 1).SetValue("Month");
-                sheet.Cell(1, 2).SetValue("Sales");
-                sheet.Cell(2, 1).SetValue("Jan");
-                sheet.Cell(3, 1).SetValue("Feb");
-                sheet.Cell(2, 2).SetValue(1d);
-                sheet.Cell(3, 2).SetValue(2d);
+                sheet.Cell(1, 1).Value("Month");
+                sheet.Cell(1, 2).Value("Sales");
+                sheet.Cell(2, 1).Value("Jan");
+                sheet.Cell(3, 1).Value("Feb");
+                sheet.Cell(2, 2).Value(1d);
+                sheet.Cell(3, 2).Value(2d);
 
                 var chart = sheet.AddChart(OfficeChartType.Line, "A1:B3", new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), HasHeaders = true, Title = "Monthly" });
 
@@ -1425,29 +1425,29 @@ namespace OfficeIMO.Tests
                 var comboChart = sheet.AddChart(OfficeChartType.ColumnClustered, comboData, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Sales vs Trend" });
                 comboChart.ApplyStylePreset()
                           .SetSeriesMarker(1, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(6), lineColor: OfficeColor.Parse("4472C4"));
-                comboChart.SetValueAxisNumberFormat("0.00", sourceLinked: false, axisGroup: OfficeChartAxisGroup.Secondary)
+                comboChart.ValueAxisNumberFormat("0.00", sourceLinked: false, axisGroup: OfficeChartAxisGroup.Secondary)
                           .SetSeriesDataLabels(1, showValue: true, position: OfficeChartDataLabelPosition.Top, numberFormat: "0.0")
                           .SetSeriesDataLabelTextStyle(1, fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("1F4E79"))
                           .SetSeriesDataLabelShapeStyle(1, fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5));
                 comboChart.SetSeriesDataLabelLeaderLines(1, showLeaderLines: true, lineColor: OfficeColor.Parse("1F4E79"), lineWidth: OfficeLength.Points(0.5));
                 comboChart.SetLegend(OfficeChartLegendPosition.Right)
-                          .SetTitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("1F4E79"))
-                          .SetLegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
-                          .SetCategoryAxisTitle("Quarter")
-                          .SetValueAxisTitle("Revenue")
-                          .SetCategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true)
-                          .SetValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
-                          .SetValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
-                          .SetCategoryAxisLabelRotation(45)
+                          .TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("1F4E79"))
+                          .LegendTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
+                          .CategoryAxisTitle("Quarter")
+                          .ValueAxisTitle("Revenue")
+                          .CategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(10), bold: true)
+                          .ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
+                          .ValueAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
+                          .CategoryAxisLabelRotation(45)
                           .SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low);
-                comboChart.SetCategoryAxisReverseOrder()
-                          .SetValueAxisScale(minimum: 0, maximum: 40, majorUnit: 10, minorUnit: 5);
-                comboChart.SetValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
-                          .SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum)
-                          .SetValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
-                          .SetValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
-                comboChart.SetChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1))
-                          .SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("BFBFBF"), lineWidth: OfficeLength.Points(0.75));
+                comboChart.CategoryAxisReverseOrder()
+                          .ValueAxisScale(minimum: 0, maximum: 40, majorUnit: 10, minorUnit: 5);
+                comboChart.ValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
+                          .CategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum)
+                          .ValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
+                          .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
+                comboChart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1))
+                          .PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("BFBFBF"), lineWidth: OfficeLength.Points(0.75));
                 comboChart.SetSeriesTrendline(1, OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true,
                     lineColor: OfficeColor.Parse("A5A5A5"), lineWidth: OfficeLength.Points(1));
                 var labelTemplate = new ExcelChartDataLabelTemplate {
@@ -1469,9 +1469,9 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Points", new[] { 2d, 4d, 3d, 5d }, OfficeChartType.Scatter) });
 
                 var scatterChart = sheet.AddChart(OfficeChartType.Scatter, scatterData, new OfficeIMO.Excel.ExcelChartOptions { Row = 22, Column = 6, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(360), Title = "Scatter Sample" });
-                scatterChart.SetScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true);
-                scatterChart.SetScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
-                scatterChart.SetScatterYAxisCrossing(OfficeChartAxisCrossingPosition.Minimum, crossesAt: 2d);
+                scatterChart.ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true);
+                scatterChart.ScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
+                scatterChart.ScatterYAxisCrossing(OfficeChartAxisCrossingPosition.Minimum, crossesAt: 2d);
 
                 var rangeCells = new List<(int Row, int Column, object Value)> {
                     (30, 1, "X"), (30, 2, "Y1"), (30, 3, "Y2"), (30, 4, "Size"),
@@ -1620,7 +1620,7 @@ namespace OfficeIMO.Tests
                     });
 
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 6, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Combo" });
-                chart.SetValueAxisNumberFormat("0.00", sourceLinked: false, axisGroup: OfficeChartAxisGroup.Secondary)
+                chart.ValueAxisNumberFormat("0.00", sourceLinked: false, axisGroup: OfficeChartAxisGroup.Secondary)
                      .SetSeriesDataLabels(1, showValue: true, position: OfficeChartDataLabelPosition.Top, numberFormat: "0.0");
                 document.Save();
             }
@@ -1857,8 +1857,8 @@ namespace OfficeIMO.Tests
 
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Styled" });
                 chart.SetLegend(OfficeChartLegendPosition.Right)
-                     .SetTitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("1F4E79"))
-                     .SetLegendTextStyle(fontSize: OfficeLength.Points(9), italic: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri");
+                     .TitleTextStyle(fontSize: OfficeLength.Points(14), bold: true, color: OfficeColor.Parse("1F4E79"))
+                     .LegendTextStyle(fontSize: OfficeLength.Points(9), italic: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri");
                 document.Save();
             }
 
@@ -1906,12 +1906,12 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Sales", new[] { 1d, 2d }) });
 
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Axis Styles" });
-                chart.SetCategoryAxisTitle("Quarter")
-                     .SetValueAxisTitle("Revenue")
-                     .SetCategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("006100"))
-                     .SetValueAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("006100"))
-                     .SetCategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
-                     .SetValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), italic: true, fontFamily: "Calibri");
+                chart.CategoryAxisTitle("Quarter")
+                     .ValueAxisTitle("Revenue")
+                     .CategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("006100"))
+                     .ValueAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("006100"))
+                     .CategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"))
+                     .ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(9), italic: true, fontFamily: "Calibri");
                 document.Save();
             }
 
@@ -1974,8 +1974,8 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d, 30d }) });
 
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Gridlines" });
-                chart.SetValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
-                     .SetCategoryAxisLabelRotation(45)
+                chart.ValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
+                     .CategoryAxisLabelRotation(45)
                      .SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low);
                 document.Save();
             }
@@ -2018,10 +2018,10 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d, 30d }) });
 
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Axis Crossing" });
-                chart.SetValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
-                     .SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum)
-                     .SetValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
-                     .SetValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
+                chart.ValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
+                     .CategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum)
+                     .ValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
+                     .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
                 document.Save();
             }
 
@@ -2055,7 +2055,7 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d, 30d }) });
 
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Axis Crossing At" });
-                chart.SetValueAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 2.5);
+                chart.ValueAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 2.5);
                 document.Save();
             }
 
@@ -2081,7 +2081,7 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d, 30d }) });
 
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Axis Scale" });
-                chart.SetValueAxisScale(minimum: 0, maximum: 100, majorUnit: 25, minorUnit: 5, reverseOrder: true);
+                chart.ValueAxisScale(minimum: 0, maximum: 100, majorUnit: 25, minorUnit: 5, reverseOrder: true);
                 document.Save();
             }
 
@@ -2111,7 +2111,7 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Points", new[] { 2d, 4d, 3d, 5d }, OfficeChartType.Scatter) });
 
                 var chart = sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Scatter Axis" });
-                chart.SetScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true);
+                chart.ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true);
                 document.Save();
             }
 
@@ -2141,7 +2141,7 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Points", new[] { 2d, 4d, 3d, 5d }, OfficeChartType.Scatter) });
 
                 var chart = sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Scatter Axis" });
-                chart.SetScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
+                chart.ScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
                 document.Save();
             }
 
@@ -2170,10 +2170,10 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Points", new[] { 2d, 4d, 3d }, OfficeChartType.Scatter) });
 
                 var chart = sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Scatter Crossing" });
-                chart.SetScatterXAxisScale(minimum: 1, maximum: 10, logScale: true);
+                chart.ScatterXAxisScale(minimum: 1, maximum: 10, logScale: true);
 
                 Assert.Throws<ArgumentOutOfRangeException>(() =>
-                    chart.SetScatterXAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 0));
+                    chart.ScatterXAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 0));
             }
         }
 
@@ -2188,7 +2188,7 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Points", new[] { 2d, 4d, 3d }, OfficeChartType.Scatter) });
 
                 var chart = sheet.AddChart(OfficeChartType.Scatter, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Scatter Crossing" });
-                chart.SetScatterYAxisCrossing(OfficeChartAxisCrossingPosition.Minimum, crossesAt: 2d);
+                chart.ScatterYAxisCrossing(OfficeChartAxisCrossingPosition.Minimum, crossesAt: 2d);
                 document.Save();
             }
 
@@ -2363,17 +2363,17 @@ namespace OfficeIMO.Tests
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Summary");
-                sheet.Cell(1, 2).SetValue("Q1");
-                sheet.Cell(1, 3).SetValue("Q2");
-                sheet.Cell(1, 4).SetValue("Q3");
-                sheet.Cell(2, 1).SetValue("Wrong row");
-                sheet.Cell(2, 2).SetValue(999);
-                sheet.Cell(2, 3).SetValue(999);
-                sheet.Cell(2, 4).SetValue(999);
-                sheet.Cell(3, 1).SetValue("Actual");
-                sheet.Cell(3, 2).SetValue(10);
-                sheet.Cell(3, 3).SetValue(20);
-                sheet.Cell(3, 4).SetValue(30);
+                sheet.Cell(1, 2).Value("Q1");
+                sheet.Cell(1, 3).Value("Q2");
+                sheet.Cell(1, 4).Value("Q3");
+                sheet.Cell(2, 1).Value("Wrong row");
+                sheet.Cell(2, 2).Value(999);
+                sheet.Cell(2, 3).Value(999);
+                sheet.Cell(2, 4).Value(999);
+                sheet.Cell(3, 1).Value("Actual");
+                sheet.Cell(3, 2).Value(10);
+                sheet.Cell(3, 3).Value(20);
+                sheet.Cell(3, 4).Value(30);
 
                 var range = new ExcelChartDataRange(
                     "Summary",
@@ -2464,8 +2464,8 @@ namespace OfficeIMO.Tests
                     new[] { new ExcelChartSeries("Sales", new[] { 10d, 20d }) });
 
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(320), Title = "Area Style" });
-                chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1.25))
-                     .SetPlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(0.5));
+                chart.ChartAreaStyle(fillColor: OfficeColor.Parse("F2F2F2"), lineColor: OfficeColor.Parse("404040"), lineWidth: OfficeLength.Points(1.25))
+                     .PlotAreaStyle(fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("00B0F0"), lineWidth: OfficeLength.Points(0.5));
                 document.Save();
             }
 

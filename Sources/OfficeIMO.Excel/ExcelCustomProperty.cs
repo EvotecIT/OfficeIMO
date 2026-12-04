@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Represents a custom workbook property value.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelCustomProperty {
         private object? _value;
         private ExcelCustomPropertyType _propertyType;

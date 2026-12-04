@@ -14,9 +14,9 @@ namespace OfficeIMO.Tests {
             sheet.SetInCellImage(1, 4, TinyPng, altText: "Rich text");
 
             sheet.Range("A1:A1").Clear(ExcelClearOptions.Values);
-            sheet.Cell(1, 2).SetValue("Replacement");
-            sheet.Cell(1, 3).SetFormula("1+1");
-            sheet.Cell(1, 4).SetRichText(new[] { new ExcelRichTextRun("Replacement") { Bold = true } });
+            sheet.Cell(1, 2).Value("Replacement");
+            sheet.Cell(1, 3).Formula("1+1");
+            sheet.Cell(1, 4).RichText(new[] { new ExcelRichTextRun("Replacement") { Bold = true } });
 
             Assert.Empty(sheet.GetInCellImages());
             Assert.All(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell => Assert.Null(cell.ValueMetadataIndex));
@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
 
             using var targetStream = new MemoryStream();
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
-                targetDocument.AddSheet("Existing").Cell(1, 1).SetValue("Keep");
+                targetDocument.AddSheet("Existing").Cell(1, 1).Value("Keep");
                 ExcelSheet copied = targetDocument.CopyWorksheetFrom(
                     sourceDocument,
                     "Images",
@@ -78,8 +78,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet data = document.AddSheet("Данные");
             ExcelSheet summary = document.AddSheet("Итог");
-            data.Cell(1, 1).SetValue(10);
-            summary.Cell(1, 1).SetFormula("Данные!A1");
+            data.Cell(1, 1).Value(10);
+            summary.Cell(1, 1).Formula("Данные!A1");
 
             ExcelFormulaCellInfo match = Assert.Single(document.SearchFormulas(
                 new ExcelFormulaSearchOptions { Reference = "Данные!A1" }));

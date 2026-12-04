@@ -91,8 +91,8 @@ public sealed class ExcelXlsbCalculationSaveTests {
         var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
         using var seed = ExcelDocument.Create();
         ExcelSheet sample = seed.AddSheet("Data");
-        sample.Cell(1, 1).SetValue(123);
-        sample.Cell(2, 1).SetValue("Sample");
+        sample.Cell(1, 1).Value(123);
+        sample.Cell(2, 1).Value("Sample");
         byte[] nativeBytes = seed.ToBytes(options);
 
         using var source = new MemoryStream(nativeBytes, writable: false);
@@ -112,13 +112,13 @@ public sealed class ExcelXlsbCalculationSaveTests {
         var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
         using var seed = ExcelDocument.Create();
         ExcelSheet seedSheet = seed.AddSheet("Data");
-        seedSheet.Cell(1, 1).SetValue(123);
-        seedSheet.Cell(2, 1).SetValue("Sample");
+        seedSheet.Cell(1, 1).Value(123);
+        seedSheet.Cell(2, 1).Value("Sample");
 
         using ExcelDocument document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(options)));
         ExcelSheet imported = Assert.Single(document.Sheets);
-        imported.Cell(1, 1).SetValue(456);
-        imported.Cell(3, 1).SetValue(true);
+        imported.Cell(1, 1).Value(456);
+        imported.Cell(3, 1).Value(true);
         byte[] edited = document.ToBytes(options);
 
         Assert.Empty(document.DeferredPackageOpenings);
@@ -143,7 +143,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
     public void Save_calculation_policy_preserves_native_chart_and_VBA_graphs(string mode, bool encryptedOutput) {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Documents", "ExcelPreservationCorpus", "excel-populated-macro.xlsb");
         using var document = ExcelDocument.Load(new MemoryStream(File.ReadAllBytes(path)));
-        var sheet = document.Sheets[0]; sheet.Cell(200, 4).SetFormula("1+2");
+        var sheet = document.Sheets[0]; sheet.Cell(200, 4).Formula("1+2");
         ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(cell => cell.Reference == "D200").ValueText = "99";
         var options = new ExcelSaveOptions {
             EvaluateFormulasBeforeSave = mode == "evaluate", ClearCachedFormulaResultsBeforeSave = mode == "clear",
@@ -169,7 +169,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
     [Fact]
     public void Fresh_workbooks_and_document_level_calculation_settings_apply_to_native_saves() {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
-        sheet.Cell(1, 1).SetFormula("1+2"); sheet.RecalculateSupportedFormulas();
+        sheet.Cell(1, 1).Formula("1+2"); sheet.RecalculateSupportedFormulas();
         byte[] cleared = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb,  ClearCachedFormulaResultsBeforeSave = true });
         using var blank = ExcelDocument.Load(new MemoryStream(cleared));
         Assert.Equal(string.Empty, blank.Sheets[0].GetCellText(blank.Sheets[0].TryGetExistingCell(1, 1)!));
@@ -184,7 +184,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
     [InlineData(true)]
     public void Clearing_opaque_native_formula_cache_keeps_tokens_on_a_subsequent_edit(bool encryptedOutput) {
         using var seed = ExcelDocument.Create(); var sheet = seed.AddSheet("Data");
-        sheet.Cell(1, 1).SetFormula("1+2"); sheet.RecalculateSupportedFormulas();
+        sheet.Cell(1, 1).Formula("1+2"); sheet.RecalculateSupportedFormulas();
         byte[] source = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         byte[] refError = { 0x4A, 0, 0, 0, 0, 0, 0 }; // Valid BIFF12 PtgRefErrV, deliberately outside the text projection subset.
         using var edited = new MemoryStream(); edited.Write(source, 0, source.Length);
@@ -211,7 +211,7 @@ public sealed class ExcelXlsbCalculationSaveTests {
         using var readback = encryptedOutput ? ExcelDocument.LoadEncrypted(cleared, "test-password") : ExcelDocument.Load(cleared);
         var first = XlsbWorkbookReader.Load(readback.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })).Worksheets[0].Cells.Single();
         Assert.Equal(refError, first.FormulaBytes); Assert.Equal(string.Empty, first.Value);
-        document.Sheets[0].Cell(2, 1).SetValue("later edit");
+        document.Sheets[0].Cell(2, 1).Value("later edit");
         var second = XlsbWorkbookReader.Load(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb })).Worksheets[0].Cells.Single(cell => cell.Row == 1);
         Assert.Equal(refError, second.FormulaBytes); Assert.Equal(string.Empty, second.Value);
     }

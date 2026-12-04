@@ -864,7 +864,7 @@ public sealed partial class ProvenanceDocumentContracts {
                 break;
             case "xlsx":
                 using (ExcelDocument document = ExcelDocument.Create(path)) {
-                    document.AddSheet("Data").Cell(1, 1).SetValue("provenance fixture");
+                    document.AddSheet("Data").Cell(1, 1).Value("provenance fixture");
                     document.Save();
                 }
                 break;

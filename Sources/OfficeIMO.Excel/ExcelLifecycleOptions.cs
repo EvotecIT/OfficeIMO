@@ -22,6 +22,7 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>Controls creation and persistence of an Excel workbook.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class ExcelCreateOptions : DocumentCreateOptions {
         /// <summary>Controls the Open XML workbook type when no destination extension is available.</summary>
         public ExcelDocumentType DocumentType { get; set; } = ExcelDocumentType.Workbook;

@@ -94,8 +94,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 var entries = new List<GoogleWorkspaceDiagnosticEntry>();
                 int createAttempts = 0;
@@ -340,8 +340,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 var entries = new List<GoogleWorkspaceDiagnosticEntry>();
                 var session = new GoogleWorkspaceSession(
@@ -420,8 +420,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
                     if (request.Method == HttpMethod.Post && request.RequestUri!.AbsoluteUri == "https://sheets.googleapis.com/v4/spreadsheets") {
@@ -465,8 +465,8 @@ namespace OfficeIMO.Tests {
             try {
                 using var document = ExcelDocument.Create(filePath);
                 var summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).SetValue("Name");
-                summary.Cell(2, 1).SetValue("Alpha");
+                summary.Cell(1, 1).Value("Name");
+                summary.Cell(2, 1).Value("Alpha");
 
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(request => {
                     if (request.Method == HttpMethod.Post && request.RequestUri!.AbsoluteUri == "https://sheets.googleapis.com/v4/spreadsheets") {

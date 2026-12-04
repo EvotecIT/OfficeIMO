@@ -95,17 +95,17 @@ public sealed partial class ReaderExcelCellTextTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                for (int column = 0; column < Headers.Length; column++) sheet.Cell(1, column + 1).SetValue(Headers[column]);
+                for (int column = 0; column < Headers.Length; column++) sheet.Cell(1, column + 1).Value(Headers[column]);
                 for (int row = 2; row <= dataRows + 1; row++) {
-                    sheet.Cell(row, 1).SetValue(0.032d).SetNumberFormat("0.0%");
-                    sheet.Cell(row, 2).SetValue(31200d).SetNumberFormat("\"$\"#,##0");
-                    sheet.Cell(row, 3).SetValue(new DateTime(2024, 1, 15)).SetNumberFormat("yyyy-mm-dd");
-                    sheet.Cell(row, 4).SetValue(0.5625d).SetNumberFormat("h:mm AM/PM");
-                    sheet.Cell(row, 5).SetValue(1.25d).SetNumberFormat("# ?/?");
-                    sheet.Cell(row, 6).SetValue(12345.678d).SetNumberFormat("0.00E+00");
-                    sheet.Cell(row, 7).SetValue("00123").SetNumberFormat("@");
-                    sheet.Cell(row, 8).SetValue(0.1d + 0.2d);
-                    sheet.Cell(row, 9).SetValue(true);
+                    sheet.Cell(row, 1).Value(0.032d).NumberFormat("0.0%");
+                    sheet.Cell(row, 2).Value(31200d).NumberFormat("\"$\"#,##0");
+                    sheet.Cell(row, 3).Value(new DateTime(2024, 1, 15)).NumberFormat("yyyy-mm-dd");
+                    sheet.Cell(row, 4).Value(0.5625d).NumberFormat("h:mm AM/PM");
+                    sheet.Cell(row, 5).Value(1.25d).NumberFormat("# ?/?");
+                    sheet.Cell(row, 6).Value(12345.678d).NumberFormat("0.00E+00");
+                    sheet.Cell(row, 7).Value("00123").NumberFormat("@");
+                    sheet.Cell(row, 8).Value(0.1d + 0.2d);
+                    sheet.Cell(row, 9).Value(true);
                 }
                 if (withTable) sheet.Range(1, 1, dataRows + 1, Headers.Length).CreateTable("Formats");
                 document.Save(path);

@@ -16,15 +16,15 @@ namespace OfficeIMO.Tests
                 using (ExcelDocument document = ExcelDocument.Create(filePath))
                 {
                     ExcelSheet sheet = document.AddSheet("Sales");
-                    sheet.Cell(1, 1).SetValue("Region");
-                    sheet.Cell(1, 2).SetValue("OrderDate");
-                    sheet.Cell(1, 3).SetValue("Sales");
-                    sheet.Cell(2, 1).SetValue("East");
-                    sheet.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
-                    sheet.Cell(2, 3).SetValue(10D);
-                    sheet.Cell(3, 1).SetValue("West");
-                    sheet.Cell(3, 2).SetValue(new DateTime(2026, 2, 3));
-                    sheet.Cell(3, 3).SetValue(20D);
+                    sheet.Cell(1, 1).Value("Region");
+                    sheet.Cell(1, 2).Value("OrderDate");
+                    sheet.Cell(1, 3).Value("Sales");
+                    sheet.Cell(2, 1).Value("East");
+                    sheet.Cell(2, 2).Value(new DateTime(2026, 1, 2));
+                    sheet.Cell(2, 3).Value(10D);
+                    sheet.Cell(3, 1).Value("West");
+                    sheet.Cell(3, 2).Value(new DateTime(2026, 2, 3));
+                    sheet.Cell(3, 3).Value(20D);
                     document.Save();
                 }
 
@@ -59,18 +59,18 @@ namespace OfficeIMO.Tests
             using (ExcelDocument document = ExcelDocument.Create(filePath))
             {
                 ExcelSheet sheet = document.AddSheet("Sales");
-                sheet.Cell(1, 1).SetValue("Region");
-                sheet.Cell(1, 2).SetValue("OrderDate");
-                sheet.Cell(1, 3).SetValue("Sales");
-                sheet.Cell(2, 1).SetValue("East");
-                sheet.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
-                sheet.Cell(2, 3).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("West");
-                sheet.Cell(3, 2).SetValue(new DateTime(2026, 2, 3));
-                sheet.Cell(3, 3).SetValue(20d);
-                sheet.Cell(4, 1).SetValue("North");
-                sheet.Cell(4, 2).SetValue(string.Empty);
-                sheet.Cell(4, 3).SetValue(5d);
+                sheet.Cell(1, 1).Value("Region");
+                sheet.Cell(1, 2).Value("OrderDate");
+                sheet.Cell(1, 3).Value("Sales");
+                sheet.Cell(2, 1).Value("East");
+                sheet.Cell(2, 2).Value(new DateTime(2026, 1, 2));
+                sheet.Cell(2, 3).Value(10d);
+                sheet.Cell(3, 1).Value("West");
+                sheet.Cell(3, 2).Value(new DateTime(2026, 2, 3));
+                sheet.Cell(3, 3).Value(20d);
+                sheet.Cell(4, 1).Value("North");
+                sheet.Cell(4, 2).Value(string.Empty);
+                sheet.Cell(4, 3).Value(5d);
                 sheet.AddPivotTable("A1:C4", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
                 Assert.True(sheet.TryGetCellValueSnapshot(4, 2, out ExcelNativeCellValueInfo? blankDate));
                 Assert.Equal(ExcelCellValueKind.Text, blankDate!.Kind);
@@ -124,12 +124,12 @@ namespace OfficeIMO.Tests
         {
             using ExcelDocument source = ExcelDocument.Create();
             ExcelSheet sheet = source.AddSheet("Sales");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("OrderDate");
-            sheet.Cell(1, 3).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
-            sheet.Cell(2, 3).SetValue(10d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("OrderDate");
+            sheet.Cell(1, 3).Value("Sales");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value(new DateTime(2026, 1, 2));
+            sheet.Cell(2, 3).Value(10d);
             sheet.AddPivotTable("A1:C2", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 WorkbookPart workbookPart = package.WorkbookPart!;
@@ -155,10 +155,10 @@ namespace OfficeIMO.Tests
         {
             using ExcelDocument source = ExcelDocument.Create();
             ExcelSheet sheet = source.AddSheet("Sales");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue(10d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value(10d);
             sheet.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
 #if EXCEL_PERFORMANCE_EVIDENCE
             const int existingCount = 512;
@@ -196,12 +196,12 @@ namespace OfficeIMO.Tests
         {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet original = document.AddSheet("Original");
-            original.Cell(1, 1).SetValue("Region");
-            original.Cell(1, 2).SetValue("OrderDate");
-            original.Cell(1, 3).SetValue("Sales");
-            original.Cell(2, 1).SetValue("East");
-            original.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
-            original.Cell(2, 3).SetValue(10d);
+            original.Cell(1, 1).Value("Region");
+            original.Cell(1, 2).Value("OrderDate");
+            original.Cell(1, 3).Value("Sales");
+            original.Cell(2, 1).Value("East");
+            original.Cell(2, 2).Value(new DateTime(2026, 1, 2));
+            original.Cell(2, 3).Value(10d);
             original.AddPivotTable("A1:C2", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             using ExcelDocument edited = SdkPackageSnapshot.EditAndLoad(document, package =>
             {
@@ -225,30 +225,30 @@ namespace OfficeIMO.Tests
         {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet original = document.AddSheet("Original");
-            original.Cell(1, 1).SetValue("Region");
-            original.Cell(1, 2).SetValue("OrderDate");
-            original.Cell(1, 3).SetValue("Sales");
-            original.Cell(2, 1).SetValue("East");
-            original.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
-            original.Cell(2, 3).SetValue(10d);
+            original.Cell(1, 1).Value("Region");
+            original.Cell(1, 2).Value("OrderDate");
+            original.Cell(1, 3).Value("Sales");
+            original.Cell(2, 1).Value("East");
+            original.Cell(2, 2).Value(new DateTime(2026, 1, 2));
+            original.Cell(2, 3).Value(10d);
             original.AddPivotTable("A1:C2", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             ExcelSheet replacement = document.AddSheet("Replacement");
-            replacement.Cell(1, 1).SetValue("OrderDate");
-            replacement.Cell(1, 2).SetValue("Date");
-            replacement.Cell(1, 3).SetValue("Amount");
-            replacement.Cell(2, 1).SetValue("not a date");
-            replacement.Cell(2, 2).SetValue(new DateTime(2026, 2, 3));
-            replacement.Cell(2, 3).SetValue(20d);
+            replacement.Cell(1, 1).Value("OrderDate");
+            replacement.Cell(1, 2).Value("Date");
+            replacement.Cell(1, 3).Value("Amount");
+            replacement.Cell(2, 1).Value("not a date");
+            replacement.Cell(2, 2).Value(new DateTime(2026, 2, 3));
+            replacement.Cell(2, 3).Value(20d);
             original.UpdatePivotTableSource("SalesPivot", replacement, "A1:C2", new ExcelPivotSourceUpdateOptions { RequireMatchingHeaders = false });
             document.AddPivotTimelineCache("SalesPivot", "OrderDate");
             Assert.Equal("OrderDate", Assert.Single(document.GetWorkbookTimelineCaches()).SourceName);
             ExcelSheet misleading = document.AddSheet("Misleading");
-            misleading.Cell(1, 1).SetValue("OrderDate");
-            misleading.Cell(1, 2).SetValue("Date");
-            misleading.Cell(1, 3).SetValue("Amount");
-            misleading.Cell(2, 1).SetValue(new DateTime(2026, 3, 4));
-            misleading.Cell(2, 2).SetValue("not a date");
-            misleading.Cell(2, 3).SetValue(30d);
+            misleading.Cell(1, 1).Value("OrderDate");
+            misleading.Cell(1, 2).Value("Date");
+            misleading.Cell(1, 3).Value("Amount");
+            misleading.Cell(2, 1).Value(new DateTime(2026, 3, 4));
+            misleading.Cell(2, 2).Value("not a date");
+            misleading.Cell(2, 3).Value(30d);
             original.UpdatePivotTableSource("SalesPivot", misleading, "A1:C2", new ExcelPivotSourceUpdateOptions { RequireMatchingHeaders = false });
             Assert.Throws<ArgumentException>(() => document.AddPivotTimelineCache("SalesPivot", "OrderDate", "InvalidTimeline"));
         }
@@ -258,15 +258,15 @@ namespace OfficeIMO.Tests
         {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Sales");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Date");
-            sheet.Cell(1, 3).SetValue("Date");
-            sheet.Cell(1, 5).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue("not a date");
-            sheet.Cell(2, 3).SetValue(new DateTime(2026, 1, 2));
-            sheet.Cell(2, 4).SetValue(new DateTime(2026, 2, 3));
-            sheet.Cell(2, 5).SetValue(10d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Date");
+            sheet.Cell(1, 3).Value("Date");
+            sheet.Cell(1, 5).Value("Amount");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value("not a date");
+            sheet.Cell(2, 3).Value(new DateTime(2026, 1, 2));
+            sheet.Cell(2, 4).Value(new DateTime(2026, 2, 3));
+            sheet.Cell(2, 5).Value(10d);
             sheet.AddPivotTable("A1:E2", "G2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Amount", ExcelPivotDataFunction.Sum) } });
             document.AddPivotTimelineCache("SalesPivot", "Date_2");
             document.AddPivotTimelineCache("SalesPivot", "Column4");
@@ -278,13 +278,13 @@ namespace OfficeIMO.Tests
         {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Sales");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("OrderDate");
-            sheet.Cell(1, 3).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetFormula("DATE(2026,1,2)");
-            sheet.Cell(2, 2).SetNumberFormat("yyyy-mm-dd");
-            sheet.Cell(2, 3).SetValue(10d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("OrderDate");
+            sheet.Cell(1, 3).Value("Amount");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Formula("DATE(2026,1,2)");
+            sheet.Cell(2, 2).NumberFormat("yyyy-mm-dd");
+            sheet.Cell(2, 3).Value(10d);
             Assert.Equal(1, document.Calculate());
             ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()), cell => cell.Reference == "B2");
             formulaCell.ValueType = null;

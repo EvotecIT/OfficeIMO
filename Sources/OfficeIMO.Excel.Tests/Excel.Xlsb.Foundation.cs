@@ -184,8 +184,8 @@ namespace OfficeIMO.Tests {
             byte[] package;
             using (ExcelDocument document = ExcelDocument.Create()) {
                 ExcelSheet sheet = document.AddSheet("Rows");
-                sheet.Cell(1, 1).SetValue("one");
-                sheet.Cell(2, 1).SetValue("two");
+                sheet.Cell(1, 1).Value("one");
+                sheet.Cell(2, 1).Value("two");
                 package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             }
 
@@ -209,7 +209,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_PackageDetector_DoesNotMisclassifyXmlWorkbookPackages() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue("XML package");
+            document.AddSheet("Data").Cell(1, 1).Value("XML package");
             byte[] package = document.ToBytes();
 
             Assert.False(XlsbPackageDetector.TryFindWorkbookPart(package, out _));
@@ -386,7 +386,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_StyledExcelFixture_NativeRewritePreservesStylesDatesAndFormulaPayload() {
             byte[] original = File.ReadAllBytes(GetStyledExcelGeneratedXlsbFixturePath());
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original, writable: false));
-            document.Sheets[0].Cell(3, 1).SetValue(0.2D);
+            document.Sheets[0].Cell(3, 1).Value(0.2D);
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -468,7 +468,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_GeometryFixture_NativeRewritePreservesWorksheetMetadata() {
             byte[] original = File.ReadAllBytes(GetGeometryExcelGeneratedXlsbFixturePath());
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original, writable: false));
-            document.Sheets[0].Cell(2, 1).SetValue("Edited");
+            document.Sheets[0].Cell(2, 1).Value("Edited");
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -531,7 +531,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_HyperlinkFixture_NativeRewritePreservesLinkRecordsAndRelationships() {
             byte[] original = File.ReadAllBytes(GetHyperlinkExcelGeneratedXlsbFixturePath());
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original, writable: false));
-            document.Sheets[0].Cell(3, 1).SetValue("Edited plain value");
+            document.Sheets[0].Cell(3, 1).Value("Edited plain value");
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -875,7 +875,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_RichFormulaFixture_NativeRewritePreservesEveryFormulaPayload() {
             byte[] original = File.ReadAllBytes(GetRichFormulaExcelGeneratedXlsbFixturePath());
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original, writable: false));
-            document.Sheets[0].Cell(1, 1).SetValue(12D);
+            document.Sheets[0].Cell(1, 1).Value(12D);
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -1013,7 +1013,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_ModifiedSource_RewritesCellsAndPreservesOtherPackageParts() {
             byte[] original = File.ReadAllBytes(GetExcelGeneratedXlsbFixturePath());
             using ExcelDocument document = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
-            document.Sheets[0].Cell(2, 2).SetValue(43);
+            document.Sheets[0].Cell(2, 2).Value(43);
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -1029,7 +1029,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NativeRewrite_PreservesCompleteFormulaPayloadWhenCachedResultChanges() {
             byte[] original = File.ReadAllBytes(GetExcelGeneratedXlsbFixturePath());
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(original, writable: false));
-            document.Sheets[0].Cell(3, 2).SetValue(51D);
+            document.Sheets[0].Cell(3, 2).Value(51D);
             ExcelGridCell formulaCell = Assert.Single(ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()),
                 cell => string.Equals(cell.Reference, "B3", StringComparison.Ordinal));
             Assert.NotNull(formulaCell.CellFormula);
@@ -1048,7 +1048,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_NativeRewrite_EncodesChangedCommonFormula() {
             using ExcelDocument document = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
-            document.Sheets[0].Cell(3, 2).SetFormula("SUM(B2,9)");
+            document.Sheets[0].Cell(3, 2).Formula("SUM(B2,9)");
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -1060,12 +1060,12 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NativeRewrite_HandlesTextBooleanAndNewRowsAcrossSequentialSaves() {
             using ExcelDocument document = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(2, 1).SetValue("Beta");
-            sheet.Cell(1, 3).SetValue(true);
-            sheet.Cell(4, 1).SetValue("New row");
+            sheet.Cell(2, 1).Value("Beta");
+            sheet.Cell(1, 3).Value(true);
+            sheet.Cell(4, 1).Value("New row");
 
             byte[] first = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
-            sheet.Cell(2, 2).SetValue(44);
+            sheet.Cell(2, 2).Value(44);
             byte[] second = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(second, writable: false));
@@ -1085,8 +1085,8 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NativeRewrite_ExpandsDimensionsAndRebuildsSegmentedRowSpans() {
             using ExcelDocument document = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(2, 1025).SetValue("second segment");
-            sheet.Cell(4, 1025).SetValue("new row");
+            sheet.Cell(2, 1025).Value("second segment");
+            sheet.Cell(4, 1025).Value("new row");
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -1104,7 +1104,7 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NativeRewrite_UsesExactFirstCellDimensionForEmptySourceSheet() {
             byte[] emptySource = RemoveWorksheetRowsAndCells(File.ReadAllBytes(GetExcelGeneratedXlsbFixturePath()));
             using ExcelDocument document = ExcelDocument.Load(new MemoryStream(emptySource, writable: false));
-            document.Sheets[0].Cell(3, 3).SetValue("Only cell");
+            document.Sheets[0].Cell(3, 3).Value("Only cell");
 
             byte[] rewritten = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -1131,7 +1131,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_ProjectedWorkbook_SavesAsValidEditableXlsx() {
             using ExcelDocument source = ExcelDocument.Load(GetExcelGeneratedXlsbFixturePath());
-            source.Sheets[0].Cell(2, 2).SetValue(43);
+            source.Sheets[0].Cell(2, 2).Value(43);
             using var destination = new MemoryStream();
 
             source.Save(destination, ExcelFileFormat.Xlsx);
@@ -1161,7 +1161,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public async Task Xlsb_NewWorkbook_SyncAndAsyncSaveProduceReadableNativePackages() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Data").Cell(1, 1).SetValue("XLSB");
+            document.AddSheet("Data").Cell(1, 1).Value("XLSB");
             using var synchronousDestination = new MemoryStream();
             using var asynchronousDestination = new MemoryStream();
 
@@ -1184,12 +1184,12 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_WritesMultipleSheetsValuesVisibilityAndDimensions() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet values = document.AddSheet("Values");
-            values.Cell(2, 2).SetValue("Text");
-            values.Cell(3, 3).SetValue(42.5D);
-            values.Cell(4, 4).SetValue(true);
+            values.Cell(2, 2).Value("Text");
+            values.Cell(3, 3).Value(42.5D);
+            values.Cell(4, 4).Value(true);
             ExcelSheet hidden = document.AddSheet("Hidden Data");
-            hidden.Cell(1, 1).SetValue("Hidden");
-            hidden.SetHidden(true);
+            hidden.Cell(1, 1).Value("Hidden");
+            hidden.Hidden(true);
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
 
@@ -1210,7 +1210,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public async Task Xlsb_NewWorkbook_StreamsToNonSeekableDestinations() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Streamed").Cell(1, 1).SetValue("BIFF12");
+            document.AddSheet("Streamed").Cell(1, 1).Value("BIFF12");
             using var synchronousDestination = new NonSeekableReadWriteBuffer(Array.Empty<byte>());
             using var asynchronousDestination = new NonSeekableReadWriteBuffer(Array.Empty<byte>());
 
@@ -1229,13 +1229,13 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_WritesCommonFormulaTokensAndCachedResults() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Formula");
-            sheet.Cell(1, 1).SetValue(2D);
-            sheet.Cell(2, 1).SetValue(3D);
-            sheet.Cell(3, 1).SetFormula("SUM(A1:A2)");
-            sheet.Cell(4, 1).SetFormula("\"Hello\"&\" \"&\"XLSB\"");
-            sheet.Cell(5, 1).SetFormula("IF(A1>A2,\"High\",\"Low\")");
-            sheet.Cell(6, 1).SetFormula("IFERROR(A1/0,\"Divide error\")");
-            sheet.Cell(7, 1).SetFormula("CHOOSE(2,\"First\",\"Second\",\"Third\")");
+            sheet.Cell(1, 1).Value(2D);
+            sheet.Cell(2, 1).Value(3D);
+            sheet.Cell(3, 1).Formula("SUM(A1:A2)");
+            sheet.Cell(4, 1).Formula("\"Hello\"&\" \"&\"XLSB\"");
+            sheet.Cell(5, 1).Formula("IF(A1>A2,\"High\",\"Low\")");
+            sheet.Cell(6, 1).Formula("IFERROR(A1/0,\"Divide error\")");
+            sheet.Cell(7, 1).Formula("CHOOSE(2,\"First\",\"Second\",\"Third\")");
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(package, writable: false));
@@ -1249,7 +1249,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_NewWorkbook_RejectsUnsupportedFormulaBeforeTouchingDestinationContent() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Formula").Cell(1, 1).SetFormula("Sheet1!A1");
+            document.AddSheet("Formula").Cell(1, 1).Formula("Sheet1!A1");
             byte[] sentinel = Enumerable.Range(0, 64).Select(index => (byte)index).ToArray();
             using var destination = new MemoryStream();
             destination.Write(sentinel, 0, sentinel.Length);
@@ -1267,11 +1267,11 @@ namespace OfficeIMO.Tests {
             try {
                 using (ExcelDocument document = ExcelDocument.Create()) {
                     ExcelSheet sheet = document.AddSheet("Sequential");
-                    sheet.Cell(1, 1).SetValue("First");
+                    sheet.Cell(1, 1).Value("First");
                     document.Save(path);
                     Assert.Equal(ExcelFileFormat.Xlsb, document.SourceFormat);
 
-                    sheet.Cell(1, 1).SetValue("Second");
+                    sheet.Cell(1, 1).Value("Second");
                     document.Save();
                 }
 
@@ -1289,13 +1289,13 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create();
             document.DateSystem = ExcelDateSystem.NineteenFour;
             ExcelSheet sheet = document.AddSheet("Styled");
-            sheet.Cell(1, 1).SetValue("Heading");
-            sheet.Cell(1, 1).SetBold();
-            sheet.Cell(1, 1).SetFillColor(global::OfficeIMO.OfficeColor.Parse("#4472C4"));
-            sheet.Cell(1, 1).SetWrapText();
-            sheet.Cell(2, 1).SetValue(date);
-            sheet.Cell(3, 1).SetValue(12.34567D);
-            sheet.Cell(3, 1).SetNumberFormat("0.0000");
+            sheet.Cell(1, 1).Value("Heading");
+            sheet.Cell(1, 1).Bold();
+            sheet.Cell(1, 1).FillColor(global::OfficeIMO.OfficeColor.Parse("#4472C4"));
+            sheet.Cell(1, 1).WrapText();
+            sheet.Cell(2, 1).Value(date);
+            sheet.Cell(3, 1).Value(12.34567D);
+            sheet.Cell(3, 1).NumberFormat("0.0000");
             Assert.True(sheet.Cell(1, 1).GetStyle().Bold);
 
             byte[] package = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
@@ -1319,8 +1319,8 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_RejectsOversizedStyleNamesBeforeEncoding(string target) {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Styles");
-            sheet.Cell(1, 1).SetValue("Value");
-            sheet.Cell(1, 1).SetBold();
+            sheet.Cell(1, 1).Value("Value");
+            sheet.Cell(1, 1).Bold();
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, edit => {
                 Stylesheet stylesheet = edit.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
                 stylesheet.TableStyles ??= new TableStyles { Count = 0U };
@@ -1344,10 +1344,10 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_WritesWorksheetGeometry() {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Geometry");
-            sheet.Cell(1, 1).SetValue("Merged heading");
-            sheet.Cell(5, 4).SetValue("Extent");
-            sheet.SetDefaultColumnWidth(ExcelColumnWidth.Characters(9D));
-            sheet.SetDefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
+            sheet.Cell(1, 1).Value("Merged heading");
+            sheet.Cell(5, 4).Value("Extent");
+            sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(9D));
+            sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
             sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20D));
             sheet.SetColumnHidden(4, true);
             sheet.SetColumnOutline(3, 2, collapsed: true);
@@ -1437,7 +1437,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_NewWorkbook_WritesCalculationProperties() {
             using ExcelDocument created = ExcelDocument.Create();
-            created.AddSheet("Calculation").Cell(1, 1).SetValue(1D);
+            created.AddSheet("Calculation").Cell(1, 1).Value(1D);
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, edit => {
                 Workbook workbook = edit.WorkbookPart!.Workbook;
                 workbook.RemoveAllChildren<CalculationProperties>();
@@ -1502,7 +1502,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Xlsb_NewWorkbook_WritesClassicWorkbookProtection() {
             using ExcelDocument document = ExcelDocument.Create();
-            document.AddSheet("Protected").Cell(1, 1).SetValue("Locked structure");
+            document.AddSheet("Protected").Cell(1, 1).Value("Locked structure");
             document.ProtectWorkbook(new ExcelWorkbookProtectionOptions {
                 ProtectStructure = true,
                 ProtectWindows = true,
@@ -1532,7 +1532,7 @@ namespace OfficeIMO.Tests {
             Assert.True(XlsbMarkupTrue(result.Attribute("lockWindows")));
             Assert.True(XlsbMarkupTrue(result.Attribute("lockRevision")));
 
-            reloaded.Sheets[0].Cell(1, 1).SetValue("Updated under protection");
+            reloaded.Sheets[0].Cell(1, 1).Value("Updated under protection");
             byte[] rewritten = reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using (var archive = new ZipArchive(new MemoryStream(rewritten, writable: false), ZipArchiveMode.Read)) {
                 using Stream workbookStream = Assert.IsType<ZipArchiveEntry>(archive.GetEntry("xl/workbook.bin")).Open();
@@ -1553,7 +1553,7 @@ namespace OfficeIMO.Tests {
             document.SetNamedRange("RevenueData", "'Data Sheet'!A1:B3", save: false, hidden: true);
             data.SetNamedRange("LocalCell", "C2", save: false);
             data.PageSetup.PrintArea = "A1:C10";
-            data.PageSetup.SetPrintTitles(firstRow: 1, lastRow: 2, firstColumn: 1, lastColumn: 1);
+            data.PageSetup.PrintTitles(firstRow: 1, lastRow: 2, firstColumn: 1, lastColumn: 1);
             // The public name API has no comment setter; state it in the workbook markup.
             Assert.Single(
                 XlsbWorkbookChildren(Assert.Single(XlsbWorkbookChildren(document.WorkbookPartRoot.Root, "definedNames")), "definedName"),
@@ -1604,7 +1604,7 @@ namespace OfficeIMO.Tests {
             Assert.True(XlsbMarkupTrue(projectedRevenueName.Attribute("hidden")));
             Assert.Equal("Projected from BIFF12", projectedRevenueName.Attribute("comment"));
 
-            reloadedData.Cell(1, 1).SetValue("Edited with names preserved");
+            reloadedData.Cell(1, 1).Value("Edited with names preserved");
             byte[] rewritten = reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using ExcelDocument rewrittenDocument = ExcelDocument.Load(new MemoryStream(rewritten, writable: false));
             Assert.Equal("'Data Sheet'!$A$1:$B$3", rewrittenDocument.GetNamedRangeText("RevenueData"));
@@ -1615,12 +1615,12 @@ namespace OfficeIMO.Tests {
         public void Xlsb_NewWorkbook_WritesAndProjectsCommonWorksheetMetadata() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet sheet = created.AddSheet("Report");
-            sheet.Cell(1, 1).SetValue("Status");
-            sheet.Cell(1, 2).SetValue("Amount");
-            sheet.Cell(2, 1).SetValue("Open");
-            sheet.Cell(2, 2).SetValue(12.5D);
-            sheet.Cell(3, 1).SetValue("Closed");
-            sheet.Cell(3, 2).SetValue(8D);
+            sheet.Cell(1, 1).Value("Status");
+            sheet.Cell(1, 2).Value("Amount");
+            sheet.Cell(2, 1).Value("Open");
+            sheet.Cell(2, 2).Value(12.5D);
+            sheet.Cell(3, 1).Value("Closed");
+            sheet.Cell(3, 2).Value(8D);
             sheet.Range("A1:B3").AutoFilter().Column(0U).Equals(new[] { "Open", "Closed" });
             sheet.Protect(new ExcelSheetProtectionOptions {
                 LegacyPasswordHash = "CAFE",
@@ -1632,11 +1632,11 @@ namespace OfficeIMO.Tests {
                 ProtectScenarios = false
             });
             sheet.PageSetup.PrintGridLines = true; sheet.PageSetup.PrintHeadings = true; sheet.PageSetup.HorizontalCentered = true; sheet.PageSetup.VerticalCentered = false;
-            sheet.PageSetup.SetMargins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.35D), OfficeLength.Inches(0.45D), OfficeLength.Inches(0.55D), OfficeLength.Inches(0.2D), OfficeLength.Inches(0.3D));
+            sheet.PageSetup.Margins(OfficeLength.Inches(0.25D), OfficeLength.Inches(0.35D), OfficeLength.Inches(0.45D), OfficeLength.Inches(0.55D), OfficeLength.Inches(0.2D), OfficeLength.Inches(0.3D));
             sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 0U; sheet.PageSetup.Scale = 80U; sheet.PageSetup.PageOrder = ExcelPageOrder.OverThenDown; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.PageSetup.Orientation = OfficePageOrientation.Landscape;
-            sheet.SetTabColor(global::OfficeIMO.OfficeColor.Parse("336699"));
-            sheet.SetOutlineSummary(summaryBelow: false, summaryRight: true);
+            sheet.TabColor(global::OfficeIMO.OfficeColor.Parse("336699"));
+            sheet.OutlineSummary(summaryBelow: false, summaryRight: true);
             using ExcelDocument document = EditSheetPartAndLoad(created, "Report", part => {
                 SheetProperties properties = Assert.IsType<SheetProperties>(
                     part.Worksheet.GetFirstChild<SheetProperties>());
@@ -1775,7 +1775,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("&CEven page", projectedHeaderFooter.EvenHeader?.Text);
             Assert.Equal("&RPage &P of &N", projectedHeaderFooter.OddFooter?.Text);
 
-            reloadedSheet.Cell(2, 2).SetValue(13.5D);
+            reloadedSheet.Cell(2, 2).Value(13.5D);
             byte[] rewritten = reloaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
             using ExcelDocument rewrittenDocument = ExcelDocument.Load(new MemoryStream(rewritten, writable: false));
             Assert.True(rewrittenDocument.Sheets[0].IsProtected);

@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <!-- Generate the fluent methods of the [Fluent] models (Directory.Build.targets). -->
+        <OfficeIMOFluent>true</OfficeIMOFluent>
         <Description>Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Excel XLS, XLSX, XLSB, XLSM, and XLTX workbooks without Microsoft Office; legacy XLT templates are supported for classification and import.</Description>
 
         <VersionPrefix>3.6.2</VersionPrefix>

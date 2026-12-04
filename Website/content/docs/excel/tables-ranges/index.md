@@ -22,15 +22,15 @@ using var workbook = ExcelDocument.Create("tables.xlsx");
 var sheet = workbook.AddSheet("Sales");
 
 // Populate data
-sheet.Cell("A1").SetValue("Product");
-sheet.Cell("B1").SetValue("Q1");
-sheet.Cell("C1").SetValue("Q2");
-sheet.Cell("A2").SetValue("Widget A");
-sheet.Cell("B2").SetValue(15000);
-sheet.Cell("C2").SetValue(18000);
-sheet.Cell("A3").SetValue("Widget B");
-sheet.Cell("B3").SetValue(22000);
-sheet.Cell("C3").SetValue(25000);
+sheet.Cell("A1").Value("Product");
+sheet.Cell("B1").Value("Q1");
+sheet.Cell("C1").Value("Q2");
+sheet.Cell("A2").Value("Widget A");
+sheet.Cell("B2").Value(15000);
+sheet.Cell("C2").Value(18000);
+sheet.Cell("A3").Value("Widget B");
+sheet.Cell("B3").Value(22000);
+sheet.Cell("C3").Value(25000);
 
 // Create a table over the data range
 sheet.AddTable("A1:C3", name: "SalesTable", style: ExcelTableStyle.TableStyleMedium2);

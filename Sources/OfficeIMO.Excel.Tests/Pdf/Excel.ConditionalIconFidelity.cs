@@ -18,7 +18,7 @@ public sealed class ExcelConditionalIconFidelityTests {
         using var document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Directions");
         for (int row = 1; row <= count; row++) {
-            sheet.Cell(row, 1).SetValue(row - 1);
+            sheet.Cell(row, 1).Value(row - 1);
             sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
         }
         sheet.Range("A1:A" + count).ConditionalFormat().IconSet(iconSet, showValue: false, reverseIconOrder: false, percentThresholds: null, numberThresholds: Enumerable.Range(0, count).Select(value => (double)value).ToArray());
@@ -60,12 +60,12 @@ public sealed class ExcelConditionalIconFidelityTests {
         using var document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Icons");
         sheet.SetColumnWidth(1, ExcelColumnWidth.Characters(20));
-        sheet.PageSetup.SetMargins(OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(0));
+        sheet.PageSetup.Margins(OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(0));
         sheet.PageSetup.Scale = (uint)percent;
         int[] values = { 123, 456, 789 };
         for (int row = 1; row <= 3; row++) {
-            sheet.Cell(row, 1).SetValue(values[row - 1]);
-            sheet.Cell(row, 1).SetHorizontalAlignment(ExcelHorizontalAlignment.Left);
+            sheet.Cell(row, 1).Value(values[row - 1]);
+            sheet.Cell(row, 1).HorizontalAlignment(ExcelHorizontalAlignment.Left);
             sheet.SetRowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
         }
         sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeSymbols2, showValue, false, percentThresholds: null, numberThresholds: new[] { 0D, 300D, 600D });
@@ -121,9 +121,9 @@ public sealed class ExcelConditionalIconFidelityTests {
         using var stream = new MemoryStream();
         using (var document = ExcelDocument.Create(stream)) {
             ExcelSheet sheet = document.AddSheet("Custom");
-            sheet.Cell(1, 1).SetValue(-1);
-            sheet.Cell(2, 1).SetValue(0);
-            sheet.Cell(3, 1).SetValue(1);
+            sheet.Cell(1, 1).Value(-1);
+            sheet.Cell(2, 1).Value(0);
+            sheet.Cell(3, 1).Value(1);
             sheet.AddConditionalFormattingRule(new ExcelConditionalFormattingInfo {
                 Source = ExcelConditionalFormattingSource.Office2010Extension,
                 Range = "A1:A3", Type = "IconSet", IconSet = "ThreeSymbols2", IconSetCustom = true, IconSetShowValue = showValue, Priority = 1,

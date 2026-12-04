@@ -20,15 +20,15 @@ namespace OfficeIMO.Tests
             {
                 created.AddSheet("Dummy");
                 ExcelSheet authored = created.AddSheet("Sales");
-                authored.Cell(1, 1).SetValue("Region");
-                authored.Cell(1, 2).SetValue("OrderDate");
-                authored.Cell(1, 3).SetValue("Sales");
-                authored.Cell(2, 1).SetValue("East");
-                authored.Cell(2, 2).SetValue(new DateTime(2026, 1, 2));
-                authored.Cell(2, 3).SetValue(10d);
-                authored.Cell(3, 1).SetValue("West");
-                authored.Cell(3, 2).SetValue(new DateTime(2026, 2, 3));
-                authored.Cell(3, 3).SetValue(20d);
+                authored.Cell(1, 1).Value("Region");
+                authored.Cell(1, 2).Value("OrderDate");
+                authored.Cell(1, 3).Value("Sales");
+                authored.Cell(2, 1).Value("East");
+                authored.Cell(2, 2).Value(new DateTime(2026, 1, 2));
+                authored.Cell(2, 3).Value(10d);
+                authored.Cell(3, 1).Value("West");
+                authored.Cell(3, 2).Value(new DateTime(2026, 2, 3));
+                authored.Cell(3, 3).Value(20d);
                 authored.AddPivotTable("A1:C3", "E2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
                 authored.AddPivotTable("A1:C3", "E10", options: new ExcelPivotTableOptions { Name = "SalesPivot2", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
                 using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package => {
@@ -127,10 +127,10 @@ namespace OfficeIMO.Tests
         {
             using ExcelDocument document = ExcelDocument.Create();
             ExcelSheet sheet = document.AddSheet("Sales");
-            sheet.Cell(1, 1).SetValue("Region");
-            sheet.Cell(1, 2).SetValue("Sales");
-            sheet.Cell(2, 1).SetValue("East");
-            sheet.Cell(2, 2).SetValue(10d);
+            sheet.Cell(1, 1).Value("Region");
+            sheet.Cell(1, 2).Value("Sales");
+            sheet.Cell(2, 1).Value("East");
+            sheet.Cell(2, 2).Value(10d);
             sheet.AddPivotTable("A1:B2", "D2", options: new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) } });
             var beforeErrors = document.ValidateOpenXml().ToArray();
             Assert.True(beforeErrors.Length == 0, string.Join(Environment.NewLine, beforeErrors) + Environment.NewLine + sheet.SdkWorksheetPart().PivotTableParts.Single().PivotTableDefinition!.OuterXml);

@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options that control safe workbook repair orchestration.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelWorkbookRepairOptions {
         /// <summary>Repair duplicate, invalid, and broken workbook defined names.</summary>
         public bool DefinedNames { get; set; } = true;
@@ -90,6 +91,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Options for workbook comparison depth.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelWorkbookDiffOptions {
         /// <summary>Maximum differences to report.</summary>
         public int MaxDifferences { get; set; } = 200;
@@ -193,6 +195,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Safe metadata options for workbook connection and query-table package parts.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class ExcelPowerQueryMetadataOptions {
         /// <summary>Connection name shown by Excel-compatible applications.</summary>
         public string Name { get; set; } = "OfficeIMOQuery";

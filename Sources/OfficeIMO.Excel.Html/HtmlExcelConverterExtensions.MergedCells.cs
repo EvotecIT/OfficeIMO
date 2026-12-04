@@ -152,7 +152,7 @@ public static partial class HtmlExcelConverterExtensions {
                         ExcelCellTextCharacterLimit, "ExcelCellTextCharacterLimit", out string detail)) {
                     // Preserve the authoritative text, including whitespace, while retaining matching runs.
                     if (expectedText == null || string.Equals(expectedText, richText, StringComparison.Ordinal)) {
-                        target.SetRichText(runs.ToArray());
+                        target.RichText(runs.ToArray());
                     }
                 } else {
                     AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticMetadataLimitExceeded,
@@ -262,26 +262,26 @@ public static partial class HtmlExcelConverterExtensions {
     }
 
     private static void ApplyImportedCellStyle(IElement source, ExcelCell target, IReadOnlyDictionary<string, string> css) {
-        if (IsCssBold(css)) target.SetBold();
-        if (IsCssItalic(css)) target.SetItalic();
+        if (IsCssBold(css)) target.Bold();
+        if (IsCssItalic(css)) target.Italic();
         ExcelUnderlineStyle? underline = ResolveImportedUnderline(source, css);
-        if (underline.HasValue && underline.Value != ExcelUnderlineStyle.None) target.SetUnderline(underline.Value);
+        if (underline.HasValue && underline.Value != ExcelUnderlineStyle.None) target.Underline(underline.Value);
         if (HasDecoration(css, "line-through") ||
             string.Equals(source.GetAttribute("data-officeimo-excel-strikethrough"), "true", StringComparison.OrdinalIgnoreCase)) {
-            target.SetStrikethrough();
+            target.Strikethrough();
         }
         string nativeVerticalAlign = (source.GetAttribute("data-officeimo-excel-vertical-align") ?? string.Empty).Trim();
         if (Enum.TryParse(nativeVerticalAlign, ignoreCase: true, out ExcelVerticalTextAlignment nativeAlignment)
             && Enum.IsDefined(typeof(ExcelVerticalTextAlignment), nativeAlignment)) {
-            target.SetVerticalTextAlignment(nativeAlignment);
+            target.VerticalTextAlignment(nativeAlignment);
         } else if (TryGetCss(css, "vertical-align", out string verticalAlign)) {
-            if (verticalAlign.Equals("super", StringComparison.OrdinalIgnoreCase)) target.SetSuperscript();
-            if (verticalAlign.Equals("sub", StringComparison.OrdinalIgnoreCase)) target.SetSubscript();
-            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) target.SetBaseline();
+            if (verticalAlign.Equals("super", StringComparison.OrdinalIgnoreCase)) target.Superscript();
+            if (verticalAlign.Equals("sub", StringComparison.OrdinalIgnoreCase)) target.Subscript();
+            if (verticalAlign.Equals("baseline", StringComparison.OrdinalIgnoreCase)) target.Baseline();
         }
-        if (TryGetCss(css, "font-family", out string fontFamily)) target.SetFontFamily(HtmlRenderCssValues.FirstFontFamily(fontFamily) ?? string.Empty);
-        if (TryGetCssPoints(css, "font-size", out double fontSize)) target.SetFontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
-        if (TryGetCss(css, "color", out string color) && HtmlRenderCssValues.TryColor(color, out OfficeColor fontColor)) target.SetColor(fontColor);
+        if (TryGetCss(css, "font-family", out string fontFamily)) target.FontFamily(HtmlRenderCssValues.FirstFontFamily(fontFamily) ?? string.Empty);
+        if (TryGetCssPoints(css, "font-size", out double fontSize)) target.FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
+        if (TryGetCss(css, "color", out string color) && HtmlRenderCssValues.TryColor(color, out OfficeColor fontColor)) target.Color(fontColor);
     }
 
     private static ExcelRichTextRun CreateImportedRichTextRun(

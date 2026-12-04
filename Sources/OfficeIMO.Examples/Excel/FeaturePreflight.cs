@@ -11,13 +11,13 @@ namespace OfficeIMO.Examples.Excel {
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Report");
-                sheet.Cell(1, 1).SetValue("Name");
-                sheet.Cell(1, 2).SetValue("Score");
-                sheet.Cell(2, 1).SetValue("Alpha");
-                sheet.Cell(2, 2).SetValue(10d);
-                sheet.Cell(3, 1).SetValue("Beta");
-                sheet.Cell(3, 2).SetValue(20d);
-                sheet.Cell(4, 2).SetFormula("SUM(B2:B3)");
+                sheet.Cell(1, 1).Value("Name");
+                sheet.Cell(1, 2).Value("Score");
+                sheet.Cell(2, 1).Value("Alpha");
+                sheet.Cell(2, 2).Value(10d);
+                sheet.Cell(3, 1).Value("Beta");
+                sheet.Cell(3, 2).Value(20d);
+                sheet.Cell(4, 2).Formula("SUM(B2:B3)");
                 document.Calculate();
                 document.Save();
                 if (openExcel) document.OpenInApplication();

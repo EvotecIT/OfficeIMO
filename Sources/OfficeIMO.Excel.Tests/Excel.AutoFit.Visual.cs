@@ -68,12 +68,12 @@ namespace OfficeIMO.Tests {
             var sourceSheet = source.AddSheet("AutoFit Visual");
             var sheet = sourceSheet;
 
-            sheet.Cell(1, 1).SetValue("Case");
-            sheet.Cell(1, 2).SetValue("Auto column text");
-            sheet.Cell(1, 3).SetValue("Fixed wrapped text");
-            sheet.Cell(1, 1).SetBold(true);
-            sheet.Cell(1, 2).SetBold(true);
-            sheet.Cell(1, 3).SetBold(true);
+            sheet.Cell(1, 1).Value("Case");
+            sheet.Cell(1, 2).Value("Auto column text");
+            sheet.Cell(1, 3).Value("Fixed wrapped text");
+            sheet.Cell(1, 1).Bold(true);
+            sheet.Cell(1, 2).Bold(true);
+            sheet.Cell(1, 3).Bold(true);
 
             var cases = new[] {
                 new AutoFitVisualCase("Plain short", "Plain text", "Plain wrapped text", "Calibri", 11.0),
@@ -102,13 +102,13 @@ namespace OfficeIMO.Tests {
             for (int i = 0; i < cases.Length; i++) {
                 int row = i + 2;
                 AutoFitVisualCase current = cases[i];
-                sheet.Cell(row, 1).SetValue(current.Name);
+                sheet.Cell(row, 1).Value(current.Name);
                 if (!string.IsNullOrEmpty(current.NumberFormat)) {
-                    sheet.Cell(row, 2).SetValue(current.ColumnValue).SetNumberFormat(current.NumberFormat);
+                    sheet.Cell(row, 2).Value(current.ColumnValue).NumberFormat(current.NumberFormat);
                 } else {
-                    sheet.Cell(row, 2).SetValue(current.ColumnValue);
+                    sheet.Cell(row, 2).Value(current.ColumnValue);
                 }
-                sheet.Cell(row, 3).SetValue(current.WrappedText);
+                sheet.Cell(row, 3).Value(current.WrappedText);
             }
 
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, spreadsheet => {

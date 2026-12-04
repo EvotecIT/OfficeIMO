@@ -19,7 +19,7 @@ public sealed class ExcelWorksheetTabColors {
         templateBytes.Position = 0;
         using var book = ExcelDocument.Create(new ExcelCreateOptions { Theme = theme, TemplateStream = fromTemplate ? templateBytes : null });
         var sheet = fromTemplate ? book["Data"] : book.AddSheet("Data");
-        sheet.SetTabColor(OfficeColor.Success);
+        sheet.TabColor(OfficeColor.Success);
         using var bytes = new MemoryStream();
         book.Save(bytes);
         bytes.Position = 0;
@@ -40,7 +40,7 @@ public sealed class ExcelWorksheetTabColors {
     public void SharedColorsPersistAsNativeThemeSlotsOrArgbLiterals(string value, int? themeIndex) {
         using var book = ExcelDocument.Create();
         var sheet = book.AddSheet("Data");
-        sheet.SetTabColor(OfficeColor.Parse(value));
+        sheet.TabColor(OfficeColor.Parse(value));
         using var bytes = new MemoryStream();
         book.Save(bytes);
         bytes.Position = 0;

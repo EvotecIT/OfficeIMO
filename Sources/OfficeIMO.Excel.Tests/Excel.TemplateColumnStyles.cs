@@ -38,11 +38,11 @@ namespace OfficeIMO.Tests {
             template.Position = 0;
             using var document = ExcelDocument.Load(template);
             ExcelSheet sheet = document["Report"];
-            sheet.Cell("A5").SetValue(new DateTime(2026, 1, 31));
-            sheet.Cell("B5").SetValue(12.5m);
-            sheet.Cell("C5").SetFormula("B5*2");
-            sheet.Cell("D5").SetValue("unstyled column");
-            sheet.Cell("B3").SetValue(0.25);
+            sheet.Cell("A5").Value(new DateTime(2026, 1, 31));
+            sheet.Cell("B5").Value(12.5m);
+            sheet.Cell("C5").Formula("B5*2");
+            sheet.Cell("D5").Value("unstyled column");
+            sheet.Cell("B3").Value(0.25);
 
             Assert.Equal("yyyy\\-mm\\-dd", sheet.Cell("A5").GetStyle().NumberFormatCode);
             Assert.Equal(4U, sheet.Cell("B5").GetStyle().NumberFormatId);

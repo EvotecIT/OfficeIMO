@@ -15,10 +15,10 @@ namespace OfficeIMO.Tests {
             {
                 var s = doc.AddSheet("Summary");
                 // Header
-                s.Cell(1, 1).SetValue("Domain");
+                s.Cell(1, 1).Value("Domain");
                 // Two rows
-                s.Cell(2, 1).SetValue("domain-001.example");
-                s.Cell(3, 1).SetValue("domain-002.example");
+                s.Cell(2, 1).Value("domain-001.example");
+                s.Cell(3, 1).Value("domain-002.example");
                 // Create destination sheets
                 doc.AddSheet("domain-001.example");
                 doc.AddSheet("domain-002.example");
@@ -72,8 +72,8 @@ namespace OfficeIMO.Tests {
             using (var doc = ExcelDocument.Create(filePath))
             {
                 var s = doc.AddSheet("Summary");
-                s.Cell(1, 1).SetValue("RFC");
-                s.Cell(2, 1).SetValue("rfc7208");
+                s.Cell(1, 1).Value("RFC");
+                s.Cell(2, 1).Value("rfc7208");
 
                 s.LinkByHeader("RFC",
                     ExcelLinkTarget.Url(rfc => $"https://datatracker.ietf.org/doc/html/{rfc}"),
@@ -122,9 +122,9 @@ namespace OfficeIMO.Tests {
             {
                 var s = doc.AddSheet("Summary");
                 // Build a 2-column table with headers Domain, RFC and two data rows
-                s.Cell(1, 1).SetValue("Domain"); s.Cell(1, 2).SetValue("RFC");
-                s.Cell(2, 1).SetValue("domain-001.example"); s.Cell(2, 2).SetValue("rfc7208");
-                s.Cell(3, 1).SetValue("domain-002.example"); s.Cell(3, 2).SetValue("rfc6376");
+                s.Cell(1, 1).Value("Domain"); s.Cell(1, 2).Value("RFC");
+                s.Cell(2, 1).Value("domain-001.example"); s.Cell(2, 2).Value("rfc7208");
+                s.Cell(3, 1).Value("domain-002.example"); s.Cell(3, 2).Value("rfc6376");
                 s.AddTable("A1:B3", hasHeader: true, name: "TblSummary", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium9, includeAutoFilter: true);
                 // Destination sheets
                 doc.AddSheet("domain-001.example");
@@ -165,9 +165,9 @@ namespace OfficeIMO.Tests {
             {
                 var s = doc.AddSheet("Summary");
                 // Header + rows (no table)
-                s.Cell(1, 1).SetValue("Domain"); s.Cell(1, 2).SetValue("RFC");
-                s.Cell(2, 1).SetValue("domain-001.example"); s.Cell(2, 2).SetValue("rfc7208");
-                s.Cell(3, 1).SetValue("domain-002.example"); s.Cell(3, 2).SetValue("rfc6376");
+                s.Cell(1, 1).Value("Domain"); s.Cell(1, 2).Value("RFC");
+                s.Cell(2, 1).Value("domain-001.example"); s.Cell(2, 2).Value("rfc7208");
+                s.Cell(3, 1).Value("domain-002.example"); s.Cell(3, 2).Value("rfc6376");
                 // Destination sheets
                 doc.AddSheet("domain-001.example");
                 doc.AddSheet("domain-002.example");
@@ -208,8 +208,8 @@ namespace OfficeIMO.Tests {
                 var s = doc.AddSheet("Summary");
                 var target = doc.AddSheet("domain-001??");
 
-                s.Cell(1, 1).SetValue("Domain");
-                s.Cell(2, 1).SetValue("domain-001??");
+                s.Cell(1, 1).Value("Domain");
+                s.Cell(2, 1).Value("domain-001??");
 
                 s.LinkByHeader("Domain", ExcelLinkTarget.Sheet(targetCell: "A1"), new ExcelLinkByHeaderOptions { Range = "A1:A2", Styled = false });
                 doc.Save();
@@ -234,9 +234,9 @@ namespace OfficeIMO.Tests {
         public void Excel_LinkByHeader_ReportsCellsWhoseTargetMapsToNothing() {
             using var doc = ExcelDocument.Create(new MemoryStream());
             var s = doc.AddSheet("Summary");
-            s.Cell(1, 1).SetValue("RFC");
-            s.Cell(2, 1).SetValue("rfc7208");
-            s.Cell(3, 1).SetValue("draft");
+            s.Cell(1, 1).Value("RFC");
+            s.Cell(2, 1).Value("rfc7208");
+            s.Cell(3, 1).Value("draft");
 
             ExcelLinkByHeaderResult result = s.LinkByHeader("RFC",
                 ExcelLinkTarget.Url(text => text.StartsWith("rfc", StringComparison.Ordinal) ? "https://datatracker.ietf.org/doc/html/" + text : string.Empty),

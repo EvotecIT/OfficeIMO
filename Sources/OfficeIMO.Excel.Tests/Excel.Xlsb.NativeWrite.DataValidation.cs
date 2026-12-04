@@ -22,7 +22,7 @@ public sealed class ExcelXlsbDataValidationTests {
     public void Data_validation_survives_native_xlsb_save(string shape, string type, string? @operator, string formula1, string? formula2) {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet lists = document.AddSheet("Lists");
-            lists.Cell(1, 1).SetValue("Red");
+            lists.Cell(1, 1).Value("Red");
             ExcelSheet sheet = document.AddSheet("Data");
             document.SetNamedRange("Colors", "'Lists'!$A$1:$A$3", save: false);
             ExcelRange range = sheet.Range("B2:B5");
@@ -100,7 +100,7 @@ public sealed class ExcelXlsbDataValidationTests {
     public void Editing_data_validations_of_a_loaded_xlsb_keeps_the_other_native_records() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("x");
+            sheet.Cell(1, 1).Value("x");
             sheet.Range("A2:A4").Validation().List("a", "b");
             sheet.AddManualRowPageBreak(10, save: false);
         }));

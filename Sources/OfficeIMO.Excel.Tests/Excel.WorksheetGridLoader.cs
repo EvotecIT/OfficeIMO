@@ -63,7 +63,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
 
         // A plain value does not parse the worksheet; the save that has to write it does.
         Assert.Throws<XmlException>(() => {
-            document.Sheets[0].Cell(9, 9).SetValue(1d);
+            document.Sheets[0].Cell(9, 9).Value(1d);
             document.Save(new MemoryStream());
         });
     }
@@ -80,9 +80,9 @@ public sealed class ExcelWorksheetGridLoaderTests {
         using var output = new MemoryStream();
         using (var document = ExcelDocument.Load(new MemoryStream(package))) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue(5d);
+            sheet.Cell(1, 1).Value(5d);
             sheet.InsertColumns(2);
-            sheet.Cell(1, 2).SetValue("inserted");
+            sheet.Cell(1, 2).Value("inserted");
             document.Calculate();
             document.Save(output);
         }
@@ -131,7 +131,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
         using var document = ExcelDocument.Load(new MemoryStream(CreatePackage(markup)));
         ExcelSheet sheet = document.Sheets.Single();
         Assert.False(sheet.TryGetCellText(2, 1, out _));
-        sheet.Cell(2, 1).SetValue(42);
+        sheet.Cell(2, 1).Value(42);
 
         using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
         using var saved = SpreadsheetDocument.Open(bytes, false);
@@ -196,7 +196,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
         ExcelSheet sheet = document.Sheets.Single();
         Assert.True(sheet.TryGetCellText(1, 1, out string? cell));
         Assert.Equal(selectedValue, cell);
-        sheet.Cell(1, 1).SetValue(42);
+        sheet.Cell(1, 1).Value(42);
 
         using var bytes = new MemoryStream(document.ToBytes(new ExcelSaveOptions { DisableFastPackageWriter = true }));
         using var saved = SpreadsheetDocument.Open(bytes, false);
@@ -215,7 +215,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
     private static Worksheet EditAndSave(byte[] package) {
         using var output = new MemoryStream();
         using (var document = ExcelDocument.Load(new MemoryStream(package))) {
-            document.Sheets[0].Cell(9, 9).SetValue(1d);
+            document.Sheets[0].Cell(9, 9).Value(1d);
             document.Save(output);
         }
         output.Position = 0;
@@ -226,7 +226,7 @@ public sealed class ExcelWorksheetGridLoaderTests {
     private static byte[] CreatePackage(string worksheetXml) {
         using var package = new MemoryStream();
         using (var document = ExcelDocument.Create()) {
-            document.AddSheet("Data").Cell(1, 1).SetValue(1d);
+            document.AddSheet("Data").Cell(1, 1).Value(1d);
             document.Save(package);
         }
         using (var sdk = SpreadsheetDocument.Open(package, true)) {

@@ -80,10 +80,10 @@ public sealed partial class ConversionCmdletWorkflowTests {
         string root = Directory.CreateTempSubdirectory("officeimo-native-image-sheets-").FullName;
         using var book = ExcelDocument.Create();
         var sheet = book.AddSheet("Dashboard");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Revenue");
-        sheet.Cell(2, 1).SetValue("East"); sheet.Cell(2, 2).SetValue(3);
-        sheet.Cell(3, 1).SetValue("West"); sheet.Cell(3, 2).SetValue(6);
-        book.AddSheet("Other").Cell(1, 1).SetValue("Other sheet");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Revenue");
+        sheet.Cell(2, 1).Value("East"); sheet.Cell(2, 2).Value(3);
+        sheet.Cell(3, 1).Value("West"); sheet.Cell(3, 2).Value(6);
+        book.AddSheet("Other").Cell(1, 1).Value("Other sheet");
         var chart = sheet.AddChart(OfficeChartType.BarClustered, "A1:B3", new ExcelChartOptions { Row = 2, Column = 5 });
         chart.Name = "Revenue";
         try {

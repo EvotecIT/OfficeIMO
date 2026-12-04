@@ -21,7 +21,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
     public void SaveRejectsPackageMaterializationBeyondConfiguredLimit() {
         using var source = new MemoryStream();
         using ExcelDocument document = ExcelDocument.Create(source);
-        document.AddSheet("Data").Cell(1, 1).SetValue(new string('x', 1024));
+        document.AddSheet("Data").Cell(1, 1).Value(new string('x', 1024));
         using var destination = new MemoryStream();
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
@@ -38,7 +38,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
         byte[] package;
         using (var source = new MemoryStream())
         using (ExcelDocument created = ExcelDocument.Create(source)) {
-            created.AddSheet("Data").Cell(1, 1).SetValue("value");
+            created.AddSheet("Data").Cell(1, 1).Value("value");
             package = created.ToBytes();
         }
 
@@ -56,7 +56,7 @@ public sealed class ExcelAllSeverityBatch13SecurityTests
     public void SimpleFastSaveChecksLimitBeforeGrowingToBytesMemoryStream() {
         using var backing = new MemoryStream();
         using ExcelDocument document = ExcelDocument.Create(backing);
-        document.AddSheet("Data").Cell(1, 1).SetValue(new string('x', 1024));
+        document.AddSheet("Data").Cell(1, 1).Value(new string('x', 1024));
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             document.ToBytes(options: new ExcelSaveOptions { MaxInMemoryPackageBytes = 64 }));

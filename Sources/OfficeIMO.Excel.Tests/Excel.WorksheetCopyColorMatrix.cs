@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, $"ColorMatrixTarget-{merge}-{mode}.xlsx");
             CreateColorMatrixSource(sourcePath);
             using (var createdTarget = ExcelDocument.Create(targetPath)) {
-                createdTarget.AddSheet("Existing").Cell(1, 1).SetValue("Existing");
+                createdTarget.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 createdTarget.Save();
             }
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
         private static void CreateColorMatrixSource(string path) {
             using (var document = ExcelDocument.Create(path)) {
                 ExcelSheet data = document.AddSheet("Data");
-                for (int row = 1; row <= 3; row++) data.Cell(row, 1).SetValue(row);
+                for (int row = 1; row <= 3; row++) data.Cell(row, 1).Value(row);
                 document.Save();
             }
 

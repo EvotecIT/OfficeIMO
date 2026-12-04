@@ -50,7 +50,7 @@ public partial class Excel {
 
         stream.Position = 0;
         using var loaded = ExcelDocument.Load(stream);
-        loaded.Sheets[0].Cell(3, 3).SetValue("edited");
+        loaded.Sheets[0].Cell(3, 3).Value("edited");
         using var saved = SpreadsheetDocument.Open(new MemoryStream(loaded.ToBytes()), false);
         DrawingsPart savedDrawing = saved.WorkbookPart!.WorksheetParts.Single().DrawingsPart!;
         string vectorId = savedDrawing.WorksheetDrawing!.Descendants<DocumentFormat.OpenXml.Office2019.Drawing.SVG.SVGBlip>().Single().Embed!.Value!;
@@ -101,7 +101,7 @@ public partial class Excel {
             Assert.Equal(OfficeLength.Emus(-1), image.OffsetX);
             image.Name = "Measured image";
             image.MoveTo(4, 5, OfficeLength.Emus(23), OfficeLength.Emus(-29));
-            image.SetSize(OfficeLength.Emus(37), OfficeLength.Emus(41));
+            image.Size(OfficeLength.Emus(37), OfficeLength.Emus(41));
             document.Save(output);
         }
         output.Position = 0;
@@ -175,7 +175,7 @@ public partial class Excel {
         using var source = new MemoryStream();
         using (var original = ExcelDocument.Create()) {
             var sheet = original.AddSheet("Copy images");
-            sheet.Cell(1, 1).SetValue("Seed");
+            sheet.Cell(1, 1).Value("Seed");
             sheet.AddImage("A1:B3", bytes, new OfficeIMO.Excel.ExcelImageOptions { EndOffsetX = OfficeLength.Emus(-1), EndOffsetY = OfficeLength.Emus(-2) });
             original.Save(source);
         }

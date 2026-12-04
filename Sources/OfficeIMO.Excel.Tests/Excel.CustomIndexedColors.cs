@@ -13,9 +13,9 @@ public sealed class ExcelCustomIndexedColorTests {
         using var created = ExcelDocument.Create();
         ExcelDocument document = created;
         var sheet = document.AddSheet("Palette");
-        sheet.Cell(1, 1).SetValue("Custom palette");
-        sheet.Cell(1, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("112233")).SetFillColor(global::OfficeIMO.OfficeColor.Parse("445566"))
-            .SetBorder(ExcelCellBorders.Bottom, ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("778899"));
+        sheet.Cell(1, 1).Value("Custom palette");
+        sheet.Cell(1, 1).Color(global::OfficeIMO.OfficeColor.Parse("112233")).FillColor(global::OfficeIMO.OfficeColor.Parse("445566"))
+            .Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("778899"));
         uint styleIndex = sheet.TryGetExistingCell(1, 1)!.StyleIndex!.Value;
         using var edited = SdkPackageSnapshot.EditAndLoad(document, package => {
             var styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
@@ -60,8 +60,8 @@ public sealed class ExcelCustomIndexedColorTests {
     public void Content_safety_inspection_uses_the_workbook_palette_for_indexed_font_colors() {
         using var document = ExcelDocument.Create();
         var sheet = document.AddSheet("Palette");
-        sheet.Cell(1, 1).SetValue("Concealed text");
-        sheet.Cell(1, 1).SetColor(global::OfficeIMO.OfficeColor.Parse("112233"));
+        sheet.Cell(1, 1).Value("Concealed text");
+        sheet.Cell(1, 1).Color(global::OfficeIMO.OfficeColor.Parse("112233"));
         uint styleIndex = sheet.TryGetExistingCell(1, 1)!.StyleIndex!.Value;
         byte[] bytes = SdkPackageSnapshot.Edit(document.ToBytes(ExcelFileFormat.Xlsx), package => {
             var styles = package.WorkbookPart!.WorkbookStylesPart!.Stylesheet!;

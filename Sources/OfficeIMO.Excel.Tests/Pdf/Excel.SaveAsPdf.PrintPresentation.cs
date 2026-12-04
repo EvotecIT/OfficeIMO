@@ -22,8 +22,8 @@ public partial class Excel {
     public void SaveAsPdf_PrintsRuleBasedConditionalFills() {
         using ExcelDocument document = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ExcelPdfRuleConditionalFills.xlsx"));
         ExcelSheet sheet = document.AddSheet("Rota");
-        sheet.Cell(1, 1).SetValue("Maya"); sheet.Cell(1, 2).SetValue("D");
-        sheet.Cell(2, 1).SetValue("Leon"); sheet.Cell(2, 2).SetValue("R");
+        sheet.Cell(1, 1).Value("Maya"); sheet.Cell(1, 2).Value("D");
+        sheet.Cell(2, 1).Value("Leon"); sheet.Cell(2, 2).Value("R");
         sheet.Range("B1:B2").ConditionalFormat().Text(ExcelConditionalFormatType.ContainsText, "D",global::OfficeIMO.OfficeColor.Parse("DCFCE7"));
 
         PdfCore.PdfTableStyle style = ExportFlowTableStyle(document);
@@ -37,9 +37,9 @@ public partial class Excel {
     public void SaveAsPdf_PrintsPivotTablesWithTheirPivotStyle() {
         using ExcelDocument document = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ExcelPdfPivotStyle.xlsx"));
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Sales");
-        sheet.Cell(2, 1).SetValue("North"); sheet.Cell(2, 2).SetValue(10d);
-        sheet.Cell(3, 1).SetValue("South"); sheet.Cell(3, 2).SetValue(12d);
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Sales");
+        sheet.Cell(2, 1).Value("North"); sheet.Cell(2, 2).Value(10d);
+        sheet.Cell(3, 1).Value("South"); sheet.Cell(3, 2).Value(12d);
         sheet.AddPivotTable(sourceRange: "A1:B3", destinationCell: "D1", new ExcelPivotTableOptions { Name = "SalesPivot", RowFields = new[] { "Region" }, DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum, "Total Sales") }, PivotStyleName = "PivotStyleMedium9" });
 
         PdfCore.PdfTableStyle style = ExportFlowTableStyle(document);
@@ -56,9 +56,9 @@ public partial class Excel {
         byte[] bytes;
         using (ExcelDocument document = ExcelDocument.Create(path, new ExcelCreateOptions { FirstSheetName = "Report" })) {
             ExcelSheet sheet = document.Sheets[0];
-            sheet.Cell(1, 1).SetValue("Body");
+            sheet.Cell(1, 1).Value("Body");
             sheet.PageSetup.Header.Center.Text = "Scan&G";
-            sheet.PageSetup.Header.Center.SetImage(CreateMinimalRgbPng(), width: OfficeLength.Points(24), height: OfficeLength.Points(18));
+            sheet.PageSetup.Header.Center.Image(CreateMinimalRgbPng(), width: OfficeLength.Points(24), height: OfficeLength.Points(18));
             document.Save();
             bytes = document.ToPdf(new ExcelPdfExportOptions { IncludeSheetHeadings = false })
                 .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
@@ -78,11 +78,11 @@ public partial class Excel {
     public void SaveAsPdf_KeepsShortCategoryLabelsThatFitTheirSlots() {
         using ExcelDocument document = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ExcelPdfCategoryLabels.xlsx"));
         ExcelSheet sheet = document.AddSheet("Chart");
-        sheet.Cell(1, 1).SetValue("Region"); sheet.Cell(1, 2).SetValue("Revenue");
+        sheet.Cell(1, 1).Value("Region"); sheet.Cell(1, 2).Value("Revenue");
         string[] regions = { "North", "South", "East", "West" };
         for (int index = 0; index < regions.Length; index++) {
-            sheet.Cell(index + 2, 1).SetValue(regions[index]);
-            sheet.Cell(index + 2, 2).SetValue(100d + index * 10d);
+            sheet.Cell(index + 2, 1).Value(regions[index]);
+            sheet.Cell(index + 2, 2).Value(100d + index * 10d);
         }
 
         sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B5", new ExcelChartOptions { Row = 7, Column = 1, Width = OfficeLength.Pixels(300), Height = OfficeLength.Pixels(200), Title = "Revenue" });

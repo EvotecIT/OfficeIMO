@@ -21,7 +21,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
         inline.Append(inline.CreateElement(inline.NamespaceId, "t")).SetInnerText("middle");
         row.AddMarkupCell(markup).CompactBefore = 1;
         row.HasOrderedCells = false;
-        sheet.Cell(2, 3).SetValue("dirty");
+        sheet.Cell(2, 3).Value("dirty");
 
         var timings = new List<string>();
         document.Execution.OnTiming = (operation, _) => timings.Add(operation);
@@ -43,10 +43,10 @@ public sealed class ExcelOwnedCellRoundTripTests {
     public void SaveKeepsPhoneticCellDisplayAlongsidePendingEdits() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("東京");
+        sheet.Cell(1, 1).Value("東京");
         ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetWorksheetGridIncludingPendingCells()).Single();
         cell.Markup.SetBooleanAttribute("ph", true);
-        sheet.Cell(2, 1).SetValue("pending");
+        sheet.Cell(2, 1).Value("pending");
 
         using var stream = new MemoryStream();
         document.Save(stream);
@@ -65,7 +65,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         ExcelGridRow row = sheet.GetOrCreateSheetData().AppendRow();
-        sheet.Cell(1, 1).SetValue("held");
+        sheet.Cell(1, 1).Value("held");
         sheet.GroupRows(1, 1, collapsed: true);
         Assert.True(row.Hidden);
         Assert.Equal((byte)1, row.OutlineLevel);
@@ -80,9 +80,9 @@ public sealed class ExcelOwnedCellRoundTripTests {
     public void LargeTransactionSnapshotLimitAllowsSmallEdits() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue("before");
+        sheet.Cell(1, 1).Value("before");
 
-        sheet.ApplyTransactionalMutation(_ => sheet.Cell(1, 1).SetValue("after"), 1,
+        sheet.ApplyTransactionalMutation(_ => sheet.Cell(1, 1).Value("after"), 1,
             new ExcelMutationPlanOptions { MaximumSnapshotCharacters = long.MaxValue }, default);
         Assert.Equal("after", sheet.Cell(1, 1).GetValue<string>());
     }
@@ -92,8 +92,8 @@ public sealed class ExcelOwnedCellRoundTripTests {
         using var document = ExcelDocument.Create();
         ExcelSheet links = document.AddSheet("Links");
         ExcelSheet target = document.AddSheet("Target");
-        target.Cell(3, 2).SetValue("First");
-        target.Cell(8, 5).SetValue("Last");
+        target.Cell(3, 2).Value("First");
+        target.Cell(8, 5).Value("Last");
         links.SetInternalLink(1, 1, target, "D6", display: "inside");
 
         ExcelFeatureReport report = document.InspectFeatures();
@@ -109,9 +109,9 @@ public sealed class ExcelOwnedCellRoundTripTests {
     [Fact]
     public void WorkbookMergeRewritesReferencesAfterQuotedSheetNamesContainingDoubleQuotes() {
         using var source = ExcelDocument.Create();
-        source.AddSheet("A\"B").Cell(1, 1).SetValue(2);
-        source.AddSheet("Sheet1").Cell(1, 1).SetValue(3);
-        source.AddSheet("Report").Cell(1, 1).SetFormula("'A\"B'!A1+Sheet1!A1");
+        source.AddSheet("A\"B").Cell(1, 1).Value(2);
+        source.AddSheet("Sheet1").Cell(1, 1).Value(3);
+        source.AddSheet("Report").Cell(1, 1).Formula("'A\"B'!A1+Sheet1!A1");
         using var target = ExcelDocument.Create();
         target.AddSheet("Existing");
 
@@ -127,8 +127,8 @@ public sealed class ExcelOwnedCellRoundTripTests {
     public void SortingKeepsAnImportedValueElementAttribute() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 1).SetValue(20);
-        sheet.Cell(2, 1).SetValue(10);
+        sheet.Cell(1, 1).Value(20);
+        sheet.Cell(2, 1).Value(10);
         var value = ExcelWorksheetScan.Cells(sheet.GetWorksheetGridIncludingPendingCells())
             .Single(cell => cell.Reference == "A1").Markup.FirstChild;
         value.SetAttribute(OfficeXmlNamespaces.Xml, "space", "preserve");
@@ -151,7 +151,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
         row.RowIndex = 1;
         row.Markup.SetAttribute("ht", string.Empty);
         row.Markup.SetAttribute("outlineLevel", string.Empty);
-        sheet.Cell(1, 1).SetValue(10);
+        sheet.Cell(1, 1).Value(10);
         Assert.Null(row.Height);
         Assert.Null(row.OutlineLevel);
     }
@@ -229,14 +229,14 @@ public sealed class ExcelOwnedCellRoundTripTests {
     public void ColumnStyleIsInheritedFromTheMatchingDeclarationBlock() {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
-        sheet.Cell(1, 4).SetValue(5).SetBold();
+        sheet.Cell(1, 4).Value(5).Bold();
         uint boldStyle = sheet.Cell(1, 4).GetStyle().StyleIndex;
         var metadata = sheet.GetOrCreateSheetData().Metadata;
         var sheetData = metadata.Child(metadata.NamespaceId, "sheetData");
         AddColumnBlock(1, 0);
         AddColumnBlock(2, boldStyle);
 
-        sheet.Cell(2, 2).SetFormula("2+3");
+        sheet.Cell(2, 2).Formula("2+3");
 
         Assert.True(sheet.Cell(2, 2).GetStyle().Bold);
         Assert.Equal(boldStyle, sheet.Cell(2, 2).GetStyle().StyleIndex);
@@ -271,7 +271,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
     public void ArrayFormulaUpdatesTheExistingCellInAnUnorderedImportedRow() {
         using var input = new MemoryStream();
         using (var authored = ExcelDocument.Create()) {
-            authored.AddSheet("Data").Cell(1, 1).SetValue(1);
+            authored.AddSheet("Data").Cell(1, 1).Value(1);
             authored.Save(input);
         }
         using (var archive = new ZipArchive(input, ZipArchiveMode.Update, leaveOpen: true)) {

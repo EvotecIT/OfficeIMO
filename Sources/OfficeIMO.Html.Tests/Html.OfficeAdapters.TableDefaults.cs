@@ -152,8 +152,8 @@ public partial class HtmlOfficeAdapters {
         } else {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");
-            sheet.Cell(1, 1).SetValue("Qty");
-            sheet.Cell(2, 1).SetValue(12);
+            sheet.Cell(1, 1).Value("Qty");
+            sheet.Cell(2, 1).Value(12);
             plain = document.ToHtml();
             styled = document.ToHtml(ExcelHtmlExportOptions.CreateSemanticTablesProfile());
         }

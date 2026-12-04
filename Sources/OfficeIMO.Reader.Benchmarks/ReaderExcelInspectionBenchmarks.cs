@@ -49,23 +49,23 @@ public class ReaderExcelInspectionBenchmarks {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         string[] headers = { "Id", "Name", "Share", "Amount", "Date", "Ratio", "Code" };
-        for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).SetValue(headers[column]);
+        for (int column = 0; column < headers.Length; column++) sheet.Cell(1, column + 1).Value(headers[column]);
         var start = new DateTime(2020, 1, 1);
         for (int row = 2; row <= rows + 1; row++) {
             int item = row - 1;
-            sheet.Cell(row, 1).SetValue(item);
-            sheet.Cell(row, 2).SetValue("Item " + item);
-            sheet.Cell(row, 3).SetValue(item % 1000 / 1000d);
-            sheet.Cell(row, 4).SetValue(item * 12.5m);
-            sheet.Cell(row, 5).SetValue(start.AddDays(item % 3650));
-            sheet.Cell(row, 6).SetValue(item * 1234.5678d);
-            sheet.Cell(row, 7).SetValue("C" + item);
+            sheet.Cell(row, 1).Value(item);
+            sheet.Cell(row, 2).Value("Item " + item);
+            sheet.Cell(row, 3).Value(item % 1000 / 1000d);
+            sheet.Cell(row, 4).Value(item * 12.5m);
+            sheet.Cell(row, 5).Value(start.AddDays(item % 3650));
+            sheet.Cell(row, 6).Value(item * 1234.5678d);
+            sheet.Cell(row, 7).Value("C" + item);
         }
-        sheet.Range(2, 3, rows + 1, 3).SetNumberFormat("0.00%");
-        sheet.Range(2, 5, rows + 1, 5).SetNumberFormat("yyyy-mm-dd");
+        sheet.Range(2, 3, rows + 1, 3).NumberFormat("0.00%");
+        sheet.Range(2, 5, rows + 1, 5).NumberFormat("yyyy-mm-dd");
         ExcelSheet notes = document.AddSheet("Notes");
-        notes.Cell(1, 1).SetValue("Note");
-        notes.Cell(2, 1).SetValue("Reviewed");
+        notes.Cell(1, 1).Value("Note");
+        notes.Cell(2, 1).Value("Reviewed");
         return document.ToBytes();
     }
 }

@@ -16,9 +16,9 @@ namespace OfficeIMO.Tests {
             using (var created = ExcelDocument.Create(stream)) {
                 ExcelSheet source = created.AddSheet("Data");
                 for (int row = 1; row <= 40; row++) {
-                    source.Cell(row, 1).SetValue(row);
-                    source.Cell(row, 2).SetFormula("A" + row + "*2");
-                    source.Cell(row, 3).SetValue("Text");
+                    source.Cell(row, 1).Value(row);
+                    source.Cell(row, 2).Formula("A" + row + "*2");
+                    source.Cell(row, 3).Value("Text");
                 }
                 created.Save(stream);
             }
