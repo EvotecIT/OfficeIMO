@@ -38,6 +38,20 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_ReportsOnlyOmissionsInsideThePrintArea() {
+        using var document = CreateOmissionProbeWorkbook(sheet => {
+            sheet.AddSparklines("A1:C1", "D1");
+            sheet.AddSparklines("A1:C1", "F5");
+            sheet.PageSetup.PrintArea = "A1:D2";
+        });
+
+        OfficeConversionReport report = ConvertOmissionProbe(document);
+
+        // The sparkline at F5 is outside the print area, so it was never part of the export.
+        Assert.StartsWith("1 ", Assert.Single(report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.SparklinesOmitted).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SaveAsPdf_ReportsInCellPicturesAsOmitted() {
         using var document = CreateOmissionProbeWorkbook(sheet => sheet.SetInCellImage(2, 2, OmissionProbePng, altText: "Badge"));
 
