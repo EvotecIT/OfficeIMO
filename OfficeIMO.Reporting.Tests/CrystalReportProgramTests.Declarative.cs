@@ -292,24 +292,28 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
-    public void NativeDateAliasDoesNotQualifyDateValuedConditionals() {
-        byte[] date = Record(0x0073, Record(0x0072, Record(0x0071, Name("Date"), [(byte)CrystalSavedFieldType.DateTime])));
-        byte[] alias = Calculated("As of", "{Items.Date}", CrystalSavedFieldType.DateTime, false, true,
-            [Reference("Items.Date", 0, 2)]);
-        var supported = Compile(DeclarativeDefinition(extraFormulas: alias, extraFields: date), promptLength: 16);
+    public void NativeDateTimeAliasAndConditionalPreserveTheSelectedTime() {
+        byte[] dates = [.. Field("Start", CrystalSavedFieldType.DateTime), .. Field("End", CrystalSavedFieldType.DateTime)];
+        byte[] formulas = [
+            .. Calculated("As of", "{Items.Start}", CrystalSavedFieldType.DateTime, false, true,
+                [Reference("Items.Start", 0, 2)]),
+            .. Calculated("Pick date", "If {Items.Label} = 'A' Then {@As of} Else {Items.End}", CrystalSavedFieldType.DateTime, true, true,
+                [Reference("Items.Label", 0, 1), Reference("@As of", 1, 7), Reference("Items.End", 0, 3)])
+        ];
+        var supported = Compile(DeclarativeDefinition(extraFormulas: formulas, extraFields: dates), promptLength: 16);
         using var rows = new DataTable();
-        rows.Columns.Add("Items.Date", typeof(DateTime));
-        var dateValue = new DateTime(2026, 12, 4, 9, 15, 0);
+        rows.Columns.Add("Items.Label", typeof(string));
+        rows.Columns.Add("Items.Start", typeof(DateTime));
+        rows.Columns.Add("Items.End", typeof(DateTime));
+        var start = new DateTime(2026, 12, 4, 9, 15, 0);
+        var end = new DateTime(2026, 12, 8, 17, 30, 0);
         var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
-        Assert.Equal(dateValue, supported.ComputedFields[7].Expression!.Evaluate(scope.Child(null, [rows.Rows.Add(dateValue)]), default));
-        byte[] conditional = Calculated("Conditional date", "If {Items.Label} = 'A' Then {Items.Date} Else {Items.Date}",
-            CrystalSavedFieldType.DateTime, false, true, [Reference("Items.Label", 0, 1), Reference("Items.Date", 0, 2)]);
 
-        var error = Assert.Throws<ReportException>(() => Compile(
-            DeclarativeDefinition(extraFormulas: conditional, extraFields: date), promptLength: 16));
-        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
-        Assert.Equal("Conditional date", error.Location);
-        Assert.Contains("result type", error.Message);
+        var first = scope.Child(null, [rows.Rows.Add("A", start, DBNull.Value)]);
+        var second = scope.Child(null, [rows.Rows.Add("B", DBNull.Value, end)]);
+        Assert.Equal(start, supported.ComputedFields[7].Expression!.Evaluate(first, default));
+        Assert.Equal(start, supported.ComputedFields[8].Expression!.Evaluate(first, default));
+        Assert.Equal(end, supported.ComputedFields[8].Expression!.Evaluate(second, default));
     }
 
     [Fact]
@@ -401,14 +405,15 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] Calculated(string name, string expression, CrystalSavedFieldType type, bool hasFormula, bool hasField,
         byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false, bool printPhase = false,
-        int? textBytes = null) {
-        int width = longText ? 255 : type == CrystalSavedFieldType.String ? 20 : 8;
+        int? textBytes = null, bool currentDate = false) {
+        int width = longText ? 255 : type == CrystalSavedFieldType.String ? 20 : type == CrystalSavedFieldType.Date ? 4 : 8;
         int size = textBytes ?? (longText ? 0x1fffe : type == CrystalSavedFieldType.String ? 2 * width : width);
         var flags = new byte[19];
         if (hasField) flags[2] = 1;
         if (hasFormula) flags[10] = 1;
         if (printCounter) flags[6] = flags[12] = 1;
         if (printPhase) flags[6] = 1;
+        if (currentDate) flags[8] = 1;
         if (fieldEvaluation) flags[16] = 1;
         return Record(0x0077, Record(0x0076,
             Record(0x0071, Name(name), [(byte)type], Word(width), Dword(1), [0], Dword(size)),

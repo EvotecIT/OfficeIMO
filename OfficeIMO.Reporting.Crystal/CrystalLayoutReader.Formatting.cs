@@ -127,7 +127,14 @@ internal sealed partial class CrystalLayoutReader {
         }
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
-        if (type == CrystalSavedFieldType.DateTime) {
+        if (type == CrystalSavedFieldType.Date) {
+            var format = date.ReadRecord(0x00f2, Schema);
+            Require(format.Matches([1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
+                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified Date style");
+            ReadUnsetReferences(date, 15);
+            Require(date.Remaining == 0, "Additional Date options");
+            numberFormat = "d";
+        } else if (type == CrystalSavedFieldType.DateTime) {
             var format = date.ReadRecord(0x00f2, Schema);
             Require(explicitFormat == "d"
                 ? format.Matches([2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
@@ -140,8 +147,9 @@ internal sealed partial class CrystalLayoutReader {
         }
         records.ReadRecord(0x00f7, Schema);
         var dateTime = records.ReadRecord(0x00f5, Schema);
-        if (type == CrystalSavedFieldType.DateTime && explicitFormat is null) {
-            Require(dateTime.ReadRecord(0x00f4, Schema).Matches([2, 0, 0, 0, 3, 32, 32, 0]), "Combined date and time");
+        if (type == CrystalSavedFieldType.Date || (type == CrystalSavedFieldType.DateTime && explicitFormat is null)) {
+            byte order = type == CrystalSavedFieldType.Date ? (byte)0 : (byte)2;
+            Require(dateTime.ReadRecord(0x00f4, Schema).Matches([order, 0, 0, 0, 3, 32, 32, 0]), "Combined date and time");
             ReadUnsetReferences(dateTime, 2);
             Require(dateTime.Remaining == 0, "Additional date or time options");
         }

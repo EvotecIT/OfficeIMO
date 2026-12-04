@@ -7,7 +7,7 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Evaluates bound scalar Crystal formulas without mutable report state.</summary>
-internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativeFormula.Operand result) : ReportExpression(source) {
+internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDeclarativeFormula.Operand result) : ReportExpression(source) {
     internal const int MaximumEvaluationDepth = 64;
 
     [Flags]
@@ -25,7 +25,8 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
     internal bool RequiresPageCount => (PageUsage & PageFields.Total) != 0;
 
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,
-        Func<string, bool, Operand> resolve) => new(source, new Parser(name, source, resolve).Compile(type));
+        Func<string, bool, Operand> resolve, bool declaresCurrentDate = false) =>
+        new(source, new Parser(name, source, resolve).Compile(type, declaresCurrentDate));
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -33,22 +34,25 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
         return result.Value(scope, cancellationToken);
     }
 
-    private sealed class Parser {
+    private sealed partial class Parser {
         private readonly string _name;
         private readonly CrystalFormulaTokens _tokens;
         private readonly Func<string, bool, Operand> _resolve;
+        private readonly List<Token> _lookahead = new();
+        private int _tokenIndex;
         private Token _current;
 
         internal Parser(string name, string source, Func<string, bool, Operand> resolve) {
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name);
             _resolve = resolve;
-            _current = _tokens.Read();
+            _current = TokenAt(0);
         }
 
-        internal Operand Compile(CrystalSavedFieldType type) {
+        internal Operand Compile(CrystalSavedFieldType type, bool declaresCurrentDate) {
             var value = ReadValue(0);
             Require(value.Type == type && _current.Kind == TokenKind.End, "The formula result or trailing syntax is unsupported.");
+            Require(declaresCurrentDate == _usesCurrentDate, "The CurrentDate operand differs from the native formula attributes.");
             Require(value.Depth <= MaximumEvaluationDepth, "The formula exceeds the evaluation depth limit.");
             return value;
         }
@@ -107,6 +111,9 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
         private Operand ReadPrimary(int depth) {
             if (Take(TokenKind.Word, "Switch")) return ReadSwitch(depth);
             if (Take(TokenKind.Word, "If")) return ReadIf(depth);
+            if (Take(TokenKind.Word, "DateDiff")) return ReadDateDifference(depth);
+            if (Take(TokenKind.Word, "Date")) return ReadDateLiteral();
+            if (Take(TokenKind.Word, "CurrentDate")) return ReadCurrentDate();
             if (_current.Kind == TokenKind.Field) return ReadReference();
             if (Take(TokenKind.Symbol, "(")) {
                 var grouped = ReadValue(depth + 1);
@@ -239,23 +246,35 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
 
         private Condition ReadComparison(int depth) {
             Require(depth < 16, "The formula exceeds the conditional nesting limit.");
-            if (Take(TokenKind.Symbol, "(")) {
+            if (_current is { Kind: TokenKind.Symbol, Text: "(" } && !StartsGroupedOperand()) {
+                Advance();
                 var grouped = ReadCondition(depth + 1);
                 Expect(TokenKind.Symbol, ")");
                 return grouped;
             }
-            var left = ReadReference();
+            var left = ReadValue(depth);
             string operation = Read(TokenKind.Symbol);
-            Require(left.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number,
-                "A comparison requires a text or numeric operand.");
-            Require(operation is "=" or "<>" || (left.Type == CrystalSavedFieldType.Number && operation is ("<" or "<=" or ">" or ">=")),
+            Require(left.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number || IsDateType(left.Type),
+                "A comparison requires a text, numeric or date operand.");
+            Require(operation is "=" or "<>" || (left.Type != CrystalSavedFieldType.String && operation is ("<" or "<=" or ">" or ">=")),
                 "The comparison operator is unsupported for this operand type.");
-            var right = _current.Kind == TokenKind.Field ? ReadReference() : left.Type == CrystalSavedFieldType.String
-                ? Constant(CrystalSavedFieldType.String, Read(TokenKind.String)) : ReadNumberLiteral();
+            var right = ReadValue(depth);
             Require(left.Type == right.Type, "The comparison operands have different types.");
             return new Condition(left.RequiresDetailRows || right.RequiresDetailRows,
                 (scope, token) => EvaluateComparison(left, right, operation, scope, token), Math.Max(left.Depth, right.Depth),
                 left.PageUsage | right.PageUsage);
+        }
+
+        private bool StartsGroupedOperand() {
+            int level = 1;
+            for (int index = _tokenIndex + 1; ; index++) {
+                var token = TokenAt(index);
+                if (token.Kind == TokenKind.End) return false;
+                if (token is { Kind: TokenKind.Symbol, Text: "(" }) level++;
+                if (token is { Kind: TokenKind.Symbol, Text: ")" } && --level == 0) {
+                    return TokenAt(index + 1) is { Kind: TokenKind.Symbol, Text: "=" or "<>" or "<" or "<=" or ">" or ">=" or "+" or "-" };
+                }
+            }
         }
 
         private Operand ReadNumberLiteral() {
@@ -263,7 +282,7 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
             if (!negative) Take(TokenKind.Symbol, "+");
             var token = _current;
             Require(token.Kind is TokenKind.Integer or TokenKind.Decimal, "The formula contains an unexpected operand.");
-            _current = _tokens.Read();
+            Advance();
             string digits = negative ? "-" + token.Text : token.Text;
             if (token.Kind == TokenKind.Integer && int.TryParse(digits, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int integer)) {
                 return IntegerConstant(integer);
@@ -310,7 +329,7 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
         private string Read(TokenKind kind) {
             Require(_current.Kind == kind, "The formula contains an unexpected operand.");
             string text = _current.Text;
-            _current = _tokens.Read();
+            Advance();
             return text;
         }
 
@@ -319,8 +338,15 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
 
         private bool Take(TokenKind kind, string text) {
             if (_current.Kind != kind || !string.Equals(_current.Text, text, StringComparison.OrdinalIgnoreCase)) return false;
-            _current = _tokens.Read();
+            Advance();
             return true;
+        }
+
+        private void Advance() => _current = TokenAt(++_tokenIndex);
+
+        private Token TokenAt(int index) {
+            if (index == _lookahead.Count) _lookahead.Add(_tokens.Read());
+            return _lookahead[index];
         }
 
         private void Require(bool accepted, string message) {
@@ -341,10 +367,10 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
         return operation switch {
             "=" => Equals(left, right),
             "<>" => !Equals(left, right),
-            "<" => (double)left < (double)right,
-            "<=" => (double)left <= (double)right,
-            ">" => (double)left > (double)right,
-            ">=" => (double)left >= (double)right,
+            "<" => ((IComparable)left).CompareTo(right) < 0,
+            "<=" => ((IComparable)left).CompareTo(right) <= 0,
+            ">" => ((IComparable)left).CompareTo(right) > 0,
+            ">=" => ((IComparable)left).CompareTo(right) >= 0,
             _ => throw new InvalidOperationException("The compiled Crystal comparison has an unknown operator.")
         };
     }

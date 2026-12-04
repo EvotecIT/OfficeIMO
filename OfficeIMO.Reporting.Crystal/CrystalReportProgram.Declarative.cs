@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
     private sealed record DeclarativeSource(string Name, string Source, CrystalSavedFieldType Type,
-        (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase);
+        (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase, bool UsesCurrentDate);
 
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private string? _printCounterVariable;
@@ -36,15 +36,17 @@ internal sealed partial class CrystalReportProgram {
         }
         declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
             || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
-            || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText");
+            || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText")
+            || IsWord(first, "DateDiff") || IsWord(first, "Date") || IsWord(first, "CurrentDate");
         if (alias || declarativeValue) {
             var type = ReadDeclarativeType(metadata);
-            Require(alias || type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number, "Declarative formula result type");
-            Require(ReadDeclarativeAttributes(formula, alias, out bool usesPrintPhase), "Declarative formula attributes");
+            bool dateParameterAlias = alias && type == CrystalSavedFieldType.Date && references.Length == 1 && references[0].Pool == 5;
+            Require(ReadDeclarativeAttributes(formula, alias && !dateParameterAlias, type == CrystalSavedFieldType.Date,
+                out bool usesPrintPhase, out bool usesCurrentDate), "Declarative formula attributes");
             string? unlistedAlias = alias && references.Length == 0 &&
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)
                 ? first.Text : null;
-            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias, usesPrintPhase));
+            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias, usesPrintPhase, usesCurrentDate));
             return true;
         }
 
@@ -71,14 +73,19 @@ internal sealed partial class CrystalReportProgram {
         return false;
     }
 
-    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, out bool usesPrintPhase) {
-        usesPrintPhase = false;
+    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, bool returnsDate,
+        out bool usesPrintPhase, out bool usesCurrentDate) {
+        usesPrintPhase = usesCurrentDate = false;
         if (!formula.Consume([0, 0])) return false;
         int field = formula.ReadNarrow();
         if (field is not (0 or 1) || (alias && field != 1) || !formula.Consume([0, 0, 0])) return false;
         int printPhase = formula.ReadNarrow();
-        if (printPhase is not (0 or 1) || !formula.Consume([0, 0, 0])) return false;
+        if (printPhase is not (0 or 1) || formula.ReadNarrow() != 0) return false;
+        int currentDate = formula.ReadNarrow();
+        if (currentDate is not (0 or 1) || (currentDate == 1 && (!returnsDate || printPhase == 1 || alias))
+            || formula.ReadNarrow() != 0) return false;
         usesPrintPhase = printPhase == 1;
+        usesCurrentDate = currentDate == 1;
         int dependency = formula.ReadNarrow();
         if (dependency is not (0 or 1) || !formula.Consume([0, 0, 0, 0, 0])) return false;
         int fieldEvaluation = formula.ReadNarrow();
@@ -100,6 +107,7 @@ internal sealed partial class CrystalReportProgram {
         int bytes = metadata.ReadInt32();
         Require(metadata.Remaining == 0 && (type switch {
             CrystalSavedFieldType.String => IsTextFormulaWidth(width, bytes, stringLength),
+            CrystalSavedFieldType.Date => width == 4 && bytes == 4,
             CrystalSavedFieldType.Number or CrystalSavedFieldType.DateTime => width == 8 && bytes == 8,
             _ => false
         }), "Declarative formula value width");
@@ -166,7 +174,7 @@ internal sealed partial class CrystalReportProgram {
                 operand = DeclarativeOperand(reference, Bind);
                 operands.Add(symbol, operand);
                 return operand;
-            });
+            }, pending.UsesCurrentDate);
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
             Require(expression.DependsOnPage == pending.UsesPrintPhase && (!expression.DependsOnPage || !expression.RequiresDetailRows),
                 "Declarative formula print scope");
@@ -228,6 +236,10 @@ internal sealed partial class CrystalReportProgram {
                 Require((uint)reference.Index < (uint)_parameters.Count, "Unresolved declarative parameter");
                 var parameter = _parameters[reference.Index];
                 Require(reference.Name == "?" + parameter.Name, "Conflicting declarative parameter name");
+                if (parameter.ValueType == typeof(DateTime)) {
+                    return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Date, false,
+                        (scope, _) => scope.Parameter<DateTime>(parameter.Name).Date);
+                }
                 return parameter.ValueType == typeof(double)
                     ? new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => scope.Parameter<double>(parameter.Name))
                     : new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, false, (scope, _) => scope.Parameter<string>(parameter.Name));

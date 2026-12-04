@@ -15,10 +15,12 @@ internal static class CrystalParameterReader {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
+        bool isDate = type == (int)CrystalSavedFieldType.Date;
         Require(name.Length != 0 && name[0] != '@', "Non-report parameter");
         Require(type switch {
             6 => metadata.Matches([0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
             11 => metadata.Matches([0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]),
+            9 when !allowLinkedProfile => metadata.Matches([0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 4]),
             _ => false
         }, "Parameter value type");
 
@@ -48,13 +50,15 @@ internal static class CrystalParameterReader {
         }
         Require(record.ReadUInt16() == 0, "Parameter range choice");
 
-        Require(type == 6
-            ? record.Consume([71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0])
-            : record.Consume([64, 239, 255, 192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "Parameter limits");
+        Require(record.Consume(type switch {
+            6 => [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
+            9 => new byte[16],
+            _ => [64, 239, 255, 192, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        }), "Parameter limits");
         Require(record.Consume([0, 0, 0, 1, 0]), "Parameter discrete settings");
         for (int i = 0; i < 16; i++) Require(record.ReadUInt16() == 0xffff, "Parameter range or default");
         int commandBinding = record.ReadNarrow();
-        bool rootCommand = type == 6 && lookup.Length == 0 && name.EndsWith("@", StringComparison.Ordinal);
+        bool rootCommand = lookup.Length == 0 && (isDate || (type == 6 && name.EndsWith("@", StringComparison.Ordinal)));
         bool linkedCommand = allowLinkedProfile && (name.EndsWith("@", StringComparison.Ordinal) || (detailChild && type == 6));
         Require((commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
             && record.Consume([0, 0, 0])
@@ -81,9 +85,11 @@ internal static class CrystalParameterReader {
             && Guid.TryParseExact(promptGroup.Substring(prefix.Length), "B", out _)
             && record.Matches([0, 0, 0, 0]), "Parameter prompt group or optional behavior");
         usesCommandBinding = commandBinding == 2;
-        return (identifier, type == 6
-            ? new ReportParameter(name, typeof(double), minimum: -float.MaxValue, maximum: float.MaxValue, choices: labeledChoices)
-            : new ReportParameter(name, typeof(string), maxLength: 65534));
+        return (identifier, type switch {
+            6 => new ReportParameter(name, typeof(double), minimum: -float.MaxValue, maximum: float.MaxValue, choices: labeledChoices),
+            9 => new ReportParameter(name, typeof(DateTime)),
+            _ => new ReportParameter(name, typeof(string), maxLength: 65534)
+        });
     }
 
     internal static void ReadPromptDirectory(CrystalRecordReader record, long promptStreamLength) {
