@@ -49,6 +49,37 @@ public sealed class ExcelRepeatedMetadataSaveTests {
         }
     }
 
+    [Fact]
+    public void Save_adds_core_properties_when_an_unrelated_part_already_has_the_default_name() {
+        // Some producers write docProps/core.xml without relating it from _rels/.rels.
+        byte[] source;
+        using (var created = ExcelDocument.Create()) {
+            created.AddSheet("Data").Cell(1, 1).SetValue(7);
+            source = created.ToBytes();
+        }
+        source = PackageEntries.RewriteXml(source, "_rels/.rels", root => root.Elements()
+            .Where(element => (string?)element.Attribute("Type") == CoreRelationshipType).Remove());
+        byte[] orphan = PackageEntries.ReadBytes(source, "docProps/core.xml");
+
+        byte[] saved;
+        using (var document = ExcelDocument.Load(new MemoryStream(source))) {
+            document["Data"].Cell(2, 1).SetValue(8);
+            using var output = new MemoryStream();
+            document.Save(output);
+            saved = output.ToArray();
+        }
+
+        Assert.Equal(orphan, PackageEntries.ReadBytes(saved, "docProps/core.xml"));
+        XNamespace relationships = "http://schemas.openxmlformats.org/package/2006/relationships";
+        XElement core = Assert.Single(PackageEntries.ReadXml(saved, "_rels/.rels").Root!.Elements(relationships + "Relationship"),
+            element => (string?)element.Attribute("Type") == CoreRelationshipType);
+        string corePart = (string)core.Attribute("Target")!;
+        Assert.NotEqual("docProps/core.xml", corePart.TrimStart('/'));
+        Assert.Contains("modified", PackageEntries.ReadText(saved, corePart.TrimStart('/')), StringComparison.Ordinal);
+        using var reopened = ExcelDocument.Load(new MemoryStream(saved));
+        Assert.Equal(8, reopened["Data"].Cell(2, 1).GetValue<int>());
+    }
+
     private static void AssertRepeatedMetadataPackage(string path, int expectedCellValue) {
         using (var archive = ZipFile.OpenRead(path)) {
             Assert.Single(archive.Entries, entry => entry.FullName == "docProps/core.xml");
