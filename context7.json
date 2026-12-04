@@ -5,7 +5,7 @@
   "excludeFolders": [
     "Artefacts",
     "Assets",
-    "Benchmarks",
+    "Sources/Benchmarks",
     "Build",
     "Website/themes",
     "Website/static"

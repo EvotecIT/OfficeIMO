@@ -23,7 +23,7 @@
     ],
     "outputs": [
       {
-        "path": "SPONSORS.md",
+        "path": "Docs/SPONSORS.md",
         "blockId": "sponsors",
         "layout": "Full",
         "title": "OfficeIMO Sponsors",
@@ -41,7 +41,7 @@
         "missingBlockBehavior": "Fail",
         "avatarSize": 48,
         "maxEntries": 12,
-        "moreLink": "SPONSORS.md"
+        "moreLink": "Docs/SPONSORS.md"
       }
     ]
   }

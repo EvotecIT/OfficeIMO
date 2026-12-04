@@ -1,0 +1,10 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.Access.Tests\\OfficeIMO.Access.Tests.csproj",
+      "Sources\\OfficeIMO.Access\\OfficeIMO.Access.csproj",
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj"
+    ]
+  }
+}

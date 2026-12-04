@@ -93,7 +93,7 @@
     <File Path="Docs/Examples/ExamplesAddingTablesWithStylesAndBorders/README.MD" />
   </Folder>
   <Folder Name="/Examples/">
-    <Project Path="Examples/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj" />
+    <Project Path="Sources/OfficeIMO.AI.Example/OfficeIMO.AI.Example.csproj" />
   </Folder>
   <Folder Name="/Libraries/">
     <Project Path="Sources/OfficeIMO.Html.AngleSharp/OfficeIMO.Html.AngleSharp.csproj" />
@@ -107,8 +107,7 @@
     <File Path=".editorconfig" />
     <File Path=".gitattributes" />
     <File Path=".gitignore" />
-    <File Path="azure-pipelines.yml" />
-    <File Path="CodeCoverage.runsettings" />
+    <File Path="Build/CodeCoverage.runsettings" />
     <File Path="Directory.Build.props" />
     <File Path="MIGRATION.md" />
     <File Path="README.md" />

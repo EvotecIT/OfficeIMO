@@ -1,0 +1,40 @@
+{
+  "solution": {
+    "path": "../../OfficeIMO.slnx",
+    "projects": [
+      "Sources\\OfficeIMO.ChartForgeX.Markdown.Tests\\OfficeIMO.ChartForgeX.Markdown.Tests.csproj",
+      "Sources\\OfficeIMO.ChartForgeX.Markdown\\OfficeIMO.ChartForgeX.Markdown.csproj",
+      "Sources\\OfficeIMO.ChartForgeX.Tests\\OfficeIMO.ChartForgeX.Tests.csproj",
+      "Sources\\OfficeIMO.ChartForgeX\\OfficeIMO.ChartForgeX.csproj",
+      "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
+      "Sources\\OfficeIMO.Drawing.CodeGlyphX.Tests\\OfficeIMO.Drawing.CodeGlyphX.Tests.csproj",
+      "Sources\\OfficeIMO.Drawing.CodeGlyphX\\OfficeIMO.Drawing.CodeGlyphX.csproj",
+      "Sources\\OfficeIMO.Drawing.HarfBuzz.Tests\\OfficeIMO.Drawing.HarfBuzz.Tests.csproj",
+      "Sources\\OfficeIMO.Drawing.HarfBuzz\\OfficeIMO.Drawing.HarfBuzz.csproj",
+      "Sources\\OfficeIMO.Drawing.Tests\\OfficeIMO.Drawing.Tests.csproj",
+      "Sources\\OfficeIMO.Excel.CodeGlyphX\\OfficeIMO.Excel.CodeGlyphX.csproj",
+      "Sources\\OfficeIMO.Excel.Pdf\\OfficeIMO.Excel.Pdf.csproj",
+      "Sources\\OfficeIMO.Excel\\OfficeIMO.Excel.csproj",
+      "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
+      "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",
+      "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
+      "Sources\\OfficeIMO.Markdown.Html\\OfficeIMO.Markdown.Html.csproj",
+      "Sources\\OfficeIMO.Markdown.Pdf\\OfficeIMO.Markdown.Pdf.csproj",
+      "Sources\\OfficeIMO.Markdown\\OfficeIMO.Markdown.csproj",
+      "Sources\\OfficeIMO.MarkdownRenderer\\OfficeIMO.MarkdownRenderer.csproj",
+      "Sources\\OfficeIMO.Markup.PowerPoint\\OfficeIMO.Markup.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Markup.Word\\OfficeIMO.Markup.Word.csproj",
+      "Sources\\OfficeIMO.Markup\\OfficeIMO.Markup.csproj",
+      "Sources\\OfficeIMO.Pdf.CodeGlyphX\\OfficeIMO.Pdf.CodeGlyphX.csproj",
+      "Sources\\OfficeIMO.Pdf\\OfficeIMO.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint.CodeGlyphX\\OfficeIMO.PowerPoint.CodeGlyphX.csproj",
+      "Sources\\OfficeIMO.PowerPoint.Pdf\\OfficeIMO.PowerPoint.Pdf.csproj",
+      "Sources\\OfficeIMO.PowerPoint\\OfficeIMO.PowerPoint.csproj",
+      "Sources\\OfficeIMO.Visio\\OfficeIMO.Visio.csproj",
+      "Sources\\OfficeIMO.Word.CodeGlyphX\\OfficeIMO.Word.CodeGlyphX.csproj",
+      "Sources\\OfficeIMO.Word.Markdown\\OfficeIMO.Word.Markdown.csproj",
+      "Sources\\OfficeIMO.Word.Pdf\\OfficeIMO.Word.Pdf.csproj",
+      "Sources\\OfficeIMO.Word\\OfficeIMO.Word.csproj"
+    ]
+  }
+}
