@@ -3,8 +3,8 @@ using OfficeIMO.Excel;
 
 namespace OfficeIMO.Reporting.Excel;
 
-/// <summary>Projects prepared report datasets into an Excel workbook.</summary>
-public static class ReportExcelExtensions {
+/// <summary>Exports prepared report data and pages to Excel workbooks.</summary>
+public static partial class ReportExcelExtensions {
     /// <summary>Writes the prepared workbook to a file and replaces an existing destination only after a successful export.</summary>
     public static void SaveAsTabularXlsx(this ReportResult report, string path, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
@@ -40,13 +40,18 @@ public static class ReportExcelExtensions {
             cancellationToken.ThrowIfCancellationRequested();
             for (int column = 0; column < table.Columns.Count; column++) {
                 object value = row[column];
-                if (CoerceValueHelper.TryGetWideNumberText(value, out _)
-                    || value is double d && (double.IsInfinity(d) || double.IsNaN(d))
-                    || value is float f && (float.IsInfinity(f) || float.IsNaN(f))) {
-                    throw new ReportException("REPORT_XLSX_NUMBER", $"{table.TableName}.{table.Columns[column].ColumnName}",
-                        "The value cannot be emitted as an Excel numeric cell without changing its type or precision.");
+                if (!CanWriteExcelNumber(value)) {
+                    throw UnrepresentableExcelNumber($"{table.TableName}.{table.Columns[column].ColumnName}");
                 }
             }
         }
     }
+
+    private static bool CanWriteExcelNumber(object value) =>
+        !CoerceValueHelper.TryGetWideNumberText(value, out _)
+        && (value is not double d || (!double.IsInfinity(d) && !double.IsNaN(d)))
+        && (value is not float f || (!float.IsInfinity(f) && !float.IsNaN(f)));
+
+    private static ReportException UnrepresentableExcelNumber(string location) =>
+        new("REPORT_XLSX_NUMBER", location, "The value cannot be emitted as an Excel numeric cell without changing its type or precision.");
 }

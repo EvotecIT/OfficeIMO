@@ -1,0 +1,97 @@
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Excel;
+
+internal static class ReportExcelPaintOrder {
+    internal static void Validate(ReportPage page, string location, CancellationToken token) {
+        int firstDrawing = 0;
+        while (firstDrawing < page.Items.Count && page.Items[firstDrawing] is PlacedReportText) firstDrawing++;
+        if (firstDrawing == page.Items.Count) return;
+
+        var textRegions = new List<TextRegion>();
+        for (int i = firstDrawing + 1; i < page.Items.Count; i++) {
+            token.ThrowIfCancellationRequested();
+            if (page.Items[i] is not PlacedReportText text) continue;
+            if (text.Value.Length == 0 && text.Appearance is { BackgroundRgb: null, Frame: false, Shadow: false }
+                && text.Decoration is { Top: ReportLineStyle.None, Bottom: ReportLineStyle.None }) continue;
+
+            var original = PaintBounds.From(text.Rectangle);
+            var worksheet = PaintBounds.From(ReportExcelPageGrid.Snap(text.Rectangle));
+            textRegions.Add(new TextRegion(i, PaintBounds.Union(original, worksheet)));
+        }
+        if (textRegions.Count == 0) return;
+
+        var index = new TextRegionNode(textRegions, 0, textRegions.Count);
+        for (int i = firstDrawing; i < textRegions[textRegions.Count - 1].ItemIndex; i++) {
+            token.ThrowIfCancellationRequested();
+            PaintBounds bounds;
+            switch (page.Items[i]) {
+                case PlacedReportRule rule:
+                    bounds = PaintBounds.From(rule.Rectangle, rule.Thickness / 2);
+                    break;
+                case PlacedReportImage image:
+                    bounds = PaintBounds.From(image.Rectangle);
+                    break;
+                default:
+                    continue;
+            }
+            if (index.IntersectsLaterText(textRegions, bounds, i)) {
+                throw ReportExcelExtensions.LayoutError(location,
+                    "A floating drawing would cover a textbox that is painted in front of it in the report.");
+            }
+        }
+    }
+
+    private readonly record struct TextRegion(int ItemIndex, PaintBounds Bounds);
+
+    // Consecutive text items in the page are usually in the same or neighboring bands.
+    // Bounding those batches also avoids testing every preceding drawing against every later textbox.
+    private sealed class TextRegionNode {
+        private readonly int _start;
+        private readonly int _end;
+        private readonly PaintBounds _bounds;
+        private readonly TextRegionNode? _first;
+        private readonly TextRegionNode? _second;
+
+        internal TextRegionNode(IReadOnlyList<TextRegion> regions, int start, int end) {
+            _start = start;
+            _end = end;
+            if (end - start <= 16) {
+                _bounds = regions[start].Bounds;
+                for (int i = start + 1; i < end; i++) _bounds = PaintBounds.Union(_bounds, regions[i].Bounds);
+            } else {
+                int middle = start + (end - start) / 2;
+                _first = new TextRegionNode(regions, start, middle);
+                _second = new TextRegionNode(regions, middle, end);
+                _bounds = PaintBounds.Union(_first._bounds, _second._bounds);
+            }
+        }
+
+        internal bool IntersectsLaterText(IReadOnlyList<TextRegion> regions, PaintBounds drawing, int itemIndex) {
+            if (regions[_end - 1].ItemIndex <= itemIndex || !_bounds.Intersects(drawing)) return false;
+            if (_first is not null) {
+                return _first.IntersectsLaterText(regions, drawing, itemIndex)
+                    || _second!.IntersectsLaterText(regions, drawing, itemIndex);
+            }
+            for (int i = _start; i < _end; i++) {
+                if (regions[i].ItemIndex > itemIndex && regions[i].Bounds.Intersects(drawing)) return true;
+            }
+            return false;
+        }
+    }
+
+    private readonly record struct PaintBounds(double Left, double Top, double Right, double Bottom) {
+        internal static PaintBounds From(ReportRectangle rectangle, double strokeRadius = 0) {
+            double horizontal = rectangle.Width == 0 ? strokeRadius : 0;
+            double vertical = rectangle.Height == 0 ? strokeRadius : 0;
+            return new PaintBounds(rectangle.Left - horizontal, rectangle.Top - vertical,
+                rectangle.Left + rectangle.Width + horizontal, rectangle.Top + rectangle.Height + vertical);
+        }
+
+        internal static PaintBounds Union(PaintBounds a, PaintBounds b) =>
+            new(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom));
+
+        internal bool Intersects(PaintBounds other) =>
+            Left < other.Right && other.Left < Right && Top < other.Bottom && other.Top < Bottom;
+    }
+}

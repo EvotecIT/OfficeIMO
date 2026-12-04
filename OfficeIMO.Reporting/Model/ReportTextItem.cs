@@ -51,8 +51,10 @@ internal sealed class ReportTextItem : ReportItem {
         var pieces = new string[_runs.Count];
         var alignment = _alignment == ReportTextAlignment.NumericRight ? ReportTextAlignment.Left : _alignment;
         var appearance = _appearance;
+        object? scalarValue = null;
         for (int i = 0; i < _runs.Count; i++) {
             object? item = _runs[i].Evaluate(scope, cancellationToken);
+            if (_runs.Count == 1) scalarValue = item;
             if (_applyAppearance is not null && i == 0) appearance = _applyAppearance(item, appearance);
             string piece = item is IFormattable formatted && _numberFormat is not null
                 ? formatted.ToString(_numberFormat, scope.Culture)
@@ -80,7 +82,9 @@ internal sealed class ReportTextItem : ReportItem {
         yield return new ReportBand(Rectangle.Height,
             new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
                 Appearance = appearance,
-                ClipOverflow = _clipOverflow
+                ClipOverflow = _clipOverflow,
+                ScalarValue = scalarValue,
+                ScalarFormat = _runs.Count == 1 ? _numberFormat : null
             } });
     }
 }

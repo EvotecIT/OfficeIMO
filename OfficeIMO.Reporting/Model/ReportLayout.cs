@@ -27,6 +27,8 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle) {
     internal ReportTextAppearance Appearance { get; init; }
     internal bool ClipOverflow { get; init; }
+    internal object? ScalarValue { get; init; }
+    internal string? ScalarFormat { get; init; }
 }
 
 internal sealed record PlacedReportImage(ReportRectangle Rectangle, byte[] Bytes) : PlacedReportItem(Rectangle);

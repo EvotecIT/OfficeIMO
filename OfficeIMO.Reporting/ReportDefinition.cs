@@ -5,6 +5,8 @@ namespace OfficeIMO.Reporting;
 
 /// <summary>A report definition with no open data connections or active run state.</summary>
 public sealed class ReportDefinition {
+    internal const ReportOutputs PaginatedOutputs = ReportOutputs.Pdf | ReportOutputs.LayoutXlsx;
+
     private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyList<ReportSection> _sections;
     private readonly CultureInfo _defaultCulture;
@@ -39,12 +41,12 @@ public sealed class ReportDefinition {
     /// <summary>Validates the requested outputs and creates an immutable plan for independent runs.</summary>
     public ReportPlan Compile(ReportOutputs outputs) {
         const ReportOutputs dataOutputs = ReportOutputs.DataJson | ReportOutputs.DataXml;
-        const ReportOutputs supported = ReportOutputs.Pdf | ReportOutputs.TabularXlsx | ReportOutputs.Csv | dataOutputs;
+        const ReportOutputs supported = PaginatedOutputs | ReportOutputs.TabularXlsx | ReportOutputs.Csv | dataOutputs;
         if (outputs == 0 || (outputs & ~supported) != 0) {
             throw new ArgumentOutOfRangeException(nameof(outputs));
         }
 
-        if ((outputs & ReportOutputs.Pdf) != 0 && _printDiagnostic is { } issue) {
+        if ((outputs & PaginatedOutputs) != 0 && _printDiagnostic is { } issue) {
             throw new ReportException(issue.Code, issue.Location, issue.Message, issue.InnerException);
         }
 

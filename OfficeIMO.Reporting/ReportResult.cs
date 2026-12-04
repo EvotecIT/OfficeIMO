@@ -1,4 +1,5 @@
 using System.Data;
+using System.Globalization;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Reporting.Model;
 
@@ -23,6 +24,7 @@ public sealed class ReportResult {
     public int PageCount => Pages.Count;
 
     internal IReadOnlyList<ReportPage> Pages { get; }
+    internal CultureInfo Culture { get; init; } = CultureInfo.InvariantCulture;
 
     internal IEnumerable<DataTable> Tables => _tables.Values;
     internal IReadOnlyDictionary<string, ReportEvaluatedRecords> EvaluatedRecords { get; }

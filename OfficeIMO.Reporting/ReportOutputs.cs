@@ -17,4 +17,7 @@ public enum ReportOutputs {
 
     /// <summary>XML containing typed dataset rows, evaluated groups, and summaries.</summary>
     DataXml = 16,
+
+    /// <summary>An Excel workbook using the positioned items on each prepared report page.</summary>
+    LayoutXlsx = 32,
 }

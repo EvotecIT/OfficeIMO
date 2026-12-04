@@ -46,11 +46,11 @@ public sealed class PreparedReport {
             var tables = evaluated.Count == 0 ? _tables : _tables.ToDictionary(pair => pair.Key,
                 pair => evaluated.TryGetValue(pair.Key, out var result) ? result.Table : pair.Value, StringComparer.Ordinal);
             IReadOnlyList<ReportPage> pages = Array.Empty<ReportPage>();
-            if ((_outputs & ReportOutputs.Pdf) != 0) {
+            if ((_outputs & ReportDefinition.PaginatedOutputs) != 0) {
                 var scope = ReportScope.Root(tables, _culture, inputScope?.RemainingWork ?? _maxWork, evaluated, _printDate, _parameters);
                 pages = ReportPaginator.Paginate(_sections, scope, _maxPages, cancellationToken);
             }
-            return new ReportResult(_outputs, pages, tables, evaluated);
+            return new ReportResult(_outputs, pages, tables, evaluated) { Culture = _culture };
         } catch {
             foreach (var result in evaluated.Values) result.Table.Dispose();
             throw;

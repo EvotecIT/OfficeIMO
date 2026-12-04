@@ -29,7 +29,7 @@ public sealed class ReportPlan {
         CultureInfo culture = options.Culture ?? _defaultCulture;
         var timeZone = options.TimeZone ?? throw new ArgumentNullException(nameof(options.TimeZone));
         DateTime? printDate = options.PrintDate is { } instant ? TimeZoneInfo.ConvertTime(instant, timeZone).DateTime : null;
-        if (printDate is null && (Outputs & ReportOutputs.Pdf) != 0 && _sections.Any(section => section.PageBands?.RequiresPrintDate == true)) {
+        if (printDate is null && (Outputs & ReportDefinition.PaginatedOutputs) != 0 && _sections.Any(section => section.PageBands?.RequiresPrintDate == true)) {
             throw new ReportException("REPORT_PRINT_DATE_MISSING", nameof(options.PrintDate), "Supply the print date in the report run options.");
         }
         if (options.MaxRows <= 0 || options.MaxPages <= 0 || options.MaxDataCells <= 0 || options.MaxWork <= 0) {
