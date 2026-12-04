@@ -125,7 +125,7 @@ public sealed class PowerPointChartPointStylesTests {
         var hatch = new OfficeChartPointStyle(hatch: OfficeChartHatchPattern.DiagonalCross,
             hatchColor: OfficeColor.Parse("#7300A3"), outlineColor: OfficeColor.Black, outlineWidth: global::OfficeIMO.OfficeLength.Points(2));
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
         presentation.AddSlide().AddChart(kind, Data(kind, new[] { null, null, hatch }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(600), Height = global::OfficeIMO.OfficeLength.Points(320) });
         Assert.True(OfficePngReader.TryDecode(presentation.Slides.Single().ToImage().Bytes, out OfficeRasterImage? raster));
         int hatchPixels = 0;

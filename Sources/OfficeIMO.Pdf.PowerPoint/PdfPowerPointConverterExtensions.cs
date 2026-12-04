@@ -446,7 +446,7 @@ public static partial class PdfPowerPointConverterExtensions {
             double height = reference.Height >= reference.Width
                 ? maximumSlideDimensionPoints
                 : maximumSlideDimensionPoints * reference.Height / Math.Max(1D, reference.Width);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height));
         }
     }
 
@@ -678,7 +678,7 @@ public static partial class PdfPowerPointConverterExtensions {
         for (int rowIndex = 0; rowIndex < table.RowCount; rowIndex++) {
             for (int columnIndex = 0; columnIndex < table.ColumnCount; columnIndex++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                table.GetCell(rowIndex, columnIndex).SetBorders(PptCore.PowerPointTableCellBorders.All, LightRuleColor, OfficeLength.Points(LightRuleWidthPoints));
+                table.GetCell(rowIndex, columnIndex).Borders(PptCore.PowerPointTableCellBorders.All, LightRuleColor, OfficeLength.Points(LightRuleWidthPoints));
             }
         }
     }
@@ -741,12 +741,12 @@ public static partial class PdfPowerPointConverterExtensions {
         PdfCore.PdfLogicalTableData? data = null) {
         if (TryGetColumnWidthRatios(sourceTable, segment, out double[] ratios)) {
             if (data != null) ratios = ApplyMinimumColumnWidths(table, ratios, data, segment);
-            table.SetColumnWidthsByRatio(ratios);
+            table.ColumnWidthsByRatio(ratios);
         } else {
-            table.SetColumnWidthsEvenly();
+            table.ColumnWidthsEvenly();
         }
 
-        table.SetRowHeightsEvenly();
+        table.RowHeightsEvenly();
     }
 
     /// <summary>

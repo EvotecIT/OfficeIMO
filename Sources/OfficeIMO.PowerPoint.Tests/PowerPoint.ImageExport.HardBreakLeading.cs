@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true, true, 10)]
         public void SavedAbsoluteLeadingSurvivesHardBreaksAndMixedRunSizes(bool tableCell, bool wrap, int middleSize) {
             using var presentation = PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(180));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointParagraph paragraph;
             if (tableCell) {
@@ -25,14 +25,14 @@ namespace OfficeIMO.Tests {
                 var box = slide.AddTextBox("Leading first", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(280), OfficeLength.Points(130));
                 box.FontSize = OfficeLength.Points(20);
                 box.TextAutoFit = PowerPointTextAutoFit.None;
-                box.SetTextMargins(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
+                box.TextMargins(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
                 if (!wrap) box.DisableTextWrapping();
                 paragraph = box.Paragraphs[0];
             }
             paragraph.Runs[0].FontSize = OfficeLength.Points(15);
             paragraph.AddLineBreak().AddText("Leading middle").FontSize = OfficeLength.Points(middleSize);
             paragraph.AddLineBreak().AddText("Leading last").FontSize = OfficeLength.Points(15);
-            paragraph.SetLineSpacing(OfficeLength.Points(20.25));
+            paragraph.LineSpacing(OfficeLength.Points(20.25));
 
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
             Assert.Empty(saved.ValidateWithSchema());
@@ -46,16 +46,16 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HardBreakLeadingReportsTextBeyondTheAuthoredFrame() {
             using var presentation = PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(180));
             var box = presentation.AddSlide().AddTextBox("Heading", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(280), OfficeLength.Points(80));
             box.FontSize = OfficeLength.Points(20);
             box.TextAutoFit = PowerPointTextAutoFit.None;
-            box.SetTextMargins(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
+            box.TextMargins(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
             var paragraph = box.AddParagraph("Leading first");
             paragraph.Runs[0].FontSize = OfficeLength.Points(15);
             paragraph.AddLineBreak().AddText("Leading middle").FontSize = OfficeLength.Points(15);
             paragraph.AddLineBreak().AddText("Leading last").FontSize = OfficeLength.Points(15);
-            paragraph.SetLineSpacing(OfficeLength.Points(20.25));
+            paragraph.LineSpacing(OfficeLength.Points(20.25));
 
             PowerPointSlideVisualInfo snapshot = presentation.Slides[0].CreateVisualSnapshot();
             Assert.Contains(snapshot.Diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
@@ -67,12 +67,12 @@ namespace OfficeIMO.Tests {
         [InlineData(24, 10, true)]
         public void OverflowUsesPaintedTextRatherThanUnusedTrailingLeading(int fontSize, double leading, bool overflow) {
             using var presentation = PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(180));
+            presentation.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(180));
             var box = presentation.AddSlide().AddTextBox("01", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(14));
             box.FontSize = OfficeLength.Points(fontSize);
             box.TextAutoFit = PowerPointTextAutoFit.None;
-            box.SetTextMargins(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
-            box.Paragraphs[0].SetLineSpacing(OfficeLength.Points(leading));
+            box.TextMargins(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
+            box.Paragraphs[0].LineSpacing(OfficeLength.Points(leading));
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
             var snapshot = saved.Slides[0].CreateVisualSnapshot();
             Assert.Equal(overflow, snapshot.Diagnostics.Any(d => d.Code == "powerpoint-text-overflow"));

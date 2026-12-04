@@ -7,7 +7,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a drop shadow to the shape.
         /// </summary>
-        public void SetShadow(OfficeColor color, OfficeLength? blur = null, OfficeLength? distance = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetShadow(OfficeColor color, OfficeLength? blur = null, OfficeLength? distance = null,
             double angleDegrees = 45, int transparencyPercent = 35, bool rotateWithShape = false) {
             OfficeLength resolvedBlur = blur ?? OfficeLength.Points(4);
             OfficeLength resolvedDistance = distance ?? OfficeLength.Points(3);
@@ -47,7 +48,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a glow effect to the shape.
         /// </summary>
-        public void SetGlow(OfficeColor color, OfficeLength? radius = null, int transparencyPercent = 30) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetGlow(OfficeColor color, OfficeLength? radius = null, int transparencyPercent = 30) {
             OfficeLength resolvedRadius = radius ?? OfficeLength.Points(4);
             if (resolvedRadius < OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(radius));
@@ -78,7 +80,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a soft edges effect to the shape.
         /// </summary>
-        public void SetSoftEdges(OfficeLength radius) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetSoftEdges(OfficeLength radius) {
             if (radius < OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(radius));
             }
@@ -102,7 +105,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a blur effect to the shape.
         /// </summary>
-        public void SetBlur(OfficeLength radius, bool grow = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBlur(OfficeLength radius, bool grow = false) {
             if (radius < OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(radius));
             }
@@ -127,7 +131,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a reflection effect to the shape.
         /// </summary>
-        public void SetReflection(
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetReflection(
             OfficeLength? blur = null,
             OfficeLength? distance = null,
             double directionDegrees = 270,

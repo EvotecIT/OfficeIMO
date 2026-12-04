@@ -104,6 +104,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Real image asset with crop, focal-point, caption, provenance, alt text, and annotations.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointImageAsset {
         private readonly List<PowerPointImageAnnotation> _annotations = new();
 
@@ -179,6 +180,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Editable chart plus its narrative and accessibility context.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointChartStoryContent {
         /// <summary>Creates a chart story from the shared dependency-free chart contract.</summary>
         public PowerPointChartStoryContent(OfficeChartType chartKind, OfficeChartData data,
@@ -230,6 +232,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Native appendix table data independent of CLR row types.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTableData {
         /// <summary>Creates table data from headers and string rows.</summary>
         public PowerPointTableData(IEnumerable<string> headers, IEnumerable<IEnumerable<string>> rows) {
@@ -335,36 +338,43 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Executive-summary options.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointExecutiveSummarySlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>Gets or sets the layout variant.</summary>
         public PowerPointExecutiveSummaryLayoutVariant Variant { get; set; } = PowerPointExecutiveSummaryLayoutVariant.Auto;
     }
     /// <summary>Chart-story options.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointChartStorySlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>Gets or sets the layout variant.</summary>
         public PowerPointChartStoryLayoutVariant Variant { get; set; } = PowerPointChartStoryLayoutVariant.Auto;
     }
     /// <summary>Comparison options.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointComparisonSlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>Gets or sets the layout variant.</summary>
         public PowerPointComparisonLayoutVariant Variant { get; set; } = PowerPointComparisonLayoutVariant.Auto;
     }
     /// <summary>Screenshot-story options.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointScreenshotStorySlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>Gets or sets the layout variant.</summary>
         public PowerPointScreenshotStoryLayoutVariant Variant { get; set; } = PowerPointScreenshotStoryLayoutVariant.Auto;
     }
     /// <summary>Appendix-table options.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointAppendixTableSlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>Gets or sets the layout variant.</summary>
         public PowerPointAppendixTableLayoutVariant Variant { get; set; } = PowerPointAppendixTableLayoutVariant.Auto;
     }
     /// <summary>Architecture options.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointArchitectureSlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>Gets or sets the layout variant.</summary>
         public PowerPointArchitectureLayoutVariant Variant { get; set; } = PowerPointArchitectureLayoutVariant.Auto;
     }
     /// <summary>Closing-slide options.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointClosingSlideOptions : PowerPointDesignerSlideOptions {
         /// <summary>Gets or sets the layout variant.</summary>
         public PowerPointClosingLayoutVariant Variant { get; set; } = PowerPointClosingLayoutVariant.Auto;

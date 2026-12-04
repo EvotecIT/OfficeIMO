@@ -65,7 +65,7 @@ internal static class PowerPointTextRunService
                 throw new PSArgumentException("PowerPoint table cell runs do not support hyperlinks yet.", nameof(spec.LinkUri));
             }
 
-            run.SetHyperlink(spec.LinkUri!, spec.LinkContents);
+            run.Hyperlink(spec.LinkUri!, spec.LinkContents);
         }
     }
 

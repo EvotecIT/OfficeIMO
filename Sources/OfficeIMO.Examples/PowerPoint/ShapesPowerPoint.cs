@@ -25,7 +25,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointLayoutBox rightColumn = columns[1];
 
             if (File.Exists(imagePath)) {
-                slide.SetBackgroundImage(imagePath);
+                slide.BackgroundImage(imagePath);
             }
 
             PowerPointTextBox textBox = slide.AddTitle("Shapes and images",titleBox);

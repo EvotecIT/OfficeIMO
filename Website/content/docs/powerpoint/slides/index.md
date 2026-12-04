@@ -71,7 +71,7 @@ PowerPointSlide slide = presentation.AddSlide();
 
 PowerPointTextBox box = slide.AddTextBox(string.Empty, OfficeLength.Centimeters(2), OfficeLength.Centimeters(2),
     OfficeLength.Centimeters(20), OfficeLength.Centimeters(6));
-box.SetTextMargins(OfficeLength.Centimeters(0.3), OfficeLength.Centimeters(0.2),
+box.TextMargins(OfficeLength.Centimeters(0.3), OfficeLength.Centimeters(0.2),
     OfficeLength.Centimeters(0.3), OfficeLength.Centimeters(0.2));
 box.TextAutoFit = PowerPointTextAutoFit.Normal;
 
@@ -83,7 +83,7 @@ PowerPointTextStyle.Subtitle.Apply(heading);
 
 PowerPointParagraph line = box.AddParagraph();
 line.AddText("Ship ");
-line.AddFormattedText("faster", bold: true).SetColor(OfficeColor.Parse("C00000"));
+line.AddFormattedText("faster", bold: true).Color(OfficeColor.Parse("C00000"));
 line.AddText(" with generated decks.");
 
 presentation.Save();

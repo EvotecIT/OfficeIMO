@@ -6,6 +6,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// High-level builder for dependency-free swimlane and cross-functional process diagrams.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioSwimlaneDiagramBuilder {
         private sealed class LaneItem {
             public LaneItem(string id, string text) {

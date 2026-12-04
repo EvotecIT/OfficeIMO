@@ -95,9 +95,9 @@ internal static partial class DocumentFeatureShowcase {
         PowerPointTextStyle.Subtitle.WithColor(OfficeColor.Parse("17365D")).Apply(heading);
         PowerPointParagraph line = text.AddParagraph();
         line.AddText("Use ");
-        line.AddFormattedText("bold", bold: true).SetColor(OfficeColor.Parse("2563EB"));
+        line.AddFormattedText("bold", bold: true).Color(OfficeColor.Parse("2563EB"));
         line.AddText(" for the outcome and ");
-        line.AddFormattedText("italics", italic: true).SetColor(OfficeColor.Parse("7C3AED"));
+        line.AddFormattedText("italics", italic: true).Color(OfficeColor.Parse("7C3AED"));
         line.AddText(" for context.");
         text.AddBullet("Keep the main point visible.");
         text.AddBullet("Group the supporting details.");
@@ -107,7 +107,7 @@ internal static partial class DocumentFeatureShowcase {
         note.FillColor = OfficeColor.Parse("EAF1FB");
         note.Color = OfficeColor.Parse("17365D");
         note.FontSize = global::OfficeIMO.OfficeLength.Points(22);
-        note.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.6), global::OfficeIMO.OfficeLength.Centimeters(0.6), global::OfficeIMO.OfficeLength.Centimeters(0.6), global::OfficeIMO.OfficeLength.Centimeters(0.6));
+        note.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.6), global::OfficeIMO.OfficeLength.Centimeters(0.6), global::OfficeIMO.OfficeLength.Centimeters(0.6), global::OfficeIMO.OfficeLength.Centimeters(0.6));
         presentation.Save();
     }
 }

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
             byte[] binary;
             using (PowerPointDocument created = PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("VBA");
-                created.SetVbaProject(projectBytes);
+                created.VbaProject(projectBytes);
 
                 LegacyPptWritePreflightReport preflight = created.AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Macro source");
-                created.SetVbaProject(projectBytes);
+                created.VbaProject(projectBytes);
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument created =
                    PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Macro source");
-                created.SetVbaProject(projectBytes);
+                created.VbaProject(projectBytes);
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
 
@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument created =
                        PowerPointDocument.Create()) {
                     created.AddSlide().AddTitle("PPTM source");
-                    created.SetVbaProject(projectBytes);
+                    created.VbaProject(projectBytes);
                     created.SaveCopy(sourcePath);
                     created.SaveEncrypted(encryptedPath,
                         "OfficeIMO-pptm-pass");
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
             byte[] sourceBytes;
             using (PowerPointDocument created = PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Replace VBA");
-                created.SetVbaProject(originalProject);
+                created.VbaProject(originalProject);
                 sourceBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument source = LegacyPptDocument.Load(sourceBytes);
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
             using (var sourceStream = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported = PowerPointDocument.Load(
                        sourceStream)) {
-                imported.SetVbaProject(replacementProject);
+                imported.VbaProject(replacementProject);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -231,7 +231,7 @@ namespace OfficeIMO.Tests {
             byte[] savedBytes;
             using (var input = new MemoryStream(sourceBytes))
             using (PowerPointDocument imported = PowerPointDocument.Load(input)) {
-                imported.SetVbaProject(projectBytes);
+                imported.VbaProject(projectBytes);
                 LegacyPptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
                 Assert.True(preflight.CanWrite,
@@ -266,7 +266,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 source.AddSlide().AddTextBox("Bounded VBA import");
-                source.SetVbaProject(projectBytes);
+                source.VbaProject(projectBytes);
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
             byte[] uncompressedBytes;
             using (PowerPointDocument created = PowerPointDocument.Create()) {
                 created.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Compressed VBA");
-                created.SetVbaProject(projectBytes);
+                created.VbaProject(projectBytes);
                 uncompressedBytes = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             byte[] sourceBytes = ConvertVbaStorageToCompressed(

@@ -75,7 +75,7 @@ internal static class PowerPointTextFormatting {
         if (highlight.HasValue) run.BackgroundColor = OfficeIMO.OfficeColor.Parse(context.ResolveColor(highlight)!);
         if (font != null) run.FontFamily = font;
         if (size.HasValue) run.FontSize = size.Value;
-        if (link != null) run.SetHyperlink(link);
+        if (link != null) run.Hyperlink(link);
     }
     internal static PowerPointTextAlignment Alignment(OfficeAlignment alignment) => alignment switch {
         OfficeAlignment.Center => PowerPointTextAlignment.Center,

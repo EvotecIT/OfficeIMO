@@ -13,7 +13,7 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
     public void ViewLengthsAndReturnedGuidesRoundTripThroughTheNativePackage() {
         using var document = PowerPointDocument.Create();
         document.AddSlide();
-        document.SetGridSpacing(OfficeLength.Emus(12345), OfficeLength.Points(3));
+        document.GridSpacing(OfficeLength.Emus(12345), OfficeLength.Points(3));
         var guide = document.AddGuide(PowerPointGuideOrientation.Vertical, OfficeLength.Emus(-12345));
         Assert.Equal(OfficeLength.Emus(-12345), guide.Position);
         var columns = document.AddColumnGuides(2, OfficeLength.Points(10), OfficeLength.Points(5));
@@ -21,9 +21,9 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         Assert.All(columns, item => Assert.Equal(PowerPointGuideOrientation.Vertical, item.Orientation));
         var rows = document.AddRowGuides(2, OfficeLength.Points(10), OfficeLength.Points(5), includeOuterEdges: false);
         Assert.Equal(2, rows.Count);
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.SetGridSpacing(OfficeLength.Points(7), OfficeLength.Emus(long.MaxValue)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.GridSpacing(OfficeLength.Points(7), OfficeLength.Emus(long.MaxValue)));
         Assert.Equal(OfficeLength.Emus(12345), document.GridSpacingX);
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.SetGuides(new[] {
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.Guides(new[] {
             guide, new PowerPointGuideInfo(PowerPointGuideOrientation.Horizontal, OfficeLength.Emus(long.MaxValue))
         }));
         Assert.Equal(1 + columns.Count + rows.Count, document.GetGuides().Count);
@@ -46,7 +46,7 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
     public void ViewPropertiesIgnoreSettingsInsideExtensions() {
         using var source = PowerPointDocument.Create();
         source.AddSlide();
-        source.SetGridSpacing(OfficeLength.Emus(321), OfficeLength.Emus(654));
+        source.GridSpacing(OfficeLength.Emus(321), OfficeLength.Emus(654));
         using var input = new MemoryStream(source.ToBytes());
         using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(input, leaveOpen: true);
         const string viewPart = "/ppt/viewProps.xml";
@@ -91,7 +91,7 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
         input.Position = 0;
         using var document = PowerPointDocument.Load(input);
         document.SnapToGrid = true;
-        document.SetGridSpacing(OfficeLength.Emus(444), OfficeLength.Emus(666));
+        document.GridSpacing(OfficeLength.Emus(444), OfficeLength.Emus(666));
         document.AddGuide(PowerPointGuideOrientation.Vertical, OfficeLength.Emus(-222));
         byte[] saved = document.ToBytes();
 

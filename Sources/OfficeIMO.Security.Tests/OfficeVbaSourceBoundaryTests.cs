@@ -80,8 +80,8 @@ public sealed class OfficeVbaSourceBoundaryTests {
         using var excel = ExcelDocument.Create(); excel.AddSheet("Data"); excel.VbaProject(large);
         excel.VbaProject(small, new OfficeVbaWriteOptions { MaximumProjectBytes = limit });
         Assert.Equal("Helpers", Assert.Single(excel.ReadVbaProject()!.Modules).Name);
-        using var presentation = PowerPointDocument.Create(); presentation.SetVbaProject(large);
-        presentation.SetVbaProject(small, new OfficeVbaWriteOptions { MaximumProjectBytes = limit });
+        using var presentation = PowerPointDocument.Create(); presentation.VbaProject(large);
+        presentation.VbaProject(small, new OfficeVbaWriteOptions { MaximumProjectBytes = limit });
         Assert.Equal("Helpers", Assert.Single(presentation.ReadVbaProject()!.Modules).Name);
         using var word = WordDocument.Create(); word.VbaProject(large);
         var prepared = OfficeVbaProject.Create(); prepared.AddDocumentModuleWithIdentity("ThisDocument", "", "1Normal.ThisDocument"); prepared.AddModule("Helpers", "'small");

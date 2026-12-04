@@ -39,7 +39,7 @@ public class PowerPointMastersWithoutSdkTests {
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             PowerPointSlideMaster master = presentation.SlideMasters[0];
             master.AddImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
-            master.Layouts[1].SetBackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
+            master.Layouts[1].BackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
             saved = presentation.ToBytes();
         }
 
@@ -56,8 +56,8 @@ public class PowerPointMastersWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             PowerPointSlideLayout layout = presentation.SlideMasters[0].Layouts[1];
-            layout.SetBackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
-            layout.SetBackgroundImage(new MemoryStream(PngWithDifferentPixels()), OfficeImageFormat.Png);
+            layout.BackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
+            layout.BackgroundImage(new MemoryStream(PngWithDifferentPixels()), OfficeImageFormat.Png);
             saved = presentation.ToBytes();
         }
 
@@ -77,7 +77,7 @@ public class PowerPointMastersWithoutSdkTests {
         PowerPointSlide slide = presentation.Slides[0];
         int before = slide.LayoutIndex;
 
-        Assert.ThrowsAny<Exception>(() => slide.SetLayout(0, before == 0 ? 1 : 0));
+        Assert.ThrowsAny<Exception>(() => slide.Layout(0, before == 0 ? 1 : 0));
 
         using var snapshot = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
         Assert.Equal(before, snapshot.Slides[0].LayoutIndex);
@@ -202,8 +202,8 @@ public class PowerPointMastersWithoutSdkTests {
         presentation.SetLayoutPlaceholderTextStyle(0, 1, PowerPointPlaceholderType.Title, new PowerPointTextStyle(bold: true, color: OfficeColor.Accent2));
 
         PowerPointSlide[] slides = presentation.Slides.ToArray();
-        slides[1].SetLayout(layout);
-        slides[2].SetLayout(PowerPointSlideLayoutType.TitleOnly);
+        slides[1].Layout(layout);
+        slides[2].Layout(PowerPointSlideLayoutType.TitleOnly);
         slides[1].AddTextBox("Bound").BindToPlaceholder(PowerPointPlaceholderType.Body);
     }
 

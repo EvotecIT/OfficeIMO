@@ -320,7 +320,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = presentation.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox("Text frame",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(120))
-                    .SetTextMargins(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2));
+                    .TextMargins(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2));
                 textBox.TextVerticalAlignment =
                     PowerPointTextVerticalAlignment.Center;
                 textBox.TextDirection = PowerPointTextDirection.Vertical270;
@@ -381,7 +381,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = source.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox("Editable frame",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(120))
-                    .SetTextMargins(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2));
+                    .TextMargins(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2));
                 textBox.TextVerticalAlignment =
                     PowerPointTextVerticalAlignment.Center;
                 textBox.TextDirection = PowerPointTextDirection.Vertical270;
@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests {
                     Assert.True(projection.TextFrameMatches(
                         LegacyPptProjectedShape.Resolve(view, textBox)));
                 }
-                textBox.SetTextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(11));
+                textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(11));
                 textBox.TextVerticalAlignment =
                     PowerPointTextVerticalAlignment.Bottom;
                 textBox.TextDirection = PowerPointTextDirection.Vertical;

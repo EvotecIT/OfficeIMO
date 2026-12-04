@@ -118,7 +118,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
                 box.Bold = true;
                 box.FontSize = OfficeLength.Points(20);
                 box.Color = OfficeColor.FromRgb(0x1F, 0x4E, 0x79);
-                box.SetTextMargins(OfficeLength.Points(6), OfficeLength.Points(3), OfficeLength.Points(6), OfficeLength.Points(3));
+                box.TextMargins(OfficeLength.Points(6), OfficeLength.Points(3), OfficeLength.Points(6), OfficeLength.Points(3));
                 box.TextAutoFit = PowerPointTextAutoFit.Shape;
                 box.Paragraphs[1].AddText(" and more").Italic = true;
             }
@@ -134,8 +134,8 @@ public class PowerPointWithoutSdkFlowBenchmarks {
                 shape.FillTransparency = 20;
                 shape.OutlineColor = OfficeColor.FromRgb(0x1F, 0x4E, 0x79);
                 shape.OutlineWidth = OfficeLength.Points(1.5);
-                shape.SetShadow(OfficeColor.FromRgb(0, 0, 0), transparencyPercent: 60);
-                shape.SetSoftEdges(OfficeLength.Points(1));
+                shape.Shadow(OfficeColor.FromRgb(0, 0, 0), transparencyPercent: 60);
+                shape.SoftEdges(OfficeLength.Points(1));
             }
         }
     }
@@ -151,14 +151,14 @@ public class PowerPointWithoutSdkFlowBenchmarks {
                 header.Bold = true;
                 header.FillColor = OfficeColor.FromRgb(0x1F, 0x4E, 0x79);
                 header.Color = OfficeColor.FromRgb(0xFF, 0xFF, 0xFF);
-                header.SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.FromRgb(0, 0, 0), OfficeLength.Points(1));
+                header.Borders(PowerPointTableCellBorders.Bottom, OfficeColor.FromRgb(0, 0, 0), OfficeLength.Points(1));
             }
             for (int row = 1; row < 4; row++) {
                 for (int column = 0; column < 3; column++) table.GetCell(row, column).Text = (row * 100 + column).ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
             table.MergeCells(1, 0, 2, 0);
             table.AddRow().Cells[0].Text = "Total";
-            table.SetColumnWidthsByRatio(2, 1, 1);
+            table.ColumnWidthsByRatio(2, 1, 1);
         }
     }
 
@@ -199,13 +199,13 @@ public class PowerPointWithoutSdkFlowBenchmarks {
             count += (fonts.MajorLatin?.Length ?? 0) + (fonts.MinorLatin?.Length ?? 0);
         }
         if (count == 0) throw new InvalidOperationException("The deck has no theme to read.");
-        presentation.SetThemeColorsForAllMasters(new Dictionary<PowerPointThemeColor, string> {
+        presentation.ThemeColorsForAllMasters(new Dictionary<PowerPointThemeColor, string> {
             [PowerPointThemeColor.Accent1] = "1F4E79",
             [PowerPointThemeColor.Accent2] = "C55A11",
             [PowerPointThemeColor.Hyperlink] = "0563C1"
         });
-        presentation.SetThemeFontsForAllMasters(new PowerPointThemeFontSet("Segoe UI Semibold", "Segoe UI", null, null, null, null));
-        presentation.SetThemeNameForAllMasters("Brand");
+        presentation.ThemeFontsForAllMasters(new PowerPointThemeFontSet("Segoe UI Semibold", "Segoe UI", null, null, null, null));
+        presentation.ThemeNameForAllMasters("Brand");
     }
 
     private void Check(Action<PowerPointDocument> flow, string? compareParts = null) {

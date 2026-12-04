@@ -101,7 +101,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets position with explicit lengths.
         /// </summary>
-        public PowerPointShape SetPosition(OfficeLength left, OfficeLength top) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointShape SetPosition(OfficeLength left, OfficeLength top) {
             Left = left;
             Top = top;
             return this;
@@ -110,7 +111,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets size with explicit lengths.
         /// </summary>
-        public PowerPointShape SetSize(OfficeLength width, OfficeLength height) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointShape SetSize(OfficeLength width, OfficeLength height) {
             Width = width;
             Height = height;
             return this;

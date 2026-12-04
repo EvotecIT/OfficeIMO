@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
                 var section = new VisioShapeSheetSection("Actions");
                 section.GetOrAddRow("Refresh").SetCell("Action",
                     formula: "CALLTHIS(\"Refresh\")");
-                target.SetShapeSheetSection(section);
+                target.ShapeSheetSection(section);
 
                 VisioDataGraphic definition = VisioDataGraphic.Create()
                     .Badge("Status").Bar("Slo", maximumValue: 100, label: "SLO");

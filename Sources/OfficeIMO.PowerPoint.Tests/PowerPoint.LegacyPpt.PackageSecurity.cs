@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 source.AddSlide().AddTextBox("Legacy VBA security policy");
-                source.SetVbaProject(CreateVbaTestProject(
+                source.VbaProject(CreateVbaTestProject(
                     "SecurityModule", "Sub Main(): End Sub"));
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -857,7 +857,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source =
                    PowerPointDocument.Create()) {
                 source.AddSlide().AddTextBox("Hidden VBA policy");
-                source.SetVbaProject(CreateVbaTestProject(
+                source.VbaProject(CreateVbaTestProject(
                     "HiddenModule", "Sub Main(): End Sub"));
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }

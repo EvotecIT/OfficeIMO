@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// High-level flowchart authoring helper that creates normal Visio pages,
     /// shapes, and connectors from semantic nodes.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioFlowchartBuilder {
         private sealed class Node {
             public Node(string id, string text, VisioFlowchartNodeKind kind) {

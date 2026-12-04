@@ -25,8 +25,8 @@ public class PowerPointViewBenchmarks {
         using var document = PowerPointDocument.Create();
         for (int index = 0; index < 20; index++) document.AddSlide().AddTextBox("Planning");
         document.SnapToGrid = true;
-        document.SetGridSpacing(OfficeLength.Points(1.5), OfficeLength.Points(3));
-        document.SetGuides(CreateGuides(GuideCount));
+        document.GridSpacing(OfficeLength.Points(1.5), OfficeLength.Points(3));
+        document.Guides(CreateGuides(GuideCount));
         return document.ToBytes();
     }
 
@@ -45,8 +45,8 @@ public class PowerPointViewBenchmarks {
     public byte[] EditViewAndSave() {
         using var document = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
         document.SnapToGrid = false;
-        document.SetGridSpacing(OfficeLength.Points(5), OfficeLength.Points(4));
-        document.SetGuides(CreateGuides(GuideCount / 2));
+        document.GridSpacing(OfficeLength.Points(5), OfficeLength.Points(4));
+        document.Guides(CreateGuides(GuideCount / 2));
         return document.ToBytes();
     }
 }

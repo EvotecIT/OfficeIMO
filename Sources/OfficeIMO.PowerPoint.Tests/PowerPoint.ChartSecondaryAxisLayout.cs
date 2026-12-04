@@ -131,7 +131,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         var title = markup.Descendants<C.ValueAxis>()
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).GetFirstChild<C.Title>()!;
@@ -164,8 +164,8 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetValueAxisTitle("Volume");
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.ValueAxisTitle("Volume");
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         var plot = markup.GetFirstChild<C.Chart>()!.PlotArea!;
         var primary = plot.Elements<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Left);
@@ -235,7 +235,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);
         var title = markup.Descendants<C.ValueAxis>()
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).GetFirstChild<C.Title>()!;
@@ -343,7 +343,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
             new OfficeSeries("Count", new[] { 100d, 150d }),
             new OfficeSeries("Ratio", new[] { 1d, 10d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D).WithReversedScale(true));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D).WithReversedScale(true));
 
         C.Scaling scaling = PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.ValueAxis>()
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right).Scaling!;
@@ -464,7 +464,7 @@ public sealed class PowerPointChartSecondaryAxisLayoutTests {
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         });
         var chart = slide.AddChart(OfficeChartType.ColumnClustered, data);
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 4, majorUnit: 1,
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 4, majorUnit: 1,
             minorUnit: 0.5, numberFormat: "0%", majorTickMark: OfficeChartAxisTickMark.Cross,
             minorTickMark: OfficeChartAxisTickMark.Outside).WithTitle("Secondary ratio"));
         var markup = PowerPointPackageFixture.ReadChartSpace(chart);

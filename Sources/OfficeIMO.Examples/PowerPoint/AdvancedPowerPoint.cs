@@ -50,7 +50,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             slide2.Transition = PowerPointSlideTransition.PushLeft;
             PowerPointTextBox highlights = slide2.AddTextBox("This slide demonstrates:",leftColumn);
             highlights.TextAutoFit = PowerPointTextAutoFit.Normal;
-            highlights.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
+            highlights.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
             highlights.AddBullet("Positioned elements");
             highlights.AddBullet("Tables created from objects");
             highlights.AddBullet("Charts with real data");
@@ -89,7 +89,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     o.PinFirst("Metric");
                 },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()));
             kpiTable.ApplyStyle(PowerPointTableStylePreset.Default);
-            kpiTable.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(120));
+            kpiTable.ColumnWidths(global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(120));
             kpiTable.SetRowHeight(0,global::OfficeIMO.OfficeLength.Points(28));
             for (int c = 0; c < kpiTable.ColumnCount; c++) {
                 PowerPointTableCell header = kpiTable.GetCell(0, c);
@@ -109,11 +109,11 @@ namespace OfficeIMO.Examples.PowerPoint {
                     new OfficeSeries("Target", kpis.Select(k => (double)k.Target))
                 });
             PowerPointChart chart = slide4.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Left.ToCentimeters()), Top = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Top.ToCentimeters()), Width = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Width.ToCentimeters()), Height = global::OfficeIMO.OfficeLength.Centimeters(bodyBox.Height.ToCentimeters()) });
-            chart.SetTitle("Current vs Target")
+            chart.Title("Current vs Target")
                 .SetLegend(OfficeChartLegendPosition.Right)
-                .SetDataLabels(showValue: true)
-                .SetCategoryAxisTitle("Metric")
-                .SetValueAxisTitle("Score");
+                .DataLabels(showValue: true)
+                .CategoryAxisTitle("Metric")
+                .ValueAxisTitle("Score");
             slide4.Notes.Text = "Targets are shown alongside current values.";
 
             presentation.Save();

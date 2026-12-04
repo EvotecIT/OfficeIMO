@@ -15,6 +15,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Common settings for incremental timeline authoring.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTimelineOptions {
         /// <summary>Action duration in milliseconds.</summary>
         public uint DurationMilliseconds { get; set; } = 500U;

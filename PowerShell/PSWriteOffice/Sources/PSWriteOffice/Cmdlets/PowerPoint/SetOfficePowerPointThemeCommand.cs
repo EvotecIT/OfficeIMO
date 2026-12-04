@@ -94,11 +94,11 @@ public sealed class SetOfficePowerPointThemeCommand : OfficeDocumentCmdlet<Power
             if (!ShouldProcess(AllMasters ? "All presentation masters" : $"Presentation master {Master}", "Update PowerPoint theme")) return;
             if (theme != null) document.ApplyTheme(theme, AllMasters ? null : Master - 1);
             foreach (int master in masters) {
-                document.SetThemeColors(overrides[master], master);
-                if (hasFonts) document.SetThemeFonts(new PowerPointThemeFontSet(HeadingFont, BodyFont,
+                document.ThemeColors(overrides[master], master);
+                if (hasFonts) document.ThemeFonts(new PowerPointThemeFontSet(HeadingFont, BodyFont,
                     HeadingFontEastAsian, BodyFontEastAsian, HeadingFontComplexScript, BodyFontComplexScript),
                     master, keepExistingWhenNull: !ClearMissing);
-                if (Name != null) document.SetThemeName(Name, master);
+                if (Name != null) document.ThemeName(Name, master);
             }
             if (PassThru) WriteObject(document);
         } catch (ArgumentException error) { InvalidArgument(error, document); }

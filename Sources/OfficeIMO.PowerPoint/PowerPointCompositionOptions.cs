@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Controls how a semantic <see cref="PowerPointDeckPlan" /> is composed into a presentation.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCompositionOptions {
         private PowerPointCompositionOptions(PowerPointDeckDesign? design, PowerPointDesignBrief? brief) {
             Design = design;

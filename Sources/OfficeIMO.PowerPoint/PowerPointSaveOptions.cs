@@ -1,5 +1,6 @@
 namespace OfficeIMO.PowerPoint {
     /// <summary>Controls PowerPoint save and conversion behavior.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointSaveOptions {
         internal PowerPointSaveOptions Clone() => (PowerPointSaveOptions)MemberwiseClone();
         /// <summary>Gets or sets how known conversion loss is handled.</summary>

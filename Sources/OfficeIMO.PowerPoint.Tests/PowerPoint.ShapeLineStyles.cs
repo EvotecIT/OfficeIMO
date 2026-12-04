@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                     PowerPointAutoShape line = slide.AddLine(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(0), "ArrowLine");
                     line.OutlineColor = OfficeColor.Parse("FF0000");
                     line.OutlineDash = PowerPointLineDashStyle.Dash;
-                    line.SetLineEnds(OfficeLineMarkerKind.Triangle, OfficeLineMarkerKind.Stealth, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
+                    line.LineEnds(OfficeLineMarkerKind.Triangle, OfficeLineMarkerKind.Stealth, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
                     presentation.Save();
                 }
 
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointShape line = presentation.Slides[0].GetShape("JoinedArrowLine")!;
-                    line.SetLineEnds(null, OfficeLineMarkerKind.Triangle, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
+                    line.LineEnds(null, OfficeLineMarkerKind.Triangle, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());
                 }
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointAutoShape line = slide.AddLine(OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(4000), OfficeIMO.OfficeLength.Emus(0), "ReverseStyledArrowLine");
 
-                    line.SetLineEnds(OfficeLineMarkerKind.Triangle, OfficeLineMarkerKind.Stealth, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
+                    line.LineEnds(OfficeLineMarkerKind.Triangle, OfficeLineMarkerKind.Stealth, PowerPointLineEndWidth.Medium, PowerPointLineEndLength.Medium);
                     line.OutlineColor = OfficeColor.Parse("156082");
                     line.OutlineDash = PowerPointLineDashStyle.DashDot;
 

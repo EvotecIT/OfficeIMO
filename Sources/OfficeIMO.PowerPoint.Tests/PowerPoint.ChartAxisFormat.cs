@@ -15,8 +15,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisNumberFormat("0")
-                        .SetValueAxisNumberFormat("#,##0.00");
+                    chart.CategoryAxisNumberFormat("0")
+                        .ValueAxisNumberFormat("#,##0.00");
                     presentation.Save();
                 }
 
@@ -52,10 +52,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisTitle("Quarter")
-                        .SetCategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
-                        .SetValueAxisTitle("Revenue")
-                        .SetValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial");
+                    chart.CategoryAxisTitle("Quarter")
+                        .CategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
+                        .ValueAxisTitle("Revenue")
+                        .ValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial");
                     presentation.Save();
                 }
 
@@ -103,10 +103,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisTitle("Quarter")
-                        .SetCategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
-                        .SetValueAxisTitle("Revenue")
-                        .SetValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial")
+                    chart.CategoryAxisTitle("Quarter")
+                        .CategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
+                        .ValueAxisTitle("Revenue")
+                        .ValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial")
                         .ClearCategoryAxisTitleTextStyle()
                         .ClearValueAxisTitleTextStyle();
                     presentation.Save();
@@ -181,8 +181,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
-                        .SetValueAxisLabelTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Arial");
+                    chart.CategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
+                        .ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Arial");
                     presentation.Save();
                 }
 
@@ -229,8 +229,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
-                        .SetValueAxisLabelTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Arial")
+                    chart.CategoryAxisLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
+                        .ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Arial")
                         .ClearCategoryAxisLabelTextStyle()
                         .ClearValueAxisLabelTextStyle();
                     presentation.Save();
@@ -281,9 +281,9 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisLabelRotation(45)
-                        .SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High)
-                        .SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low);
+                    chart.CategoryAxisLabelRotation(45)
+                        .CategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High)
+                        .ValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low);
                     presentation.Save();
                 }
 
@@ -319,8 +319,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
-                        .SetValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75));
+                    chart.CategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
+                        .ValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75));
                     presentation.Save();
                 }
 
@@ -362,10 +362,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisReverseOrder()
-                        .SetValueAxisScale(minimum: 0, maximum: 100, majorUnit: 25, minorUnit: 5, reverseOrder: true)
-                        .SetValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
-                        .SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum);
+                    chart.CategoryAxisReverseOrder()
+                        .ValueAxisScale(minimum: 0, maximum: 100, majorUnit: 25, minorUnit: 5, reverseOrder: true)
+                        .ValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
+                        .CategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum);
                     presentation.Save();
                 }
 
@@ -402,7 +402,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetValueAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 2.5);
+                    chart.ValueAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 2.5);
                     presentation.Save();
                 }
 
@@ -428,8 +428,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
-                        .SetScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Arial");
+                    chart.ScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
+                        .ScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Arial");
                     presentation.Save();
                 }
 
@@ -480,12 +480,12 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisTitle("Month")
-                        .SetScatterYAxisTitle("Revenue")
-                        .SetScatterXAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
-                        .SetScatterYAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial")
-                        .SetScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
-                        .SetScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Arial")
+                    chart.ScatterXAxisTitle("Month")
+                        .ScatterYAxisTitle("Revenue")
+                        .ScatterXAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
+                        .ScatterYAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial")
+                        .ScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), bold: true, color: OfficeColor.Parse("404040"), fontFamily: "Calibri")
+                        .ScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Arial")
                         .ClearScatterXAxisTitleTextStyle()
                         .ClearScatterYAxisTitleTextStyle()
                         .ClearScatterXAxisLabelTextStyle()
@@ -583,8 +583,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
-                        .SetValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
+                    chart.ValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
+                        .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
                     presentation.Save();
                 }
 
@@ -620,7 +620,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true)
+                    chart.ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true)
                         .ClearValueAxisDisplayUnits();
                     presentation.Save();
                 }
@@ -648,8 +648,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
-                        .SetScatterYAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75));
+                    chart.ScatterXAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
+                        .ScatterYAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75));
                     presentation.Save();
                 }
 
@@ -692,8 +692,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetCategoryAxisGridlines(showMajor: true, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
-                        .SetValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
+                    chart.CategoryAxisGridlines(showMajor: true, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
+                        .ValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
                         .ClearCategoryAxisGridlines()
                         .ClearValueAxisGridlines();
                     presentation.Save();
@@ -727,10 +727,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisLabelRotation(45)
-                        .SetScatterYAxisLabelRotation(-30)
-                        .SetScatterXAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low)
-                        .SetScatterYAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High);
+                    chart.ScatterXAxisLabelRotation(45)
+                        .ScatterYAxisLabelRotation(-30)
+                        .ScatterXAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low)
+                        .ScatterYAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High);
                     presentation.Save();
                 }
 
@@ -771,8 +771,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisDisplayUnits(OfficeChartDisplayUnit.Hundreds, "Hundreds X", showLabel: true)
-                        .SetScatterYAxisDisplayUnits(1000d, "Thousands Y", showLabel: true);
+                    chart.ScatterXAxisDisplayUnits(OfficeChartDisplayUnit.Hundreds, "Hundreds X", showLabel: true)
+                        .ScatterYAxisDisplayUnits(1000d, "Thousands Y", showLabel: true);
                     presentation.Save();
                 }
 
@@ -812,8 +812,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisDisplayUnits(OfficeChartDisplayUnit.Hundreds, "Hundreds X", showLabel: true)
-                        .SetScatterYAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands Y", showLabel: true)
+                    chart.ScatterXAxisDisplayUnits(OfficeChartDisplayUnit.Hundreds, "Hundreds X", showLabel: true)
+                        .ScatterYAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands Y", showLabel: true)
                         .ClearScatterXAxisDisplayUnits()
                         .ClearScatterYAxisDisplayUnits();
                     presentation.Save();
@@ -848,10 +848,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisTitle("Month")
-                        .SetScatterYAxisTitle("Revenue")
-                        .SetScatterXAxisNumberFormat("0.0")
-                        .SetScatterYAxisNumberFormat("#,##0.00");
+                    chart.ScatterXAxisTitle("Month")
+                        .ScatterYAxisTitle("Revenue")
+                        .ScatterXAxisNumberFormat("0.0")
+                        .ScatterYAxisNumberFormat("#,##0.00");
                     presentation.Save();
                 }
 
@@ -909,10 +909,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddChart();
-                    chart.SetScatterXAxisTitle("Ignored X")
-                        .SetScatterYAxisTitle("Ignored Y")
-                        .SetScatterXAxisNumberFormat("0.0")
-                        .SetScatterYAxisNumberFormat("#,##0.00");
+                    chart.ScatterXAxisTitle("Ignored X")
+                        .ScatterYAxisTitle("Ignored Y")
+                        .ScatterXAxisNumberFormat("0.0")
+                        .ScatterYAxisNumberFormat("#,##0.00");
                     presentation.Save();
                 }
 
@@ -942,8 +942,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true)
-                        .SetScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
+                    chart.ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1, logScale: true)
+                        .ScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1);
                     presentation.Save();
                 }
 
@@ -983,11 +983,11 @@ namespace OfficeIMO.Tests {
                     PowerPointChart chart = slide.AddScatterChart();
 
                     Assert.Throws<ArgumentOutOfRangeException>(() =>
-                        chart.SetScatterXAxisScale(minimum: double.PositiveInfinity));
+                        chart.ScatterXAxisScale(minimum: double.PositiveInfinity));
                     Assert.Throws<ArgumentOutOfRangeException>(() =>
-                        chart.SetScatterXAxisScale(majorUnit: double.NaN));
+                        chart.ScatterXAxisScale(majorUnit: double.NaN));
                     Assert.Throws<ArgumentOutOfRangeException>(() =>
-                        chart.SetScatterYAxisScale(minorUnit: double.PositiveInfinity));
+                        chart.ScatterYAxisScale(minorUnit: double.PositiveInfinity));
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -1003,10 +1003,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisScale(maximum: 5);
+                    chart.ScatterXAxisScale(maximum: 5);
 
                     Assert.Throws<ArgumentException>(() =>
-                        chart.SetScatterXAxisScale(minimum: 10));
+                        chart.ScatterXAxisScale(minimum: 10));
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -1022,10 +1022,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisScale(minimum: 1, maximum: 10, logScale: true);
+                    chart.ScatterXAxisScale(minimum: 1, maximum: 10, logScale: true);
 
                     Assert.Throws<ArgumentOutOfRangeException>(() =>
-                        chart.SetScatterXAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 0));
+                        chart.ScatterXAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 0));
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -1041,7 +1041,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterYAxisCrossing(crossesAt: 2d);
+                    chart.ScatterYAxisCrossing(crossesAt: 2d);
                     presentation.Save();
                 }
 
@@ -1069,8 +1069,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart();
-                    chart.SetScatterXAxisGridlines(showMajor: true, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
-                        .SetScatterYAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
+                    chart.ScatterXAxisGridlines(showMajor: true, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
+                        .ScatterYAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
                         .ClearScatterXAxisGridlines()
                         .ClearScatterYAxisGridlines();
                     presentation.Save();
@@ -1108,47 +1108,47 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide barSlide = presentation.AddSlide();
                     PowerPointChart barChart = barSlide.AddChart();
-                    barChart.SetTitle("Axis Stress")
-                        .SetCategoryAxisTitle("Quarter")
-                        .SetCategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
-                        .SetCategoryAxisNumberFormat("0")
-                        .SetCategoryAxisLabelRotation(35)
-                        .SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High)
-                        .SetCategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
-                        .SetCategoryAxisReverseOrder()
-                        .SetCategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum)
-                        .SetValueAxisTitle("Revenue")
-                        .SetValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial")
-                        .SetValueAxisNumberFormat("#,##0.00")
-                        .SetValueAxisLabelTextStyle(fontSize: OfficeLength.Points(10), color: OfficeColor.Parse("404040"), fontFamily: "Aptos")
-                        .SetValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
-                        .SetValueAxisScale(minimum: 0, maximum: 100, majorUnit: 25, minorUnit: 5)
-                        .SetValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
-                        .SetValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
-                        .SetValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
+                    barChart.Title("Axis Stress")
+                        .CategoryAxisTitle("Quarter")
+                        .CategoryAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
+                        .CategoryAxisNumberFormat("0")
+                        .CategoryAxisLabelRotation(35)
+                        .CategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High)
+                        .CategoryAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
+                        .CategoryAxisReverseOrder()
+                        .CategoryAxisCrossing(OfficeChartAxisCrossingPosition.Minimum)
+                        .ValueAxisTitle("Revenue")
+                        .ValueAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial")
+                        .ValueAxisNumberFormat("#,##0.00")
+                        .ValueAxisLabelTextStyle(fontSize: OfficeLength.Points(10), color: OfficeColor.Parse("404040"), fontFamily: "Aptos")
+                        .ValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
+                        .ValueAxisScale(minimum: 0, maximum: 100, majorUnit: 25, minorUnit: 5)
+                        .ValueAxisCrossing(OfficeChartAxisCrossingPosition.Maximum)
+                        .ValueAxisCrossBetween(OfficeChartAxisCrossBetween.Between)
+                        .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands USD", showLabel: true);
 
                     PowerPointSlide scatterSlide = presentation.AddSlide();
                     PowerPointChart scatterChart = scatterSlide.AddScatterChart();
-                    scatterChart.SetScatterXAxisTitle("Month")
-                        .SetScatterXAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
-                        .SetScatterXAxisNumberFormat("0.0")
-                        .SetScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"), fontFamily: "Aptos")
-                        .SetScatterXAxisLabelRotation(45)
-                        .SetScatterXAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low)
-                        .SetScatterXAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
-                        .SetScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1)
-                        .SetScatterXAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 2d)
-                        .SetScatterXAxisDisplayUnits(OfficeChartDisplayUnit.Hundreds, "Hundreds X", showLabel: true)
-                        .SetScatterYAxisTitle("Revenue")
-                        .SetScatterYAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial")
-                        .SetScatterYAxisNumberFormat("#,##0.00")
-                        .SetScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(10), color: OfficeColor.Parse("1F4E79"), fontFamily: "Aptos")
-                        .SetScatterYAxisLabelRotation(-30)
-                        .SetScatterYAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High)
-                        .SetScatterYAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
-                        .SetScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1)
-                        .SetScatterYAxisCrossing(crossesAt: 3d)
-                        .SetScatterYAxisDisplayUnits(1000d, "Thousands Y", showLabel: true);
+                    scatterChart.ScatterXAxisTitle("Month")
+                        .ScatterXAxisTitleTextStyle(fontSize: OfficeLength.Points(11), bold: true, color: OfficeColor.Parse("1F4E79"), fontFamily: "Calibri")
+                        .ScatterXAxisNumberFormat("0.0")
+                        .ScatterXAxisLabelTextStyle(fontSize: OfficeLength.Points(9), color: OfficeColor.Parse("404040"), fontFamily: "Aptos")
+                        .ScatterXAxisLabelRotation(45)
+                        .ScatterXAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.Low)
+                        .ScatterXAxisGridlines(showMajor: true, showMinor: false, lineColor: OfficeColor.Parse("D9D9D9"), lineWidth: OfficeLength.Points(0.5))
+                        .ScatterXAxisScale(minimum: 1, maximum: 10, majorUnit: 1)
+                        .ScatterXAxisCrossing(OfficeChartAxisCrossingPosition.AutoZero, crossesAt: 2d)
+                        .ScatterXAxisDisplayUnits(OfficeChartDisplayUnit.Hundreds, "Hundreds X", showLabel: true)
+                        .ScatterYAxisTitle("Revenue")
+                        .ScatterYAxisTitleTextStyle(fontSize: OfficeLength.Points(10), italic: true, color: OfficeColor.Parse("C55A11"), fontFamily: "Arial")
+                        .ScatterYAxisNumberFormat("#,##0.00")
+                        .ScatterYAxisLabelTextStyle(fontSize: OfficeLength.Points(10), color: OfficeColor.Parse("1F4E79"), fontFamily: "Aptos")
+                        .ScatterYAxisLabelRotation(-30)
+                        .ScatterYAxisTickLabelPosition(OfficeChartAxisTickLabelPosition.High)
+                        .ScatterYAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("C0C0C0"), lineWidth: OfficeLength.Points(0.75))
+                        .ScatterYAxisScale(minimum: 0, maximum: 6, majorUnit: 1)
+                        .ScatterYAxisCrossing(crossesAt: 3d)
+                        .ScatterYAxisDisplayUnits(1000d, "Thousands Y", showLabel: true);
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());

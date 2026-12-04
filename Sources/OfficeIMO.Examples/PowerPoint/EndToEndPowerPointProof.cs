@@ -23,7 +23,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             string visualProofPath = Path.Combine(outputFolder, "Executive Delivery Review.visual-proof.json");
 
             using PowerPointDocument presentation = PowerPointDocument.Create(presentationPath);
-            presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+            presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
             PowerPointDesignBrief brief = PowerPointDesignBrief
                 .FromBrand("#0B7FAB", "e2e-proof", "executive delivery review")
                 .WithIdentity("Delivery Review", eyebrow: "OFFICEIMO", footerLeft: "DELIVERY",

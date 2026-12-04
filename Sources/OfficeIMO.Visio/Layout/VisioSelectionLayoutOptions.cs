@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options for deterministic selection relayout.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioSelectionLayoutOptions {
         /// <summary>
         /// Number of columns in the generated grid. When unset or zero, OfficeIMO uses a near-square grid.

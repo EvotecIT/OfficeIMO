@@ -50,7 +50,7 @@ public sealed class ImageExportConformanceContracts {
 
         using (var presentationStream = new MemoryStream())
         using (PowerPointDocument presentation = PowerPointDocument.Create(presentationStream)) {
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240D),OfficeIMO.OfficeLength.Points(160D));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240D),OfficeIMO.OfficeLength.Points(160D));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("336699");
             results.Add(slide.ToImage(

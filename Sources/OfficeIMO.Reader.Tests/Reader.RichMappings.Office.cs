@@ -290,7 +290,7 @@ public sealed class ReaderOfficeRichMappingTests {
             slide.Notes.Text = "Speaker guidance";
             PowerPointTextBox title = slide.AddTextBox("Overview");
             title.AddParagraph("Summary");
-            title.Paragraphs[0].Runs[0].SetHyperlink("https://example.test/deck");
+            title.Paragraphs[0].Runs[0].Hyperlink("https://example.test/deck");
             PowerPointTextBox hidden = slide.AddTextBox("Hidden guidance");
             hidden.Hidden = true;
             PowerPointTable table = slide.AddTable(2,2);
@@ -361,11 +361,11 @@ public sealed class ReaderOfficeRichMappingTests {
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox visible = slide.AddTextBox("Visible guidance");
-            visible.Paragraphs[0].Runs[0].SetHyperlink("https://example.test/visible");
+            visible.Paragraphs[0].Runs[0].Hyperlink("https://example.test/visible");
             PowerPointTextBox hiddenTitle = slide.AddTextBox("Hidden title");
             hiddenTitle.PlaceholderType = PowerPointPlaceholderType.Title;
             hiddenTitle.Hidden = true;
-            hiddenTitle.Paragraphs[0].Runs[0].SetHyperlink("https://example.test/hidden");
+            hiddenTitle.Paragraphs[0].Runs[0].Hyperlink("https://example.test/hidden");
             PowerPointTable hiddenTable = slide.AddTable(1,1);
             hiddenTable.GetCell(0, 0).Text = "Hidden table";
             hiddenTable.Hidden = true;

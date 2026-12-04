@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
                         PowerPointSlideLayoutType.Blank);
                     using var image = new MemoryStream(imageBytes,
                         writable: false);
-                    slide.SetBackgroundImage(image,
+                    slide.BackgroundImage(image,
                         OfficeIMO.Drawing.OfficeImageFormat.Png);
                 }
 
@@ -164,7 +164,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide(
                 PowerPointSlideLayoutType.Blank);
             using var image = new MemoryStream(imageBytes, writable: false);
-            slide.SetBackgroundImage(image,
+            slide.BackgroundImage(image,
                 OfficeIMO.Drawing.OfficeImageFormat.Png);
             return slide;
         }
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             using (var image = new MemoryStream(imageBytes,
                        writable: false)) {
-                imported.Slides[0].SetBackgroundImage(image,
+                imported.Slides[0].BackgroundImage(image,
                     OfficeIMO.Drawing.OfficeImageFormat.Png);
             }
 
@@ -288,7 +288,7 @@ namespace OfficeIMO.Tests {
                    PowerPointDocument.Load(replacementInput)) {
                 using var image = new MemoryStream(replacementImage,
                     writable: false);
-                replacement.Slides[0].SetBackgroundImage(image,
+                replacement.Slides[0].BackgroundImage(image,
                     OfficeIMO.Drawing.OfficeImageFormat.Png);
                 LegacyPptWritePreflightReport preflight = replacement
                     .AnalyzeLegacyPptWrite();

@@ -66,7 +66,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     "Text flows in the layout-defined box",
                     "Margins and spacing stay consistent"
                 });
-                bodyPlaceholder.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1));
+                bodyPlaceholder.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1));
                 bodyPlaceholder.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
             } else {
                 // The slide has no body placeholder of its own: place the text in the layout's body area instead.

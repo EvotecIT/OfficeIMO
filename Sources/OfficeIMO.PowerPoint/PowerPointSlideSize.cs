@@ -4,6 +4,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Provides access to presentation slide size in various units.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointSlideSize {
         private readonly PowerPointDocument _document;
 
@@ -72,7 +73,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets a slide size preset.</summary>
-        public void SetPreset(PowerPointSlideSizePreset preset, bool portrait = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetPreset(PowerPointSlideSizePreset preset, bool portrait = false) {
             (OfficeLength width, OfficeLength height, PowerPointSlideSizeType type) = preset switch {
                 PowerPointSlideSizePreset.Screen4x3 =>
                     (OfficeLength.Inches(10), OfficeLength.Inches(7.5), PowerPointSlideSizeType.Screen4x3),
@@ -87,10 +89,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets a custom slide size with explicit lengths.</summary>
-        public void SetSize(OfficeLength width, OfficeLength height) => SetSize(width, height, PowerPointSlideSizeType.Custom);
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetSize(OfficeLength width, OfficeLength height) => SetSize(width, height, PowerPointSlideSizeType.Custom);
 
         /// <summary>Sets the slide size and its preset type.</summary>
-        public void SetSize(OfficeLength width, OfficeLength height, PowerPointSlideSizeType type) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetSize(OfficeLength width, OfficeLength height, PowerPointSlideSizeType type) {
             if (width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
             EnsureEmuFitsInt(width.ToEmus(), nameof(width));

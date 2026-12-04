@@ -58,7 +58,7 @@ public sealed class ReaderMalformedRelationshipTargetTests {
             default:
                 using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
                     PowerPointTextBox box = presentation.AddSlide().AddTextBox("Contact desk");
-                    box.Paragraphs[0].Runs[0].SetHyperlink(Placeholder);
+                    box.Paragraphs[0].Runs[0].Hyperlink(Placeholder);
                     presentation.Save();
                 }
                 break;

@@ -15,11 +15,11 @@ public sealed class PowerPointSharedChartTextStyleTests {
             new[] { "Q1", "Q2" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 20D }) });
         PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("Trajectory")
-            .SetTitleTextStyle(fontFamily: "Arial")
-            .SetLegendTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
-            .SetValueAxisLabelTextStyle(fontFamily: "Arial");
+        chart.Title("Trajectory")
+            .TitleTextStyle(fontFamily: "Arial")
+            .LegendTextStyle(fontFamily: "Arial")
+            .CategoryAxisLabelTextStyle(fontFamily: "Arial")
+            .ValueAxisLabelTextStyle(fontFamily: "Arial");
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Arial", snapshot.Style.FontFamily);
@@ -34,11 +34,11 @@ public sealed class PowerPointSharedChartTextStyleTests {
             new[] { "Q1", "Q2" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 20D }) });
         PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("Trajectory")
-            .SetTitleTextStyle(fontFamily: "Georgia")
-            .SetLegendTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
-            .SetValueAxisLabelTextStyle(fontFamily: "Arial");
+        chart.Title("Trajectory")
+            .TitleTextStyle(fontFamily: "Georgia")
+            .LegendTextStyle(fontFamily: "Arial")
+            .CategoryAxisLabelTextStyle(fontFamily: "Arial")
+            .ValueAxisLabelTextStyle(fontFamily: "Arial");
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Arial", snapshot.Style.FontFamily);
@@ -52,13 +52,13 @@ public sealed class PowerPointSharedChartTextStyleTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D, 20D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetLegendTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
-            .SetValueAxisLabelTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisTitle("Quarter")
-            .SetCategoryAxisTitleTextStyle(fontFamily: "Georgia")
-            .SetValueAxisTitle("Revenue")
-            .SetValueAxisTitleTextStyle(fontFamily: "Georgia");
+        chart.LegendTextStyle(fontFamily: "Arial")
+            .CategoryAxisLabelTextStyle(fontFamily: "Arial")
+            .ValueAxisLabelTextStyle(fontFamily: "Arial")
+            .CategoryAxisTitle("Quarter")
+            .CategoryAxisTitleTextStyle(fontFamily: "Georgia")
+            .ValueAxisTitle("Revenue")
+            .ValueAxisTitleTextStyle(fontFamily: "Georgia");
 
         Assert.True(chart.TryGetOfficeSnapshot(
             out OfficeChartSnapshot snapshot));
@@ -75,13 +75,13 @@ public sealed class PowerPointSharedChartTextStyleTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D, 20D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetLegendTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
-            .SetValueAxisLabelTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisTitle("Quarter")
-            .SetCategoryAxisTitleTextStyle(fontFamily: "Georgia")
-            .SetValueAxisTitle("Revenue")
-            .SetValueAxisTitleTextStyle(fontFamily: "Times New Roman");
+        chart.LegendTextStyle(fontFamily: "Arial")
+            .CategoryAxisLabelTextStyle(fontFamily: "Arial")
+            .ValueAxisLabelTextStyle(fontFamily: "Arial")
+            .CategoryAxisTitle("Quarter")
+            .CategoryAxisTitleTextStyle(fontFamily: "Georgia")
+            .ValueAxisTitle("Revenue")
+            .ValueAxisTitleTextStyle(fontFamily: "Times New Roman");
 
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
@@ -92,7 +92,7 @@ public sealed class PowerPointSharedChartTextStyleTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("First").SetTitleTextStyle(fontFamily: "Arial");
+        chart.Title("First").TitleTextStyle(fontFamily: "Arial");
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.Chart openXmlChart = space
                 .GetFirstChild<C.Chart>()!;
@@ -113,7 +113,7 @@ public sealed class PowerPointSharedChartTextStyleTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("First").SetTitleTextStyle(fontFamily: "Arial");
+        chart.Title("First").TitleTextStyle(fontFamily: "Arial");
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.Chart openXmlChart = space
                 .GetFirstChild<C.Chart>()!;
@@ -137,7 +137,7 @@ public sealed class PowerPointSharedChartTextStyleTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("Trajectory");
+        chart.Title("Trajectory");
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.Chart openXmlChart = space
                 .GetFirstChild<C.Chart>()!;
@@ -164,7 +164,7 @@ public sealed class PowerPointSharedChartTextStyleTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("Trajectory");
+        chart.Title("Trajectory");
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.RichText richText = space
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.Title>()!
@@ -194,9 +194,9 @@ public sealed class PowerPointSharedChartTextStyleTests {
             new[] { "Q1", "Q2" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 20D }) });
         PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetLegendTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "Georgia")
-            .SetValueAxisLabelTextStyle(fontFamily: "Arial");
+        chart.LegendTextStyle(fontFamily: "Arial")
+            .CategoryAxisLabelTextStyle(fontFamily: "Georgia")
+            .ValueAxisLabelTextStyle(fontFamily: "Arial");
 
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
@@ -209,7 +209,7 @@ public sealed class PowerPointSharedChartTextStyleTests {
             new[] { "Q1", "Q2" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 20D }) });
         PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetLegendTextStyle(fontFamily: "Arial");
+        chart.LegendTextStyle(fontFamily: "Arial");
 
         Assert.False(chart.TryGetOfficeSnapshot(out _));
     }
@@ -217,17 +217,17 @@ public sealed class PowerPointSharedChartTextStyleTests {
     [Fact]
     public void SharedSnapshot_ResolvesThemeFontTokensToEffectiveFamilies() {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        presentation.SetThemeLatinFonts("Theme Heading", "Theme Body");
+        presentation.ThemeLatinFonts("Theme Heading", "Theme Body");
         PowerPointSlide slide = presentation.AddSlide();
         var data = new OfficeChartData(
             new[] { "Q1", "Q2" },
             new[] { new OfficeSeries("Actual", new[] { 10D, 20D }) });
         PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("Trajectory")
-            .SetTitleTextStyle(fontFamily: "+mj-lt")
-            .SetLegendTextStyle(fontFamily: "+mn-lt")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "+mn-lt")
-            .SetValueAxisLabelTextStyle(fontFamily: "+mn-lt");
+        chart.Title("Trajectory")
+            .TitleTextStyle(fontFamily: "+mj-lt")
+            .LegendTextStyle(fontFamily: "+mn-lt")
+            .CategoryAxisLabelTextStyle(fontFamily: "+mn-lt")
+            .ValueAxisLabelTextStyle(fontFamily: "+mn-lt");
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal("Theme Body", snapshot.Style.FontFamily);
@@ -238,13 +238,13 @@ public sealed class PowerPointSharedChartTextStyleTests {
     public void SharedSnapshot_ResolvesInheritedBodyFontFromMinorTheme() {
         using PowerPointDocument presentation =
             PowerPointDocument.Create();
-        presentation.SetThemeLatinFonts("Theme Heading", "Theme Body");
+        presentation.ThemeLatinFonts("Theme Heading", "Theme Body");
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D, 20D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetLegendTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
-            .SetValueAxisLabelTextStyle(fontFamily: "Arial");
+        chart.LegendTextStyle(fontFamily: "Arial")
+            .CategoryAxisLabelTextStyle(fontFamily: "Arial")
+            .ValueAxisLabelTextStyle(fontFamily: "Arial");
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.Chart openXmlChart = space
                 .GetFirstChild<C.Chart>()!;
@@ -293,7 +293,7 @@ public sealed class PowerPointSharedChartTextStyleTests {
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D, 20D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("Trajectory");
+        chart.Title("Trajectory");
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.Title title = space.GetFirstChild<C.Chart>()!
                 .GetFirstChild<C.Title>()!;
@@ -314,7 +314,7 @@ public sealed class PowerPointSharedChartTextStyleTests {
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot inherited));
         Assert.Equal("Chart Default", inherited.Style.TitleFontFamily);
 
-        chart.SetTitleTextStyle(fontFamily: "Arial");
+        chart.TitleTextStyle(fontFamily: "Arial");
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot local));
         Assert.Equal("Arial", local.Style.TitleFontFamily);
     }
@@ -323,14 +323,14 @@ public sealed class PowerPointSharedChartTextStyleTests {
     public void SharedSnapshot_PreservesIndependentlyInheritedTitleFont() {
         using PowerPointDocument presentation =
             PowerPointDocument.Create();
-        presentation.SetThemeLatinFonts("Theme Heading", "Theme Body");
+        presentation.ThemeLatinFonts("Theme Heading", "Theme Body");
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
                 new OfficeSeries("Actual", new[] { 10D, 20D })
             }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Width = global::OfficeIMO.OfficeLength.Points(500), Height = global::OfficeIMO.OfficeLength.Points(300) });
-        chart.SetTitle("Trajectory")
-            .SetLegendTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
-            .SetValueAxisLabelTextStyle(fontFamily: "Arial");
+        chart.Title("Trajectory")
+            .LegendTextStyle(fontFamily: "Arial")
+            .CategoryAxisLabelTextStyle(fontFamily: "Arial")
+            .ValueAxisLabelTextStyle(fontFamily: "Arial");
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.Title title = space
                 .GetFirstChild<C.Chart>()!.GetFirstChild<C.Title>()!;

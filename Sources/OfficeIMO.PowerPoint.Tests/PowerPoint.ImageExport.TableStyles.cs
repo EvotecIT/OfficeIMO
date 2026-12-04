@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void PowerPointSlide_ExplicitNoFillCellShowsSlideBackgroundInsteadOfTableTheme() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
             var slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("FFFF00");
             const string styleId = "{6A0E6B20-52C9-4C93-9DA8-000000000103}";
@@ -36,15 +36,15 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_RendersTableStyleColumnsAndCorners() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(120));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(120));
             PowerPointSlide slide = presentation.AddSlide();
             const string styleId = "{6A0E6B20-52C9-4C93-9DA8-000000000101}";
             AddImageExportTableStyle(slide, styleId);
 
             PowerPointTable table = slide.AddTable(2,3,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(60));
             table.StyleId = styleId;
-            table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40));
-            table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30));
+            table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40));
+            table.RowHeights(global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30));
             table.FirstRow = true;
             table.FirstColumn = true;
             table.LastColumn = true;
@@ -75,15 +75,15 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_RendersTableStyleBandedColumns() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
             PowerPointSlide slide = presentation.AddSlide();
             const string styleId = "{6A0E6B20-52C9-4C93-9DA8-000000000103}";
             AddImageExportTableStyle(slide, styleId);
 
             PowerPointTable table = slide.AddTable(2,4,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(48));
             table.StyleId = styleId;
-            table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30));
-            table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(24));
+            table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30));
+            table.RowHeights(global::OfficeIMO.OfficeLength.Points(24),global::OfficeIMO.OfficeLength.Points(24));
             table.FirstRow = false;
             table.FirstColumn = false;
             table.LastColumn = false;
@@ -111,15 +111,15 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_RendersMergedTableStyleOuterBorders() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(140),OfficeIMO.OfficeLength.Points(90));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(140),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             const string styleId = "{6A0E6B20-52C9-4C93-9DA8-000000000102}";
             AddImageExportMergedBorderTableStyle(slide, styleId);
 
             PowerPointTable table = slide.AddTable(1,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(80),global::OfficeIMO.OfficeLength.Points(36));
             table.StyleId = styleId;
-            table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40));
-            table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(36));
+            table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40));
+            table.RowHeights(global::OfficeIMO.OfficeLength.Points(36));
             table.GetCell(0, 0).Merge = (1, 2);
 
             OfficeImageExportResult png = slide.ToImage(OfficeImageExportFormat.Png);

@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(rows: 3,columns: 2,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(9000));
 
-                table.SetRowHeightsEvenly();
+                table.RowHeightsEvenly();
 
                 Assert.Equal(3000, (table.GetRowHeight(0)).ToEmus());
                 Assert.Equal(3000, (table.GetRowHeight(1)).ToEmus());
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(rows: 2,columns: 1,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(9000));
 
-                table.SetRowHeightsByRatio(1, 2);
+                table.RowHeightsByRatio(1, 2);
 
                 Assert.Equal(3000, (table.GetRowHeight(0)).ToEmus());
                 Assert.Equal(6000, (table.GetRowHeight(1)).ToEmus());
@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(rows: 2,columns: 2,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(3000));
 
-                table.SetCellAlignment(PowerPointTextAlignment.Center, PowerPointTextVerticalAlignment.Center,
+                table.CellAlignment(PowerPointTextAlignment.Center, PowerPointTextVerticalAlignment.Center,
                     startRow: 0, endRow: 0, startColumn: 0, endColumn: 1);
 
                 Assert.Equal(PowerPointTextAlignment.Center, table.GetCell(0, 0).HorizontalAlignment);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(rows: 1,columns: 2,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(2000));
 
-                table.SetCellPadding(global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5));
+                table.CellPadding(global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5), global::OfficeIMO.OfficeLength.Centimeters(0.5));
 
                 PowerPointTableCell cell = table.GetCell(0, 0);
                 Assert.Equal(0.5, cell.PaddingLeft!.Value.ToCentimeters(), 3);
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(rows: 1,columns: 1,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(2000));
 
-                table.SetCellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("FF0000"), width: global::OfficeIMO.OfficeLength.Points(1));
+                table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("FF0000"), width: global::OfficeIMO.OfficeLength.Points(1));
 
                 Assert.Equal(OfficeColor.Parse("FF0000"), table.GetCell(0, 0).BorderColor);
             } finally {
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointTable table = slide.AddTable(rows: 1,columns: 1,left: global::OfficeIMO.OfficeLength.Emus(0),top: global::OfficeIMO.OfficeLength.Emus(0),width: global::OfficeIMO.OfficeLength.Emus(4000),height: global::OfficeIMO.OfficeLength.Emus(2000));
 
-                    table.SetCellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("FF0000"), width: global::OfficeIMO.OfficeLength.Points(1),
+                    table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("FF0000"), width: global::OfficeIMO.OfficeLength.Points(1),
                         dash: PowerPointLineDashStyle.Dash);
                     presentation.Save();
                 }

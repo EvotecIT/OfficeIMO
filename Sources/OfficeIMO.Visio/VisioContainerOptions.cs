@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options used when creating an OfficeIMO-authored Visio container shape.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioContainerOptions {
         /// <summary>
         /// Outer margin around member shapes, in page units.

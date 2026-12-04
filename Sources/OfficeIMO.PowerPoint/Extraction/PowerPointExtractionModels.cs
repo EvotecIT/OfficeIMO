@@ -3,6 +3,7 @@ namespace OfficeIMO.PowerPoint;
 /// <summary>
 /// A chunk of PowerPoint content extracted as Markdown for ingestion (RAG/search/summarization).
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PowerPointExtractChunk {
     /// <summary>
     /// Stable, ASCII-only identifier (producer-defined).
@@ -33,6 +34,7 @@ public sealed class PowerPointExtractChunk {
 /// <summary>
 /// Generic PowerPoint extraction location metadata.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PowerPointExtractLocation {
     /// <summary>
     /// Optional source path (for example file path) used for citations.
@@ -53,6 +55,7 @@ public sealed class PowerPointExtractLocation {
 /// <summary>
 /// Chunking options for PowerPoint extraction.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PowerPointExtractChunkingOptions {
     /// <summary>
     /// Maximum characters per emitted chunk (best-effort).

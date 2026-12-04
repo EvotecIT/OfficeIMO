@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Print ready", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.SetMargins(OfficeLength.Inches(0.4), OfficeLength.Inches(0.5), OfficeLength.Inches(0.6), OfficeLength.Inches(0.7));
+            page.Margins(OfficeLength.Inches(0.4), OfficeLength.Inches(0.5), OfficeLength.Inches(0.6), OfficeLength.Inches(0.7));
             page.PrintOrientation = VisioPagePrintOrientation.Landscape;
             page.PageLockReplace = true;
             page.DrawingSizeType = VisioDrawingSizeType.Custom;

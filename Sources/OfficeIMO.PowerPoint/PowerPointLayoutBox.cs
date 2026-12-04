@@ -1,5 +1,6 @@
 namespace OfficeIMO.PowerPoint {
     /// <summary>Represents a rectangular layout region on a slide.</summary>
+    [PowerForge.Fluent.Fluent]
     public readonly struct PowerPointLayoutBox {
         /// <summary>Creates a region with explicit position and size.</summary>
         public PowerPointLayoutBox(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height) {

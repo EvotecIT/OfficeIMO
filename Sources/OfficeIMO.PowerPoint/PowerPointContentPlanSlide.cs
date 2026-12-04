@@ -1,5 +1,6 @@
 namespace OfficeIMO.PowerPoint {
     /// <summary>One content slide rendered by the shared layout engine, including any required continuation slides.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointContentPlanSlide : PowerPointDeckPlanSlide {
         /// <summary>Creates a content slide. Auto selects its layout from the supplied blocks.</summary>
         public PowerPointContentPlanSlide(string? title, IEnumerable<PowerPointLayoutBlock> blocks,

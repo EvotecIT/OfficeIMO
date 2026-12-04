@@ -47,7 +47,7 @@ PowerPointDeckPlan plan = new PowerPointDeckPlan()
     });
 
 using PowerPointDocument presentation = PowerPointDocument.Create("proposal.pptx");
-presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 presentation.Compose(plan, PowerPointCompositionOptions.FromBrief(brief));
 presentation.Save();
 ```

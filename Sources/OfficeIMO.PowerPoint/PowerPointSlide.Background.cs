@@ -29,7 +29,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets an explicit no-fill slide background, overriding inherited theme fills.</summary>
-        public void SetBackgroundNoFill() {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBackgroundNoFill() {
             PowerPointPartRef part = PartRef;
             OfficeXmlNode data = EnsureCommonSlideData(part);
             OfficeXmlNode background = data.CreateElement(BackgroundPml, "bg");
@@ -43,7 +44,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets a background image for the slide.
         /// </summary>
-        public void SetBackgroundImage(string imagePath) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBackgroundImage(string imagePath) {
             ArgumentNullException.ThrowIfNull(imagePath);
             if (!File.Exists(imagePath)) {
                 throw new FileNotFoundException("Image file not found.", imagePath);
@@ -65,7 +67,8 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         /// <param name="image">Stream containing the image data.</param>
         /// <param name="imageType">Image format of the stream.</param>
-        public void SetBackgroundImage(Stream image, OfficeIMO.Drawing.OfficeImageFormat imageType) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBackgroundImage(Stream image, OfficeIMO.Drawing.OfficeImageFormat imageType) {
             ArgumentNullException.ThrowIfNull(image);
             if (!image.CanRead) {
                 throw new ArgumentException("Image stream must be readable.", nameof(image));
@@ -108,7 +111,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets a linear gradient background, retaining theme roles and color opacity.
         /// </summary>
-        public void SetBackgroundGradient(OfficeColor startColor, OfficeColor endColor, double angleDegrees = 135d) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBackgroundGradient(OfficeColor startColor, OfficeColor endColor, double angleDegrees = 135d) {
             int angle = ToOpenXmlAngle(angleDegrees);
             OfficeTheme? theme = PowerPointDrawingColor.NeedsTheme(startColor) || PowerPointDrawingColor.NeedsTheme(endColor)
                 ? AuthoringTheme : null;

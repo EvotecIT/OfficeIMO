@@ -17,13 +17,13 @@ public sealed class PowerPointPdfSlideLinkTests {
     [InlineData(true, true)]
     public void StrokedLineLinksHaveUsableRegionsForZeroAndOneEmuExtents(bool vertical, bool helper) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240));
         PowerPointSlide first = presentation.AddSlide(), second = presentation.AddSlide();
         PowerPointAutoShape line = helper
             ? first.AddLine(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(vertical ? 20 : 220), OfficeIMO.OfficeLength.Points(vertical ? 200 : 40))
             : first.AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(vertical ? 0 : 200), OfficeIMO.OfficeLength.Points(vertical ? 160 : 0));
         line.OutlineColor = OfficeColor.Parse("000000"); line.OutlineWidth = global::OfficeIMO.OfficeLength.Points(2);
-        line.SetHyperlink(second);
+        line.Hyperlink(second);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         PdfCore.PdfDocumentConversionResult conversion = reopened.ConvertToPdfWithEvidence();
@@ -38,11 +38,11 @@ public sealed class PowerPointPdfSlideLinkTests {
     [InlineData(90)]
     public void RotatedLineLinksKeepTheStrokeCenterAndPageClip(double rotation) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(240));
         PowerPointSlide first = presentation.AddSlide(), second = presentation.AddSlide();
         PowerPointAutoShape line = first.AddShape(OfficePresetShapeType.StraightConnector1, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(0));
         line.OutlineColor = OfficeColor.Parse("000000"); line.OutlineWidth = global::OfficeIMO.OfficeLength.Points(2);
-        line.Rotation = rotation; line.SetHyperlink(second);
+        line.Rotation = rotation; line.Hyperlink(second);
         PdfCore.PdfLinkAnnotation link = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).LinkAnnotations);
         OfficeTransform transform = new OfficeImageFrameTransform(rotation, 120, 40, false, false).CreateDestinationTransform();
         OfficePoint[] corners = new[] { new OfficePoint(19, 39), new OfficePoint(221, 39),
@@ -139,10 +139,10 @@ public sealed class PowerPointPdfSlideLinkTests {
         PowerPointSlide hidden = presentation.AddSlide(); hidden.Hidden = true;
         PowerPointSlide visible = presentation.AddSlide();
         PowerPointTextBox shown = first.AddTextBox("Visible target",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(60));
-        shown.Paragraphs[0].Runs[0].SetHyperlink(visible);
+        shown.Paragraphs[0].Runs[0].Hyperlink(visible);
         PowerPointTextBox omitted = first.AddTextBox("Hidden target",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(60));
-        omitted.Paragraphs[0].Runs[0].SetHyperlink(hidden);
-        omitted.SetHyperlink(hidden);
+        omitted.Paragraphs[0].Runs[0].Hyperlink(hidden);
+        omitted.Hyperlink(hidden);
 
         var options = new PowerPointPdfExportOptions { IncludeHiddenSlides = includeHidden };
         PdfCore.PdfDocumentConversionResult conversion = presentation.ConvertToPdfWithEvidence(options);
@@ -168,14 +168,14 @@ public sealed class PowerPointPdfSlideLinkTests {
     [Fact]
     public void AdjacentIdenticallyStyledRunsKeepDifferentDestinationsAfterSaveAndWrapping() {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(240));
         PowerPointSlide first = presentation.AddSlide();
         PowerPointSlide second = presentation.AddSlide();
         PowerPointSlide third = presentation.AddSlide();
         PowerPointTextBox box = first.AddTextBox("FIRST ",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(180),global::OfficeIMO.OfficeLength.Points(160));
         box.FontFamily = "Arial"; box.FontSize = global::OfficeIMO.OfficeLength.Points(16);
-        box.Paragraphs[0].Runs[0].SetHyperlink(second);
-        box.Paragraphs[0].AddText("SECOND THIRD FOURTH FIFTH SIXTH").SetHyperlink(third);
+        box.Paragraphs[0].Runs[0].Hyperlink(second);
+        box.Paragraphs[0].AddText("SECOND THIRD FOURTH FIFTH SIXTH").Hyperlink(third);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         PdfCore.PdfDocumentConversionResult conversion = reopened.ConvertToPdfWithEvidence();
@@ -195,14 +195,14 @@ public sealed class PowerPointPdfSlideLinkTests {
     [Fact]
     public void PictureAndTableRunSlideLinksSurvivePptxSaveAndPdfReopen() {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(240));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(240));
         PowerPointSlide first = presentation.AddSlide();
         PowerPointSlide second = presentation.AddSlide();
         PowerPointImage picture = first.AddImage(new MemoryStream(PdfPngTestImages.Create16BitRgbPng()),
             OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(40)).WithFrame(PowerPointUnits.FromPoints(20), PowerPointUnits.FromPoints(20), PowerPointUnits.FromPoints(60), PowerPointUnits.FromPoints(40));
-        picture.Rotation = 30; picture.SetHyperlink(second);
+        picture.Rotation = 30; picture.Hyperlink(second);
         PowerPointTableCell cell = first.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(90)).GetCell(0, 0);
-        cell.Text = "Cell target"; cell.Paragraphs[0].Runs[0].SetHyperlink(second);
+        cell.Text = "Cell target"; cell.Paragraphs[0].Runs[0].Hyperlink(second);
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         PdfCore.PdfDocumentConversionResult conversion = reopened.ConvertToPdfWithEvidence();
@@ -222,11 +222,11 @@ public sealed class PowerPointPdfSlideLinkTests {
     [Fact]
     public void GroupTransformsMoveInternalLinkRectanglesWithTheLinkedGlyphs() {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(220));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(220));
         PowerPointSlide first = presentation.AddSlide(); PowerPointSlide second = presentation.AddSlide();
         PowerPointTextBox box = first.AddTextBox("GROUP LINK",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(60));
         box.FontFamily = "Arial"; box.FontSize = global::OfficeIMO.OfficeLength.Points(14);
-        box.Paragraphs[0].Runs[0].SetHyperlink(second);
+        box.Paragraphs[0].Runs[0].Hyperlink(second);
         PowerPointGroupShape group = first.GroupShapes(new PowerPointShape[] { box, first.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
         PdfCore.PdfLinkAnnotation original = Assert.Single(PdfCore.PdfInspector.Inspect(presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true })).LinkAnnotations);
         group.Rotation = 30; group.HorizontalFlip = true;

@@ -107,7 +107,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         PowerPointThemeScope theme = PowerPointThemeScope.For(slide.PartRef);
         theme.ColorMap.SetAttribute("tx1", "accent2");
         Assert.NotNull(theme.ColorScheme.Tree);
-        source.SetThemeColor(PowerPointThemeColor.Accent2, "336699");
+        source.ThemeColor(PowerPointThemeColor.Accent2, "336699");
 
         string html = source.ToHtml(PowerPointHtmlExportOptions.CreateSemanticSlidesProfile());
 
@@ -118,7 +118,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     [Fact]
     public void PowerPointSemanticHtmlResolvesThemeFontTokensToRealFamilies() {
         using PowerPointDocument source = PowerPointDocument.Create();
-        source.SetThemeLatinFonts("Theme Major", "Theme Minor");
+        source.ThemeLatinFonts("Theme Major", "Theme Minor");
         PowerPointTextRun run = source.AddSlide().AddTextBox("Theme font").Paragraphs[0].Runs[0];
         SetFixtureRunProperties(run, new A.RunProperties(new A.LatinFont { Typeface = "+mn-lt" }));
 
@@ -131,7 +131,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
     [Fact]
     public void PowerPointSemanticHtmlResolvesEastAsianAndComplexScriptThemeFonts() {
         using PowerPointDocument source = PowerPointDocument.Create();
-        source.SetThemeFontsForAllMasters(new PowerPointThemeFontSet(
+        source.ThemeFontsForAllMasters(new PowerPointThemeFontSet(
             majorLatin: "Major Latin",
             minorLatin: "Minor Latin",
             majorEastAsian: "Major East Asian",

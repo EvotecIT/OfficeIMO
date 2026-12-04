@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             OfficeChartType[] kinds = PowerPointSharedChartCases.Kinds.ToArray();
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(output)) {
-                    presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+                    presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                     foreach (OfficeChartType kind in kinds) {
                         PowerPointSlide slide = presentation.AddSlide();
                         OfficeChartData data = CreateData(kind);
@@ -170,7 +170,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream,
                 new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointChart chart = slide.AddChart(OfficeChartType.Radar, initial).SetTitle("Radar update");
+            PowerPointChart chart = slide.AddChart(OfficeChartType.Radar, initial).Title("Radar update");
 
             chart.UpdateData(updated);
 
@@ -229,10 +229,10 @@ namespace OfficeIMO.Tests {
                 new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, initial)
-                .SetCategoryAxisTitle("Quarter")
-                .SetValueAxisTitle("Revenue")
-                .SetValueAxisNumberFormat("$#,##0")
-                .SetValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("D9E2F3"));
+                .CategoryAxisTitle("Quarter")
+                .ValueAxisTitle("Revenue")
+                .ValueAxisNumberFormat("$#,##0")
+                .ValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.Parse("D9E2F3"));
 
             chart.UpdateData(updated);
 
@@ -281,7 +281,7 @@ namespace OfficeIMO.Tests {
                 new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.Line, initial)
-                .SetDataLabels(showValue: true)
+                .DataLabels(showValue: true)
                 .SetSeriesDataLabels(0, showValue: true, numberFormat: "0.0")
                 .SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, displayRSquared: true);
 
@@ -312,8 +312,8 @@ namespace OfficeIMO.Tests {
                 new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, initial)
-                .SetCategoryAxisTitle("Quarter")
-                .SetValueAxisTitle("Revenue");
+                .CategoryAxisTitle("Quarter")
+                .ValueAxisTitle("Revenue");
 
             chart.UpdateData(updated);
 
@@ -341,7 +341,7 @@ namespace OfficeIMO.Tests {
                 new PowerPointCreateOptions());
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointChart chart = slide.AddChart(OfficeChartType.Line, initial)
-                .SetCategoryAxisTitle("Month");
+                .CategoryAxisTitle("Month");
             PowerPointPackageFixture.EditChartSpace(chart, space => {
                 C.PlotArea plotArea = space.GetFirstChild<C.Chart>()!
                     .GetFirstChild<C.PlotArea>()!;
@@ -540,7 +540,7 @@ namespace OfficeIMO.Tests {
         public void SharedChartContract_DrivesPngSvgHtmlAndPdfFromAuthoredSnapshots() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220));
             foreach (OfficeChartType kind in new[] {
                          OfficeChartType.AreaStacked,
                          OfficeChartType.Radar,

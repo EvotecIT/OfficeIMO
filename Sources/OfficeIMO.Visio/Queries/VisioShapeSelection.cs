@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Editable set of Visio shapes returned by query helpers.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeSelection : IReadOnlyList<VisioShape> {
         private readonly IReadOnlyList<VisioShape> _shapes;
 

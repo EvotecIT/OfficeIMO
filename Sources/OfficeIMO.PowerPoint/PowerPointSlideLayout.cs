@@ -6,6 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     A slide layout: the placeholders, shapes and background that slides using it inherit.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointSlideLayout : PowerPointMasterSurface {
         internal PowerPointSlideLayout(PowerPointDocument document, PowerPointPartRef part) : base(document, part) {
         }

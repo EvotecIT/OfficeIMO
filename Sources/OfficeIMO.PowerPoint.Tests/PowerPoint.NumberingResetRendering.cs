@@ -15,7 +15,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
     public void Saved_PPTX_parent_items_reset_deeper_rendered_counters(bool tableCell) {
         using var saved = new MemoryStream();
         using (var presentation = PowerPointDocument.Create()) {
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(500));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(500));
             AddNestedItems(presentation.AddSlide(), tableCell);
             presentation.Save(saved);
         }
@@ -34,7 +34,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
     public void Saved_PPTX_table_number_markers_reach_PDF_text() {
         using var saved = new MemoryStream();
         using (var presentation = PowerPointDocument.Create()) {
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(500));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(500));
             AddNestedItems(presentation.AddSlide(), tableCell: true);
             presentation.Save(saved);
         }
@@ -53,7 +53,7 @@ public sealed class PowerPointNumberingResetRenderingTests {
     [InlineData(true)]
     public void PDF_table_markers_retain_separate_font_and_point_size(bool characterBullet) {
         using var presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(200));
         var cell = presentation.AddSlide().AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(260),global::OfficeIMO.OfficeLength.Points(150)).GetCell(0, 0);
         cell.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         cell.FontFamily = "Arial";
@@ -61,9 +61,9 @@ public sealed class PowerPointNumberingResetRenderingTests {
         paragraph.Text = "Separate marker";
         paragraph.Runs[0].FontFamily = "Arial";
         paragraph.Runs[0].FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        if (characterBullet) paragraph.SetBullet('*');
-        else paragraph.SetNumbered(PowerPointNumberingScheme.ArabicPeriod, 7);
-        paragraph.SetBulletFontFamily("Times New Roman").SetBulletSize(global::OfficeIMO.OfficeLength.Points(11));
+        if (characterBullet) paragraph.Bullet('*');
+        else paragraph.Numbered(PowerPointNumberingScheme.ArabicPeriod, 7);
+        paragraph.BulletFontFamily("Times New Roman").BulletSize(global::OfficeIMO.OfficeLength.Points(11));
         using var saved = new MemoryStream(); presentation.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);
         var result = reopened.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions {
@@ -105,8 +105,8 @@ public sealed class PowerPointNumberingResetRenderingTests {
         table.LastRow = footer;
         var paragraph = table.GetCell(0, 0).Paragraphs[0];
         paragraph.Text = "Inherited body size";
-        paragraph.SetNumbered(PowerPointNumberingScheme.ArabicPeriod, 7);
-        paragraph.SetBulletSizePercent(50);
+        paragraph.Numbered(PowerPointNumberingScheme.ArabicPeriod, 7);
+        paragraph.BulletSizePercent(50);
         var options = new PowerPointPdfExportOptions { PdfOptions = new PdfCore.PdfCreateOptions {
             DefaultTableStyle = new PdfCore.PdfTableStyle { FontSize = global::OfficeIMO.OfficeLength.Points(20), HeaderFontSize = global::OfficeIMO.OfficeLength.Points(24), FooterFontSize = global::OfficeIMO.OfficeLength.Points(28) }
         }};
@@ -142,8 +142,8 @@ public sealed class PowerPointNumberingResetRenderingTests {
                 : box?.AddParagraph() ?? cell!.AddParagraph();
             paragraph.Text = "Item " + index;
             paragraph.Level = levels[index];
-            if (starts[index] is int start) paragraph.SetNumbered(PowerPointNumberingScheme.ArabicPeriod, start);
-            else paragraph.SetNumbered(PowerPointNumberingScheme.ArabicPeriod);
+            if (starts[index] is int start) paragraph.Numbered(PowerPointNumberingScheme.ArabicPeriod, start);
+            else paragraph.Numbered(PowerPointNumberingScheme.ArabicPeriod);
         }
     }
 }

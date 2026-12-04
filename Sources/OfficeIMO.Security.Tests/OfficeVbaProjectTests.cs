@@ -29,7 +29,7 @@ public sealed class OfficeVbaProjectTests {
         var error = Assert.Throws<InvalidDataException>(() => OfficeVbaProject.Load(crafted));
         Assert.Contains("module name", error.Message, StringComparison.OrdinalIgnoreCase);
         using var presentation = PowerPointDocument.Create();
-        Assert.Throws<InvalidDataException>(() => presentation.SetVbaProject(OfficeVbaProject.Load(crafted)));
+        Assert.Throws<InvalidDataException>(() => presentation.VbaProject(OfficeVbaProject.Load(crafted)));
         Assert.Null(presentation.ReadVbaProject());
     }
 
@@ -61,7 +61,7 @@ public sealed class OfficeVbaProjectTests {
         Assert.Throws<ArgumentException>(() => excel.VbaProject(wordProject));
         Assert.Null(excel.ReadVbaProject());
         using var presentation = PowerPointDocument.Create();
-        Assert.Throws<ArgumentException>(() => presentation.SetVbaProject(wordProject));
+        Assert.Throws<ArgumentException>(() => presentation.VbaProject(wordProject));
         Assert.Null(presentation.ReadVbaProject());
         var excelProject = OfficeVbaProject.Create();
         excelProject.AddDocumentModule("ThisWorkbook", "", new Guid("00020819-0000-0000-C000-000000000046"));
@@ -318,7 +318,7 @@ public sealed class OfficeVbaProjectTests {
                     using (WordDocument loaded = WordDocument.Load(path)) Assert.Contains("Value = 42", loaded.ReadVbaProject()!.GetModule("Helpers").Source);
                     break;
                 case "pptm":
-                    using (PowerPointDocument document = PowerPointDocument.Create(path)) { document.SetVbaProject(project); document.Save(); }
+                    using (PowerPointDocument document = PowerPointDocument.Create(path)) { document.VbaProject(project); document.Save(); }
                     using (PowerPointDocument loaded = PowerPointDocument.Load(path)) Assert.Contains("Value = 42", loaded.ReadVbaProject()!.GetModule("Helpers").Source);
                     break;
             }

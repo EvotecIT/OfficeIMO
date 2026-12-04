@@ -13,10 +13,10 @@ public class PowerPointChartImportedTextFormattingTests {
     [InlineData(true, true)]
     public void ImportedChartStylePreservesScriptFontsAndSchemaOrder(bool legend, bool replaceFont) {
         using var source = PowerPointDocument.Create();
-        PowerPointChart chart = source.AddSlide().AddChart().SetTitle("Imported title")
+        PowerPointChart chart = source.AddSlide().AddChart().Title("Imported title")
             .SetLegend(OfficeChartLegendPosition.Right)
-            .SetTitleTextStyle(fontFamily: "Aptos")
-            .SetLegendTextStyle(fontFamily: "Aptos");
+            .TitleTextStyle(fontFamily: "Aptos")
+            .LegendTextStyle(fontFamily: "Aptos");
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             C.Chart chartElement = space.GetFirstChild<C.Chart>()!;
             A.TextCharacterPropertiesType properties = legend
@@ -31,8 +31,8 @@ public class PowerPointChartImportedTextFormattingTests {
         input.Position = 0;
         using var imported = PowerPointDocument.Load(input);
         PowerPointChart actualChart = imported.Slides.Single().Charts.Single();
-        if (legend) actualChart.SetLegendTextStyle(color: OfficeColor.Parse("123456"), fontFamily: replaceFont ? "Arial" : null);
-        else actualChart.SetTitleTextStyle(color: OfficeColor.Parse("123456"), fontFamily: replaceFont ? "Arial" : null);
+        if (legend) actualChart.LegendTextStyle(color: OfficeColor.Parse("123456"), fontFamily: replaceFont ? "Arial" : null);
+        else actualChart.TitleTextStyle(color: OfficeColor.Parse("123456"), fontFamily: replaceFont ? "Arial" : null);
         using var output = new MemoryStream();
         imported.Save(output);
         output.Position = 0;

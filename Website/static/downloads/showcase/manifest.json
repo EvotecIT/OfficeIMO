@@ -501,8 +501,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-designbriefrecommendationspowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/DesignBriefRecommendationsPowerPoint.cs.txt",
-      "bytes": 6030,
-      "sha256": "d0f2ff64369beedd8dd47d5e9089094e8fcb976ce0105248bdb41bb7f0145ea5",
+      "bytes": 6027,
+      "sha256": "920b0424bde2d5803abc30679879d0d128373ce9d9e09b6424731f11db87a0a6",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -973,8 +973,8 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-powerpoint-cs",
       "path": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.PowerPoint.cs.txt",
-      "bytes": 8611,
-      "sha256": "f76d9f6f2db18360ce3620ec3e3d23bc2eaec020b0f5803508c74ecffedc5242",
+      "bytes": 8602,
+      "sha256": "7fe35df4f527968cbbeb60d685fd2fd8f942edec432f81accb7a61e55b5a8b2b",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1077,8 +1077,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-themeandlayoutpowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/ThemeAndLayoutPowerPoint.cs.txt",
-      "bytes": 8508,
-      "sha256": "de1ee2eb04834020f026b36e50d018975fd1c997abf10c12118a297eba7b308d",
+      "bytes": 8505,
+      "sha256": "e1d0da09bb8f9dbfc9943e14a5954f1638586df2c3d2a6ac42fe83f844c1e30d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -2221,8 +2221,8 @@
     {
       "id": "powerpoint-results-briefing-source",
       "path": "/downloads/showcase/workflows/powerpoint-results-briefing/ResultsBriefing.cs.txt",
-      "bytes": 3488,
-      "sha256": "a9d35a7b72906fed8ccf1f2d8f699e1180deab37ab4547cab3f541d30bc8c548",
+      "bytes": 3479,
+      "sha256": "942da11a6e4bdbf0aad0d514020df3b94a3fd94b8c51b402bc192954d63cb2fd",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2269,8 +2269,8 @@
     {
       "id": "powerpoint-branching-playbook-source",
       "path": "/downloads/showcase/workflows/powerpoint-branching-playbook/BranchingPlaybook.cs.txt",
-      "bytes": 3377,
-      "sha256": "4719e8c168537ecc1427156ae0f2578856a20b1f2ae8fca9aeca58828930d218",
+      "bytes": 3368,
+      "sha256": "fd299090a474c21c65859adf7f2ac12bf9c26b0e13c3e9f1f7ee882aed39a06a",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3141,8 +3141,8 @@
     {
       "id": "powerpoint-sales-pipeline-source",
       "path": "/downloads/showcase/workflows/powerpoint-sales-pipeline/SalesPipelineBrief.cs.txt",
-      "bytes": 2870,
-      "sha256": "e76c75b821bd0813d15b8e2e188b3412005383be7a637e57387dda477f531b71",
+      "bytes": 2861,
+      "sha256": "e7ace2605ae037997fceecb5dff338d3051273d2d6fb1c956492a79d09cc3ee6",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

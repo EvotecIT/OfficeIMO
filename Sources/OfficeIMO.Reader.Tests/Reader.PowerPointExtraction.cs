@@ -150,7 +150,7 @@ public sealed class ReaderPowerPointExtractionTests {
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTextBox target = slide.AddTextBox("Quarterly totals",
             OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(20), OfficeLength.Points(10));
-        target.Paragraphs[0].Runs[0].SetHyperlink("https://example.test/totals");
+        target.Paragraphs[0].Runs[0].Hyperlink("https://example.test/totals");
         PowerPointTextBox innerFrame = slide.AddTextBox("Inner frame",
             OfficeLength.Points(10), OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(30));
         PowerPointGroupShape inner = slide.GroupShapes(new PowerPointShape[] { target, innerFrame });
@@ -237,7 +237,7 @@ public sealed class ReaderPowerPointExtractionTests {
             PowerPointSlide target = presentation.AddSlide();
             PowerPointTextBox link = source.AddTextBox("Open ");
             link.Paragraphs[0].AddText("destination")
-                .SetHyperlink(target, "Jump to destination");
+                .Hyperlink(target, "Jump to destination");
             target.AddTitle("Destination",
                 left: global::OfficeIMO.OfficeLength.Emus(540000),
                 top: global::OfficeIMO.OfficeLength.Emus(360000),
@@ -269,12 +269,12 @@ public sealed class ReaderPowerPointExtractionTests {
             slide.AddTextBox("Before table");
             PowerPointTable table = slide.AddTable(2,2);
             table.HeaderRow = true;
-            table.SetCellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("BFBFBF"),
+            table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("BFBFBF"),
                 width: global::OfficeIMO.OfficeLength.Points(0.5D));
             table.GetCell(0, 0).Text = "Region";
             table.GetCell(0, 1).Text = "Revenue";
             table.GetCell(1, 0).Text = "North";
-            table.GetCell(1, 0).Paragraphs[0].Runs[0].SetHyperlink(
+            table.GetCell(1, 0).Paragraphs[0].Runs[0].Hyperlink(
                 "https://example.test/north");
             table.GetCell(1, 1).Text = "120";
             slide.AddTextBox("After table");
@@ -336,20 +336,20 @@ public sealed class ReaderPowerPointExtractionTests {
             text.SetNumberedList(new[] { "Before one", "Before two" });
             text.AddParagraph("Plain boundary").ClearBullet();
             PowerPointParagraph restarted = text.AddParagraph("After one");
-            restarted.SetNumbered(
+            restarted.Numbered(
                 PowerPointNumberingScheme.ArabicPeriod);
             PowerPointParagraph parentOne = text.AddParagraph("Parent one");
-            parentOne.SetNumbered(
+            parentOne.Numbered(
                 PowerPointNumberingScheme.ArabicPeriod);
             PowerPointParagraph childOne = text.AddParagraph("Child one");
-            childOne.SetNumbered(
+            childOne.Numbered(
                 PowerPointNumberingScheme.ArabicPeriod);
             childOne.Level = 1;
             PowerPointParagraph parentTwo = text.AddParagraph("Parent two");
-            parentTwo.SetNumbered(
+            parentTwo.Numbered(
                 PowerPointNumberingScheme.ArabicPeriod);
             PowerPointParagraph childTwo = text.AddParagraph("Child restart");
-            childTwo.SetNumbered(
+            childTwo.Numbered(
                 PowerPointNumberingScheme.ArabicPeriod);
             childTwo.Level = 1;
             bytes = presentation.ToBytes();
@@ -380,7 +380,7 @@ public sealed class ReaderPowerPointExtractionTests {
                PowerPointDocument.Create()) {
             PowerPointTextBox title = presentation.AddSlide()
                 .AddTitle("Bulleted title");
-            title.Paragraphs[0].SetBullet();
+            title.Paragraphs[0].Bullet();
             bytes = presentation.ToBytes();
         }
 
@@ -416,7 +416,7 @@ public sealed class ReaderPowerPointExtractionTests {
             startAt: 3);
         PowerPointTextBox link = slide.AddTextBox("Read ");
         link.Paragraphs[0].AddText("the guide")
-            .SetHyperlink("https://example.test/guide");
+            .Hyperlink("https://example.test/guide");
         slide.Notes.Text = "Speaker reminder";
         var preflight = presentation.AnalyzeLegacyPptWrite();
         Assert.True(preflight.CanWrite,

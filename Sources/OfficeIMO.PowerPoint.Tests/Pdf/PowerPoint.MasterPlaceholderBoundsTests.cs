@@ -14,7 +14,7 @@ public sealed class PowerPointMasterPlaceholderBoundsTests {
     [InlineData(true)]
     public void LayoutPlaceholderPromptsAreNotContentAndConcreteSlidePlaceholdersStillRender(bool concrete) {
         using var deck = PowerPointDocument.Create();
-        deck.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(250));
+        deck.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(250));
         var slide = deck.AddSlide();
         PowerPointPartRef layoutPart = PowerPointPackageFixture.LayoutPart(slide);
         PlaceholderValues?[] types = { PlaceholderValues.DateAndTime, PlaceholderValues.Footer, PlaceholderValues.SlideNumber, null };
@@ -47,7 +47,7 @@ public sealed class PowerPointMasterPlaceholderBoundsTests {
     public void TitleWithoutSlideOrLayoutTransformUsesMasterBoundsAfterReopen() {
         using var bytes = new MemoryStream();
         using (var deck = PowerPointDocument.Create()) {
-            deck.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(250));
+            deck.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(250));
             var slide = deck.AddSlide();
             var title = slide.AddTextBox("MASTER INHERITED TITLE",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(50));
             title.PlaceholderType = PowerPointPlaceholderType.Title;

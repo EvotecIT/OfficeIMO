@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void SlideLengthsDriveNativeSizeAndContentRegions() {
             using var document = PowerPointDocument.Create();
-            document.SlideSize.SetSize(OfficeLength.Centimeters(25.4), OfficeLength.Points(500));
+            document.SlideSize.Size(OfficeLength.Centimeters(25.4), OfficeLength.Points(500));
             var columns = document.SlideSize.GetColumns(3, OfficeLength.Millimeters(5), OfficeLength.Points(6));
             Assert.Equal(OfficeLength.Emus(180000), columns[0].Left);
             Assert.Equal(OfficeLength.Emus(2877200), columns[0].Width);
@@ -50,8 +50,8 @@ namespace OfficeIMO.Tests {
         public void TableLengthsKeepExactEmusAndAttachedSizingHandles() {
             using var document = PowerPointDocument.Create();
             var table = document.AddSlide().AddTable(2,2);
-            table.SetColumnWidths(OfficeLength.Centimeters(2.5), OfficeLength.Inches(1));
-            table.SetRowHeights(OfficeLength.Points(18), OfficeLength.Pixels(32));
+            table.ColumnWidths(OfficeLength.Centimeters(2.5), OfficeLength.Inches(1));
+            table.RowHeights(OfficeLength.Points(18), OfficeLength.Pixels(32));
             var column = table.AddColumn();
             column.Width = OfficeLength.Emus(1234567);
             var row = table.AddRow();
@@ -71,8 +71,8 @@ namespace OfficeIMO.Tests {
         public void MixedUnitBoundsWriteExactNativeCoordinates() {
             using var document = PowerPointDocument.Create();
             var shape = document.AddSlide().AddTextBox("Positioned");
-            shape.SetPosition(OfficeLength.Inches(1), OfficeLength.Points(12));
-            shape.SetSize(OfficeLength.Centimeters(2.5), OfficeLength.Pixels(96));
+            shape.Position(OfficeLength.Inches(1), OfficeLength.Points(12));
+            shape.Size(OfficeLength.Centimeters(2.5), OfficeLength.Pixels(96));
             Assert.Equal(OfficeLength.Emus(1814400), shape.Right);
             Assert.Equal(OfficeLength.Emus(1066800), shape.Bottom);
             using var output = new MemoryStream();

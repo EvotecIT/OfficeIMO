@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// High-level builder for cloud, infrastructure, and service architecture diagrams.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioArchitectureDiagramBuilder {
         private sealed class ComponentItem {
             public ComponentItem(string id, string text, int column, int row, VisioArchitectureShapeKind kind) {

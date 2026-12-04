@@ -203,7 +203,7 @@ namespace OfficeIMO.Tests {
                        .Create()) {
                 source.AddSlide(PowerPointSlideLayoutType.Blank)
                     .AddTextBox("Editable language",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60))
-                    .SetLanguage("en-US");
+                    .Language("en-US");
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             LegacyPptDocument original = LegacyPptDocument.Load(
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = source.AddSlide(
                         PowerPointSlideLayoutType.Blank)
                     .AddTextBox("Preserve grammar",global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(60));
-                textBox.SetLanguage("en-US");
+                textBox.Language("en-US");
                 P.Shape shape = PowerPointPackageFixture.ReadShapeMarkup(textBox);
                 shape.TextBody!.Descendants<A.RunProperties>().Single()
                     .SpellingError = true;

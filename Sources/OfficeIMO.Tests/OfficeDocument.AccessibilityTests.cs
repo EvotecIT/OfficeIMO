@@ -161,7 +161,7 @@ public sealed class OfficeDocumentAccessibilityTests {
                 using (PowerPointDocument document = PowerPointDocument.Create(path)) {
                     PowerPointSlide slide = document.AddSlide();
                     PowerPointTextBox link = slide.AddTextBox("click here", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(180), OfficeLength.Points(28));
-                    link.Paragraphs.Single().Runs.Single().SetHyperlink("https://officeimo.com");
+                    link.Paragraphs.Single().Runs.Single().Hyperlink("https://officeimo.com");
                     document.Save();
                 }
                 break;

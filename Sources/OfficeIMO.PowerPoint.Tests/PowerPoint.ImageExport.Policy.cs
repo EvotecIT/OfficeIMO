@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_StrictOmissionPolicyAllowsSmallCapsApproximation() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointTextBox textBox = slide.AddTextBox("Keep this text",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(50));
             textBox.Paragraphs[0].Runs[0].Capitalization = PowerPointCapitalization.SmallCaps;
@@ -74,10 +74,10 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_StrictOmissionPolicyRejectsUnreadableBackgroundImage() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             using var emptyImage = new MemoryStream();
-            slide.SetBackgroundImage(
+            slide.BackgroundImage(
                 emptyImage,
                 OfficeImageFormat.Png);
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_StrictOmissionPolicyRejectsUnsupportedBackgroundFill() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
                 new BackgroundProperties(

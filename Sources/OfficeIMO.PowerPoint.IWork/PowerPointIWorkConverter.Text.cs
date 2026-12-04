@@ -31,7 +31,7 @@ public static partial class PowerPointIWorkConverter {
         textBox.AltText = source.AccessibilityDescription;
         if (source.Hyperlink != null
             && Uri.TryCreate(resolveHyperlink(source.Hyperlink), UriKind.RelativeOrAbsolute, out Uri? shapeLink)) {
-            textBox.SetHyperlink(shapeLink);
+            textBox.Hyperlink(shapeLink);
         }
         textBox.Clear();
         bool first = true;
@@ -86,14 +86,14 @@ public static partial class PowerPointIWorkConverter {
         ApplyParagraphStyle(paragraph, source.Style, source.Text);
         if (source.ListLevel >= 0) {
             paragraph.Level = Math.Min(8, source.ListLevel);
-            if (string.IsNullOrEmpty(source.ListLabel)) paragraph.SetBullet('\u2022');
+            if (string.IsNullOrEmpty(source.ListLabel)) paragraph.Bullet('\u2022');
             else if (source.ListMarkerKind == IWorkListMarkerKind.Number
                 && TryParseNumbering(source.ListLabel!, out PowerPointNumberingScheme scheme,
                          out int start)) {
                 if (startsAtSourceLabel || source.ListStartNumber.HasValue)
-                    paragraph.SetNumbered(scheme, source.ListNumber ?? start);
-                else paragraph.SetNumbered(scheme);
-            } else if (source.ListLabel!.Length == 1) paragraph.SetBullet(source.ListLabel[0]);
+                    paragraph.Numbered(scheme, source.ListNumber ?? start);
+                else paragraph.Numbered(scheme);
+            } else if (source.ListLabel!.Length == 1) paragraph.Bullet(source.ListLabel[0]);
             if (source.ListFontName != null) paragraph.BulletFontFamily = source.ListFontName;
             if (source.ListLayout is { } layout && source.Style.TextStyle.FontSizePoints is double fontSize) {
                 double textOffset = layout.TextIndentEm * fontSize;
@@ -128,7 +128,7 @@ public static partial class PowerPointIWorkConverter {
         if (style.SpaceBeforePoints.HasValue) paragraph.SpaceBefore = global::OfficeIMO.OfficeLength.Points(style.SpaceBeforePoints.Value);
         if (style.SpaceAfterPoints.HasValue) paragraph.SpaceAfter = global::OfficeIMO.OfficeLength.Points(style.SpaceAfterPoints.Value);
         if (style.LineSpacingMultiplier.HasValue) paragraph.LineSpacingMultiplier = style.LineSpacingMultiplier;
-        if (style.TabStops != null) paragraph.SetTabStops(style.TabStops.Select(tab => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(tab.PositionPoints),
+        if (style.TabStops != null) paragraph.TabStops(style.TabStops.Select(tab => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(tab.PositionPoints),
             tab.Alignment switch {
                 IWorkTabAlignment.Center => PowerPointTabAlignment.Center,
                 IWorkTabAlignment.Right => PowerPointTabAlignment.Right,

@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options used when creating native Visio comments.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioCommentOptions {
         /// <summary>
         /// Gets or sets the display name of the comment author.

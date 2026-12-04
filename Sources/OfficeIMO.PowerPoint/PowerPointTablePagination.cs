@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Configures deterministic table continuation slides.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTablePaginationOptions {
         private OfficeLength _minimumRowHeight = OfficeLength.Points(24);
         private int? _maximumDataRowsPerSlide;

@@ -21,7 +21,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
     private static byte[] CreateNativePowerPointSlide() {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
         PowerPointSlide slide = presentation.AddSlide();
 
         PowerPointAutoShape background = slide.AddRectangle(OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(320), OfficeIMO.OfficeLength.Points(180));
@@ -49,8 +49,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
 
         PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(98),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(48));
         table.ApplyToCells(cell => cell.FontSize = global::OfficeIMO.OfficeLength.Points(8));
-        table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(50));
-        table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(28));
+        table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(70),global::OfficeIMO.OfficeLength.Points(50));
+        table.RowHeights(global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(28));
         PowerPointTableCell metric = table.GetCell(0, 0);
         metric.Text = "Metric";
         metric.Bold = true;
@@ -71,7 +71,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PowerPointChartSeries("Target", new[] { 14D, 21D, 25D })
             });
         PowerPointChart chart = slide.AddChartPoints(chartData, 166, 78, 132, 86);
-        chart.SetTitle("Revenue");
+        chart.Title("Revenue");
 
         PowerPointAutoShape rule = slide.AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(154), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(0));
         rule.OutlineColor = OfficeColor.Parse("1E5A96");
@@ -96,7 +96,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
     private static byte[] CreateNativePowerPointDenseLayout() {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
         PowerPointSlide slide = presentation.AddSlide();
 
         PowerPointAutoShape background = slide.AddRectangle(OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(320), OfficeIMO.OfficeLength.Points(180));
@@ -117,13 +117,13 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         list.SetBullets(
             new[] { "Explicit hanging indent", "Tight but readable prefix" },
             configure: paragraph => {
-                paragraph.SetLeftMargin(global::OfficeIMO.OfficeLength.Points(22));
-                paragraph.SetHanging(global::OfficeIMO.OfficeLength.Points(10));
+                paragraph.LeftMargin(global::OfficeIMO.OfficeLength.Points(22));
+                paragraph.Hanging(global::OfficeIMO.OfficeLength.Points(10));
             });
 
         PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(118),global::OfficeIMO.OfficeLength.Points(132),global::OfficeIMO.OfficeLength.Points(40));
-        table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(76),global::OfficeIMO.OfficeLength.Points(56));
-        table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(22));
+        table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(76),global::OfficeIMO.OfficeLength.Points(56));
+        table.RowHeights(global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(22));
         table.GetCell(0, 0).Text = "Section";
         table.GetCell(0, 1).Text = "Status";
         table.GetCell(0, 0).Bold = true;
@@ -142,7 +142,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 new PowerPointChartSeries("Current", new[] { 18D, 24D, 16D, 30D })
             });
         PowerPointChart chart = slide.AddChartPoints(chartData, 166, 82, 126, 74);
-        chart.SetTitle("Flow");
+        chart.Title("Flow");
 
         var options = new PowerPointPdfExportOptions {
             ChartStyle = new OfficeChartStyle(

@@ -20,12 +20,12 @@ namespace OfficeIMO.Tests {
             background.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.35, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(10.5, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.25, background.DefaultUnit)), string.Empty).FillColor = Color.LightGray;
 
             VisioPage architecture = document.AddPage("Architecture", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            architecture.SetBackgroundPage(background);
+            architecture.BackgroundPage(background);
             architecture.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, architecture.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.8, architecture.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.2, architecture.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, architecture.DefaultUnit)), "API");
             architecture.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7.5, architecture.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.8, architecture.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.2, architecture.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, architecture.DefaultUnit)), "Worker");
 
             VisioPage operations = document.AddPage("Operations", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            operations.SetBackgroundPage(background);
+            operations.BackgroundPage(background);
             operations.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.5, operations.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.8, operations.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.2, operations.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, operations.DefaultUnit)), "Runbook");
 
             document.Save();
@@ -66,9 +66,9 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage baseBackground = document.AddBackgroundPage("Base", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             VisioPage overlayBackground = document.AddBackgroundPage("Overlay", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            overlayBackground.SetBackgroundPage(baseBackground);
+            overlayBackground.BackgroundPage(baseBackground);
             VisioPage foreground = document.AddPage("Foreground", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            foreground.SetBackgroundPage(overlayBackground);
+            foreground.BackgroundPage(overlayBackground);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -93,8 +93,8 @@ namespace OfficeIMO.Tests {
             VisioPage foreignBackground = otherDocument.AddBackgroundPage("Foreign", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             VisioPage detachedBackground = new("Detached", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-            Assert.Throws<InvalidOperationException>(() => foreground.SetBackgroundPage(foreignBackground));
-            Assert.Throws<InvalidOperationException>(() => foreground.SetBackgroundPage(detachedBackground));
+            Assert.Throws<InvalidOperationException>(() => foreground.BackgroundPage(foreignBackground));
+            Assert.Throws<InvalidOperationException>(() => foreground.BackgroundPage(detachedBackground));
         }
 
         private static void AssertPagesXml(string filePath, int backgroundId, int architectureId, int operationsId) {

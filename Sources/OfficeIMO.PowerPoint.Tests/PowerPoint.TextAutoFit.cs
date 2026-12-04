@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTextBox box = slide.AddTextBox("Auto-fit me");
-                box.SetTextAutoFit(PowerPointTextAutoFit.Normal,
+                box.TextAutoFit(PowerPointTextAutoFit.Normal,
                     new PowerPointTextAutoFitOptions(fontScalePercent: 85, lineSpaceReductionPercent: 10));
                 presentation.Save();
             }

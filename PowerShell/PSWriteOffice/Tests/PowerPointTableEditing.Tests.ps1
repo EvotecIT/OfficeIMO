@@ -250,7 +250,7 @@ Describe 'PowerPointTableEditing workflows' {
             $baselineTextBox = PowerPointTextBox -Slide $slide -Content {
                 PowerPointText 'x'
                 $exponent = PowerPointText '2' -PassThru
-                $null = $exponent.SetSuperscript()
+                $null = [OfficeIMO.PowerPoint.PowerPointTextRunFluent]::Superscript($exponent, 30)
             } -X 360 -Y 80 -Width 120 -Height 50 -PassThru
             $baselineTextBox.Text | Should -Be 'x2'
 

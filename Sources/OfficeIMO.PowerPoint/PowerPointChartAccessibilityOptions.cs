@@ -1,5 +1,6 @@
 namespace OfficeIMO.PowerPoint {
     /// <summary>Accessibility metadata applied while authoring a native chart.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointChartAccessibilityOptions {
         /// <summary>Concise alternative text describing the chart's purpose or conclusion.</summary>
         public string? AlternativeText { get; set; }

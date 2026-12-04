@@ -29,23 +29,27 @@ namespace OfficeIMO.PowerPoint {
         public string? MouseOverSoundName => GetInteractionSound(mouseOver: true).Attribute("name");
 
         /// <summary>Sets an embedded WAV or AIFF sound played when this text run is clicked.</summary>
-        public void SetClickSound(Stream audio, string name,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetClickSound(Stream audio, string name,
             string contentType = "audio/wav", string extension = ".wav") =>
             SetInteractionSound(mouseOver: false, audio, name, contentType,
                 extension);
 
         /// <summary>Sets an embedded WAV or AIFF sound played when the pointer enters this text run.</summary>
-        public void SetMouseOverSound(Stream audio, string name,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetMouseOverSound(Stream audio, string name,
             string contentType = "audio/wav", string extension = ".wav") =>
             SetInteractionSound(mouseOver: true, audio, name, contentType,
                 extension);
 
         /// <summary>Controls whether clicking this text run stops the currently playing sound.</summary>
-        public void SetClickStopsSound(bool value) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetClickStopsSound(bool value) =>
             SetInteractionStopsSound(mouseOver: false, value);
 
         /// <summary>Controls whether entering this text run stops the currently playing sound.</summary>
-        public void SetMouseOverStopsSound(bool value) =>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetMouseOverStopsSound(bool value) =>
             SetInteractionStopsSound(mouseOver: true, value);
 
         /// <summary>Removes the sound played when this text run is clicked.</summary>

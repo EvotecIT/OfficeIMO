@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Deck-level design facade for applying a consistent but variable visual direction to many slides.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDeckDesign {
         private PowerPointDeckDesign(PowerPointDesignTheme theme, PowerPointDesignIntent baseIntent,
             PowerPointDesignDirection direction, string seed, string? eyebrow, string? footerLeft,

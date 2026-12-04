@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Represents a row in a Visio ShapeSheet User section.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioUserCell {
         private string? _value;
         private string? _prompt;

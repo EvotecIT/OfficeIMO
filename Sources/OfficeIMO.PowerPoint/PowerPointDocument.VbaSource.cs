@@ -16,7 +16,8 @@ public sealed partial class PowerPointDocument {
     }
 
     /// <summary>Applies a native source project, preserving non-signature child parts and requiring explicit signature removal.</summary>
-    public void SetVbaProject(OfficeVbaProject project, OfficeVbaWriteOptions? options = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetVbaProject(OfficeVbaProject project, OfficeVbaWriteOptions? options = null) {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(project);
         options ??= new OfficeVbaWriteOptions();

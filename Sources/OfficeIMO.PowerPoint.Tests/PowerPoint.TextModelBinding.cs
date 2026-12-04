@@ -16,12 +16,12 @@ public class PowerPointTextModelBindingTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         PowerPointSlide first = presentation.Slides[0];
         PowerPointTextRun run = first.TextBoxes.Single().Paragraphs[0].Runs[0];
-        run.SetHyperlink(presentation.Slides[1]);
+        run.Hyperlink(presentation.Slides[1]);
 
         presentation.MoveSlide(1, 2);
 
         Assert.Equal("#slide-3", run.Hyperlink!.OriginalString);
-        run.SetHyperlink("#slide-2");
+        run.Hyperlink("#slide-2");
         string expected = presentation.Slides[1].PartRef.Name;
         PowerPointPackageFixture.InspectSlide(first, part => {
             string id = part.Slide!.Descendants<A.HyperlinkOnClick>().Single().Id!.Value!;
@@ -44,7 +44,7 @@ public class PowerPointTextModelBindingTests {
     public void ClearingAHyperlinkOfAReadOnlyPresentationSucceeds() {
         byte[] linked;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck(1, paragraph => paragraph.AddText("Link"))))) {
-            presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].SetHyperlink("https://example.com/");
+            presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].Hyperlink("https://example.com/");
             linked = presentation.ToBytes();
         }
 
@@ -60,7 +60,7 @@ public class PowerPointTextModelBindingTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck(3)))) {
             presentation.RemoveSlide(2);
-            presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].SetHyperlink(presentation.Slides[1]);
+            presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].Hyperlink(presentation.Slides[1]);
             presentation.RemoveSlide(1);
             saved = presentation.ToBytes();
         }
@@ -78,14 +78,14 @@ public class PowerPointTextModelBindingTests {
     public void AnUnparsedHyperlinkTargetKeepsItsTextWhenAssignedAgain() {
         byte[] linked;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck(1, paragraph => paragraph.AddText("Link"))))) {
-            presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].SetHyperlink("https://example.com/");
+            presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0].Hyperlink("https://example.com/");
             linked = RewriteHyperlinkTarget(presentation.ToBytes(), "https://example.com/", "mailto:one@");
         }
 
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(linked))) {
             PowerPointTextRun run = presentation.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0];
-            run.SetHyperlink(run.Hyperlink!);
+            run.Hyperlink(run.Hyperlink!);
             saved = presentation.ToBytes();
         }
 

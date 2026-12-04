@@ -195,7 +195,7 @@ public class PowerPointNotesWithoutSdkTests {
             presentation.Slides[0].Notes.Text = "New notes";
 
             Assert.Throws<InvalidOperationException>(() => run.Text = "Edited");
-            Assert.Throws<InvalidOperationException>(() => run.SetHyperlink("https://example.com"));
+            Assert.Throws<InvalidOperationException>(() => run.Hyperlink("https://example.com"));
             Assert.Throws<InvalidOperationException>(() => paragraph.Text);
             Assert.Throws<InvalidOperationException>(() => run.Text);
             saved = presentation.ToBytes();

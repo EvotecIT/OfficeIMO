@@ -71,7 +71,7 @@ public sealed class PowerPointAuthoringLayoutRegressions {
     [InlineData(true)]
     public void ReloadedStandardSizeUsesAnInBoundsAutomaticFrame(bool table) {
         using var source = PowerPointDocument.Create();
-        source.SlideSize.SetSize(OfficeLength.Points(720), OfficeLength.Points(540));
+        source.SlideSize.Size(OfficeLength.Points(720), OfficeLength.Points(540));
         source.AddSlide().AddTitle("Standard size");
         using var bytes = new MemoryStream(); source.Save(bytes); bytes.Position = 0;
         using var document = PowerPointDocument.Load(bytes);

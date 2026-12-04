@@ -1,4 +1,5 @@
 namespace OfficeIMO.Visio.Diagrams {
+    [PowerForge.Fluent.Fluent]
     public sealed partial class VisioGraphDiagramBuilder {
         private bool _preserveLayout;
         private readonly Dictionary<VisioShape, RouteEndpointIndex> _routeEndpointIndex = new();

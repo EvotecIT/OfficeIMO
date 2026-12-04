@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options for headless SVG export from an in-memory Visio page.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioSvgSaveOptions {
         /// <summary>
         /// Zero-based page index used when exporting a document. Defaults to the first page.

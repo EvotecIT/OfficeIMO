@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// High-level builder for dependency diagrams where OfficeIMO lays out nodes from directed relationships.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioDependencyDiagramBuilder {
         private sealed class NodeItem {
             public NodeItem(string id, string text, VisioDependencyNodeKind kind) {

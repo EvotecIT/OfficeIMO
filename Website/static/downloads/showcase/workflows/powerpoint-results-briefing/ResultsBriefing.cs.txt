@@ -14,8 +14,8 @@ internal static class ResultsBriefing {
             new[] { new OfficeSeries("Baseline", new double[] { 8, 8, 8, 8 }),
                 new OfficeSeries("Pilot", new double[] { 7.4, 6.2, 5.1, 4.6 }) });
         results.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(5), Width = global::OfficeIMO.OfficeLength.Centimeters(30), Height = global::OfficeIMO.OfficeLength.Centimeters(11) })
-            .SetTitle("First response by week").SetLegend(OfficeChartLegendPosition.Bottom)
-            .SetDataLabels(showValue: true).SetValueAxisTitle("Hours");
+            .Title("First response by week").SetLegend(OfficeChartLegendPosition.Bottom)
+            .DataLabels(showValue: true).ValueAxisTitle("Hours");
         results.Notes.Text = "These are synthetic figures. Explain sample size and measurement rules before drawing a conclusion from real data. Compare the same response-time definition across weeks.";
         var decision = deck.AddSlide();
         Text(decision, "What the pilot does and does not tell us", 1.5, 1.5, 30, 2, 30, "17365D");

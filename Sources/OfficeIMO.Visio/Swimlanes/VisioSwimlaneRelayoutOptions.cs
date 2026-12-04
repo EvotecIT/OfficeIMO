@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options controlling swimlane activity move and relayout operations.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioSwimlaneRelayoutOptions {
         /// <summary>Vertical gap between activities stacked in the same lane/phase cell.</summary>
         public double ActivityGap { get; set; } = 0.22D;

@@ -3,6 +3,7 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Visio {
     /// <summary>One typed cell in a Visio ShapeSheet row.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeSheetCell {
         internal VisioShapeSheetCell(XElement element) {
             Element = new XElement(element);
@@ -55,6 +56,7 @@ namespace OfficeIMO.Visio {
     }
 
     /// <summary>One named or indexed row in a Visio ShapeSheet section.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeSheetRow {
         private readonly List<VisioShapeSheetCell> _cells;
 
@@ -127,6 +129,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Typed, source-preserving view of a Visio ShapeSheet section, including native text rows.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeSheetSection {
         internal static readonly XNamespace VisioNamespace =
             "http://schemas.microsoft.com/office/visio/2012/main";

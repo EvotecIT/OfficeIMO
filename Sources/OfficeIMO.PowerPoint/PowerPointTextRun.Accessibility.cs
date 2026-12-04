@@ -2,6 +2,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
+    [PowerForge.Fluent.Fluent]
     public partial class PowerPointTextRun {
         /// <summary>Gets or sets the BCP 47 language tag applied to this text run.</summary>
         public string? Language {

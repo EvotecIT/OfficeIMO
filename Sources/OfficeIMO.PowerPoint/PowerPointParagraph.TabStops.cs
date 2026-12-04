@@ -20,7 +20,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Replaces up to 32 explicit tab stops. An empty sequence removes locally configured stops.</summary>
-        public PowerPointParagraph SetTabStops(IEnumerable<PowerPointTabStop> tabStops) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetTabStops(IEnumerable<PowerPointTabStop> tabStops) {
             ArgumentNullException.ThrowIfNull(tabStops);
             var stops = new List<PowerPointTabStop>();
             foreach (PowerPointTabStop tab in tabStops) {

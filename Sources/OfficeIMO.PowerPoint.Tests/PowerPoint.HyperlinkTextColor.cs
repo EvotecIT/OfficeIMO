@@ -25,9 +25,9 @@ public class PowerPointHyperlinkTextColorTests {
         } else {
             run = slide.AddTextBox("Linked label").Paragraphs.Single().Runs.Single();
         }
-        if (linkFirst) run.SetHyperlink("https://example.test/first");
+        if (linkFirst) run.Hyperlink("https://example.test/first");
         run.Color = OfficeColor.Parse("FFFFFF");
-        run.SetHyperlink("https://example.test/final");
+        run.Hyperlink("https://example.test/final");
         using var output = new MemoryStream();
         presentation.Save(output);
         output.Position = 0;
@@ -50,7 +50,7 @@ public class PowerPointHyperlinkTextColorTests {
     public void UncoloredLinksKeepThemeHyperlinkColor() {
         using var presentation = PowerPointDocument.Create();
         var run = presentation.AddSlide().AddTextBox("Ordinary link").Paragraphs.Single().Runs.Single();
-        run.SetHyperlink("https://example.test/source");
+        run.Hyperlink("https://example.test/source");
         PowerPointPackageFixture.Inspect(presentation, savedPackage =>
             Assert.Empty(savedPackage.PresentationPart!.SlideParts.Single().Slide
                 .Descendants<H.HyperlinkColor>()));
@@ -59,10 +59,10 @@ public class PowerPointHyperlinkTextColorTests {
     public void InheritedTextColorPolicyAndThemeOverrideSurviveTargetReplacement() {
         using var presentation = PowerPointDocument.Create();
         var run = presentation.AddSlide().AddTextBox("Styled link").Paragraphs.Single().Runs.Single();
-        run.SetHyperlink("https://example.test/source");
+        run.Hyperlink("https://example.test/source");
         run.HyperlinkUsesTextColor = true;
         Assert.Null(run.Color);
-        run.SetHyperlink("https://example.test/replaced");
+        run.Hyperlink("https://example.test/replaced");
         Assert.True(run.HyperlinkUsesTextColor);
         run.Color = OfficeColor.Parse("FFFFFF");
         run.Color = null;
@@ -70,7 +70,7 @@ public class PowerPointHyperlinkTextColorTests {
         Assert.True(run.HyperlinkUsesTextColor);
         run.Color = OfficeColor.Parse("FFFFFF");
         run.HyperlinkUsesTextColor = false;
-        run.SetHyperlink("https://example.test/theme");
+        run.Hyperlink("https://example.test/theme");
         Assert.False(run.HyperlinkUsesTextColor);
         using var stream = new MemoryStream();
         presentation.Save(stream);
@@ -87,7 +87,7 @@ public class PowerPointHyperlinkTextColorTests {
     public void NativeColorExtensionRetainsOtherExtensionsAndSoundSchemaOrder() {
         using var presentation = PowerPointDocument.Create();
         var run = presentation.AddSlide().AddTextBox("Sound link").Paragraphs.Single().Runs.Single();
-        run.SetHyperlink("https://example.test/source");
+        run.Hyperlink("https://example.test/source");
         const int drawing = OfficeXmlNamespaces.DrawingML;
         const string extensionId = "{F60F15CC-1C01-4324-90E6-D474220C5BB0}";
         var click = run.Element.Child(drawing, "rPr").Child(drawing, "hlinkClick");
@@ -101,8 +101,8 @@ public class PowerPointHyperlinkTextColorTests {
             16, 0, 0, 0, 1, 0, 1, 0, 0x40, 0x1F, 0, 0, 0x40, 0x1F, 0, 0,
             1, 0, 8, 0, (byte)'d', (byte)'a', (byte)'t', (byte)'a', 4, 0, 0, 0, 0x80, 0x90, 0x70, 0x80
         };
-        using (var audio = new MemoryStream(sound)) run.SetClickSound(audio, "Chime");
-        run.SetClickStopsSound(true);
+        using (var audio = new MemoryStream(sound)) run.ClickSound(audio, "Chime");
+        run.ClickStopsSound(true);
         Assert.True(run.HyperlinkUsesTextColor);
         using var saved = PresentationDocument.Open(new MemoryStream(presentation.ToBytes()), false);
         A.HyperlinkOnClick hyperlink = saved.PresentationPart!.SlideParts

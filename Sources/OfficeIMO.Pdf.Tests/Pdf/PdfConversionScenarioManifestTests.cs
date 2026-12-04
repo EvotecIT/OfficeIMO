@@ -2472,11 +2472,11 @@ public sealed class PdfConversionScenarioManifestTests {
     private static byte[] CreatePowerPointLayoutThemeGroupsPdf() {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
-        presentation.SetThemeColor(PowerPointThemeColor.Accent1, "1D4ED8");
-        presentation.SetThemeColor(PowerPointThemeColor.Accent2, "16A34A");
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
+        presentation.ThemeColor(PowerPointThemeColor.Accent1, "1D4ED8");
+        presentation.ThemeColor(PowerPointThemeColor.Accent2, "16A34A");
         PowerPointSlide slide = presentation.AddSlide();
-        slide.SetBackgroundGradient(OfficeColor.Parse("172554"), OfficeColor.Parse("38BDF8"), 35D);
+        slide.BackgroundGradient(OfficeColor.Parse("172554"), OfficeColor.Parse("38BDF8"), 35D);
         PowerPointTextBox title = slide.AddTextBox("Layout Theme Group Gate",global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(8),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(34));
         title.FontSize = global::OfficeIMO.OfficeLength.Points(14);
         title.Color = OfficeColor.Parse("FFFFFF");

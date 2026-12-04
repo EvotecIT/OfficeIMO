@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options for creating an OfficeIMO callout shape and leader connector.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioCalloutOptions {
         /// <summary>
         /// Width of the callout shape in page units.

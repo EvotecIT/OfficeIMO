@@ -146,10 +146,10 @@ namespace OfficeIMO.Tests {
 
             PowerPointTextBox afterTable = slide.AddTextBox("Read ");
             afterTable.Paragraphs[0].AddText("the guide")
-                .SetHyperlink("https://example.test/guide");
+                .Hyperlink("https://example.test/guide");
             afterTable.Paragraphs[0].AddText(" and ");
             afterTable.Paragraphs[0].AddText("roadmap")
-                .SetHyperlink("Quarter 1.pptx");
+                .Hyperlink("Quarter 1.pptx");
             slide.Notes.Text = "Speaker reminder";
 
             string markdown = presentation.ExtractMarkdownChunks().Single().Markdown;
@@ -188,16 +188,16 @@ namespace OfficeIMO.Tests {
             text.SetNumberedList(new[] { "Before one", "Before two" });
             text.AddParagraph("Plain boundary").ClearBullet();
             PowerPointParagraph restarted = text.AddParagraph("After one");
-            restarted.SetNumbered(PowerPointNumberingScheme.ArabicPeriod);
+            restarted.Numbered(PowerPointNumberingScheme.ArabicPeriod);
             PowerPointParagraph parentOne = text.AddParagraph("Parent one");
-            parentOne.SetNumbered(PowerPointNumberingScheme.ArabicPeriod);
+            parentOne.Numbered(PowerPointNumberingScheme.ArabicPeriod);
             PowerPointParagraph childOne = text.AddParagraph("Child one");
-            childOne.SetNumbered(PowerPointNumberingScheme.ArabicPeriod);
+            childOne.Numbered(PowerPointNumberingScheme.ArabicPeriod);
             childOne.Level = 1;
             PowerPointParagraph parentTwo = text.AddParagraph("Parent two");
-            parentTwo.SetNumbered(PowerPointNumberingScheme.ArabicPeriod);
+            parentTwo.Numbered(PowerPointNumberingScheme.ArabicPeriod);
             PowerPointParagraph childTwo = text.AddParagraph("Child restart");
-            childTwo.SetNumbered(PowerPointNumberingScheme.ArabicPeriod);
+            childTwo.Numbered(PowerPointNumberingScheme.ArabicPeriod);
             childTwo.Level = 1;
 
             string markdown = presentation.ExtractMarkdownChunks()
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointTextBox text = presentation.AddSlide().AddTextBox(string.Empty);
             PowerPointParagraph paragraph = text.AddParagraph("Bounded child");
-            paragraph.SetBullet();
+            paragraph.Bullet();
             paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.Level = 1_000_000);
 
             string markdown = presentation.ExtractMarkdownChunks().Single().Markdown;

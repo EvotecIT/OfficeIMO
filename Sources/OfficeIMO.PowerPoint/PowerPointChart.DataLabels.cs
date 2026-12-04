@@ -7,7 +7,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Configures data labels for all supported chart series.
         /// </summary>
-        public PowerPointChart SetDataLabels(bool showValue = true, bool showCategoryName = false,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabels(bool showValue = true, bool showCategoryName = false,
             bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false) {
             OfficeXmlNode plotArea = PlotAreaNode;
             if (plotArea.IsNone) {
@@ -42,7 +43,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the shared data label position for all supported chart types.
         /// </summary>
-        public PowerPointChart SetDataLabelPosition(OfficeChartDataLabelPosition position) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabelPosition(OfficeChartDataLabelPosition position) {
             OfficeXmlNode plotArea = PlotAreaNode;
             if (plotArea.IsNone) {
                 return this;
@@ -62,7 +64,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the shared data label number format for all supported chart types.
         /// </summary>
-        public PowerPointChart SetDataLabelNumberFormat(string formatCode, bool sourceLinked = false) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabelNumberFormat(string formatCode, bool sourceLinked = false) {
             ArgumentException.ThrowIfNullOrWhiteSpace(formatCode);
 
             OfficeXmlNode plotArea = PlotAreaNode;
@@ -81,7 +84,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets data label text style for all chart labels.
         /// </summary>
-        public PowerPointChart SetDataLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
             ValidateTextStyle(fontSize, color, fontFamily);
 
@@ -93,7 +97,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets data label shape styling for all chart labels.
         /// </summary>
-        public PowerPointChart SetDataLabelShapeStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabelShapeStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
             ValidateAreaStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
@@ -105,7 +110,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Configures data label leader lines for all chart labels.
         /// </summary>
-        public PowerPointChart SetDataLabelLeaderLines(bool showLeaderLines = true, OfficeColor? lineColor = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabelLeaderLines(bool showLeaderLines = true, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null) {
             ValidateDataLabelLeaderLines(lineColor, lineWidth);
 
@@ -117,7 +123,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the data label separator for all chart labels.
         /// </summary>
-        public PowerPointChart SetDataLabelSeparator(string? separator) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabelSeparator(string? separator) {
             if (separator != null && string.IsNullOrWhiteSpace(separator)) {
                 throw new ArgumentException("Separator cannot be empty.", nameof(separator));
             }
@@ -130,7 +137,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies a reusable data label template to all supported chart labels.
         /// </summary>
-        public PowerPointChart SetDataLabelTemplate(PowerPointChartDataLabelTemplate template) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabelTemplate(PowerPointChartDataLabelTemplate template) {
             ArgumentNullException.ThrowIfNull(template);
 
             return ApplyToAllDataLabels(labels => {
@@ -141,7 +149,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Enables callout-style labels by positioning labels outside with leader lines.
         /// </summary>
-        public PowerPointChart SetDataLabelCallouts(bool enabled = true, OfficeChartDataLabelPosition? position = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetDataLabelCallouts(bool enabled = true, OfficeChartDataLabelPosition? position = null,
             OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
             OfficeChartDataLabelPosition? resolvedPosition = enabled ? position ?? OfficeChartDataLabelPosition.OutsideEnd : position;
             SetDataLabels(showValue: enabled, showCategoryName: false, showSeriesName: false, showLegendKey: false,

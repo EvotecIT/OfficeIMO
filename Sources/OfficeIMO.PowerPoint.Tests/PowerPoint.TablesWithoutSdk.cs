@@ -119,7 +119,7 @@ public class PowerPointTablesWithoutSdkTests {
     public void ReplacingHyperlinkedCellTextOnAReadOnlyPresentationKeepsTheEdit() {
         byte[] source;
         using (var deck = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
-            deck.Slides[0].Tables.Single().GetCell(0, 0).AddText("Linked").SetHyperlink("https://example.com");
+            deck.Slides[0].Tables.Single().GetCell(0, 0).AddText("Linked").Hyperlink("https://example.com");
             source = deck.ToBytes();
         }
 
@@ -191,18 +191,18 @@ public class PowerPointTablesWithoutSdkTests {
         PowerPointTableCell cell = table.GetCell(1, 0);
         cell.AddParagraph("Second", run: run => run.Italic = true);
         cell.SetBullets(new[] { "One", "Two" });
-        cell.SetBorders(PowerPointTableCellBorders.All, OfficeColor.FromRgb(0x1F, 0x4E, 0x79), OfficeLength.Points(1.5), PowerPointLineDashStyle.Dash);
+        cell.Borders(PowerPointTableCellBorders.All, OfficeColor.FromRgb(0x1F, 0x4E, 0x79), OfficeLength.Points(1.5), PowerPointLineDashStyle.Dash);
         cell.HideBorders(PowerPointTableCellBorders.DiagonalDown);
         cell.PaddingLeft = OfficeLength.Points(6);
         cell.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
         cell.HorizontalAlignment = PowerPointTextAlignment.Center;
-        cell.SetTextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(80, 10));
+        cell.TextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(80, 10));
         table.GetCell(2, 2).NoFill = true;
         table.MergeCells(1, 1, 2, 2);
         table.AddRow();
         table.AddColumnFromTemplate(0, 1);
         table.RemoveRow(3);
-        table.SetColumnWidthsByRatio(2, 1, 1, 1);
+        table.ColumnWidthsByRatio(2, 1, 1, 1);
         table.SetRowHeight(0, OfficeLength.Points(30));
         table.LastRow = true;
         table.BandedColumns = true;

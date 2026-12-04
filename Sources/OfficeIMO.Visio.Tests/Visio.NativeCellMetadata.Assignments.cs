@@ -65,7 +65,7 @@ public sealed class VisioNativeCellAssignmentTests {
         else cell.Value = cell.Value;
         // Detached edits have no effect until the section is installed.
         AssertCell(Shape(Export(document), connector ? "Edge" : "Source").Element(Legacy + "Para")!.Element(Legacy + "BulletStr")!, "null", "producer paragraph error");
-        if (connector) edge.SetShapeSheetSection(section); else shape.SetShapeSheetSection(section);
+        if (connector) edge.ShapeSheetSection(section); else shape.ShapeSheetSection(section);
         AssertRoundTrips(document, xml => {
             AssertCell(Shape(xml, connector ? "Edge" : "Source").Element(Legacy + "Para")!.Element(Legacy + "BulletStr")!, null, "producer paragraph error");
             AssertCell(Shape(xml, connector ? "Source" : "Edge").Element(Legacy + "Para")!.Element(Legacy + "BulletStr")!, "null", "producer paragraph error");
@@ -100,7 +100,7 @@ public sealed class VisioNativeCellAssignmentTests {
     [Fact]
     public void UneditedDetachedSectionsAndCopiedMasterInstancesKeepNativeNulls() {
         var document = Load(); var source = document.Pages[0].Shapes[0];
-        source.SetShapeSheetSection(source.GetShapeSheetSections().Single(s => s.Name == "Paragraph"));
+        source.ShapeSheetSection(source.GetShapeSheetSections().Single(s => s.Name == "Paragraph"));
         var master = document.RegisterMaster("Null master", source, "0");
         var untouched = document.Pages[0].AddShape("untouched", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit))); untouched.NameU = "Untouched";
         var edited = document.Pages[0].AddShape("edited", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit))); edited.NameU = "Edited";

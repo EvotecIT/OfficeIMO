@@ -81,7 +81,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
             if (edit == "unit") row.Unit = "IN";
             var section = shape.GetShapeSheetSections().Single(s => s.Name == "Paragraph");
             section.Rows[0].SetCell("BulletStr", edit == "value" ? "edited" : "", edit == "formula" ? "Sheet.3!Width" : "Inh", edit == "unit" ? "IN" : "STR");
-            shape.SetShapeSheetSection(section);
+            shape.ShapeSheetSection(section);
         }
     }
 
@@ -149,7 +149,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         void Edit(VisioConnector connector) {
             var section = connector.GetShapeSheetSections().Single(s => s.Name == "Paragraph");
             section.Rows[0].SetCell("BulletStr", edit == "value" ? "edited" : "", edit == "formula" ? "Sheet.3!Width" : "Sheet.1!Width", edit == "unit" ? "IN" : "STR");
-            connector.SetShapeSheetSection(section);
+            connector.ShapeSheetSection(section);
         }
     }
 
@@ -203,7 +203,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         if (removeSection) blueprint.RemoveShapeSheetSection("Paragraph");
         else {
             var para = blueprint.GetShapeSheetSections().Single(s => s.Name == "Paragraph");
-            para.Rows[0].SetCell("BulletStr", "edited", "Inh", "STR"); blueprint.SetShapeSheetSection(para);
+            para.Rows[0].SetCell("BulletStr", "edited", "Inh", "STR"); blueprint.ShapeSheetSection(para);
         }
         blueprint = Reopen(source).Pages[0].Shapes[0];
         var document = VisioDocument.Create(); var master = document.RegisterMaster("Literal blueprint", blueprint, "0");

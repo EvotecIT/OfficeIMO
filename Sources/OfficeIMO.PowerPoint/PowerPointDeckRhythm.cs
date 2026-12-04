@@ -10,6 +10,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Configures pre-render deck-rhythm inspection.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDeckRhythmOptions {
         /// <summary>Maximum consecutive slides of the same semantic kind.</summary>
         public int MaximumRepeatedKind { get; set; } = 2;

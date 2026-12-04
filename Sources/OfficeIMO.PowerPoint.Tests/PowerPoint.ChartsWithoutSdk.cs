@@ -27,18 +27,18 @@ public class PowerPointChartsWithoutSdkTests {
     }
 
     private static void Edit(PowerPointChart chart) {
-        chart.SetTitle("Revenue\nby quarter")
-            .SetTitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Accent2)
+        chart.Title("Revenue\nby quarter")
+            .TitleTextStyle(fontSize: OfficeLength.Points(18), bold: true, color: OfficeColor.Accent2)
             .SetLegend(OfficeChartLegendPosition.Bottom, overlay: true)
-            .SetLegendTextStyle(italic: true, fontFamily: "Arial")
-            .SetValueAxisTitle("Amount")
-            .SetValueAxisNumberFormat("0.0", sourceLinked: true)
-            .SetValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.FromRgb(0xC0, 0xC0, 0xC0), lineWidth: OfficeLength.Points(0.5))
-            .SetCategoryAxisLabelRotation(-45)
-            .SetValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands")
-            .SetDataLabels(showValue: true, showCategoryName: true)
-            .SetDataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
-            .SetDataLabelSeparator("|")
+            .LegendTextStyle(italic: true, fontFamily: "Arial")
+            .ValueAxisTitle("Amount")
+            .ValueAxisNumberFormat("0.0", sourceLinked: true)
+            .ValueAxisGridlines(showMajor: true, showMinor: true, lineColor: OfficeColor.FromRgb(0xC0, 0xC0, 0xC0), lineWidth: OfficeLength.Points(0.5))
+            .CategoryAxisLabelRotation(-45)
+            .ValueAxisDisplayUnits(OfficeChartDisplayUnit.Thousands, "Thousands")
+            .DataLabels(showValue: true, showCategoryName: true)
+            .DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)
+            .DataLabelSeparator("|")
             .SetSeriesDataLabelForPoint(0, 1, showValue: false, numberFormat: "0%")
             .SetSeriesDataLabelShapeStyle(0, fillColor: OfficeColor.FromRgb(0xFF, 0xF2, 0xCC), noLine: true);
     }
@@ -46,7 +46,7 @@ public class PowerPointChartsWithoutSdkTests {
     private static byte[] CreateDeck() {
         using var presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide();
-        slide.AddChart().SetTitle("Sales");
+        slide.AddChart().Title("Sales");
         return presentation.ToBytes();
     }
 }

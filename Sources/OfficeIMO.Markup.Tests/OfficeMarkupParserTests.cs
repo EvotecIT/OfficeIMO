@@ -728,12 +728,12 @@ Explain the revenue trend.
         Assert.Contains("new OfficeChartData", code, StringComparison.Ordinal);
         Assert.Contains("new OfficeSeries(@\"Revenue\"", code, StringComparison.Ordinal);
         Assert.Matches(@"var chart1 = slide1\.AddChart\(OfficeChartType\.Column(?:Clustered)?, chartData1\)", code);
-        Assert.Contains("chart1.SetTitle(@\"Revenue\")", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetCategoryAxisTitle(@\"Quarter\")", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetValueAxisTitle(@\"Amount\")", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetValueAxisNumberFormat(@\"#,##0\")", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.Title(@\"Revenue\")", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.CategoryAxisTitle(@\"Quarter\")", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.ValueAxisTitle(@\"Amount\")", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.ValueAxisNumberFormat(@\"#,##0\")", code, StringComparison.Ordinal);
         Assert.Contains("chart1.SetLegend(OfficeChartLegendPosition.Right)", code, StringComparison.Ordinal);
-        Assert.Contains("chart1.SetDataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)", code, StringComparison.Ordinal);
+        Assert.Contains("chart1.DataLabelPosition(OfficeChartDataLabelPosition.OutsideEnd)", code, StringComparison.Ordinal);
         Assert.Contains("slide1.Notes.Text", code, StringComparison.Ordinal);
         Assert.Contains("Placement: x=@\"8%\"", code, StringComparison.Ordinal);
     }

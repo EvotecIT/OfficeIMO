@@ -28,10 +28,10 @@ namespace OfficeIMO.Tests {
                         ? slide.AddDoughnutChartInches(data, 1, 1, 4, 3)
                         : slide.AddPieChartPoints(data, 72, 72, 288, 216);
 
-                    chart.SetTitle(doughnut ? "Revenue Doughnut" : "Revenue Pie")
-                        .SetDataLabels(showValue: true, showPercent: true)
-                        .SetDataLabelPosition(OfficeChartDataLabelPosition.BestFit)
-                        .SetDataLabelNumberFormat("0.0%", sourceLinked: false)
+                    chart.Title(doughnut ? "Revenue Doughnut" : "Revenue Pie")
+                        .DataLabels(showValue: true, showPercent: true)
+                        .DataLabelPosition(OfficeChartDataLabelPosition.BestFit)
+                        .DataLabelNumberFormat("0.0%", sourceLinked: false)
                         .SetSeriesFillColor(0, OfficeColor.Parse("4472C4"));
                     chart.UpdateData(updatedData);
 
@@ -113,8 +113,8 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddLineChart(data);
 
-                    chart.SetTitle("Monthly Revenue")
-                        .SetDataLabels(showValue: true)
+                    chart.Title("Monthly Revenue")
+                        .DataLabels(showValue: true)
                         .SetSeriesLineColor(0, OfficeColor.Parse("ED7D31"), OfficeLength.Points(2.5))
                         .SetSeriesMarker(0, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(9), fillColor: OfficeColor.Parse("ED7D31"), lineColor: OfficeColor.Parse("A64D13"));
 
@@ -198,10 +198,10 @@ namespace OfficeIMO.Tests {
                     PowerPointChart chart = slide.AddScatterChart(initialData);
 
                     chart.UpdateData(updatedData)
-                        .SetTitle("Revenue Scatter")
-                        .SetDataLabels(showValue: true)
-                        .SetDataLabelPosition(OfficeChartDataLabelPosition.Right)
-                        .SetDataLabelNumberFormat("0.00", sourceLinked: false)
+                        .Title("Revenue Scatter")
+                        .DataLabels(showValue: true)
+                        .DataLabelPosition(OfficeChartDataLabelPosition.Right)
+                        .DataLabelNumberFormat("0.00", sourceLinked: false)
                         .SetSeriesLineColor("Revenue", OfficeColor.Parse("5B9BD5"), OfficeLength.Points(2))
                         .SetSeriesMarker("Forecast", OfficeChartMarkerShape.Diamond, size: OfficeLength.Points(8), fillColor: OfficeColor.Parse("ED7D31"), lineColor: OfficeColor.Parse("A64D13"));
 

@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// High-level builder for network topologies where OfficeIMO places devices from links.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioNetworkTopologyDiagramBuilder {
         private sealed class NodeItem {
             public NodeItem(string id, string text, VisioNetworkNodeKind kind) {

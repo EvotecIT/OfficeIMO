@@ -71,7 +71,7 @@ public class VisioNativeFontWireTests {
         VisioShape shape = document.Pages[0].Shapes.Single();
         VisioShapeSheetSection section = shape.GetShapeSheetSections().Single(s => s.Name == "Character");
         section.Rows.Single(row => row.Index == 1).SetCell("Font", "Consolas");
-        shape.SetShapeSheetSection(section);
+        shape.ShapeSheetSection(section);
         byte[] package = document.ToBytes();
         Assert.Contains(PackageEntries.ReadXml(package, "visio/document.xml").Root!.Element(Native + "FaceNames")!.Elements(Native + "FaceName"),
             face => (string?)face.Attribute("NameU") == "Consolas");

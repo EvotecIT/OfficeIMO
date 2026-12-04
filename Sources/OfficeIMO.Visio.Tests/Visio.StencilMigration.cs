@@ -242,7 +242,7 @@ namespace OfficeIMO.Tests {
             VisioPage background = document.AddBackgroundPage("Watermark", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             background.AddStencilShape(VisioStencils.Flowchart.Get("process"), "background-process", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, background.DefaultUnit)), "Background process");
             VisioPage page = document.AddPage("Foreground", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.SetBackgroundPage(background);
+            page.BackgroundPage(background);
             page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "foreground-process", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Foreground process");
             document.Save();
 

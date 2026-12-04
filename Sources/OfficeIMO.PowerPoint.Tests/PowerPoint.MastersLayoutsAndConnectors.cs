@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
         public void MasterAndLayoutContent_IsInheritedBySlidesAndRendered() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeLength.Points(400), OfficeLength.Points(300));
+            presentation.SlideSize.Size(OfficeLength.Points(400), OfficeLength.Points(300));
             PowerPointSlideMaster master = presentation.SlideMasters[0];
             master.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0),
                 OfficeLength.Points(400), OfficeLength.Points(20)).Fill(Band);
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
         public void GluedConnector_FollowsShapeMovesAndKeepsGlueAfterReopen() {
             using var stream = new MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
-                presentation.SlideSize.SetSize(OfficeLength.Points(400), OfficeLength.Points(300));
+                presentation.SlideSize.Size(OfficeLength.Points(400), OfficeLength.Points(300));
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointAutoShape left = slide.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(40));
                 PowerPointAutoShape right = slide.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(260), OfficeLength.Points(180),
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(8, right.ConnectionSites.Count);
 
                 PowerPointConnectionShape elbow = slide.AddConnector(left, 3, right, 0, PowerPointConnectorKind.Elbow);
-                elbow.SetLineEnds(null, OfficeLineMarkerKind.Triangle);
+                elbow.LineEnds(null, OfficeLineMarkerKind.Triangle);
                 AssertEnds(elbow, left.ConnectionSites[3], right.ConnectionSites[0]);
                 PowerPointConnectionShape auto = slide.AddConnector(left, right, PowerPointConnectorKind.Curved);
 

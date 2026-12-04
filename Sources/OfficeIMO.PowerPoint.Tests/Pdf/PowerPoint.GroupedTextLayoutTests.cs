@@ -15,7 +15,7 @@ public sealed class PowerPointGroupedTextLayoutTests {
     [InlineData(-50D, 20D, 40D, 160D, true)]
     public void RotatedGroupsAtSlideEdgeRetainTextAndPageSpaceClip(double x, double y, double width, double height, bool nested) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(220));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(220));
         var slide = presentation.AddSlide();
         var box = slide.AddTextBox("EDGE",global::OfficeIMO.OfficeLength.Points(x),global::OfficeIMO.OfficeLength.Points(y),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(height));
         box.FontFamily = "Helvetica";
@@ -42,7 +42,7 @@ public sealed class PowerPointGroupedTextLayoutTests {
     public void GroupLocalFontDiscoveryReportsMappedVisibleText(bool nested) {
         const string family = "OfficeIMO Missing Group Font 81C2";
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(220));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(220));
         var slide = presentation.AddSlide();
         var box = slide.AddTextBox("MAPPED",global::OfficeIMO.OfficeLength.Points(1000),global::OfficeIMO.OfficeLength.Points(1000),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(50));
         box.FontFamily = family;
@@ -68,7 +68,7 @@ public sealed class PowerPointGroupedTextLayoutTests {
         var profile = new OfficeRenderingProfile("group-text", new OfficeFontFaceCollection().Add("Fixture",
             OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont()));
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(500));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(500));
         PowerPointSlide slide = presentation.AddSlide();
         var box = slide.AddTextBox("INK",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(60));
         box.FontFamily = "Fixture";
@@ -113,12 +113,12 @@ public sealed class PowerPointGroupedTextLayoutTests {
         var profile = new OfficeRenderingProfile("group-transform", new OfficeFontFaceCollection().Add("Fixture",
             OfficeIMO.TestAssets.PdfTestFontAssets.LoadBundledOpenTypeCffFont()));
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(220));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(220));
         var slide = presentation.AddSlide();
         var box = slide.AddTextBox("TRANSFORM",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(60));
         box.FontFamily = "Fixture";
         box.FontSize = global::OfficeIMO.OfficeLength.Points(14);
-        box.Paragraphs[0].Runs[0].SetHyperlink("https://officeimo.net/group");
+        box.Paragraphs[0].Runs[0].Hyperlink("https://officeimo.net/group");
         var group = slide.GroupShapes(new PowerPointShape[] { box, slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(110), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(10)) });
         var options = new PowerPointPdfExportOptions().UseRenderingProfile(profile);
         using var before = UglyToad.PdfPig.PdfDocument.Open(presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

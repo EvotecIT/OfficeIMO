@@ -19,14 +19,14 @@ public sealed class PowerPointChartPhysicalLengthsTests {
             Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot initialSnapshot, out string? reason), reason);
             Assert.Equal(4750001, initialSnapshot.Width.ToEmus());
             Assert.Equal(1908175, initialSnapshot.Height.ToEmus());
-            chart.SetTitle("Revenue")
-                .SetTitleTextStyle(OfficeLength.Points(12.345), bold: true, fontFamily: "Aptos")
+            chart.Title("Revenue")
+                .TitleTextStyle(OfficeLength.Points(12.345), bold: true, fontFamily: "Aptos")
                 .SetLegend(OfficeChartLegendPosition.Right)
-                .SetLegendTextStyle(OfficeLength.Points(9.125), italic: true)
-                .SetCategoryAxisTitle("Period")
-                .SetCategoryAxisTitleTextStyle(OfficeLength.Points(10.125))
-                .SetValueAxisLabelTextStyle(OfficeLength.Points(8.125))
-                .SetValueAxisGridlines(lineWidth: OfficeLength.Emus(9526))
+                .LegendTextStyle(OfficeLength.Points(9.125), italic: true)
+                .CategoryAxisTitle("Period")
+                .CategoryAxisTitleTextStyle(OfficeLength.Points(10.125))
+                .ValueAxisLabelTextStyle(OfficeLength.Points(8.125))
+                .ValueAxisGridlines(lineWidth: OfficeLength.Emus(9526))
                 .SetSeriesLineColor(0, OfficeColor.Parse("123456"), OfficeLength.Emus(19051))
                 .SetSeriesMarker(0, OfficeChartMarkerShape.Circle, OfficeLength.Points(8.5),
                     lineColor: OfficeColor.Parse("654321"), lineWidth: OfficeLength.Emus(6351))
@@ -52,7 +52,7 @@ public sealed class PowerPointChartPhysicalLengthsTests {
             var chart = loaded.Slides[0].Charts.Single();
             Assert.Equal(4750001, chart.Width.ToEmus());
             Assert.Equal(1908175, chart.Height.ToEmus());
-            chart.SetTitleTextStyle(color: OfficeColor.Parse("ABCDEF"))
+            chart.TitleTextStyle(color: OfficeColor.Parse("ABCDEF"))
                 .SetSeriesLineColor("Revenue", OfficeColor.Parse("ABCDEF"))
                 .SetSeriesMarker("Revenue", OfficeChartMarkerShape.Diamond);
             using var savedBytes = new MemoryStream();
@@ -94,15 +94,15 @@ public sealed class PowerPointChartPhysicalLengthsTests {
         using var presentation = PowerPointDocument.Create();
         var chart = presentation.AddSlide().AddChart(OfficeChartType.Line,
             new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Revenue", new[] { 1d }) }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetTitleTextStyle(OfficeLength.Zero));
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetLegendTextStyle(OfficeLength.Points(-1)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetDataLabelTextStyle(OfficeLength.Points(4001)));
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetValueAxisGridlines(lineWidth: OfficeLength.Zero));
-        Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetDataLabelLeaderLines(lineWidth: OfficeLength.Emus(-1)));
-        Assert.Throws<ArgumentException>(() => chart.SetDataLabelShapeStyle(lineWidth: OfficeLength.Points(1), noLine: true));
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.TitleTextStyle(OfficeLength.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.LegendTextStyle(OfficeLength.Points(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.DataLabelTextStyle(OfficeLength.Points(4001)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.ValueAxisGridlines(lineWidth: OfficeLength.Zero));
+        Assert.Throws<ArgumentOutOfRangeException>(() => chart.DataLabelLeaderLines(lineWidth: OfficeLength.Emus(-1)));
+        Assert.Throws<ArgumentException>(() => chart.DataLabelShapeStyle(lineWidth: OfficeLength.Points(1), noLine: true));
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetSeriesMarker(0, OfficeChartMarkerShape.Circle, OfficeLength.Zero));
         Assert.Throws<ArgumentOutOfRangeException>(() => chart.SetSeriesMarker("Revenue", OfficeChartMarkerShape.Circle, OfficeLength.Points(73)));
-        chart.SetTitleTextStyle(fontSize: null).SetSeriesLineColor(0, OfficeColor.Parse("123456"), OfficeLength.Zero);
+        chart.TitleTextStyle(fontSize: null).SetSeriesLineColor(0, OfficeColor.Parse("123456"), OfficeLength.Zero);
         var outline = PowerPointPackageFixture.ReadChartSpace(chart)
             .Descendants<C.LineChartSeries>().Single().ChartShapeProperties!.GetFirstChild<A.Outline>()!;
         Assert.Equal(0, outline.Width!.Value);

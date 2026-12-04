@@ -79,7 +79,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets cell padding for all cells.
         /// </summary>
-        public PowerPointTable SetCellPadding(global::OfficeIMO.OfficeLength? left, global::OfficeIMO.OfficeLength? top, global::OfficeIMO.OfficeLength? right, global::OfficeIMO.OfficeLength? bottom) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetCellPadding(global::OfficeIMO.OfficeLength? left, global::OfficeIMO.OfficeLength? top, global::OfficeIMO.OfficeLength? right, global::OfficeIMO.OfficeLength? bottom) {
             ApplyToCells(cell => {
                 cell.PaddingLeft = left;
                 cell.PaddingTop = top;
@@ -92,7 +93,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets cell padding for a range of cells.
         /// </summary>
-        public PowerPointTable SetCellPadding(global::OfficeIMO.OfficeLength? left, global::OfficeIMO.OfficeLength? top, global::OfficeIMO.OfficeLength? right, global::OfficeIMO.OfficeLength? bottom,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetCellPadding(global::OfficeIMO.OfficeLength? left, global::OfficeIMO.OfficeLength? top, global::OfficeIMO.OfficeLength? right, global::OfficeIMO.OfficeLength? bottom,
             int startRow, int endRow, int startColumn, int endColumn) {
             ApplyToCells(startRow, endRow, startColumn, endColumn, cell => {
                 cell.PaddingLeft = left;
@@ -106,7 +108,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets cell alignment for all cells.
         /// </summary>
-        public PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, PowerPointTextVerticalAlignment? vertical) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, PowerPointTextVerticalAlignment? vertical) {
             ApplyToCells(cell => {
                 cell.HorizontalAlignment = horizontal;
                 cell.VerticalAlignment = vertical;
@@ -117,7 +120,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets cell alignment for a range of cells.
         /// </summary>
-        public PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, PowerPointTextVerticalAlignment? vertical,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetCellAlignment(PowerPointTextAlignment? horizontal, PowerPointTextVerticalAlignment? vertical,
             int startRow, int endRow, int startColumn, int endColumn) {
             ApplyToCells(startRow, endRow, startColumn, endColumn, cell => {
                 cell.HorizontalAlignment = horizontal;
@@ -127,7 +131,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Applies borders to all cells, retaining the existing width or dash when omitted.</summary>
-        public void SetCellBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetCellBorders(PowerPointTableCellBorders borders, OfficeColor color, OfficeLength? width = null,
             PowerPointLineDashStyle? dash = null) {
             PowerPointTableCell.ValidateBorderStyle(borders, color, width);
             if (dash.HasValue) _ = dash.Value.ToOpenXmlToken();

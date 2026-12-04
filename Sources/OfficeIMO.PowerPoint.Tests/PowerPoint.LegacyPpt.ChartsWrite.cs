@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 source.AddSlide(PowerPointSlideLayoutType.Blank)
                     .AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(30D), Top = global::OfficeIMO.OfficeLength.Points(20D), Width = global::OfficeIMO.OfficeLength.Points(240D), Height = global::OfficeIMO.OfficeLength.Points(150D) })
-                    .SetTitle("Quarterly revenue");
+                    .Title("Quarterly revenue");
 
                 LegacyPptWritePreflightReport preflight = source
                     .AnalyzeLegacyPptWrite();

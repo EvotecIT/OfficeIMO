@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Absolute page coordinate used as a connector routing waypoint.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioConnectorWaypoint {
         /// <summary>
         /// Initializes a new connector waypoint.

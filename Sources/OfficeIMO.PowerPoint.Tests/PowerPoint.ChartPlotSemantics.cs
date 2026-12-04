@@ -193,7 +193,7 @@ public sealed class PowerPointChartPlotSemanticsTests {
         DocumentFormat.OpenXml.Drawing.Charts.Chart native = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Chart>()!;
 
         Assert.True(native.AutoTitleDeleted?.Val?.Value);
-        chart.SetTitle("Revenue by quarter");
+        chart.Title("Revenue by quarter");
         native = PowerPointPackageFixture.ReadChartSpace(chart).GetFirstChild<DocumentFormat.OpenXml.Drawing.Charts.Chart>()!;
         Assert.False(native.AutoTitleDeleted?.Val?.Value);
     }

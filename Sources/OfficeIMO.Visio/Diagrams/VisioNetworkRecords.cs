@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Simple data record used to import network zones into <see cref="VisioNetworkDiagramBuilder"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioNetworkZoneRecord {
         /// <summary>Initializes a network zone import record.</summary>
         public VisioNetworkZoneRecord(string id, string text, int column, int row, int columnSpan, int rowSpan) {
@@ -44,6 +45,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Simple data record used to import network nodes into <see cref="VisioNetworkDiagramBuilder"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioNetworkNodeRecord {
         /// <summary>Initializes a network node import record.</summary>
         public VisioNetworkNodeRecord(string id, string text, int column, int row, VisioNetworkNodeKind kind = VisioNetworkNodeKind.Server) {
@@ -82,6 +84,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Simple data record used to import network links into <see cref="VisioNetworkDiagramBuilder"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioNetworkLinkRecord {
         /// <summary>Initializes a network link import record.</summary>
         public VisioNetworkLinkRecord(string id, string fromId, string toId, VisioNetworkLinkKind kind = VisioNetworkLinkKind.Ethernet, string? label = null) {
@@ -120,6 +123,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Simple data record used to import network callouts into <see cref="VisioNetworkDiagramBuilder"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioNetworkCalloutRecord {
         /// <summary>Initializes a placement-based network callout import record.</summary>
         public VisioNetworkCalloutRecord(string id, string targetId, string text, VisioSide placement, double gap = 0.35D) {

@@ -22,7 +22,7 @@ public partial class PowerPointSaveAsPdfTests {
     [Fact]
     public void SaveAsPdf_UnsupportedSvgPictureReportsOmissionWithoutAbortingTheSlide() {
         using var presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
         PowerPointSlide slide = presentation.AddSlide();
         slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
         byte[] svg = System.Text.Encoding.UTF8.GetBytes(
@@ -44,7 +44,7 @@ public partial class PowerPointSaveAsPdfTests {
     [Fact]
     public void SaveAsPdf_SvgPictureRepeatedOnSlidesIsWrittenOnceAsVectors() {
         using var presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160), OfficeIMO.OfficeLength.Points(100));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160), OfficeIMO.OfficeLength.Points(100));
         for (int index = 0; index < 3; index++) {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTextBox("Slide " + (index + 1), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(60),

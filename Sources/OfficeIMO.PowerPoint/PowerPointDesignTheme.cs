@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Defines a reusable visual system for high-level PowerPoint slide compositions.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDesignTheme {
         /// <summary>
         ///     Creates a modern blue theme suitable for clean business decks.

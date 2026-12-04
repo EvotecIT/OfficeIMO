@@ -151,7 +151,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
         VisioShapeSheetSection section = (connector ? page.Connectors[0].GetShapeSheetSections() : page.Shapes[0].GetShapeSheetSections())
             .Single(value => value.Name is "Char" or "Character");
         section.Rows.Single(row => row.Index == 1).FindCell("Color")!.Value = "#2244cc";
-        if (connector) page.Connectors[0].SetShapeSheetSection(section); else page.Shapes[0].SetShapeSheetSection(section);
+        if (connector) page.Connectors[0].ShapeSheetSection(section); else page.Shapes[0].ShapeSheetSection(section);
         foreach (VisioDocument candidate in Candidates(source)) {
             AssertRun(Assert.Single(Project(candidate, connector).Runs, run => run.Text == "BB"), 12, OfficeColor.FromRgb(34, 68, 204));
             XElement label = LabelSvg(candidate, connector);

@@ -23,13 +23,13 @@ public class PowerPointRunFormattingActionOrderTests {
             run = slide.AddTextBox("Linked label").Paragraphs.Single().Runs.Single();
         }
 
-        if (actionsFirst) run.SetHyperlink("https://example.test/linked-label");
-        run.SetMouseOverStopsSound(true);
+        if (actionsFirst) run.Hyperlink("https://example.test/linked-label");
+        run.MouseOverStopsSound(true);
         run.FontFamily = "Aptos";
         run.BackgroundColor = OfficeColor.Parse("FFFF00");
         run.Color = OfficeColor.Parse("FFFFFF");
         // Replacing the link must preserve the formatting and mouse-over action as well.
-        run.SetHyperlink("https://example.test/final-label");
+        run.Hyperlink("https://example.test/final-label");
 
         using var stream = new MemoryStream();
         presentation.Save(stream);
@@ -66,8 +66,8 @@ public class PowerPointRunFormattingActionOrderTests {
             textBox = slide.AddTextBox("Linked label");
             run = textBox.Paragraphs.Single().Runs.Single();
         }
-        run.SetHyperlink("https://example.test/linked-label");
-        run.SetMouseOverStopsSound(true);
+        run.Hyperlink("https://example.test/linked-label");
+        run.MouseOverStopsSound(true);
         if (cell != null) {
             cell.FontFamily = "Aptos";
             cell.Color = OfficeColor.Parse("FFFFFF");
@@ -99,7 +99,7 @@ public class PowerPointRunFormattingActionOrderTests {
         using var presentation = PowerPointDocument.Create();
         PowerPointTextRun run = presentation.AddSlide().AddTextBox("Imported label")
             .Paragraphs.Single().Runs.Single();
-        run.SetHyperlink("https://example.test/imported-label");
+        run.Hyperlink("https://example.test/imported-label");
         run.EditFixtureRunProperties(properties => {
             properties.AddChild(new A.LatinFont { Typeface = "Aptos" }, true);
             properties.AddChild(new A.EastAsianFont { Typeface = "Noto Sans CJK JP" }, true);

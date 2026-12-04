@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ExportsSolidBackgroundToPngAndSvgThroughSharedDrawing() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("112233");
 
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_SaveAsImageUsesEncodingAndContentOptions() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("112233");
             slide.AddTextBox("Hidden by content option",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(140),global::OfficeIMO.OfficeLength.Points(24));
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ToImageUsesConfiguredFormatForBytes() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(90));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("112233");
 
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_FitWithinAndTypedContentOptionsApplyToRasterAndSvg() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("112233");
 
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointDocument_SaveAsImagesIncludesHiddenSlidesOnRequest() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
 
             PowerPointSlide visible = presentation.AddSlide();
             visible.BackgroundColor = OfficeColor.Parse("112233");
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointDocument_SaveAsImagesSelectsSlidesInDocumentOrder() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(100));
 
             PowerPointSlide first = presentation.AddSlide();
             first.BackgroundColor = OfficeColor.Parse("112233");
@@ -242,9 +242,9 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ExportsGradientBackgroundThroughDrawingGradient() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(80));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(120),OfficeIMO.OfficeLength.Points(80));
             PowerPointSlide slide = presentation.AddSlide();
-            slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45D);
+            slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45D);
 
             OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Svg, new PowerPointImageExportOptions { IncludeSlideContent = false });
             string svgText = Encoding.UTF8.GetString(result.Bytes);
@@ -277,7 +277,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_RendersRectangleAndTextBoxThroughSharedDrawing() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape rectangle = slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
             rectangle.FillColor = OfficeColor.Parse("22AA66");
@@ -302,7 +302,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_RendersPictureThroughSharedDrawingImageElement() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
             PowerPointSlide slide = presentation.AddSlide();
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
             slide.AddImage(new MemoryStream(png), OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
@@ -392,7 +392,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-            slide.SetBackgroundImage(new MemoryStream(png), OfficeImageFormat.Png);
+            slide.BackgroundImage(new MemoryStream(png), OfficeImageFormat.Png);
 
             OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions {
                 MaximumEmbeddedImageBytes = png.Length - 1,
@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_RasterizesExistingSvgPictureWithoutAPlaceholder() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
             PowerPointSlide slide = presentation.AddSlide();
             byte[] svg = Encoding.UTF8.GetBytes(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">" +
@@ -441,9 +441,9 @@ namespace OfficeIMO.Tests {
 
                 using var stream = new MemoryStream();
                 using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-                presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(80),OfficeIMO.OfficeLength.Points(60));
+                presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(80),OfficeIMO.OfficeLength.Points(60));
                 PowerPointSlide slide = presentation.AddSlide();
-                slide.SetBackgroundImage(imagePath);
+                slide.BackgroundImage(imagePath);
 
                 OfficeImageExportResult result = slide.ToImage(OfficeImageExportFormat.Png, new PowerPointImageExportOptions { IncludeSlideContent = false });
 
@@ -461,12 +461,12 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_RendersTableCellsThroughSharedDrawing() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(120));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(180),OfficeIMO.OfficeLength.Points(120));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTable table = slide.AddTable(2,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(50));
-            table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(45),global::OfficeIMO.OfficeLength.Points(75));
-            table.SetRowHeights(global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30));
+            table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(45),global::OfficeIMO.OfficeLength.Points(75));
+            table.RowHeights(global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30));
             table.Rotation = 5D;
 
             PowerPointTableCell header = table.GetCell(0, 0);
@@ -509,7 +509,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ExportsListMarkersInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(260));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(260));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTextBox bullets = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(280),global::OfficeIMO.OfficeLength.Points(220));
@@ -540,7 +540,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_ExportsAutoNumberSchemesInNativeTextSpans() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(340),OfficeIMO.OfficeLength.Points(260));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(340),OfficeIMO.OfficeLength.Points(260));
             PowerPointSlide slide = presentation.AddSlide();
 
             PowerPointTextBox alpha = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(90));
@@ -578,7 +578,7 @@ namespace OfficeIMO.Tests {
         public void PowerPointSlide_KeepsLayoutOnlyPlaceholderTextInTheTemplate() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
 
             int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.TitleOnly);
             var bounds = new PowerPointLayoutBox(
@@ -608,7 +608,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             presentation.ClearThemeTextDefaults();
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
 
             int layoutIndex = presentation.GetLayoutIndex(PowerPointSlideLayoutType.TitleOnly);
             var bounds = new PowerPointLayoutBox(

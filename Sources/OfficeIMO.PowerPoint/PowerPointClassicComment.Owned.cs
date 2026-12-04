@@ -4,6 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Editable classic PowerPoint comment stored in a slide's review part.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointClassicComment {
         private const int PresentationNamespace = OfficeXmlNamespaces.PresentationML;
 
@@ -73,7 +74,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Reassigns the comment to an existing or newly created author.</summary>
-        public void SetAuthor(PowerPointCommentAuthor author) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetAuthor(PowerPointCommentAuthor author) {
             ArgumentNullException.ThrowIfNull(author);
             if (!_presentation.TryReassignPackageClassicComment(_slide, _part, RequireEditable(), author))
                 throw new InvalidDataException("The classic comment could not be reassigned safely.");

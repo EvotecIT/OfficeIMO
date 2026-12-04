@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options controlling how shapes and internal connectors are duplicated on a Visio page.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeDuplicationOptions {
         /// <summary>
         /// Horizontal offset in inches for duplicated top-level shapes and page-coordinate connector points.

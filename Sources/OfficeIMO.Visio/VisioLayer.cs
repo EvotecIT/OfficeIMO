@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio {
     /// Represents a Visio page layer stored in the page ShapeSheet.
     /// Explicit value assignments replace imported formulas and producer error/null state, even when unchanged.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioLayer {
         private string _name = string.Empty, _nameU = string.Empty;
         private int _color = 255, _status, _colorTransparency;

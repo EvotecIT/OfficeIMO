@@ -9,7 +9,7 @@ public sealed class PowerPointDesignerFooterTests {
     [InlineData(PowerPointSlideSizePreset.Screen4x3)]
     public void DesignerRightFooterIsSavedBesideTheSlideNumberWithoutLeakingToLaterSlides(PowerPointSlideSizePreset size) {
         using var document = PowerPointDocument.Create();
-        document.SlideSize.SetPreset(size);
+        document.SlideSize.Preset(size);
         var cards = new[] { new PowerPointCardContent("Demand", new[] { "23 quarterly tickets" }) };
         document.AddDesignerCardGridSlide("Demand review", null, cards,
             options: new PowerPointCardGridSlideOptions { FooterLeft = "31 Dec 2026", FooterRight = "Supplied CSV" });

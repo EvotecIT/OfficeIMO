@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                 24, 16, OfficeColor.FromRgb(37, 99, 235)));
             using PowerPointDocument presentation =
                 PowerPointDocument.Create(path);
-            presentation.SlideSize.SetPreset(
+            presentation.SlideSize.Preset(
                 PowerPointSlideSizePreset.Screen16x9);
 
             PowerPointSlide first = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             table.GetCell(0, 1).Text = "Revenue";
             table.GetCell(1, 0).Text = marker;
             table.GetCell(1, 1).Text = "120";
-            table.SetCellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("2563EB"),
+            table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("2563EB"),
                 width: global::OfficeIMO.OfficeLength.Points(1.25D));
             presentation.Save();
         }

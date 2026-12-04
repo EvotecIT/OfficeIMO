@@ -54,7 +54,7 @@ internal static class PowerPointRoadmapVisualCorpus {
 
         using (PowerPointDocument presentation =
                PowerPointDocument.Create(deckPath)) {
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(960),OfficeIMO.OfficeLength.Points(540));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(960),OfficeIMO.OfficeLength.Points(540));
             var visualSlides = new List<PowerPointSlide>();
             foreach ((PowerPointSmartArtType type, string title) in SmartArtScenarios) {
                 visualSlides.Add(AddSmartArtSlide(presentation, type, title));
@@ -430,11 +430,11 @@ internal static class PowerPointRoadmapVisualCorpus {
                 new OfficeSeries("Target", new[] { 20D, 28D, 36D, 45D })
             });
         PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(420), Top = global::OfficeIMO.OfficeLength.Points(110), Width = global::OfficeIMO.OfficeLength.Points(490), Height = global::OfficeIMO.OfficeLength.Points(340) });
-        chart.SetTitle("Quarterly trajectory")
-            .SetTitleTextStyle(fontFamily: "Arial")
-            .SetLegendTextStyle(fontFamily: "Arial")
-            .SetCategoryAxisLabelTextStyle(fontFamily: "Arial")
-            .SetValueAxisLabelTextStyle(fontFamily: "Arial");
+        chart.Title("Quarterly trajectory")
+            .TitleTextStyle(fontFamily: "Arial")
+            .LegendTextStyle(fontFamily: "Arial")
+            .CategoryAxisLabelTextStyle(fontFamily: "Arial")
+            .ValueAxisLabelTextStyle(fontFamily: "Arial");
         AddFooter(slide, "Typed table and shared chart data · editable after reopen");
         return slide;
     }

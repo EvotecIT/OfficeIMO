@@ -26,7 +26,7 @@ public sealed partial class IWorkBoundaryTests {
             Mode = IWorkConversionMode.EditableOnly, AllowPartialEditableReconstruction = true });
         var content = Assert.Single(Assert.Single(result.Projection.Slides).Tables).Cells[0].RichText!;
         Assert.True(content.IsFormattingComplete);
-        result.Value.SlideSize.SetSize(OfficeLength.Points(600), OfficeLength.Points(600));
+        result.Value.SlideSize.Size(OfficeLength.Points(600), OfficeLength.Points(600));
         var table = Assert.Single(Assert.Single(result.Value.Slides).Tables);
         table.Width = OfficeLength.Points(500); table.Height = OfficeLength.Points(500);
         table.SetColumnWidth(0, OfficeIMO.OfficeLength.Points(500)); table.SetRowHeight(0, OfficeIMO.OfficeLength.Points(500));

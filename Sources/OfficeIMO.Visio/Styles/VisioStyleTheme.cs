@@ -4,6 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Authoring-time style theme that groups reusable shape, connector, and text styles.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioStyleTheme {
         /// <summary>Theme name.</summary>
         public string Name { get; set; } = "OfficeIMO Modern";

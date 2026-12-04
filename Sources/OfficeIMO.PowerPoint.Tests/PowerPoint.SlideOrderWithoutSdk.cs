@@ -187,7 +187,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
                 if (variant == "shared comment author") created.AddClassicComment(created.Slides[2], author, "Keep this");
                 created.AddClassicComment(created.Slides[0], author, "Check this");
             }
-            if (variant == "link") created.Slides[1].TextBoxes.Single().SetHyperlink(created.Slides[0]);
+            if (variant == "link") created.Slides[1].TextBoxes.Single().Hyperlink(created.Slides[0]);
             source = created.ToBytes();
         }
 
@@ -208,14 +208,14 @@ public class PowerPointSlideOrderWithoutSdkTests {
         PowerPointSlide unused = source.AddSlide();
         PowerPointAutoShape linkedShape = first.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(20),
             OfficeLength.Points(120), OfficeLength.Points(40));
-        linkedShape.SetHyperlink(target);
+        linkedShape.Hyperlink(target);
         PowerPointAutoShape keptShape = first.AddRectangle(OfficeLength.Points(20), OfficeLength.Points(80),
             OfficeLength.Points(120), OfficeLength.Points(40));
-        keptShape.SetHyperlink(text);
+        keptShape.Hyperlink(text);
         PowerPointTextBox textBox = text.AddTextBox("Go to the removed slide");
         PowerPointTextRun run = textBox.Paragraphs.Single().Runs.Single();
-        run.SetHyperlink(target);
-        target.AddTextBox("Return").Paragraphs.Single().Runs.Single().SetHyperlink(first);
+        run.Hyperlink(target);
+        target.AddTextBox("Return").Paragraphs.Single().Runs.Single().Hyperlink(first);
         PowerPointCustomShow show = source.AddCustomShow("Only target", new[] { target });
 
         const string unusedRelationship = "rIdUnusedRemovedSlide";
@@ -293,7 +293,7 @@ public class PowerPointSlideOrderWithoutSdkTests {
         using var source = PowerPointDocument.Create();
         PowerPointSlide first = source.AddSlide();
         PowerPointSlide removed = source.AddSlide();
-        first.AddTextBox("Go to the removed slide").SetHyperlink(removed);
+        first.AddTextBox("Go to the removed slide").Hyperlink(removed);
         string imageName = string.Empty;
         byte[] bytes = PowerPointPackageFixture.Edit(source, package => {
             SlidePart owner = PowerPointPackageFixture.FindSlidePart(package, removed);

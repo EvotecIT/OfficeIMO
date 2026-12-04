@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
 
         private static PowerPointDocument CreateLabelDeck(Stream stream) {
             PowerPointDocument presentation = PowerPointDocument.Create(stream);
-            presentation.SlideSize.SetSize(OfficeLength.Points(400), OfficeLength.Points(225));
+            presentation.SlideSize.Size(OfficeLength.Points(400), OfficeLength.Points(225));
             PowerPointTextBox text = presentation.AddSlide().AddTextBox("Short label",
                 OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(40));
             text.FontSize = OfficeLength.Points(20);

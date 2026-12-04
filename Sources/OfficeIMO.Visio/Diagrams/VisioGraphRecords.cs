@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Simple data record used to import graph nodes into <see cref="VisioGraphDiagramBuilder"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioGraphNodeRecord {
         /// <summary>
         /// Initializes a graph node import record.
@@ -61,6 +62,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Simple data record used to import graph edges into <see cref="VisioGraphDiagramBuilder"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioGraphEdgeRecord {
         /// <summary>
         /// Initializes a graph edge import record.
@@ -128,6 +130,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// <summary>
     /// Simple data record used to import graph clusters into <see cref="VisioGraphDiagramBuilder"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioGraphClusterRecord {
         /// <summary>
         /// Initializes a graph cluster import record.

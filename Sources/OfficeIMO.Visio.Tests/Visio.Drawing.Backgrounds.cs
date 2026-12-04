@@ -51,7 +51,7 @@ public sealed class VisioBackgroundCompositionTests {
         background.AddLayer("Print").Visible = false;
         background.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, background.DefaultUnit)), "Screen background").LayerNames.Add("Screen");
         background.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, background.DefaultUnit)), "Print background").LayerNames.Add("Print");
-        VisioPage foreground = document.AddPage("Foreground", OfficeLength.Inches(4), OfficeLength.Inches(3)).SetBackgroundPage(background);
+        VisioPage foreground = document.AddPage("Foreground", OfficeLength.Inches(4), OfficeLength.Inches(3)).BackgroundPage(background);
         foreground.AddLayer("Screen").Visible = false;
         foreground.AddLayer("Print").Print = false;
         string svg = foreground.ToSvg(new VisioSvgSaveOptions { LayerMode = mode });
@@ -77,7 +77,7 @@ public sealed class VisioBackgroundCompositionTests {
     public void SetterRejectsIndirectCyclesBeforeMutatingEitherPage() {
         VisioDocument document = CreateChain();
         VisioPage first = document.Pages[0], last = document.Pages[2];
-        Assert.Throws<InvalidOperationException>(() => first.SetBackgroundPage(last));
+        Assert.Throws<InvalidOperationException>(() => first.BackgroundPage(last));
         Assert.Null(first.BackgroundPage); Assert.False(last.IsBackground);
     }
 
@@ -133,10 +133,10 @@ public sealed class VisioBackgroundCompositionTests {
         AddColor(background, 2, 2, 4, 4, OfficeColor.Red);
         AddColor(background, 7, 1, .5, .5, OfficeColor.Red);
         background.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.5, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.8, background.DefaultUnit)), "Base label");
-        VisioPage overlay = document.AddBackgroundPage("Overlay", OfficeLength.Inches(3), OfficeLength.Inches(2)).SetBackgroundPage(background);
+        VisioPage overlay = document.AddBackgroundPage("Overlay", OfficeLength.Inches(3), OfficeLength.Inches(2)).BackgroundPage(background);
         AddColor(overlay, 1, 1, 1.5, 1.5, OfficeColor.Blue);
         overlay.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, overlay.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.75, overlay.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.7, overlay.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.4, overlay.DefaultUnit)), "Overlay label");
-        VisioPage foreground = document.AddPage("Foreground", OfficeLength.Inches(4), OfficeLength.Inches(3)).SetBackgroundPage(overlay);
+        VisioPage foreground = document.AddPage("Foreground", OfficeLength.Inches(4), OfficeLength.Inches(3)).BackgroundPage(overlay);
         AddColor(foreground, 1.5, 1.5, .5, .5, OfficeColor.Green);
         return document;
     }

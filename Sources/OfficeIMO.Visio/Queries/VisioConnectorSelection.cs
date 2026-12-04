@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Editable set of Visio connectors returned by query helpers.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioConnectorSelection : IReadOnlyList<VisioConnector> {
         private readonly IReadOnlyList<VisioConnector> _connectors;
 

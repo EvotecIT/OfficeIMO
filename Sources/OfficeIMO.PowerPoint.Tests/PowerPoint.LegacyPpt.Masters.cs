@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_RoundTripsDocumentPageAndDisplaySettings() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Emus(9906000),OfficeIMO.OfficeLength.Emus(6858000),PowerPointSlideSizeType.A4);
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Emus(9906000),OfficeIMO.OfficeLength.Emus(6858000),PowerPointSlideSizeType.A4);
             presentation.AddSlide();
             using var fixture = PowerPointPackageFixture.LoadEdited(presentation, package => {
                 P.Presentation root = package.PresentationPart!.Presentation;
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_WritesReferencedMasterTopologyAndClassicColorSchemes() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.SetThemeColors(new Dictionary<PowerPointThemeColor, string> {
+            presentation.ThemeColors(new Dictionary<PowerPointThemeColor, string> {
                 [PowerPointThemeColor.Light1] = "F1F2F3",
                 [PowerPointThemeColor.Dark1] = "111213",
                 [PowerPointThemeColor.Accent4] = "414243",
@@ -184,11 +184,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_PreservesDistinctOpenXmlSlideMasters() {
             using PowerPointDocument target = PowerPointDocument.Create();
-            target.SetThemeColor(PowerPointThemeColor.Accent1, "102030");
+            target.ThemeColor(PowerPointThemeColor.Accent1, "102030");
             target.AddSlide();
 
             using PowerPointDocument source = PowerPointDocument.Create();
-            source.SetThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
+            source.ThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
             source.AddSlide();
             source.Slides[0].Layout!.Name = "Imported unique layout";
             target.ImportSlide(source, 0);
@@ -219,12 +219,12 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_ExpandsBeyondEmbeddedSlideMasterScaffold() {
             const int masterCount = 12;
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.SetThemeColor(PowerPointThemeColor.Accent1, "010101");
+            presentation.ThemeColor(PowerPointThemeColor.Accent1, "010101");
             presentation.AddSlide().Notes.Text = "Expanded topology note";
 
             for (int index = 1; index < masterCount; index++) {
                 using PowerPointDocument source = PowerPointDocument.Create();
-                source.SetThemeColor(PowerPointThemeColor.Accent1,
+                source.ThemeColor(PowerPointThemeColor.Accent1,
                     $"{index + 1:X2}{index + 1:X2}{index + 1:X2}");
                 source.AddSlide().Layout!.Name = $"Imported master {index + 1}";
                 presentation.ImportSlide(source, 0);
@@ -631,7 +631,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide solid = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             solid.BackgroundColor = OfficeColor.Parse("123456");
             PowerPointSlide gradient = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
-            gradient.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("AABBCC"), 45D);
+            gradient.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("AABBCC"), 45D);
             PowerPointSlide noFill = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             PowerPointPackageFixture.SetBackground(noFill.PartRef, new P.Background(
                 new P.BackgroundProperties(new A.NoFill())));

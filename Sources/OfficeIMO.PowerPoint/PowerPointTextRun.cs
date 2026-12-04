@@ -328,19 +328,22 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Applies superscript using a 30 percent baseline shift.</summary>
-        public PowerPointTextRun SetSuperscript(double baselinePercent = 30D) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTextRun SetSuperscript(double baselinePercent = 30D) {
             BaselinePercent = Math.Abs(baselinePercent);
             return this;
         }
 
         /// <summary>Applies subscript using a 25 percent baseline shift.</summary>
-        public PowerPointTextRun SetSubscript(double baselinePercent = 25D) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTextRun SetSubscript(double baselinePercent = 25D) {
             BaselinePercent = -Math.Abs(baselinePercent);
             return this;
         }
 
         /// <summary>Restores the run to the normal text baseline.</summary>
-        public PowerPointTextRun SetBaseline() {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTextRun SetBaseline() {
             BaselinePercent = 0D;
             return this;
         }
@@ -416,7 +419,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets a hyperlink for this run.
         /// </summary>
-        public void SetHyperlink(string url, string? tooltip = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetHyperlink(string url, string? tooltip = null) {
             ArgumentNullException.ThrowIfNull(url);
 
             SetHyperlink(new Uri(url, UriKind.RelativeOrAbsolute), tooltip);
@@ -425,7 +429,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets a hyperlink for this run.
         /// </summary>
-        public void SetHyperlink(Uri uri, string? tooltip = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetHyperlink(Uri uri, string? tooltip = null) {
             ArgumentNullException.ThrowIfNull(uri);
             PowerPointPartRef slidePart = SlidePartRef;
             if (!uri.IsAbsoluteUri && !slidePart.IsNone && slidePart.Document is { } document
@@ -445,7 +450,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets an internal hyperlink from this run to another slide in the same presentation.
         /// </summary>
-        public void SetHyperlink(PowerPointSlide targetSlide,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetHyperlink(PowerPointSlide targetSlide,
             string? tooltip = null) {
             ArgumentNullException.ThrowIfNull(targetSlide);
             SetInternalHyperlink(targetSlide.PartRef, tooltip);

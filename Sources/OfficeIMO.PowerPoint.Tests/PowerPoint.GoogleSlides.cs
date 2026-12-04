@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual("GG0000", Assert.Single(text.TextRuns).ForegroundColorHex);
 
             // A malformed direct fill must still allow a valid inherited theme color.
-            malformed.SetThemeColor(PowerPointThemeColor.Accent1, "2468AC");
+            malformed.ThemeColor(PowerPointThemeColor.Accent1, "2468AC");
             using var withTheme = PowerPointPackageFixture.LoadEdited(malformed, package =>
                 package.PresentationPart!.SlideMasterParts.Single().SlideMaster!.TextStyles!.OtherStyle!
                     .GetFirstChild<A.Level1ParagraphProperties>()!.GetFirstChild<A.DefaultRunProperties>()!
@@ -134,10 +134,10 @@ namespace OfficeIMO.Tests {
             PowerPointTextRun first = textBox.Paragraphs[0].Runs[0];
             first.Strikethrough = true;
             first.Capitalization = PowerPointCapitalization.SmallCaps;
-            first.SetSuperscript();
+            first.Superscript();
             PowerPointTextRun second = textBox.Paragraphs[0].AddText(" caps");
             second.Capitalization = PowerPointCapitalization.AllCaps;
-            second.SetSubscript();
+            second.Subscript();
 
             GoogleSlidesTextBox compiled = Assert.Single(
                 Assert.Single(presentation.BuildGoogleSlidesBatch().Slides)
@@ -165,8 +165,8 @@ namespace OfficeIMO.Tests {
             PowerPointTextRun tableRun = source.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60))
                 .GetCell(0, 0).Runs.Single();
             tableRun.Text = "Table link";
-            shapeRun.SetHyperlink(target);
-            tableRun.SetHyperlink(target);
+            shapeRun.Hyperlink(target);
+            tableRun.Hyperlink(target);
 
             GoogleSlidesSlide compiled = presentation.BuildGoogleSlidesBatch().Slides[0];
             Assert.Equal("#slide-2", Assert.Single(Assert.Single(compiled.Elements.OfType<GoogleSlidesTextBox>()).TextRuns).Hyperlink);
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void BatchCompiler_ResolvesEastAsianAndComplexScriptThemeFonts() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.SetThemeFontsForAllMasters(new PowerPointThemeFontSet(
+            presentation.ThemeFontsForAllMasters(new PowerPointThemeFontSet(
                 majorLatin: "Major Latin",
                 minorLatin: "Minor Latin",
                 majorEastAsian: "Major East Asian",
@@ -514,7 +514,7 @@ namespace OfficeIMO.Tests {
         public void PlanBuilder_RasterizesOrReportsUnsupportedSlideBackgrounds() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45);
+            slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45);
 
             GoogleSlidesBatch rasterPlan = GoogleSlidesBatchCompiler.Build(
                 presentation,
@@ -536,7 +536,7 @@ namespace OfficeIMO.Tests {
         public void BatchCompiler_PreservesSupportedImageBackgroundNatively() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            slide.SetBackgroundImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png"));
+            slide.BackgroundImage(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png"));
 
             GoogleSlidesBatch batch = GoogleSlidesBatchCompiler.Build(
                 presentation,
@@ -571,7 +571,7 @@ namespace OfficeIMO.Tests {
                 run.Bold = true;
                 run.Strikethrough = true;
                 run.Capitalization = PowerPointCapitalization.SmallCaps;
-                run.SetSuperscript();
+                run.Superscript();
             }
             authoredSlide.AddTextShape(OfficePresetShapeType.RightArrow, "Next step", OfficeIMO.OfficeLength.Points(340), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(160), OfficeIMO.OfficeLength.Points(80));
             PowerPointTableCell styledCell = authoredSlide.AddTable(1,1,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60)).GetCell(0, 0);
@@ -659,7 +659,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public async Task Exporter_ScalesAndCentersElementsToTargetPageSize() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(960),OfficeIMO.OfficeLength.Points(540));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(960),OfficeIMO.OfficeLength.Points(540));
             presentation.AddSlide().AddTextBox("Edge",global::OfficeIMO.OfficeLength.Points(800),global::OfficeIMO.OfficeLength.Points(400),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(100));
             string? batchBody = null;
             using var httpClient = new HttpClient(new DelegateHandler(async request => {
@@ -1294,7 +1294,7 @@ namespace OfficeIMO.Tests {
             byte[] imageBytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            slide.SetBackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45.5D);
+            slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45.5D);
             PowerPointAutoShape shape = slide.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(30.5D), OfficeIMO.OfficeLength.Points(160.75D), OfficeIMO.OfficeLength.Points(90.125D));
             shape.Rotation = 22.5D;
             shape.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.25D);

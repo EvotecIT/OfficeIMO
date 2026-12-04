@@ -3,6 +3,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// High-level builder for dependency-free organization charts with hierarchy,
     /// assistant placement, and team bands.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioOrgChartDiagramBuilder {
         private sealed class OrgNode {
             public OrgNode(string id, string name, string title, string? managerId, string? bandId, VisioOrgChartNodeKind kind) {

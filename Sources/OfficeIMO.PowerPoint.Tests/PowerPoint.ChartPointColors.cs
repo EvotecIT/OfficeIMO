@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
                     renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
             });
             PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(600), Height = global::OfficeIMO.OfficeLength.Points(320) });
-            chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("ABCDEF"));
+            chart.ChartAreaStyle(fillColor: OfficeColor.Parse("ABCDEF"));
             Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot native));
             OfficeChartSnapshot projected = PowerPointPdfConverterExtensions.CreateOfficeChartSnapshot(native, 600, 320, new PowerPointPdfExportOptions());
             Assert.Equal(Colors, projected.Data.Series[0].PointColors);
@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests {
                 Hyperlink = A.ColorSchemeIndexValues.Hyperlink,
                 FollowedHyperlink = A.ColorSchemeIndexValues.FollowedHyperlink
             }, true));
-            chart.SetChartAreaStyle(fillColor: OfficeColor.Parse("ABCDEF"));
+            chart.ChartAreaStyle(fillColor: OfficeColor.Parse("ABCDEF"));
             PowerPointPackageFixture.EditChartSpace(chart, space => {
                 C.ShapeProperties area = space.GetFirstChild<C.ShapeProperties>()!;
                 area.GetFirstChild<A.SolidFill>()!.Remove();
@@ -314,7 +314,7 @@ namespace OfficeIMO.Tests {
         [InlineData(OfficeChartType.ColumnClustered)]
         public void PointColors_AppearInSlidePngAndRenderedPdf(OfficeChartType kind) {
             using PowerPointDocument authored = PowerPointDocument.Create();
-            authored.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
+            authored.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
             authored.AddSlide().AddChart(kind, CreateData(kind, Colors), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(600), Height = global::OfficeIMO.OfficeLength.Points(320) });
             using var bytes = new MemoryStream(authored.ToBytes());
             using PowerPointDocument reopened = PowerPointDocument.Load(bytes);

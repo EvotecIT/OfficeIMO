@@ -11,7 +11,7 @@ public sealed class PowerPointChartRadialLayoutTests {
     public void RadialGeometry_PersistsThroughReopenAndDataUpdate(OfficeChartType kind) {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 7d, 3d }) });
         using PowerPointDocument authored = PowerPointDocument.Create();
-        authored.AddSlide().AddChart(kind, data).SetRadialLayout(new OfficeChartRadialLayout(135, 75));
+        authored.AddSlide().AddChart(kind, data).RadialLayout(new OfficeChartRadialLayout(135, 75));
         using var bytes = new MemoryStream(authored.ToBytes());
         using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
         PowerPointChart chart = reopened.Slides.Single().Charts.Single();

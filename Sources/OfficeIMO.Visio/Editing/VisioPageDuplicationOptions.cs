@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Options controlling how a Visio page is duplicated.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioPageDuplicationOptions {
         /// <summary>
         /// Optional name for the duplicated foreground or background page. When omitted, OfficeIMO creates a unique copy name.

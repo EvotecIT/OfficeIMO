@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
                 rectangle.OutlineDash = PowerPointLineDashStyle.DashDot;
                 rectangle.Rotation = 30D;
                 rectangle.HorizontalFlip = true;
-                rectangle.SetShadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(4D),
+                rectangle.Shadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(4D),
                     distance: OfficeIMO.OfficeLength.Points(3D), angleDegrees: 45D,
                     transparencyPercent: 35);
 
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 line.Stroke(OfficeColor.Parse("00B050"), global::OfficeIMO.OfficeLength.Points(3D));
                 line.OutlineDash = PowerPointLineDashStyle
                     .LargeDashDotDot;
-                line.SetLineEnds(OfficeLineMarkerKind.Triangle,
+                line.LineEnds(OfficeLineMarkerKind.Triangle,
                     OfficeLineMarkerKind.Diamond,
                     PowerPointLineEndWidth.Large,
                     PowerPointLineEndLength.Small);
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument source = PowerPointDocument.Create();
             PowerPointAutoShape shape = source.AddSlide(PowerPointSlideLayoutType.Blank)
                 .AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(70));
-            shape.SetShadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(1D), distance: OfficeIMO.OfficeLength.Points(1D),
+            shape.Shadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(1D), distance: OfficeIMO.OfficeLength.Points(1D),
                 angleDegrees: 0D, transparencyPercent: 0);
             P.Shape element = PowerPointPackageFixture.ReadShapeMarkup(shape);
             A.OuterShadow shadow = element.ShapeProperties!
@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
                         global::OfficeIMO.OfficeLength.Points(90).ToEmus());
                 connector.Stroke(OfficeColor.Parse("4472C4"), global::OfficeIMO.OfficeLength.Points(2.25D));
                 connector.OutlineDash = PowerPointLineDashStyle.DashDot;
-                connector.SetLineEnds(OfficeLineMarkerKind.Oval,
+                connector.LineEnds(OfficeLineMarkerKind.Oval,
                     OfficeLineMarkerKind.Triangle,
                     PowerPointLineEndWidth.Large,
                     PowerPointLineEndLength.Small);
@@ -380,7 +380,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlideLayoutType.Blank)
                 .AddShape(OfficePresetShapeType.Rectangle,
                     OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(60));
-            shape.SetGlow(OfficeColor.Parse("4472C4"), radius: OfficeIMO.OfficeLength.Points(5D));
+            shape.Glow(OfficeColor.Parse("4472C4"), radius: OfficeIMO.OfficeLength.Points(5D));
 
             LegacyPptWritePreflightReport preflight = source
                 .AnalyzeLegacyPptWrite();
@@ -400,7 +400,7 @@ namespace OfficeIMO.Tests {
                     .AddShape(OfficePresetShapeType.Rectangle,
                         OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(70));
                 shape.Fill(OfficeColor.Parse("4472C4")).Stroke(OfficeColor.Parse("203864"), global::OfficeIMO.OfficeLength.Points(2D));
-                shape.SetShadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(3D),
+                shape.Shadow(OfficeColor.Parse("222222"), blur: OfficeIMO.OfficeLength.Points(3D),
                     distance: OfficeIMO.OfficeLength.Points(2D), angleDegrees: 90D,
                     transparencyPercent: 40);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });

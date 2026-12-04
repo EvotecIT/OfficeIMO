@@ -30,7 +30,7 @@ public sealed partial class PowerPointInheritedLinkOwnerTests {
         using var reopened = PowerPointDocument.Load(saved);
         PowerPointShape inherited = Assert.Single(reopened.Slides[0].GetInheritedShapesForExport(), shape => shape.Name == boxName);
         Assert.Equal("#slide-2", inherited.Hyperlink?.OriginalString);
-        inherited.SetHyperlink(reopened.Slides[1]);
+        inherited.Hyperlink(reopened.Slides[1]);
         Assert.Equal("#slide-2", inherited.Hyperlink?.OriginalString);
         PdfCore.PdfDocumentInfo pdf = PdfCore.PdfInspector.Inspect(reopened.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
         Assert.Equal(2, pdf.LinkAnnotations.Count);

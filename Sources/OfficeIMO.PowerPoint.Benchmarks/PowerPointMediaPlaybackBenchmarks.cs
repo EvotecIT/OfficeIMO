@@ -54,7 +54,7 @@ public class PowerPointMediaPlaybackBenchmarks {
         foreach (PowerPointSlide slide in deck.Slides) {
             PowerPointMedia media = slide.Media.Single();
             media.UpdateLink(NewSource);
-            media.SetPlaybackOptions(UpdatedOptions);
+            media.PlaybackOptions(UpdatedOptions);
         }
         return deck.ToBytes();
     }

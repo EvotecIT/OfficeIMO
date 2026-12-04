@@ -2,6 +2,7 @@ using System.Globalization;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.PowerPoint {
+    [PowerForge.Fluent.Fluent]
     public sealed partial class PowerPointDocument {
         /// <summary>Inspects generated or imported slides against a structured accessibility policy.</summary>
         public OfficeAccessibilityReport InspectAccessibility(PowerPointAccessibilityOptions? options = null) {

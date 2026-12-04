@@ -30,13 +30,13 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointTextBox subtitle = cover.AddTextBox(
                 "Built with OfficeIMO.PowerPoint — pure Open XML, no manual fixes.",                global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + 1.9),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(1.2));
             subtitle.ApplyTextStyle(PowerPointTextStyle.Body);
-            subtitle.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1));
+            subtitle.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1));
 
             // Slide 2: features + image
             PowerPointSlide features = presentation.AddSlide();
             features.AddTitle("What you can build",global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(1.4));
             PowerPointTextBox bullets = features.AddTextBox(string.Empty,                global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));
-            bullets.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
+            bullets.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
             bullets.AddBullets(new[] {
                 "Clean PPTX output without repair dialogs",
                 "Text boxes, shapes, images, tables, and charts",
@@ -49,7 +49,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 features.AddImage(imagePath, rightColumn.Left, rightColumn.Top, rightColumn.Width, rightColumn.Height);
             } else {
                 PowerPointTextBox placeholder = features.AddTextBox("(image placeholder)",                    global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(2.0));
-                placeholder.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2));
+                placeholder.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2));
             }
 
             // Slide 3: data snapshot
@@ -68,7 +68,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     PowerPointTableColumn<MetricRow>.Create("Q2", r => r.Q2)
                 },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),width: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));
             table.ApplyStyle(PowerPointTableStylePreset.Default);
-            table.SetColumnWidthsEvenly();
+            table.ColumnWidthsEvenly();
             table.HeaderRow = true;
             table.BandedRows = true;
 
@@ -77,7 +77,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 new OfficeSeries("Q2", rows.Select(r => (double)r.Q2))
             });
             PowerPointChart chart = dataSlide.AddChart(OfficeChartType.ColumnClustered, chartData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = rightColumn.Left, Top = rightColumn.Top, Width = rightColumn.Width, Height = rightColumn.Height });
-            chart.SetTitle("Quarterly results");
+            chart.Title("Quarterly results");
 
             // Slide 4: notes
             PowerPointSlide notesSlide = presentation.AddSlide();
@@ -85,7 +85,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointTextBox notesBody = notesSlide.AddTextBox(
                 "This slide contains speaker notes that are not visible in the main view.",                global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + 1.9),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(1.4));
             notesBody.ApplyTextStyle(PowerPointTextStyle.Body);
-            notesBody.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2));
+            notesBody.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.2));
             notesSlide.Notes.Text = "Speaker notes live in the notes section of each slide.";
 
             presentation.Save();

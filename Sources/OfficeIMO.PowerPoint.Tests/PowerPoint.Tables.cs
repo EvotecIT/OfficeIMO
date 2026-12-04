@@ -388,7 +388,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(1,1);
                 PowerPointTableCell cell = table.GetCell(0, 0);
-                cell.SetTextAutoFit(PowerPointTextAutoFit.Normal,
+                cell.TextAutoFit(PowerPointTextAutoFit.Normal,
                     new PowerPointTextAutoFitOptions(fontScalePercent: 80, lineSpaceReductionPercent: 10));
                 presentation.Save();
             }
@@ -500,7 +500,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTable table = slide.AddTable(1,2,left: global::OfficeIMO.OfficeLength.Emus(0L),top: global::OfficeIMO.OfficeLength.Emus(0L),width: global::OfficeIMO.OfficeLength.Emus(6000000L),height: global::OfficeIMO.OfficeLength.Emus(1500000L));
-                table.SetColumnWidthsByRatio(2, 1);
+                table.ColumnWidthsByRatio(2, 1);
                 presentation.Save();
             }
 
@@ -557,11 +557,11 @@ namespace OfficeIMO.Tests {
                     table.ApplyStyle(new PowerPointTableStylePreset(firstRow: true, bandedRows: true, bandedColumns: true));
                     table.LastRow = true;
                     table.FirstColumn = true;
-                    table.SetColumnWidthsByRatio(2, 1, 1);
-                    table.SetRowHeightsByRatio(1, 1, 1);
-                    table.SetCellPadding(global::OfficeIMO.OfficeLength.Centimeters(0.15), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.15), global::OfficeIMO.OfficeLength.Centimeters(0.1));
-                    table.SetCellAlignment(PowerPointTextAlignment.Center, PowerPointTextVerticalAlignment.Center);
-                    table.SetCellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("4472C4"), width: global::OfficeIMO.OfficeLength.Points(0.75), dash: PowerPointLineDashStyle.Dash);
+                    table.ColumnWidthsByRatio(2, 1, 1);
+                    table.RowHeightsByRatio(1, 1, 1);
+                    table.CellPadding(global::OfficeIMO.OfficeLength.Centimeters(0.15), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.15), global::OfficeIMO.OfficeLength.Centimeters(0.1));
+                    table.CellAlignment(PowerPointTextAlignment.Center, PowerPointTextVerticalAlignment.Center);
+                    table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("4472C4"), width: global::OfficeIMO.OfficeLength.Points(0.75), dash: PowerPointLineDashStyle.Dash);
 
                     PowerPointTableCell header = table.GetCell(0, 0);
                     header.Text = "Header";
@@ -570,7 +570,7 @@ namespace OfficeIMO.Tests {
                     header.Bold = true;
                     header.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                     header.FontFamily = "Aptos";
-                    header.SetTextAutoFit(PowerPointTextAutoFit.Normal,
+                    header.TextAutoFit(PowerPointTextAutoFit.Normal,
                         new PowerPointTextAutoFitOptions(fontScalePercent: 90, lineSpaceReductionPercent: 5));
 
                     table.AddRowFromTemplate(0, index: 1);

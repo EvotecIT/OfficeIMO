@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 PowerPointTextBox step1Box = step1.AddTextBox(
                     $"Created two slides in memory. Current count: {presentation.Slides.Count}",                    bodyBox);
                 step1Box.TextAutoFit = PowerPointTextAutoFit.Normal;
-                step1Box.SetTextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
+                step1Box.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
                 Console.WriteLine($"  After 2 slides: {presentation.Slides.Count} (expected: 2)");
 
                 presentation.Save();

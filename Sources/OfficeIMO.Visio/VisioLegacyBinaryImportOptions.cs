@@ -1,5 +1,6 @@
 namespace OfficeIMO.Visio {
     /// <summary>Controls bounded, read-only reconstruction of legacy binary Visio files.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioLegacyBinaryImportOptions {
         /// <summary>Source bytes, compound streams, records, projected items and text budgets.</summary>
         public OfficeLegacyImportLimits Limits { get; set; } = new();

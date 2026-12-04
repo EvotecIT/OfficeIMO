@@ -113,7 +113,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
 
     static PowerPointDocument CreateWithCalibriText() {
         var presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeLength.Points(320), OfficeLength.Points(120));
+        presentation.SlideSize.Size(OfficeLength.Points(320), OfficeLength.Points(120));
         var box = presentation.AddSlide().AddTextBox("Pinned fonts", OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(280), OfficeLength.Points(60));
         box.FontFamily = "Calibri";
         return presentation;
@@ -121,7 +121,7 @@ public sealed class PowerPointHtmlOutputOptionsTests {
 
     static PowerPointDocument CreateWithOffSlideShape() {
         var presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
         presentation.AddSlide().AddRectangle(OfficeIMO.OfficeLength.Points(500), OfficeIMO.OfficeLength.Points(500), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), "Outside slide bounds");
         return presentation;
     }

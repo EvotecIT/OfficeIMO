@@ -14,6 +14,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Options for creating an editable presentation from a `.pptx` or `.potx` template.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTemplateCreationOptions {
         /// <summary>Source-slide retention policy.</summary>
         public PowerPointTemplateSlideRetention SlideRetention { get; set; } =

@@ -194,7 +194,7 @@ public sealed partial class IWorkBoundaryTests {
             .AddTextBox("Linked",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(30));
         var target = new Uri("https://example.com/keynote-shape");
 
-        textBox.SetHyperlink(target);
+        textBox.Hyperlink(target);
 
         Assert.Equal(target, textBox.Hyperlink);
         Assert.Empty(presentation.ValidateDocument());

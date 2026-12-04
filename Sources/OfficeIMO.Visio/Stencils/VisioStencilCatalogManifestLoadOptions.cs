@@ -2,6 +2,7 @@ namespace OfficeIMO.Visio.Stencils {
     /// <summary>
     /// Controls how source package paths from OfficeIMO-native stencil catalog manifests are trusted.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioStencilCatalogManifestLoadOptions {
         /// <summary>
         /// Gets or sets whether SourcePackagePath values from the manifest should be retained.

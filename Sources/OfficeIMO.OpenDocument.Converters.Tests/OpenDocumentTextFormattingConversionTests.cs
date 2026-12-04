@@ -85,7 +85,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             .Paragraphs[0].Runs[0];
         run.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
         run.StrikeStyle = PowerPointStrikeStyle.Double;
-        run.SetSubscript();
+        run.Subscript();
         run.Capitalization = PowerPointCapitalization.SmallCaps;
 
         OdpPresentation persisted = OdpPresentation.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));

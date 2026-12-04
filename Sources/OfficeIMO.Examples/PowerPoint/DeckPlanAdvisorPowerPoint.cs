@@ -28,7 +28,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 .First();
 
             using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
-            presentation.SlideSize.SetPreset(PowerPointSlideSizePreset.Screen16x9);
+            presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
             // The summary is ordinary content: fit signals on the left, the numbers in a results panel.
             var summary = new List<PowerPointLayoutBlock>();
             summary.AddRange(selected.ContentFitReasons.Take(3).Select((reason, index) =>

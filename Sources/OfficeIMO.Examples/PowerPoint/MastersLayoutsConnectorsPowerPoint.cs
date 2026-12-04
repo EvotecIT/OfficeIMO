@@ -67,10 +67,10 @@ namespace OfficeIMO.Examples.PowerPoint {
                 step.OutlineColor = brand;
             }
 
-            flow.AddConnector(draft, review, PowerPointConnectorKind.Straight).SetLineEnds(null, OfficeLineMarkerKind.Triangle);
+            flow.AddConnector(draft, review, PowerPointConnectorKind.Straight).LineEnds(null, OfficeLineMarkerKind.Triangle);
             PowerPointConnectionShape approved = flow.AddConnector(review, 3, publish, 0, PowerPointConnectorKind.Elbow);
             approved.Stroke(brand, OfficeLength.Points(2));
-            approved.SetLineEnds(null, OfficeLineMarkerKind.Triangle);
+            approved.LineEnds(null, OfficeLineMarkerKind.Triangle);
             flow.AddConnector(publish, 2, draft, 2, PowerPointConnectorKind.Curved).OutlineDash = PowerPointLineDashStyle.Dash;
 
             // Moving a glued shape reroutes its connectors.

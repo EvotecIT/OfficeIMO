@@ -5,6 +5,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a table column.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTableColumn {
         private const int D = OfficeXmlNamespaces.DrawingML;
         private readonly PowerPointTable _table;

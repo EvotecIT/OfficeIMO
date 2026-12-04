@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape marker = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(600000), OfficeIMO.OfficeLength.Emus(600000));
             using (var sound = new MemoryStream(CreateMediaWavePayload(), writable: false)) {
-                marker.SetClickSound(sound, "Grouped action sound");
+                marker.ClickSound(sound, "Grouped action sound");
             }
             string imageId = PowerPointPackageFixture.AddFixtureImage(slide.PartRef, imageBytes);
             SetOlePreviewFill(ole, new P.BlipFill(new A.Blip {
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
                 using var storage = new MemoryStream(oleStorage,
                     writable: false);
                 slide.AddOleObject(storage, "Package");
-                created.SetVbaProject(vbaProject);
+                created.VbaProject(vbaProject);
                 Assert.Empty(created.ValidateWithSchema());
                 binary = created.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -721,7 +721,7 @@ namespace OfficeIMO.Tests {
         public void DesktopReferenceLaneTreatsSkippedVisibleOleObjectAsExpectedContent() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
             PowerPointSlide slide = presentation.AddSlide();
             using var storage = new MemoryStream(
                 CreateOleTestStorage("Desktop reference OLE"),

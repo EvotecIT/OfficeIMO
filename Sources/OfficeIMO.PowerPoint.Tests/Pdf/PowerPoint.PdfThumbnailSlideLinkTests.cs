@@ -16,29 +16,29 @@ public sealed class PowerPointPdfThumbnailSlideLinkTests {
     public void ThumbnailLinksResolveToVisibleSlideLocationsAndReportUnavailableTargets(
         PowerPointPdfPageLayout layout, int perPage, bool includeHidden) {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(300));
         PowerPointSlide first = presentation.AddSlide();
         PowerPointSlide hidden = presentation.AddSlide(); hidden.Hidden = true;
         PowerPointSlide third = presentation.AddSlide();
         PowerPointSlide fourth = presentation.AddSlide();
         PowerPointSlide fifth = presentation.AddSlide();
         first.AddTextBox("VISIBLE TARGET",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(350),global::OfficeIMO.OfficeLength.Points(40))
-            .Paragraphs[0].Runs[0].SetHyperlink(third);
+            .Paragraphs[0].Runs[0].Hyperlink(third);
         first.AddTextBox("HIDDEN TARGET",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(65),global::OfficeIMO.OfficeLength.Points(350),global::OfficeIMO.OfficeLength.Points(40))
-            .Paragraphs[0].Runs[0].SetHyperlink(hidden);
+            .Paragraphs[0].Runs[0].Hyperlink(hidden);
         first.AddTextBox("ABSENT TARGET",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(110),global::OfficeIMO.OfficeLength.Points(350),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0].Hyperlink = new Uri("#slide-99", UriKind.Relative);
         PowerPointTextBox grouped = first.AddTextBox("GROUP TARGET",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(155),global::OfficeIMO.OfficeLength.Points(350),global::OfficeIMO.OfficeLength.Points(40));
-        grouped.Paragraphs[0].Runs[0].SetHyperlink(fourth);
-        grouped.Paragraphs[0].AddText(" HIDDEN").SetHyperlink(hidden);
+        grouped.Paragraphs[0].Runs[0].Hyperlink(fourth);
+        grouped.Paragraphs[0].AddText(" HIDDEN").Hyperlink(hidden);
         grouped.Paragraphs[0].AddText(" ABSENT").Hyperlink = new Uri("#slide-99", UriKind.Relative);
         first.GroupShapes(new PowerPointShape[] { grouped, first.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(350), OfficeIMO.OfficeLength.Points(2)) });
         PowerPointTable table = first.AddTable(1,2,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(210),global::OfficeIMO.OfficeLength.Points(350),global::OfficeIMO.OfficeLength.Points(70));
         PowerPointTableCell cell = table.GetCell(0, 0);
-        cell.Text = "TABLE TARGET"; cell.Paragraphs[0].Runs[0].SetHyperlink(fifth);
+        cell.Text = "TABLE TARGET"; cell.Paragraphs[0].Runs[0].Hyperlink(fifth);
         PowerPointTableCell flowing = table.GetCell(0, 1);
-        flowing.Text = "TABLE FLOW"; flowing.Paragraphs[0].Runs[0].SetHyperlink(third);
-        flowing.AddParagraph("TABLE HIDDEN").Runs[0].SetHyperlink(hidden);
+        flowing.Text = "TABLE FLOW"; flowing.Paragraphs[0].Runs[0].Hyperlink(third);
+        flowing.AddParagraph("TABLE HIDDEN").Runs[0].Hyperlink(hidden);
         flowing.AddParagraph("TABLE EXTERNAL").Runs[0].Hyperlink = new Uri("https://example.com/table");
         fifth.AddTextBox("EXTERNAL TARGET",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(350),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0].Hyperlink = new Uri("https://example.com/slide");

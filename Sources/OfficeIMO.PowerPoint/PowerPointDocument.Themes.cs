@@ -35,7 +35,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets a theme color value in hex format (e.g. "FF0000").
         /// </summary>
-        public void SetThemeColor(PowerPointThemeColor color, string hexValue, int masterIndex = 0) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeColor(PowerPointThemeColor color, string hexValue, int masterIndex = 0) {
             ThrowIfDisposed();
             ArgumentException.ThrowIfNullOrWhiteSpace(hexValue);
 
@@ -55,7 +56,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets multiple theme colors at once.
         /// </summary>
-        public void SetThemeColors(IDictionary<PowerPointThemeColor, string> colors, int masterIndex = 0) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeColors(IDictionary<PowerPointThemeColor, string> colors, int masterIndex = 0) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(colors);
 
@@ -67,7 +69,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets a theme color value across all masters.
         /// </summary>
-        public void SetThemeColorForAllMasters(PowerPointThemeColor color, string hexValue) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeColorForAllMasters(PowerPointThemeColor color, string hexValue) {
             ThrowIfDisposed();
             int masterCount = MasterCount;
             for (int i = 0; i < masterCount; i++) {
@@ -78,7 +81,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets multiple theme colors across all masters.
         /// </summary>
-        public void SetThemeColorsForAllMasters(IDictionary<PowerPointThemeColor, string> colors) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeColorsForAllMasters(IDictionary<PowerPointThemeColor, string> colors) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(colors);
             int masterCount = MasterCount;
@@ -120,7 +124,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the major/minor Latin fonts for the theme.
         /// </summary>
-        public void SetThemeLatinFonts(string majorLatin, string minorLatin, int masterIndex = 0) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeLatinFonts(string majorLatin, string minorLatin, int masterIndex = 0) {
             ThrowIfDisposed();
             ArgumentException.ThrowIfNullOrWhiteSpace(majorLatin);
             ArgumentException.ThrowIfNullOrWhiteSpace(minorLatin);
@@ -132,7 +137,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the major/minor Latin fonts across all masters.
         /// </summary>
-        public void SetThemeLatinFontsForAllMasters(string majorLatin, string minorLatin) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeLatinFontsForAllMasters(string majorLatin, string minorLatin) {
             ThrowIfDisposed();
             int masterCount = MasterCount;
             for (int i = 0; i < masterCount; i++) {
@@ -160,7 +166,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the major/minor fonts (Latin, East Asian, and complex script).
         /// </summary>
-        public void SetThemeFonts(PowerPointThemeFontSet fonts, int masterIndex = 0, bool keepExistingWhenNull = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeFonts(PowerPointThemeFontSet fonts, int masterIndex = 0, bool keepExistingWhenNull = true) {
             ThrowIfDisposed();
             PowerPointPartRef theme = EnsureThemePart(RequireMasterPartRef(masterIndex));
             OfficeXmlNode scheme = EnsureScheme(theme, "fontScheme");
@@ -176,7 +183,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the major/minor fonts (Latin, East Asian, and complex script) across all masters.
         /// </summary>
-        public void SetThemeFontsForAllMasters(PowerPointThemeFontSet fonts, bool keepExistingWhenNull = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeFontsForAllMasters(PowerPointThemeFontSet fonts, bool keepExistingWhenNull = true) {
             ThrowIfDisposed();
             int masterCount = MasterCount;
             for (int i = 0; i < masterCount; i++) {
@@ -187,7 +195,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the theme name across all masters.
         /// </summary>
-        public void SetThemeNameForAllMasters(string name) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeNameForAllMasters(string name) {
             ThrowIfDisposed();
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             int masterCount = MasterCount;
@@ -201,7 +210,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Sets the name of a selected master's theme without restyling its layouts.</summary>
         /// <param name="name">Non-empty theme name.</param>
         /// <param name="masterIndex">Zero-based master position.</param>
-        public void SetThemeName(string name, int masterIndex = 0) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeName(string name, int masterIndex = 0) {
             ThrowIfDisposed();
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             PowerPointPartRef theme = EnsureThemePart(RequireMasterPartRef(masterIndex));

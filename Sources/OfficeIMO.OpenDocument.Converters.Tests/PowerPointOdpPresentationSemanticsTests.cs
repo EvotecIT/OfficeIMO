@@ -576,7 +576,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
             .CommonSlideData!.Background = new Background(new BackgroundProperties(
                 new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
         using PowerPointDocument loaded = fixture.Load();
-        loaded.AddSlide(PowerPointSlideLayoutType.Blank).SetBackgroundGradient(OfficeColor.Parse("FF0000"), OfficeColor.Parse("0000FF"));
+        loaded.AddSlide(PowerPointSlideLayoutType.Blank).BackgroundGradient(OfficeColor.Parse("FF0000"), OfficeColor.Parse("0000FF"));
 
         OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
         OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));

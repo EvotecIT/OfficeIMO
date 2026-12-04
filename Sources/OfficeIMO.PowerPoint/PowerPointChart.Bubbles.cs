@@ -9,7 +9,8 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         /// <param name="scalePercent">Bubble diameter scale from zero through 300 percent.</param>
         /// <param name="sizeMode">Whether bubble values represent area or width.</param>
-        public PowerPointChart SetBubbleSizing(
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetBubbleSizing(
             uint scalePercent, OfficeChartBubbleSizeMode sizeMode) {
             if (scalePercent > 300U) {
                 throw new ArgumentOutOfRangeException(nameof(scalePercent),

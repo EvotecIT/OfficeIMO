@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
             paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties {
                 Alignment = A.TextAlignmentTypeValues.Center
             });
-            textBox.SetTextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8));
+            textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8));
             textBox.TextVerticalAlignment =
                 PowerPointTextVerticalAlignment.Bottom;
             textBox.TextDirection = PowerPointTextDirection.Vertical;
@@ -464,7 +464,7 @@ namespace OfficeIMO.Tests {
             const int p = OfficeXmlNamespaces.PresentationML;
             Assert.True(titleSlide.PartRef.Root.Child(p, "cSld").Child(p, "bg").IsNone);
             using (var image = new MemoryStream(imageBytes, writable: false)) {
-                titleSlide.SetBackgroundImage(image,
+                titleSlide.BackgroundImage(image,
                     OfficeIMO.Drawing.OfficeImageFormat.Png);
             }
 
@@ -545,12 +545,12 @@ namespace OfficeIMO.Tests {
         private static byte[] CreateBinaryWithEditableTitleMaster() {
             using PowerPointDocument target = PowerPointDocument.Create();
             target.ClearThemeTextDefaults();
-            target.SetThemeColor(PowerPointThemeColor.Accent1, "102030");
+            target.ThemeColor(PowerPointThemeColor.Accent1, "102030");
             target.AddSlide();
 
             using PowerPointDocument source = PowerPointDocument.Create();
             source.ClearThemeTextDefaults();
-            source.SetThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
+            source.ThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
             source.AddSlide();
             using var input = PowerPointPackageFixture.LoadEdited(source, package => {
                 SlideMasterPart sourceMaster = package.PresentationPart!.SlideMasterParts.Single();

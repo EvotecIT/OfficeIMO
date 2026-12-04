@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.PowerPoint {
+    [PowerForge.Fluent.Fluent]
     public partial class PowerPointSlide {
         private static bool HasOnlyClassicTiming(OfficeXmlNode timing, IReadOnlyList<PowerPointClassicAnimation> animations) {
             if (timing.IsNone) return animations.Count == 0;

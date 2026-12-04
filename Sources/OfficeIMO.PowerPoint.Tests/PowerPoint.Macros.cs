@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(presentation.GetVbaProjectBytes());
             Assert.False(presentation.RemoveVbaProject());
 
-            presentation.SetVbaProject(original);
+            presentation.VbaProject(original);
             Assert.True(presentation.HasVbaProject);
             Assert.Equal(original, presentation.GetVbaProjectBytes());
             Assert.Contains(presentation.InspectFeatures().EditableFeatures,
@@ -26,16 +26,16 @@ namespace OfficeIMO.Tests {
             using var replacementStream = new MemoryStream(replacement,
                 writable: false);
             replacementStream.Position = Math.Min(7, replacement.Length);
-            presentation.SetVbaProject(replacementStream);
+            presentation.VbaProject(replacementStream);
             Assert.Equal(Math.Min(7, replacement.Length), replacementStream.Position);
             Assert.Equal(replacement, presentation.GetVbaProjectBytes());
 
             Assert.Throws<InvalidDataException>(() =>
                 presentation.GetVbaProjectBytes(replacement.Length - 1));
             Assert.Throws<InvalidDataException>(() =>
-                presentation.SetVbaProject(replacement, replacement.Length - 1));
+                presentation.VbaProject(replacement, replacement.Length - 1));
             Assert.Throws<InvalidDataException>(() =>
-                presentation.SetVbaProject(new byte[] { 1, 2, 3, 4 }));
+                presentation.VbaProject(new byte[] { 1, 2, 3, 4 }));
 
             Assert.True(presentation.RemoveVbaProject());
             Assert.False(presentation.HasVbaProject);
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation =
                        PowerPointDocument.Create(pptm)) {
                     presentation.AddSlide(PowerPointSlideLayoutType.Blank).AddTextBox("Macro-enabled deck");
-                    presentation.SetVbaProject(project);
+                    presentation.VbaProject(project);
                     presentation.Save();
                 }
 
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.AddSlide().AddTitle("Macro stream output");
-            presentation.SetVbaProject(project);
+            presentation.VbaProject(project);
 
             AssertMacroFreeBytes(presentation.ToBytes());
             AssertMacroEnabledBytes(
@@ -136,13 +136,13 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
 
             InvalidDataException headerError = Assert.Throws<InvalidDataException>(() =>
-                presentation.SetVbaProject(badHeader));
+                presentation.VbaProject(badHeader));
             InvalidDataException directoryError = Assert.Throws<InvalidDataException>(() =>
-                presentation.SetVbaProject(badDirectory));
+                presentation.VbaProject(badDirectory));
             InvalidDataException recordError = Assert.Throws<InvalidDataException>(() =>
-                presentation.SetVbaProject(badDirectoryRecords));
+                presentation.VbaProject(badDirectoryRecords));
             InvalidDataException moduleError = Assert.Throws<InvalidDataException>(() =>
-                presentation.SetVbaProject(missingModule));
+                presentation.VbaProject(missingModule));
 
             Assert.Contains("_VBA_PROJECT", headerError.Message,
                 StringComparison.Ordinal);
@@ -164,10 +164,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
 
-            presentation.SetVbaProject(bounded);
+            presentation.VbaProject(bounded);
             Assert.Equal(bounded, presentation.GetVbaProjectBytes());
             Assert.Throws<InvalidDataException>(() =>
-                presentation.SetVbaProject(excessive));
+                presentation.VbaProject(excessive));
             Assert.Equal(bounded, presentation.GetVbaProjectBytes());
         }
 
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.AddSlide().AddTitle("Related VBA parts");
-            presentation.SetVbaProject(project);
+            presentation.VbaProject(project);
             using var bytes = new MemoryStream();
             presentation.Save(bytes, new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptm });
             bytes.Position = 0;

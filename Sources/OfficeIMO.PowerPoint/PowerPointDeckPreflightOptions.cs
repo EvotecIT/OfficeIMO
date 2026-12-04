@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Configures deterministic layout checks performed before a presentation is saved or published.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDeckPreflightOptions {
         private OfficeLength _minimumReadableFontSize = OfficeLength.Points(10);
         private double _minimumCollisionOverlapRatio = 0.2D;

@@ -98,7 +98,7 @@ public sealed class PowerPointConnectorDiagramExportTests {
 
     static PowerPointDocument CreateDiagram() {
         var presentation = PowerPointDocument.Create();
-        presentation.SlideSize.SetSize(OfficeIMO.OfficeLength.Points(720),OfficeIMO.OfficeLength.Points(540));
+        presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(720),OfficeIMO.OfficeLength.Points(540));
         PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Title);
         // PowerPoint authors these editing prompts into the layout placeholders.
         const int p = OfficeXmlNamespaces.PresentationML;

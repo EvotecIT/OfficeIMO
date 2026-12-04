@@ -3,6 +3,7 @@ namespace OfficeIMO.Visio {
     /// Represents package-level Visio theme metadata preserved in a VSDX file.
     /// Authoring-time shape and connector styling is owned by <see cref="VisioStyleTheme"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioPackageTheme {
         /// <summary>
         /// Name of the theme.

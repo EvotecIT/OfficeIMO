@@ -8,7 +8,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         string.Equals(language, "mermaid", StringComparison.OrdinalIgnoreCase);
 
     private static void ApplyTextStyle(PowerPointTextBox textBox, OfficeMarkupResolvedStyle? style) {
-        textBox.SetTextMargins(global::OfficeIMO.OfficeLength.Inches(0.08), global::OfficeIMO.OfficeLength.Inches(0.04), global::OfficeIMO.OfficeLength.Inches(0.08), global::OfficeIMO.OfficeLength.Inches(0.04));
+        textBox.TextMargins(global::OfficeIMO.OfficeLength.Inches(0.08), global::OfficeIMO.OfficeLength.Inches(0.04), global::OfficeIMO.OfficeLength.Inches(0.08), global::OfficeIMO.OfficeLength.Inches(0.04));
 
         if (style == null) {
             return;
@@ -50,7 +50,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             textBox.OutlineWidth = global::OfficeIMO.OfficeLength.Points(0.75);
         }
 
-        textBox.SetTextAutoFit(
+        textBox.TextAutoFit(
             PowerPointTextAutoFit.Normal,
             new PowerPointTextAutoFitOptions(fontScalePercent: 82, lineSpaceReductionPercent: 18));
     }
@@ -74,13 +74,13 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
     private static void ApplyBaseline(PowerPointTextRun run, OfficeTextBaseline baseline) {
         switch (baseline) {
             case OfficeTextBaseline.Normal:
-                run.SetBaseline();
+                run.Baseline();
                 break;
             case OfficeTextBaseline.Superscript:
-                run.SetSuperscript();
+                run.Superscript();
                 break;
             case OfficeTextBaseline.Subscript:
-                run.SetSubscript();
+                run.Subscript();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(baseline));

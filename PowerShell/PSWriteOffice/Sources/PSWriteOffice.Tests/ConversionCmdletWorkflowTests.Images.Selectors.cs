@@ -34,7 +34,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
     public void NativeImagePowerPointSelectionsKeepLiveEditsReadOnlySourcesAndCallerOptions() {
         string root = Directory.CreateTempSubdirectory("officeimo-native-image-slides-").FullName;
         using var document = PowerPointDocument.Create();
-        document.SlideSize.SetSize(OfficeLength.Points(120), OfficeLength.Points(80));
+        document.SlideSize.Size(OfficeLength.Points(120), OfficeLength.Points(80));
         foreach (string color in new[] { "112233", "445566", "778899" }) document.AddSlide().BackgroundColor = OfficeColor.Parse(color);
         const string password = "synthetic-image-password";
         try {

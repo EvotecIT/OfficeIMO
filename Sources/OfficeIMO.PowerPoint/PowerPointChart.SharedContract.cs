@@ -111,7 +111,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Applies native alternative text and optionally includes a plain-text data summary.</summary>
-        public PowerPointChart SetAccessibility(string alternativeText, string? dataSummary = null,
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetAccessibility(string alternativeText, string? dataSummary = null,
             bool includeDataSummary = true) {
             ArgumentException.ThrowIfNullOrWhiteSpace(alternativeText);
             string resolved = dataSummary ?? (includeDataSummary ? CreateDataSummary() : string.Empty);

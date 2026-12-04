@@ -93,8 +93,8 @@ public sealed partial class VisioRichTextBulletTests {
         byte[] old = page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
         var section = (connector ? page.Connectors[0].GetShapeSheetSections() : page.Shapes[0].GetShapeSheetSections()).Single(s => s.Name is "Para" or "Paragraph");
         section.Rows.Single(r => r.Index == 9).SetCell("BulletStr", "++");
-        if (connector) page.Connectors[0].SetShapeSheetSection(section);
-        else page.Shapes[0].SetShapeSheetSection(section);
+        if (connector) page.Connectors[0].ShapeSheetSection(section);
+        else page.Shapes[0].ShapeSheetSection(section);
         Assert.Equal("++", Label(page).Descendants(Svg + "text").First().Value);
         Assert.Contains("*", copy.ToSvg());
         Assert.False(old.SequenceEqual(page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes));

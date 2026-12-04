@@ -10,7 +10,7 @@ public sealed class PhysicalLengthApiTests {
     public void MixedUnitsWriteNativeInchCells() {
         var document = VisioDocument.Create();
         var page = document.AddPage("Mixed", OfficeLength.Centimeters(21), OfficeLength.Millimeters(297));
-        page.SetMargins(OfficeLength.Centimeters(1.27));
+        page.Margins(OfficeLength.Centimeters(1.27));
         var shape = page.AddRectangle(OfficeLength.Centimeters(2.54), OfficeLength.Points(144),
             OfficeLength.Millimeters(50.8), OfficeLength.Inches(1));
         Assert.Equal(OfficeLength.Inches(2), shape.Width);
@@ -42,7 +42,7 @@ public sealed class PhysicalLengthApiTests {
         var y = OfficeLength.Centimeters(5.08);
         var width = OfficeLength.Points(144);
         var height = OfficeLength.Millimeters(25.4);
-        document.AddPage("Diagram", configure: page => { page.AddRectangle("node", x, y, width, height, "Node"); page.SetMargins(OfficeLength.Inches(0.5)); });
+        document.AddPage("Diagram", configure: page => { page.AddRectangle("node", x, y, width, height, "Node"); page.Margins(OfficeLength.Inches(0.5)); });
         var page = document.GetPage("diagram");
         var expected = new VisioPage("Reference").AddRectangle("node", x, y, width, height, "Node");
         var actual = Assert.Single(page.Shapes);

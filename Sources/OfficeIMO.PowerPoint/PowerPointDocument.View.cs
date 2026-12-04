@@ -72,7 +72,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets horizontal and vertical grid spacing with explicit lengths.
         /// </summary>
-        public void SetGridSpacing(OfficeLength horizontal, OfficeLength vertical) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetGridSpacing(OfficeLength horizontal, OfficeLength vertical) {
             ThrowIfDisposed();
             int x = EnsureInt32(horizontal.ToEmus(), nameof(horizontal));
             int y = EnsureInt32(vertical.ToEmus(), nameof(vertical));
@@ -121,7 +122,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets the guide list to the provided collection.
         /// </summary>
-        public void SetGuides(IEnumerable<PowerPointGuideInfo> guides) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetGuides(IEnumerable<PowerPointGuideInfo> guides) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(guides);
             var validated = guides.Select(guide => (guide.Orientation,

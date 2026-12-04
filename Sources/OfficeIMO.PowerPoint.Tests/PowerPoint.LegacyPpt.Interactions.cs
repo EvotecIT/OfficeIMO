@@ -125,7 +125,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 PowerPointTextBox textBox = slide.AddTextBox("Details");
-                textBox.Paragraphs.Single().Runs.Single().SetHyperlink(target,
+                textBox.Paragraphs.Single().Runs.Single().Hyperlink(target,
                     "Open the detailed report");
 
                 LegacyPptWritePreflightReport report = source.AnalyzeLegacyPptWrite();

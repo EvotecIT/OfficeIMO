@@ -19,10 +19,7 @@ namespace OfficeIMO.Visio {
                 connector.ParagraphSectionSource, connector.TextStyle);
         }
 
-        /// <summary>Sets a typed ShapeSheet section without disturbing other preserved sections.</summary>
-        /// <remarks>Supported fields in a single Character or Paragraph row synchronize the text style.
-        /// Complex text rows remain native-owned and are not replaced by global typed formatting.</remarks>
-        public static VisioShape SetShapeSheetSection(this VisioShape shape,
+        internal static VisioShape ApplyShapeSheetSection(VisioShape shape,
             VisioShapeSheetSection section) {
             ArgumentNullException.ThrowIfNull(shape);
             SetSection(shape.PreservedNonGeometrySections, shape.PreservedShapeChildren,
@@ -37,10 +34,7 @@ namespace OfficeIMO.Visio {
             return shape;
         }
 
-        /// <summary>Sets a typed ShapeSheet section without disturbing other preserved sections.</summary>
-        /// <remarks>Supported fields in a single Character or Paragraph row synchronize the text style.
-        /// Complex text rows remain native-owned and are not replaced by global typed formatting.</remarks>
-        public static VisioConnector SetShapeSheetSection(this VisioConnector connector,
+        internal static VisioConnector ApplyShapeSheetSection(VisioConnector connector,
             VisioShapeSheetSection section) {
             ArgumentNullException.ThrowIfNull(connector);
             SetSection(connector.PreservedNonGeometrySections, connector.PreservedShapeChildren,

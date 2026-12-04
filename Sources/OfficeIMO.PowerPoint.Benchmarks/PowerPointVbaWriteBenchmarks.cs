@@ -33,7 +33,7 @@ public class PowerPointVbaWriteBenchmarks {
     [Benchmark]
     public byte[] ReplaceProjectAndSave() {
         using PowerPointDocument document = Load();
-        document.SetVbaProject(_project);
+        document.VbaProject(_project);
         return Save(document);
     }
 

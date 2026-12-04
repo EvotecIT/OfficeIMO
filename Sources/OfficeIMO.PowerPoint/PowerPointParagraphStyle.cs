@@ -2,6 +2,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Defines paragraph formatting that can be applied to text boxes.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public readonly struct PowerPointParagraphStyle {
         /// <summary>
         /// Creates a new paragraph style instance.

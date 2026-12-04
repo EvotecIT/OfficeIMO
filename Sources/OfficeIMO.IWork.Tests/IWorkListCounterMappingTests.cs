@@ -58,7 +58,7 @@ public sealed partial class IWorkBoundaryTests {
         var source = Assert.Single(Assert.Single(result.Projection.Slides).Tables).Cells[0].RichText!;
         Assert.True(source.IsFormattingComplete);
         // Give this counter-only parser fixture room to render every paragraph.
-        result.Value.SlideSize.SetSize(OfficeLength.Points(600), OfficeLength.Points(500));
+        result.Value.SlideSize.Size(OfficeLength.Points(600), OfficeLength.Points(500));
         var table = Assert.Single(Assert.Single(result.Value.Slides).Tables);
         table.Width = OfficeLength.Points(500);
         table.Height = OfficeLength.Points(400);

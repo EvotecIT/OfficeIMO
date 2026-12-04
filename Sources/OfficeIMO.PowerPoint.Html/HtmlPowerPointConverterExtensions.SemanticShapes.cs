@@ -369,12 +369,12 @@ public static partial class HtmlPowerPointConverterExtensions {
             PptCore.PowerPointParagraph paragraph = paragraphs[index];
             if (item.Ordered) {
                 if (item.ShouldRestart) {
-                    paragraph.SetNumbered(item.Ordinal ?? 1);
+                    paragraph.Numbered(item.Ordinal ?? 1);
                 } else {
-                    paragraph.SetNumbered(PptCore.PowerPointNumberingScheme.ArabicPeriod);
+                    paragraph.Numbered(PptCore.PowerPointNumberingScheme.ArabicPeriod);
                 }
             } else {
-                paragraph.SetBullet();
+                paragraph.Bullet();
             }
             paragraph.Level = Math.Min(8, item.Level);
             ApplySemanticRuns(paragraph, item.Block.Runs, hyperlinkPolicy);

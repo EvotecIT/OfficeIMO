@@ -486,7 +486,7 @@ public sealed class OpenDocumentConversionContracts {
         sourceParagraphs[0].Runs[0].Bold = true;
         PowerPointTextRun linkedRun = sourceParagraphs[0].AddText(" link");
         linkedRun.Italic = true;
-        linkedRun.SetHyperlink("https://example.com/table");
+        linkedRun.Hyperlink("https://example.com/table");
         sourceParagraphs[1].Runs[0].Underline = true;
 
         OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOpenDocumentWithEvidence();
@@ -635,7 +635,7 @@ public sealed class OpenDocumentConversionContracts {
         PowerPointTextRun run = source.AddSlide().AddTextBox("Linked",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(160),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0];
         run.Bold = true;
-        run.SetHyperlink("https://example.com/path");
+        run.Hyperlink("https://example.com/path");
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
         OdpParagraph paragraph = Assert.Single(Assert.IsType<OdpTextBox>(

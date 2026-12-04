@@ -3,6 +3,7 @@ using OfficeIMO.PowerPoint.LegacyPpt;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Controls creation and persistence of a PowerPoint presentation.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointCreateOptions : DocumentCreateOptions {
         /// <summary>Optional template copied into a new presentation.</summary>
         public string? Template { get; set; }
@@ -13,6 +14,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Controls access, persistence, and package behavior when loading a PowerPoint presentation.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLoadOptions : DocumentLoadOptions {
         internal PowerPointLoadOptions Snapshot() {
             var copy = (PowerPointLoadOptions)MemberwiseClone();

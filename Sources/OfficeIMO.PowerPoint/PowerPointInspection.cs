@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Chooses the reports produced by the unified presentation inspection workflow.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointInspectionOptions {
         /// <summary>Runs Open XML package validation.</summary>
         public bool ValidatePackage { get; set; } = true;

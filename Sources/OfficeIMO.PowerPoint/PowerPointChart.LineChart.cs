@@ -8,7 +8,8 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         /// <param name="grouping">Line chart grouping value.</param>
         /// <returns>The current chart for fluent configuration.</returns>
-        public PowerPointChart SetLineChartGrouping(PowerPointChartGrouping grouping) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointChart SetLineChartGrouping(PowerPointChartGrouping grouping) {
             OfficeXmlNode lineChart = FirstDescendant(ChartSpaceNode, "lineChart");
             if (lineChart.IsNone) {
                 throw new InvalidOperationException("The chart does not contain a line chart.");

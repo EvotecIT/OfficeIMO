@@ -124,7 +124,7 @@ public sealed class AddOfficePowerPointChartCommand : PSWriteOffice.Cmdlets.Offi
             });
 
             if (!string.IsNullOrWhiteSpace(Title)) {
-                chart.SetTitle(Title!);
+                chart.Title(Title!);
             }
 
             if (scope != null && ReferenceEquals(scope.NativeSlide, slide)) {

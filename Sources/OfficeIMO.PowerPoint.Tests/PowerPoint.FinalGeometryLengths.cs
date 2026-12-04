@@ -32,21 +32,21 @@ public sealed class PowerPointFinalGeometryLengthTests {
             connector.Stroke(OfficeColor.Parse("654321"));
             Assert.Equal(OfficeLength.Points(1584), connector.OutlineWidth);
             var table = slide.AddTable(1, 2);
-            table.SetCellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("123456"), OfficeLength.Emus(1));
+            table.CellBorders(PowerPointTableCellBorders.All, OfficeColor.Parse("123456"), OfficeLength.Emus(1));
             var cell = table.GetCell(0, 0);
-            cell.SetBorders(PowerPointTableCellBorders.Left, OfficeColor.Parse("654321"), OfficeLength.Points(1584));
-            cell.SetBorders(PowerPointTableCellBorders.Left, OfficeColor.Parse("ABCDEF"));
-            cell.SetBorders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("654321"), OfficeLength.Zero, PowerPointLineDashStyle.Dash);
+            cell.Borders(PowerPointTableCellBorders.Left, OfficeColor.Parse("654321"), OfficeLength.Points(1584));
+            cell.Borders(PowerPointTableCellBorders.Left, OfficeColor.Parse("ABCDEF"));
+            cell.Borders(PowerPointTableCellBorders.Bottom, OfficeColor.Parse("654321"), OfficeLength.Zero, PowerPointLineDashStyle.Dash);
 
             string before = PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml;
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(20116801)));
             Assert.Throws<ArgumentOutOfRangeException>(() => shape.OutlineWidth = OfficeLength.Emus(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => connector.Stroke(OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => table.SetCellBorders(
+            Assert.Throws<ArgumentOutOfRangeException>(() => table.CellBorders(
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(20116801)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => cell.SetBorders(
+            Assert.Throws<ArgumentOutOfRangeException>(() => cell.Borders(
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Emus(-1), PowerPointLineDashStyle.Dash));
-            Assert.Throws<ArgumentOutOfRangeException>(() => table.SetCellBorders(
+            Assert.Throws<ArgumentOutOfRangeException>(() => table.CellBorders(
                 PowerPointTableCellBorders.All, OfficeColor.Parse("FFFFFF"), OfficeLength.Points(1), (PowerPointLineDashStyle)int.MaxValue));
             Assert.Equal(before, PowerPointPackageFixture.ReadSlideMarkup(slide).OuterXml);
             document.Save(output);

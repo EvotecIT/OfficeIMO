@@ -6,6 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Represents a paragraph within a textbox.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public partial class PowerPointParagraph : IPackageElementLifetime {
         private OfficeXmlNode _element;
         private readonly PowerPointPartRef _initialSlidePart;
@@ -243,7 +244,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets paragraph alignment and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetAlignment(PowerPointTextAlignment alignment) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetAlignment(PowerPointTextAlignment alignment) {
             Alignment = alignment;
             return this;
         }
@@ -259,7 +261,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets the bullet/list level and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetLevel(int level) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetLevel(int level) {
             Level = level;
             return this;
         }
@@ -307,7 +310,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets indentation and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetIndent(global::OfficeIMO.OfficeLength value) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetIndent(global::OfficeIMO.OfficeLength value) {
             Indent = value;
             return this;
         }
@@ -315,7 +319,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets left margin and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetLeftMargin(global::OfficeIMO.OfficeLength value) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetLeftMargin(global::OfficeIMO.OfficeLength value) {
             LeftMargin = value;
             return this;
         }
@@ -323,7 +328,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets a hanging indent and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetHanging(global::OfficeIMO.OfficeLength value) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetHanging(global::OfficeIMO.OfficeLength value) {
             int margin = checked((int)value.ToEmus());
             int indent = checked(-margin);
             OfficeXmlNode properties = EnsureProperties();
@@ -365,7 +371,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets line spacing and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetLineSpacing(global::OfficeIMO.OfficeLength value) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetLineSpacing(global::OfficeIMO.OfficeLength value) {
             LineSpacing = value;
             return this;
         }
@@ -373,7 +380,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets line spacing as a multiplier (1.0 = 100%) and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetLineSpacingMultiplier(double multiplier) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetLineSpacingMultiplier(double multiplier) {
             LineSpacingMultiplier = multiplier;
             return this;
         }
@@ -389,7 +397,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets space before the paragraph and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetSpaceBefore(global::OfficeIMO.OfficeLength value) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetSpaceBefore(global::OfficeIMO.OfficeLength value) {
             SpaceBefore = value;
             return this;
         }
@@ -405,7 +414,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets space after the paragraph and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetSpaceAfter(global::OfficeIMO.OfficeLength value) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetSpaceAfter(global::OfficeIMO.OfficeLength value) {
             SpaceAfter = value;
             return this;
         }
@@ -414,7 +424,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets the bold property of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
-        public PowerPointParagraph SetBold(bool isBold = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetBold(bool isBold = true) {
             FormatRuns(run => run.Bold = isBold);
             return this;
         }
@@ -423,7 +434,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets the italic property of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
-        public PowerPointParagraph SetItalic(bool isItalic = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetItalic(bool isItalic = true) {
             FormatRuns(run => run.Italic = isItalic);
             return this;
         }
@@ -432,7 +444,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets the underline property of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
-        public PowerPointParagraph SetUnderline(bool underline = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetUnderline(bool underline = true) {
             FormatRuns(run => run.Underline = underline);
             return this;
         }
@@ -441,7 +454,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets the strikethrough property of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
-        public PowerPointParagraph SetStrikethrough(bool strikethrough = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetStrikethrough(bool strikethrough = true) {
             FormatRuns(run => run.Strikethrough = strikethrough);
             return this;
         }
@@ -450,7 +464,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets the font size of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
-        public PowerPointParagraph SetFontSize(global::OfficeIMO.OfficeLength size) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetFontSize(global::OfficeIMO.OfficeLength size) {
             FormatRuns(run => run.FontSize = size);
             return this;
         }
@@ -459,7 +474,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets the font family of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
-        public PowerPointParagraph SetFontFamily(string fontFamily) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetFontFamily(string fontFamily) {
             FormatRuns(run => run.FontFamily = fontFamily);
             return this;
         }
@@ -468,7 +484,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets the color of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
-        public PowerPointParagraph SetColor(global::OfficeIMO.OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetColor(global::OfficeIMO.OfficeColor color) {
             FormatRuns(run => run.Color = color);
             return this;
         }
@@ -477,7 +494,8 @@ namespace OfficeIMO.PowerPoint {
         /// Sets the background (highlight) color of every run in the paragraph and returns the paragraph for chaining.
         /// Use the run returned by <see cref="AddText(string)"/> to format a single run.
         /// </summary>
-        public PowerPointParagraph SetBackgroundColor(global::OfficeIMO.OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetBackgroundColor(global::OfficeIMO.OfficeColor color) {
             FormatRuns(run => run.BackgroundColor = color);
             return this;
         }
@@ -485,7 +503,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets the paragraph text and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetText(string text) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetText(string text) {
             Text = text;
             return this;
         }
@@ -543,7 +562,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets the bullet font and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetBulletFontFamily(string fontFamily) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetBulletFontFamily(string fontFamily) {
             BulletFontFamily = fontFamily;
             return this;
         }
@@ -551,7 +571,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets the bullet size and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetBulletSize(global::OfficeIMO.OfficeLength size) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetBulletSize(global::OfficeIMO.OfficeLength size) {
             BulletSize = size;
             return this;
         }
@@ -559,7 +580,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Sets the bullet size in percent (100 = 100%) and returns the paragraph for chaining.
         /// </summary>
-        public PowerPointParagraph SetBulletSizePercent(int percent) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointParagraph SetBulletSizePercent(int percent) {
             BulletSizePercent = percent;
             return this;
         }
@@ -567,7 +589,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Applies a character bullet to the paragraph.
         /// </summary>
-        public void SetBullet(char bulletChar = '•') {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBullet(char bulletChar = '•') {
             OfficeXmlNode properties = EnsureProperties();
             ClearBulletInternal(properties);
             properties.AddOrdered(OfficeXmlNamespaces.DrawingML, "buChar", ATextParagraphPropertiesView.Order).SetAttribute("char", bulletChar.ToString());
@@ -576,7 +599,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Applies an auto-numbered bullet to the paragraph.
         /// </summary>
-        public void SetNumbered(PowerPointNumberingScheme style, int startAt = 1) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetNumbered(PowerPointNumberingScheme style, int startAt = 1) {
             OfficeXmlNode numbered = SetAutoNumber(style);
             numbered.SetInt32Attribute("startAt", startAt);
         }
@@ -584,7 +608,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Applies an auto-numbered bullet to the paragraph without resetting the start value.
         /// </summary>
-        public void SetNumbered(PowerPointNumberingScheme style) => SetAutoNumber(style);
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetNumbered(PowerPointNumberingScheme style) => SetAutoNumber(style);
 
         private OfficeXmlNode SetAutoNumber(PowerPointNumberingScheme style) {
             OfficeXmlNode properties = EnsureProperties();
@@ -597,7 +622,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         /// Applies a default auto-numbered bullet (Arabic period) to the paragraph.
         /// </summary>
-        public void SetNumbered(int startAt = 1) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetNumbered(int startAt = 1) {
             SetNumbered(PowerPointNumberingScheme.ArabicPeriod, startAt);
         }
 

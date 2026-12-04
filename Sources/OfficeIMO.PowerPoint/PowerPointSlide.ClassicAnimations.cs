@@ -67,7 +67,8 @@ namespace OfficeIMO.PowerPoint {
             Array.Empty<PowerPointClassicAnimation>());
 
         /// <summary>Sets the embedded WAV or AIFF sound played with a shape's classic animation.</summary>
-        public void SetClassicAnimationSound(PowerPointShape shape,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetClassicAnimationSound(PowerPointShape shape,
             string audioPath, bool stopExistingSounds = false) {
             ArgumentNullException.ThrowIfNull(audioPath);
             if (!File.Exists(audioPath)) {
@@ -81,7 +82,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Sets the embedded WAV or AIFF sound played with a shape's classic animation.</summary>
-        public void SetClassicAnimationSound(PowerPointShape shape, Stream audio,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetClassicAnimationSound(PowerPointShape shape, Stream audio,
             string name, string contentType = "audio/wav",
             string extension = ".wav", bool stopExistingSounds = false) {
             ArgumentNullException.ThrowIfNull(shape);
@@ -103,7 +105,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Controls whether existing sounds stop when a shape's classic animation starts.</summary>
-        public void SetClassicAnimationStopsSound(PowerPointShape shape,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetClassicAnimationStopsSound(PowerPointShape shape,
             bool value) => UpdateClassicAnimation(shape, animation =>
                 CopyClassicAnimation(animation, stopsSound: value));
 

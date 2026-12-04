@@ -50,7 +50,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     o.PinFirst("Product");
                 },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(marginCm),top: global::OfficeIMO.OfficeLength.Centimeters(bodyTopCm),width: global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
             table.ApplyStyle(new PowerPointTableStylePreset(styleId: accentStyle?.StyleId, firstRow: true, bandedRows: true));
-            table.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90));
+            table.ColumnWidths(global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90));
             table.SetRowHeight(0,global::OfficeIMO.OfficeLength.Points(28));
             for (int r = 1; r < table.RowCount; r++) {
                 table.SetRowHeight(r,global::OfficeIMO.OfficeLength.Points(24));
@@ -87,7 +87,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointTable mergeTable = mergeSlide.AddTable(
                 rows: 4,                columns: 4,left: global::OfficeIMO.OfficeLength.Centimeters(marginCm),top: global::OfficeIMO.OfficeLength.Centimeters(bodyTopCm),width: global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(bodyHeightCm));
             mergeTable.ApplyStyle(new PowerPointTableStylePreset(styleId: accentStyle?.StyleId, firstRow: true, bandedRows: true));
-            mergeTable.SetColumnWidthsEvenly();
+            mergeTable.ColumnWidthsEvenly();
             mergeTable.SetRowHeight(0,global::OfficeIMO.OfficeLength.Points(28));
 
             mergeTable.GetCell(0, 0).Text = "2025 Sales (Merged Header)";
@@ -133,7 +133,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     o.PinFirst("Product");
                 },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(styleTableTopCm),width: global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(styleTableHeightCm));
             leftStyleTable.ApplyStyle(new PowerPointTableStylePreset(styleId: accentStyle?.StyleId, firstRow: true, bandedRows: true));
-            leftStyleTable.SetColumnWidthsEvenly();
+            leftStyleTable.ColumnWidthsEvenly();
 
             stylesSlide.AddTextBox($"Style: {darkStyle?.Name ?? "Banded Columns"}",global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(bodyTopCm),                global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(styleLabelHeightCm));
             PowerPointTable rightStyleTable = stylesSlide.AddTable(
@@ -142,7 +142,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     o.PinFirst("Product");
                 },                includeHeaders: true,left: global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),top: global::OfficeIMO.OfficeLength.Centimeters(styleTableTopCm),width: global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),height: global::OfficeIMO.OfficeLength.Centimeters(styleTableHeightCm));
             rightStyleTable.ApplyStyle(new PowerPointTableStylePreset(styleId: darkStyle?.StyleId, firstRow: true, bandedColumns: true));
-            rightStyleTable.SetColumnWidthsEvenly();
+            rightStyleTable.ColumnWidthsEvenly();
 
             // Slide 5: chart from the same dataset
             PowerPointSlide chartSlide = presentation.AddSlide();
@@ -170,7 +170,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             double compactWidthPoints = leftColumn.Width.ToPoints();
             double productWidthPoints = compactWidthPoints * 0.38;
             double quarterWidthPoints = (compactWidthPoints - productWidthPoints) / 4;
-            compactTable.SetColumnWidths(global::OfficeIMO.OfficeLength.Points(productWidthPoints),global::OfficeIMO.OfficeLength.Points(quarterWidthPoints),global::OfficeIMO.OfficeLength.Points(quarterWidthPoints),                global::OfficeIMO.OfficeLength.Points(quarterWidthPoints),global::OfficeIMO.OfficeLength.Points(quarterWidthPoints));
+            compactTable.ColumnWidths(global::OfficeIMO.OfficeLength.Points(productWidthPoints),global::OfficeIMO.OfficeLength.Points(quarterWidthPoints),global::OfficeIMO.OfficeLength.Points(quarterWidthPoints),                global::OfficeIMO.OfficeLength.Points(quarterWidthPoints),global::OfficeIMO.OfficeLength.Points(quarterWidthPoints));
             compactTable.SetRowHeight(0,global::OfficeIMO.OfficeLength.Points(20));
             for (int r = 1; r < compactTable.RowCount; r++) {
                 compactTable.SetRowHeight(r,global::OfficeIMO.OfficeLength.Points(18));

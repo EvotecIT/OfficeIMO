@@ -5,6 +5,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Represents a shape on a Visio page.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public partial class VisioShape {
         internal readonly struct PreservedShapeChildEntry {
             public PreservedShapeChildEntry(XElement rawElement) {

@@ -45,7 +45,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointTextRun run = source.AddSlide().AddTextBox("Documentation",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0];
-        run.SetHyperlink("https://example.test/docs", "Open the documentation");
+        run.Hyperlink("https://example.test/docs", "Open the documentation");
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
 
@@ -398,7 +398,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
                 run.Bold = true;
                 run.Italic = true;
                 run.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
-                run.SetSuperscript();
+                run.Superscript();
                 run.Color = OfficeColor.Parse("336699");
             }).AddText("After");
             Assert.Equal(new[] {

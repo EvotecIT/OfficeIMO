@@ -59,6 +59,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Builds a <see cref="VisioStencilMigrationMap"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioStencilMigrationMapBuilder {
         private readonly List<VisioStencilMigrationRule> _rules = new();
 

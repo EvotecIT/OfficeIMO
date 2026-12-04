@@ -113,9 +113,9 @@ public class PowerPointContentWithoutSdkTests {
         ("read and change the slide size", presentation => {
             PowerPointSlideSize size = presentation.SlideSize;
             string before = size.Width.ToEmus() + "x" + size.Height.ToEmus() + ":" + size.Type;
-            size.SetPreset(PowerPointSlideSizePreset.Screen4x3);
+            size.Preset(PowerPointSlideSizePreset.Screen4x3);
             string preset = size.Width.ToEmus() + "x" + size.Height.ToEmus() + ":" + size.Type;
-            size.SetSize(OfficeLength.Inches(11), OfficeLength.Inches(8.5));
+            size.Size(OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             return before + "|" + preset + "|" + size.Width.ToEmus() + "x" + size.Height.ToEmus() + ":" + size.Type;
         }),
         ("read and change visibility and placeholders", presentation => {

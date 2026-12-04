@@ -36,7 +36,8 @@ namespace OfficeIMO.PowerPoint {
         ///     Save to a macro-enabled destination such as <c>.pptm</c>, <c>.potm</c>, or <c>.ppsm</c> to retain it.
         ///     Replacing a project removes related signature or cache parts because they no longer describe the new bytes.
         /// </remarks>
-        public void SetVbaProject(Stream project,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetVbaProject(Stream project,
             long maximumBytes = DefaultMaximumVbaProjectBytes) {
             ThrowIfDisposed();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
@@ -47,7 +48,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds or replaces the embedded VBA project from a complete, valid compound storage.
         /// </summary>
-        public void SetVbaProject(byte[] project,
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetVbaProject(byte[] project,
             long maximumBytes = DefaultMaximumVbaProjectBytes) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(project);

@@ -5,6 +5,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents a table row.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointTableRow {
         private readonly PowerPointTable _table;
         private readonly PowerPointHeldNode _row;

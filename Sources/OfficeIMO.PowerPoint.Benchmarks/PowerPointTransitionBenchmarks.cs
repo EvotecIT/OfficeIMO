@@ -69,7 +69,7 @@ public class PowerPointTransitionBenchmarks {
         using var document = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
         using var sound = new MemoryStream(Audio, writable: false);
         foreach (PowerPointSlide slide in document.Slides) {
-            slide.SetTransitionSound(sound, "Sound", loop: true);
+            slide.TransitionSound(sound, "Sound", loop: true);
         }
         return document.ToBytes();
     }

@@ -70,7 +70,8 @@ namespace OfficeIMO.PowerPoint {
             return OfficeLength.Emus(NthChild(GridNode, "gridCol", columnIndex).Int64Attribute("w") ?? 0L);
         }
         /// <summary>Sets physical sizes for the first rows or columns supplied.</summary>
-        public PowerPointTable SetColumnWidths(params OfficeLength[] widths) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetColumnWidths(params OfficeLength[] widths) {
             ArgumentNullException.ThrowIfNull(widths);
             int count = Math.Min(widths.Length, ColumnCount);
             for (int i = 0; i < count; i++) {
@@ -82,7 +83,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets column widths proportionally using ratios.
         /// </summary>
-        public PowerPointTable SetColumnWidthsByRatio(params double[] ratios) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetColumnWidthsByRatio(params double[] ratios) {
             ArgumentNullException.ThrowIfNull(ratios);
             if (ratios.Length == 0) {
                 throw new ArgumentException("At least one ratio is required.", nameof(ratios));
@@ -125,7 +127,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets column widths evenly across the table width.
         /// </summary>
-        public PowerPointTable SetColumnWidthsEvenly() {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetColumnWidthsEvenly() {
             if (ColumnCount == 0) {
                 return this;
             }
@@ -155,7 +158,8 @@ namespace OfficeIMO.PowerPoint {
             return OfficeLength.Emus(NthChild(TableNode, "tr", rowIndex).Int64Attribute("h") ?? 0L);
         }
         /// <summary>Sets physical sizes for the first rows or columns supplied.</summary>
-        public PowerPointTable SetRowHeights(params OfficeLength[] heights) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetRowHeights(params OfficeLength[] heights) {
             ArgumentNullException.ThrowIfNull(heights);
             int count = Math.Min(heights.Length, RowCount);
             for (int i = 0; i < count; i++) {
@@ -167,7 +171,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets row heights evenly across the table height.
         /// </summary>
-        public PowerPointTable SetRowHeightsEvenly() {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetRowHeightsEvenly() {
             if (RowCount == 0) {
                 return this;
             }
@@ -200,7 +205,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Sets row heights proportionally using ratios.
         /// </summary>
-        public PowerPointTable SetRowHeightsByRatio(params double[] ratios) {
+        [PowerForge.Fluent.FluentMutator]
+        internal PowerPointTable SetRowHeightsByRatio(params double[] ratios) {
             ArgumentNullException.ThrowIfNull(ratios);
             if (ratios.Length == 0) {
                 throw new ArgumentException("At least one ratio is required.", nameof(ratios));

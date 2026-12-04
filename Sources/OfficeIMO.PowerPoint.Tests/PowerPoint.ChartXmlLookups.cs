@@ -103,12 +103,12 @@ public sealed class PowerPointChartXmlLookupTests {
     public void AnUnreadableKeptAxisBoundRejectsAPartialScaleEdit() {
         byte[] scaled;
         using (var source = PowerPointDocument.Load(new MemoryStream(LabelledDeck()))) {
-            source.Slides[0].Shapes.OfType<PowerPointChart>().Single().SetValueAxisScale(minimum: 0, maximum: 10);
+            source.Slides[0].Shapes.OfType<PowerPointChart>().Single().ValueAxisScale(minimum: 0, maximum: 10);
             scaled = source.ToBytes();
         }
         byte[] deck = RewriteChart(scaled, xml => ReplaceFirst(xml, "<c:max val=\"10\"/>", "<c:max val=\"bad\"/>"));
         PowerPointChart chart = Chart(deck, out PowerPointDocument presentation);
-        using (presentation) Assert.Throws<FormatException>(() => chart.SetValueAxisScale(minimum: 1));
+        using (presentation) Assert.Throws<FormatException>(() => chart.ValueAxisScale(minimum: 1));
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class PowerPointChartXmlLookupTests {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
-                new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) })).SetDataLabels(showValue: true);
+                new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) })).DataLabels(showValue: true);
             presentation.Save();
         }
         return stream.ToArray();

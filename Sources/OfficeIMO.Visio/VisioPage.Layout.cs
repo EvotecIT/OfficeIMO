@@ -21,7 +21,8 @@ namespace OfficeIMO.Visio {
         /// <param name="blockSize">Horizontal and vertical average shape block size.</param>
         /// <param name="avenueSize">Horizontal and vertical spacing between shapes.</param>
         /// <param name="unit">Measurement unit for the provided values.</param>
-        public VisioPage SetLayoutGridSizing(double blockSize, double avenueSize, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioPage SetLayoutGridSizing(double blockSize, double avenueSize, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
             return SetLayoutGridSizing(blockSize, blockSize, avenueSize, avenueSize, unit);
         }
 
@@ -33,7 +34,8 @@ namespace OfficeIMO.Visio {
         /// <param name="avenueSizeX">Horizontal spacing between shapes.</param>
         /// <param name="avenueSizeY">Vertical spacing between shapes.</param>
         /// <param name="unit">Measurement unit for the provided values.</param>
-        public VisioPage SetLayoutGridSizing(
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioPage SetLayoutGridSizing(
             double blockSizeX,
             double blockSizeY,
             double avenueSizeX,
@@ -132,7 +134,8 @@ namespace OfficeIMO.Visio {
         /// <param name="lineToLine">Horizontal and vertical connector-to-connector clearance.</param>
         /// <param name="lineToNode">Horizontal and vertical connector-to-shape clearance.</param>
         /// <param name="unit">Measurement unit for the provided values.</param>
-        public VisioPage SetConnectorSpacing(double lineToLine, double lineToNode, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioPage SetConnectorSpacing(double lineToLine, double lineToNode, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
             return SetConnectorSpacing(lineToLine, lineToLine, lineToNode, lineToNode, unit);
         }
 
@@ -144,7 +147,8 @@ namespace OfficeIMO.Visio {
         /// <param name="lineToNodeX">Horizontal connector-to-shape clearance.</param>
         /// <param name="lineToNodeY">Vertical connector-to-shape clearance.</param>
         /// <param name="unit">Measurement unit for the provided values.</param>
-        public VisioPage SetConnectorSpacing(
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioPage SetConnectorSpacing(
             double lineToLineX,
             double lineToLineY,
             double lineToNodeX,
@@ -283,7 +287,8 @@ namespace OfficeIMO.Visio {
         /// Applies a reusable Visio background page to this page.
         /// </summary>
         /// <param name="backgroundPage">Background page to apply.</param>
-        public VisioPage SetBackgroundPage(VisioPage backgroundPage) {
+        [PowerForge.Fluent.FluentMutator]
+        internal VisioPage SetBackgroundPage(VisioPage backgroundPage) {
             ArgumentNullException.ThrowIfNull(backgroundPage);
 
             if (ReferenceEquals(backgroundPage, this)) {

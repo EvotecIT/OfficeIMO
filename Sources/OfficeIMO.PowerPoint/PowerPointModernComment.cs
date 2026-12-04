@@ -4,6 +4,7 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>Editable modern threaded PowerPoint comment.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointModernComment {
         private readonly PowerPointModernReviewAnchor _anchor;
 
@@ -59,7 +60,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Reassigns the comment to an existing or newly created author.</summary>
-        public void SetAuthor(PowerPointCommentAuthor author) => _anchor.SetAuthor(author);
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetAuthor(PowerPointCommentAuthor author) => _anchor.SetAuthor(author);
 
         /// <summary>Removes the comment and all of its replies.</summary>
         public void Remove() {
@@ -107,6 +109,7 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Editable reply in a modern PowerPoint comment thread.</summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class PowerPointModernCommentReply {
         private readonly PowerPointModernReviewAnchor _anchor;
 
@@ -130,7 +133,8 @@ namespace OfficeIMO.PowerPoint {
         public DateTime? Created { get => _anchor.Created; set => _anchor.Created = value; }
 
         /// <summary>Reassigns the reply to an existing or newly created author.</summary>
-        public void SetAuthor(PowerPointCommentAuthor author) => _anchor.SetAuthor(author);
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetAuthor(PowerPointCommentAuthor author) => _anchor.SetAuthor(author);
 
         /// <summary>Removes this reply from its thread.</summary>
         public void Remove() {

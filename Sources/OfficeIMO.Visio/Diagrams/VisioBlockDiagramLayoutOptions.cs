@@ -3,6 +3,7 @@ namespace OfficeIMO.Visio.Diagrams {
     /// Grid dimensions used by <see cref="VisioBlockDiagramBuilder"/>. Visual styling is owned by
     /// <see cref="VisioStyleTheme"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class VisioBlockDiagramLayoutOptions {
         /// <summary>Default block width in page units.</summary>
         public double BlockWidth { get; set; } = 2.35;
