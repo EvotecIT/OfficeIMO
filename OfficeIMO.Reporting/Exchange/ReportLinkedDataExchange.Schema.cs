@@ -64,7 +64,7 @@ internal static partial class ReportLinkedDataExchange {
                 "properties": {
                   "name": { "$ref": "#/$defs/name" },
                   "column": { "$ref": "#/$defs/name" },
-                  "type": { "enum": ["string", "number", "int32", "currency", "dateTime"] }
+                "type": { "enum": ["string", "number", "int16", "int32", "currency", "dateTime"] }
                 }
               }
             },
@@ -72,12 +72,12 @@ internal static partial class ReportLinkedDataExchange {
               "type": "object",
               "required": ["child", "band", "section", "sectionOrdinal", "object", "links"],
               "additionalProperties": false,
-              "if": { "properties": { "band": { "const": "Detail" } } },
-              "then": { "required": ["suppressSource"] },
-              "else": { "not": { "required": ["suppressSource"] } },
+              "if": { "properties": { "band": { "const": "PageHeader" } } },
+              "then": { "not": { "required": ["suppressSource"] } },
+              "else": { "required": ["suppressSource"] },
               "properties": {
                 "child": { "$ref": "#/$defs/name" },
-                "band": { "enum": ["PageHeader", "Detail"] },
+                "band": { "enum": ["PageHeader", "Detail", "ReportFooter"] },
                 "section": { "$ref": "#/$defs/name" },
                 "sectionOrdinal": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
                 "object": { "$ref": "#/$defs/name" },

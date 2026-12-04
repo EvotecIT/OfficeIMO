@@ -13,9 +13,10 @@ public sealed class LinkedDetailTests {
         var child = new ReportLinkedChildDefinition("Child", "Serials", Dataset("Records", ("Serial", typeof(string))),
             new[] { new ReportParameter("Line", typeof(double)), new ReportParameter("Language", typeof(string)),
                 new ReportParameter("Basis", typeof(string)) });
-        var formula = CrystalDetailLinkExpression.ReadExchange("Language",
-            "Switch({Parent.Language} = 9, 'DE', True, 'EN')", parentDataset, suppress: false);
-        var condition = CrystalDetailLinkExpression.ReadExchange("Visibility", "{Parent.Count}=0", parentDataset, suppress: true);
+        var formula = CrystalLinkedRowExpression.ReadExchange("Language",
+            "Switch({Parent.Language} = 9, 'DE', True, 'EN')", parentDataset, ReportBandKind.Detail, suppress: false);
+        var condition = CrystalLinkedRowExpression.ReadExchange("Visibility", "{Parent.Count}=0", parentDataset,
+            ReportBandKind.Detail, suppress: true);
         var site = new ReportSubreportSite(ReportBandKind.Detail, "Details", 1, "Serials1");
         var basis = new ReportParameter("Basis", typeof(string), choices: [new("Due", "Due date")]);
         var plan = new ReportLinkedDataPlan(new[] { basis }, new[] {
@@ -30,6 +31,11 @@ public sealed class LinkedDetailTests {
         string wrongChoiceType = exchange.Replace("\"value\":\"Due\"", "\"value\":7");
         Assert.NotEqual(exchange, wrongChoiceType);
         Assert.Equal("REPORT_EXCHANGE_INVALID", Assert.Throws<ReportException>(() => CrystalReportImport.ReadLinkedDataExchange(wrongChoiceType)).Code);
+        const string countField = "\"name\":\"Parent.Count\",\"column\":\"Parent.Count\",\"type\":";
+        string wrongVisibilityType = exchange.Replace(countField + "\"int32\"", countField + "\"number\"");
+        Assert.NotEqual(exchange, wrongVisibilityType);
+        Assert.Equal("REPORT_EXCHANGE_INVALID", Assert.Throws<ReportException>(() =>
+            CrystalReportImport.ReadLinkedDataExchange(wrongVisibilityType)).Code);
         using var rows = new DataTable();
         rows.Columns.Add("Parent.Line", typeof(int));
         rows.Columns.Add("Parent.Language", typeof(int));

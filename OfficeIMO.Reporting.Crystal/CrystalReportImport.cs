@@ -67,7 +67,7 @@ public static partial class CrystalReportImport {
         ReadSubreports(source, formatKey, limits, cancellationToken, CrystalSubreportReader.ReadLinkedData);
 
     internal static ReportLinkedDataPlan ReadLinkedDataExchange(string document) =>
-        ReportLinkedDataExchange.ReadWithExpressions(document, CrystalDetailLinkExpression.ReadExchange);
+        ReportLinkedDataExchange.ReadWithExpressions(document, CrystalLinkedRowExpression.ReadExchange);
 
     private static TResult ReadSubreports<TResult>(Stream source, byte[] formatKey, OfficeLegacyImportLimits? limits,
         CancellationToken cancellationToken, Func<byte[], Func<int, byte[]>, OfficeLegacyImportLimits, CancellationToken, TResult> read) =>

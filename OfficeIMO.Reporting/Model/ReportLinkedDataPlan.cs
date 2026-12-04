@@ -40,7 +40,7 @@ internal sealed record ReportLinkedChildDefinition {
 internal sealed record ReportLinkedChild(ReportSubreportSite Site, ReportLinkedChildDefinition Definition,
     IReadOnlyList<ReportSubreportLink> Links, ReportExpression? SuppressCondition = null);
 
-/// <summary>Resolves application data for linked children within one parent page or a bound detail rowset.</summary>
+/// <summary>Resolves application data for linked children within a page, a detail rowset or the report footer.</summary>
 internal sealed class ReportLinkedDataPlan {
     internal ReportLinkedDataPlan(IEnumerable<ReportParameter> parentParameters, IEnumerable<ReportLinkedChild> children,
         ReportDataset? parentDataset = null) {
@@ -48,9 +48,15 @@ internal sealed class ReportLinkedDataPlan {
         Children = Array.AsReadOnly(children.ToArray());
         ParentDataset = parentDataset;
         var sites = new HashSet<(int Section, string Object)>();
-        var band = parentDataset is null ? ReportBandKind.PageHeader : ReportBandKind.Detail;
+        Band = Children.Count == 0 ? (parentDataset is null ? ReportBandKind.PageHeader : ReportBandKind.Detail) : Children[0].Site.Band;
         foreach (var child in Children) {
-            if (child.Site.Band != band || (child.SuppressCondition is not null) != (band == ReportBandKind.Detail)) {
+            bool hasCondition = child.SuppressCondition is not null;
+            bool matchesScope = child.Site.Band == Band && (Band switch {
+                ReportBandKind.PageHeader => parentDataset is null && !hasCondition,
+                ReportBandKind.Detail or ReportBandKind.ReportFooter => parentDataset is not null && hasCondition,
+                _ => false
+            });
+            if (!matchesScope) {
                 throw ScopeMismatch(child.Site.SectionName);
             }
             if (!sites.Add((child.Site.SectionOrdinal, child.Site.ObjectName))) {
@@ -62,6 +68,7 @@ internal sealed class ReportLinkedDataPlan {
     internal IReadOnlyList<ReportParameter> ParentParameters { get; }
     internal IReadOnlyList<ReportLinkedChild> Children { get; }
     internal ReportDataset? ParentDataset { get; }
+    private ReportBandKind Band { get; }
 
     internal IReadOnlyList<ReportSubreportData> ResolvePageHeaders(ReportRunOptions options, int pageNumber,
         Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
@@ -69,7 +76,7 @@ internal sealed class ReportLinkedDataPlan {
         ArgumentNullException.ThrowIfNull(resolver);
         token.ThrowIfCancellationRequested();
         if (pageNumber <= 0 || pageNumber > options.MaxPages) throw new ArgumentOutOfRangeException(nameof(pageNumber));
-        if (ParentDataset is not null) throw ScopeMismatch(ParentDataset.Name);
+        if (Band != ReportBandKind.PageHeader) throw ScopeMismatch(ParentDataset?.Name ?? "Report");
         return Resolve(options, resolver, token, pageNumber, null);
     }
 
@@ -78,11 +85,26 @@ internal sealed class ReportLinkedDataPlan {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
         token.ThrowIfCancellationRequested();
+        if (Band != ReportBandKind.Detail) throw ScopeMismatch("Report");
+        return Resolve(options, resolver, token, null, ParentInput(options));
+    }
+
+    /// <summary>Resolves each visible report-footer child once using the last row in the supplied report order.</summary>
+    internal IReadOnlyList<ReportSubreportData> ResolveReportFooters(ReportRunOptions options,
+        Func<ReportSubreportDataRequest, CancellationToken, DataTable> resolver, CancellationToken token) {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(resolver);
+        token.ThrowIfCancellationRequested();
+        if (Band != ReportBandKind.ReportFooter) throw ScopeMismatch("Report");
+        return Resolve(options, resolver, token, null, ParentInput(options));
+    }
+
+    private DataTable ParentInput(ReportRunOptions options) {
         if (ParentDataset is not { } dataset) throw ScopeMismatch("Report");
         if (!options.Data.TryGetValue(dataset.Name, out var input) || input is null) {
-            throw new ReportException("REPORT_SUBREPORT_DATA_MISSING", dataset.Name, "Supply the parent detail dataset.");
+            throw new ReportException("REPORT_SUBREPORT_DATA_MISSING", dataset.Name, "Supply the parent dataset.");
         }
-        return Resolve(options, resolver, token, null, input);
+        return input;
     }
 
     private IReadOnlyList<ReportSubreportData> Resolve(ReportRunOptions options,
@@ -106,7 +128,10 @@ internal sealed class ReportLinkedDataPlan {
         var parent = ReportScope.Root(new Dictionary<string, DataTable>(), options.Culture ?? CultureInfo.InvariantCulture,
             maxWork - (int)parentCost, parameters: parameters);
         var requests = new List<(ReportSubreportDataRequest Request, ReportDataset Dataset)>();
-        if (snapshot is null) {
+        if (Band == ReportBandKind.ReportFooter) {
+            DataRow? row = snapshot is not null && snapshot.Rows.Count > 0 ? snapshot.Rows[snapshot.Rows.Count - 1] : null;
+            CollectRequests(parent.WithRecord(row), null, null, row, requests, token);
+        } else if (snapshot is null) {
             CollectRequests(parent.ForPage(pageNumber!.Value), pageNumber, null, null, requests, token);
         } else {
             for (int i = 0; i < snapshot.Rows.Count; i++) {

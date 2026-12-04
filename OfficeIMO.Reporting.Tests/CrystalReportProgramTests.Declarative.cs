@@ -433,7 +433,7 @@ public sealed partial class CrystalReportProgramTests {
             new byte[4]);
     }
 
-    private static byte[] LanguageParameter(string name, int ordinal, bool command = false) {
+    private static byte[] LanguageParameter(string name, int ordinal, bool command = false, string? storedName = null) {
         byte[] choices = command ? [] : [.. NumberChoice(11), .. NumberChoice(9), .. NumberChoice(3)];
         byte[] labels = command ? [] : [.. Name("Danish"), .. Name("German"), .. Name("English")];
         byte[] parameter = Record(0x007a, Record(0x0071, Name(name), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
@@ -442,7 +442,7 @@ public sealed partial class CrystalReportProgramTests {
             [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
             [0, 0, 0, 1, 0], Enumerable.Repeat(byte.MaxValue, 32).ToArray(),
             [command ? (byte)2 : (byte)0, 0, 0, 0, command ? (byte)0 : (byte)1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
-            Name(name), new byte[8], labels,
+            Name(storedName ?? name), new byte[8], labels,
             [0], Name(string.Empty), Name("crobj://{11111111-2222-3333-4444-555555555555}"), new byte[4]);
         parameter[3] = 1;
         return parameter;

@@ -1,3 +1,5 @@
+using OfficeIMO.Reporting.Model;
+
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads caller-bound scalar report parameters from the recognized native declaration shape.</summary>
@@ -9,9 +11,9 @@ internal static class CrystalParameterReader {
         return (declaration.Parameter, new CrystalParameterBinding(declaration.Identifier, usesCommandBinding));
     }
 
-    internal static (int Identifier, ReportParameter Parameter) ReadDeclaration(CrystalRecordReader record,
+    internal static (int Identifier, ReportParameter Parameter, string? RetainedAlias) ReadDeclaration(CrystalRecordReader record,
         IReadOnlyList<CrystalDatabaseField> fields, OfficeLegacyImportLimits limits, ref int remainingCharacters,
-        ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, bool detailChild = false) {
+        ref int remainingItems, out bool usesCommandBinding, bool allowLinkedProfile, ReportBandKind? childBand = null) {
         var metadata = record.ReadRecord(0x0071, 0x0700);
         string name = metadata.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         int type = metadata.ReadNarrow();
@@ -55,8 +57,9 @@ internal static class CrystalParameterReader {
         Require(record.Consume([0, 0, 0, 1, 0]), "Parameter discrete settings");
         for (int i = 0; i < 16; i++) Require(record.ReadUInt16() == 0xffff, "Parameter range or default");
         int commandBinding = record.ReadNarrow();
-        bool rootCommand = !allowLinkedProfile && lookup.Length == 0;
-        bool linkedCommand = allowLinkedProfile && (name.EndsWith("@", StringComparison.Ordinal) || (detailChild && type == 6));
+        bool rootCommand = childBand is null && lookup.Length == 0;
+        bool linkedCommand = allowLinkedProfile && (name.EndsWith("@", StringComparison.Ordinal)
+            || (childBand == ReportBandKind.Detail && type == 6));
         Require((commandBinding == 0 || (commandBinding == 2 && (rootCommand || linkedCommand)))
             && record.Consume([0, 0, 0])
             && record.ReadNarrow() == (choiceCount == 0 ? 0 : 1)
@@ -65,8 +68,12 @@ internal static class CrystalParameterReader {
         string storedName = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
         // Linked children may retain the authored string prompt alias after the canonical target is renamed.
         // The native parameter identifier and canonical name own the data binding.
-        bool retainedPromptAlias = detailChild && type == 11 && lookup.Length == 0 && commandBinding == 0
+        bool retainedPromptAlias = childBand == ReportBandKind.Detail && type == 11 && lookup.Length == 0 && commandBinding == 0
             && storedName.Length != 0 && storedName.All(ch => char.IsLetterOrDigit(ch) || ch == '_');
+        // A report-footer child's numeric prompt can retain the parent's name. Check it against the actual link.
+        bool retainedFooterAlias = childBand == ReportBandKind.ReportFooter && type == 6 && commandBinding == 0
+            && lookup.Length == 0 && choiceCount != 0 && storedName.Length != 0
+            && !string.Equals(storedName, name, StringComparison.OrdinalIgnoreCase);
         bool choicePromptAlias = !allowLinkedProfile && type == 11 && lookup.Length == 0 && commandBinding == 0
             && choices.Length > 0 && storedName.Length != 0 && storedName == promptLabel;
         // The text command choice profile can display the descriptions in place of the underlying values.
@@ -74,7 +81,7 @@ internal static class CrystalParameterReader {
         bool displaysDescriptions = rootCommand && commandBinding == 2 && type == 11 && choices.Length > 0
             && nameOptions.SequenceEqual(new byte[] { 0, 0, 0, 0, 1, 0, 0, 0 });
         Require((string.Equals(storedName, name, allowLinkedProfile ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
-                || retainedPromptAlias || choicePromptAlias)
+                || retainedPromptAlias || retainedFooterAlias || choicePromptAlias)
             && (displaysDescriptions || nameOptions.All(value => value == 0)), "Parameter identity");
         var labeledChoices = new ReportParameterChoice[choices.Length];
         for (int i = 0; i < choices.Length; i++) {
@@ -92,7 +99,7 @@ internal static class CrystalParameterReader {
             6 => new ReportParameter(name, typeof(double), minimum: -float.MaxValue, maximum: float.MaxValue, choices: labeledChoices),
             9 => new ReportParameter(name, typeof(DateTime)),
             _ => new ReportParameter(name, typeof(string), maxLength: 65534, choices: labeledChoices)
-        });
+        }, retainedFooterAlias ? storedName : null);
     }
 
     private static object ReadChoice(CrystalRecordReader record, int type, int characterLimit, ref int remainingCharacters) {

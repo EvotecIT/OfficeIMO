@@ -5,34 +5,34 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Binds the measured Crystal string switch and integer suppression expressions to a typed parent row.</summary>
-internal static class CrystalDetailLinkExpression {
-    internal static ReportExpression ReadExchange(string name, string source, ReportDataset dataset, bool suppress) {
+/// <summary>Binds Crystal linked-row switch and suppression expressions to a typed parent row.</summary>
+internal static class CrystalLinkedRowExpression {
+    internal static ReportExpression ReadExchange(string name, string source, ReportDataset dataset, ReportBandKind band, bool suppress) {
         try {
             return Parse(name, source, field => dataset.FieldTypes is { } types && types.TryGetValue(field, out var type)
-                && type == typeof(int), suppress);
+                && (type == typeof(int) || (band == ReportBandKind.ReportFooter && suppress && type == typeof(double))), band, suppress);
         } catch (ReportException exception) when (exception.Code == "CRYSTAL_DATA_UNSUPPORTED") {
             throw ReportExchangeJson.Invalid(exception.Location, exception.Message);
         }
     }
 
-    internal static ReportExpression Parse(string name, string source, Func<string, bool> acceptsField, bool suppress) {
+    internal static ReportExpression Parse(string name, string source, Func<string, bool> acceptsField, ReportBandKind band, bool suppress) {
         var tokens = new CrystalFormulaTokens(source, name);
         var current = tokens.Read();
 
         string Take(TokenKind kind) {
-            if (current.Kind != kind) throw tokens.Unsupported(current.Offset, "The linked detail formula contains an unsupported expression.");
+            if (current.Kind != kind) throw tokens.Unsupported(current.Offset, "The linked row formula contains an unsupported expression.");
             string value = current.Text;
             current = tokens.Read();
             return value;
         }
         void Expect(TokenKind kind, string text) {
             if (!string.Equals(Take(kind), text, StringComparison.OrdinalIgnoreCase)) {
-                throw tokens.Unsupported(current.Offset, "The linked detail formula contains an unsupported expression.");
+                throw tokens.Unsupported(current.Offset, "The linked row formula contains an unsupported expression.");
             }
         }
         int ReadTest(string field) {
-            if (!acceptsField(field)) throw tokens.Unsupported(current.Offset, "The formula references an unbound integer field.");
+            if (!acceptsField(field)) throw tokens.Unsupported(current.Offset, "The formula references an unbound numeric field.");
             Expect(TokenKind.Symbol, "=");
             if (!int.TryParse(Take(TokenKind.Integer), NumberStyles.None, CultureInfo.InvariantCulture, out int value)) {
                 throw tokens.Unsupported(current.Offset, "The formula value exceeds the integer range.");
@@ -44,7 +44,11 @@ internal static class CrystalDetailLinkExpression {
             string field = Take(TokenKind.Field);
             int excluded = ReadTest(field);
             Take(TokenKind.End);
-            return new CrystalStaticExpression(source, scope => ReadField(scope, name, field) == excluded);
+            return new CrystalStaticExpression(source, scope => scope.CurrentRecordField(field) switch {
+                int integer => integer == excluded,
+                double number when band == ReportBandKind.ReportFooter && !double.IsNaN(number) && !double.IsInfinity(number) => number == excluded,
+                _ => throw new ReportException("CRYSTAL_SUBREPORT_LINK_VALUE", name, "The linked suppression requires a finite numeric value.")
+            });
         }
 
         Expect(TokenKind.Word, "Switch");

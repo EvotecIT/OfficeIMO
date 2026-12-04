@@ -24,7 +24,7 @@ internal static partial class ReportLinkedDataExchange {
     internal static ReportLinkedDataPlan Read(string document) => ReadWithExpressions(document, null);
 
     internal static ReportLinkedDataPlan ReadWithExpressions(string document,
-        Func<string, string, ReportDataset, bool, ReportExpression>? expressionReader) {
+        Func<string, string, ReportDataset, ReportBandKind, bool, ReportExpression>? expressionReader) {
         var value = ReportExchangeJson.Read(document, LinkedDataSchema);
         ReportDataset? parentDataset = value.TryGetProperty("parentDataset", out var parentData)
             ? ReadDataset(String(parentData, "name"), Property(parentData, "fields"))
@@ -44,8 +44,12 @@ internal static partial class ReportLinkedDataExchange {
             string childId = String(item, "child");
             if (!definitions.TryGetValue(childId, out var definition)) throw Invalid(childId, "The child definition is missing.");
             referencedChildren.Add(childId);
-            var band = String(item, "band") == "PageHeader" ? ReportBandKind.PageHeader : ReportBandKind.Detail;
-            if ((band == ReportBandKind.Detail) != (parentDataset is not null)) {
+            var band = String(item, "band") switch {
+                "PageHeader" => ReportBandKind.PageHeader,
+                "ReportFooter" => ReportBandKind.ReportFooter,
+                _ => ReportBandKind.Detail
+            };
+            if (band == ReportBandKind.PageHeader ? parentDataset is not null : parentDataset is null) {
                 throw Invalid(childId, "The invocation band does not match the parent dataset scope.");
             }
             var site = new ReportSubreportSite(band, String(item, "section"), Integer(item, "sectionOrdinal"),
@@ -59,11 +63,11 @@ internal static partial class ReportLinkedDataExchange {
                 if (!targetParameters.TryGetValue(target, out var childParameter) || !targets.Add(target)) {
                     throw Invalid(site.ObjectName, "A linked parameter has missing or conflicting references.");
                 }
-                links.Add(ReadLink(link, childParameter, parent, parentDataset, expressionReader));
+                links.Add(ReadLink(link, childParameter, parent, parentDataset, band, expressionReader));
             }
             if (targets.Count != targetParameters.Count) throw Invalid(site.ObjectName, "A child parameter has no link.");
             ReportExpression? suppress = item.TryGetProperty("suppressSource", out var condition)
-                ? ReadExpression(site.SectionName, condition.GetString(), parentDataset, expressionReader, suppress: true)
+                ? ReadExpression(site.SectionName, condition.GetString(), parentDataset, band, expressionReader, suppress: true)
                 : null;
             children.Add(new ReportLinkedChild(site, definition, links.AsReadOnly(), suppress));
         }
@@ -72,8 +76,8 @@ internal static partial class ReportLinkedDataExchange {
     }
 
     private static ReportSubreportLink ReadLink(JsonData link, ReportParameter target,
-        IReadOnlyDictionary<string, ReportParameter> parent, ReportDataset? parentDataset,
-        Func<string, string, ReportDataset, bool, ReportExpression>? expressionReader) {
+        IReadOnlyDictionary<string, ReportParameter> parent, ReportDataset? parentDataset, ReportBandKind band,
+        Func<string, string, ReportDataset, ReportBandKind, bool, ReportExpression>? expressionReader) {
         string sourceText = String(link, "sourceText");
         string language = String(link, "sourceLanguage");
         ReportException Conflict() => Invalid(target.Name, "A linked parameter has incompatible, missing or conflicting source references.");
@@ -85,6 +89,7 @@ internal static partial class ReportLinkedDataExchange {
                 || link.TryGetProperty("formulaName", out _)) throw Conflict();
             return new ReportSubreportLink(source, target.Name, language, sourceText);
         }
+        if (band != ReportBandKind.Detail) throw Conflict();
         if (link.TryGetProperty("parentField", out var field)) {
             string source = field.GetString();
             if (sourceText != source || parentDataset?.FieldTypes is not { } types || !types.TryGetValue(source, out var type)
@@ -95,13 +100,13 @@ internal static partial class ReportLinkedDataExchange {
         string name = String(link, "formulaName");
         if (sourceText != "@" + name || target.ValueType != typeof(string)) throw Conflict();
         return new ReportSubreportLink(name, target.Name, language, sourceText, ReportLinkValueKind.Formula,
-            ReadExpression(name, String(link, "formulaSource"), parentDataset, expressionReader, suppress: false));
+            ReadExpression(name, String(link, "formulaSource"), parentDataset, band, expressionReader, suppress: false));
     }
 
-    private static ReportExpression ReadExpression(string name, string source, ReportDataset? dataset,
-        Func<string, string, ReportDataset, bool, ReportExpression>? expressionReader, bool suppress) {
-        if (dataset is null || expressionReader is null) throw Invalid(name, "A linked detail formula requires its producer expression reader.");
-        return expressionReader(name, source, dataset, suppress);
+    private static ReportExpression ReadExpression(string name, string source, ReportDataset? dataset, ReportBandKind band,
+        Func<string, string, ReportDataset, ReportBandKind, bool, ReportExpression>? expressionReader, bool suppress) {
+        if (dataset is null || expressionReader is null) throw Invalid(name, "A linked row formula requires its producer expression reader.");
+        return expressionReader(name, source, dataset, band, suppress);
     }
 
     private static JsonData WriteDefinition(ReportLinkedChildDefinition definition) =>
@@ -205,6 +210,7 @@ internal static partial class ReportLinkedDataExchange {
 
     private static string TypeName(Type type) => type == typeof(string) ? "string"
         : type == typeof(double) ? "number"
+        : type == typeof(short) ? "int16"
         : type == typeof(int) ? "int32"
         : type == typeof(decimal) ? "currency"
         : type == typeof(System.DateTime) ? "dateTime"
@@ -212,6 +218,7 @@ internal static partial class ReportLinkedDataExchange {
 
     private static Type ReadType(string name) => name switch {
         "string" => typeof(string), "number" => typeof(double), "int32" => typeof(int),
+        "int16" => typeof(short),
         "currency" => typeof(decimal), "dateTime" => typeof(System.DateTime),
         _ => throw Invalid("Type", "The report value type is unsupported.")
     };
