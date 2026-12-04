@@ -16,7 +16,8 @@ internal enum CrystalReportFeature {
     BoxObject,
     PictureObject,
     SubreportObject,
-    CrossTabObject
+    CrossTabObject,
+    PrinterSettings
 }
 
 /// <summary>Distinct source and decoded-definition identities, authored features, and compilation results.</summary>
@@ -43,6 +44,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
             }
 
             CrystalReportFeature? feature = (schema, tag) switch {
+                (0x0700, 0x0005) => CrystalReportFeature.PrinterSettings,
                 (0x0700, 0x0073) => CrystalReportFeature.DatabaseField,
                 (0x0701, 0x007a) => CrystalReportFeature.Parameter,
                 (0x0700, 0x0077) => CrystalReportFeature.FormulaSlot,

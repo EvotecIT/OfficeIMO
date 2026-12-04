@@ -264,11 +264,12 @@ internal sealed partial class CrystalLayoutReader {
                 Require(detail.Name == field.Name, "Conflicting qualified field name");
                 return (new CrystalStaticExpression(field.Name, detail.Name), detail.Type, null);
             case 1:
-                Require(bandType == 0x0095 && field.Index < _computedFields.Count, "Unresolved calculated field");
-                var calculation = _computedFields[field.Index];
-                Require(field.Name == "@" + calculation.Name && calculation.Expression is not null,
-                    "Unqualified or empty calculated field");
-                return (calculation.Expression!, calculation.Type, null);
+                if (!_computedFields.TryGetValue(field.Index, out var calculation) ||
+                    field.Name != "@" + calculation.Name || calculation.Expression is not { } expression ||
+                    (bandType != 0x0095 && expression.Definition is not ReportExpressionDefinition.Literal)) {
+                    throw Unsupported("Unqualified calculated field or scope.");
+                }
+                return (expression, calculation.Type, null);
             case 2:
                 Require(_sums.TryGetValue(field.Index, out var sum) && bandType != 0x0095, "Unresolved summary scope");
                 var summary = _fields.Single(item => item.Name == sum!.Field);

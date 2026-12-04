@@ -10,7 +10,7 @@ internal sealed partial class CrystalLayoutReader {
     private readonly IReadOnlyList<CrystalDatabaseField> _fields;
     private readonly ReportDataset _dataset;
     private readonly IReadOnlyList<ReportParameter> _parameters;
-    private readonly IReadOnlyList<CrystalComputedField> _computedFields;
+    private readonly IReadOnlyDictionary<int, CrystalComputedField> _computedFields;
     private readonly IReadOnlyDictionary<int, CrystalPrintCondition> _printConditions;
     private readonly IReadOnlyDictionary<int, ReportRecordSum> _sums;
     private readonly IReadOnlyList<CrystalCrossTabBinding> _crossTabs;
@@ -62,6 +62,8 @@ internal sealed partial class CrystalLayoutReader {
                 throw Unsupported($"Unsupported definition schema for record {tag:x4}.");
             }
             switch (tag) {
+                case 0x0005:
+                    throw Unsupported("Device-specific printer layout is outside the supported native report profile.");
                 case 0x0066: // PageSetup
                     Require(value.ReadNarrow() == 0 && value.ReadNarrow() is 0 or 4 && value.ReadNarrow() == 0,
                         "Special page setup");

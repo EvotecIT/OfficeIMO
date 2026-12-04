@@ -1,0 +1,124 @@
+using System.Data;
+using System.Globalization;
+using System.Text;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed class CrystalReportProgramTests {
+    private const string GroupField = "Accounts.Region";
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PrinterSettingsPreserveGroupingAndInterleavedTextFormulaOrdinals(bool formName) {
+        var compiled = Compile(Definition(PrinterSettings(formName: formName)));
+        Assert.Equal(new[] { 0, 2 }, compiled.ComputedFields.Keys.OrderBy(ordinal => ordinal));
+        Assert.Equal("Regional register", Assert.IsType<ReportExpressionDefinition.Literal>(
+            compiled.ComputedFields[0].Expression!.Definition).Text);
+        Assert.Equal("Account's \"name\"", Assert.IsType<ReportExpressionDefinition.Literal>(
+            compiled.ComputedFields[2].Expression!.Definition).Text);
+
+        using var rows = new DataTable();
+        rows.Columns.Add(GroupField, typeof(string));
+        rows.Rows.Add("West");
+        rows.Rows.Add("East");
+        rows.Rows.Add("West");
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        var evaluated = compiled.Dataset.Execution!.Evaluate(rows, scope, default);
+        using var selected = evaluated.Table;
+        Assert.Equal(new[] { "East", "West" }, evaluated.Groups.Select(group => group.Key));
+        Assert.Equal(new[] { 1, 2 }, evaluated.Groups.Select(group => group.Rows.Count));
+    }
+
+    [Fact]
+    public void GroupDirectionMustBindToItsActualFormulaOrdinal() {
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(PrinterSettings(), orderOrdinal: 0)));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("Conditional group order", error.Message);
+    }
+
+    [Theory]
+    [InlineData(0x20, false, "Printer settings fields")]
+    [InlineData(int.MinValue, false, "Printer settings fields")]
+    [InlineData(0, true, "Printer settings boundary")]
+    public void UnknownOrMalformedPrinterRecordsDoNotAdvanceToReportExecution(int unknownField, bool malformedBoundary, string message) {
+        byte[] printer = PrinterSettings(extraField: unknownField, closingPayload: malformedBoundary ? [0] : null);
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(printer)));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains(message, error.Message);
+    }
+
+    [Fact]
+    public void ThePrinterFormNameLimitAppliesBeforeConsumingTheReportTextBudget() {
+        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = 16 };
+        var input = Definition(PrinterSettings(formName: true, formLabel: new string('A', 32)));
+        var error = Assert.Throws<ReportException>(() => Compile(input, limits));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("Printer form name", error.Message);
+    }
+
+    [Fact]
+    public void TextFormulaRejectsAdditionalExpressions() {
+        var error = Assert.Throws<ReportException>(() => Compile(Definition(PrinterSettings(), text: "\"Literal\" + \"Suffix\"")));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Contains("Constant text formula", error.Message);
+    }
+
+    private static CrystalCompiledDefinition Compile(byte[] definition, OfficeLegacyImportLimits? limits = null) {
+        limits ??= new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(definition, limits, default);
+        return CrystalReportProgram.Read(definition, fields, 0, limits, default);
+    }
+
+    private static byte[] Definition(byte[] printer, int orderOrdinal = 1, string text = "'Account''s \"name\"'") => [
+        .. printer,
+        .. Record(0x016d, new byte[32]),
+        .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Region"), [(byte)CrystalSavedFieldType.String]))),
+        .. TextFormula("Title", "\"Regional register\"", "Regional register".Length),
+        .. Formula("Group #1 Order", 5, "if IsNull ({" + GroupField + "})\r\nthen 2\r\nelse 2",
+            [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8], Reference(GroupField, 0, 0), [0, 0, 1, .. new byte[16]]),
+        .. TextFormula("Caption", text, "Account's \"name\"".Length),
+        .. Formula("Record Selection", 1), .. Formula("Group Selection", 2),
+        .. Group(orderOrdinal), .. Record(0x00e6),
+        .. Record(0x0079, Record(0x0071, [0, 0, 0, 1, 0, 11], Word(12), Dword(1), [0, 0, 0], Word(24)),
+            Word(0), [0, 0, 0, 0, 1, 0]),
+        .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
+            [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),
+        .. Formula("Saved Data Selection", 23)
+    ];
+
+    private static byte[] PrinterSettings(bool formName = false, int extraField = 0, byte[]? closingPayload = null, string formLabel = "Letter") {
+        byte[] device = formName
+            ? [.. Dword(0x10003 | extraField), .. Word(2), .. Word(1), .. Name(formLabel)]
+            : [.. Dword(0x0403 | extraField), .. Word(1), .. Word(9), .. Word(300)];
+        return [.. Record(0x0005, Word(1)), .. Record(0x0007, device), .. Record(0x0006, closingPayload ?? [])];
+    }
+
+    private static byte[] Group(int orderOrdinal) {
+        byte[] unset = Reference(string.Empty, 0, 0xffff);
+        return Record(0x00e5, Reference(GroupField, 0, 0), new byte[3], Name("Other"), Word(0), Word(1), Name("Other"),
+            Reference("Group #1 Name", 4, 0), Reference("@Group #1 Order", 1, orderOrdinal),
+            Word(0xffff), new byte[10], unset, Word(0), unset, unset, new byte[13], unset, Word(0), unset, new byte[13]);
+    }
+
+    private static byte[] TextFormula(string name, string expression, int length) =>
+        Formula(name, 0, expression, [11, .. Word(length + 1), .. Dword(1), 0, .. Dword(2 * (length + 1))]);
+
+    private static byte[] Formula(string name, byte kind, string expression = "", byte[]? type = null,
+        byte[]? dependency = null, byte[]? flags = null) =>
+        Record(0x0077, Record(0x0076,
+            Record(0x0071, Name(name), type ?? [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
+            Word(dependency is null ? 0 : 1), dependency ?? [], Name(expression), [kind], flags ?? new byte[19]), new byte[4]);
+
+    private static byte[] Record(ushort tag, params byte[][] payload) {
+        byte[] content = payload.SelectMany(part => part).ToArray();
+        return [(byte)(0xa0 | tag >> 8), (byte)tag, 7, 0, .. Word(content.Length), .. content];
+    }
+
+    private static byte[] Reference(string name, byte pool, int ordinal) => [.. Name(name), pool, .. Word(ordinal)];
+    private static byte[] Name(string value) => [.. Dword(value.Length + 1), .. Encoding.ASCII.GetBytes(value), 0];
+    private static byte[] Word(int value) => [(byte)(value >> 8), (byte)value];
+    private static byte[] Dword(int value) => [.. Word(value >> 16), .. Word(value)];
+}

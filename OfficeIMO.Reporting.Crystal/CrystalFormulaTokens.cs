@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Tokenizes the supported Crystal syntax while keeping comments and field delimiters out of execution.</summary>
@@ -28,14 +30,14 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             while (_position < source.Length && source[_position] is >= '0' and <= '9') _position++;
             return FromSource(TokenKind.Integer, start);
         }
-        if (ch is '{' or '"' or '\'') {
-            char end = ch == '{' ? '}' : ch;
-            int finish = source.IndexOf(end, _position);
-            if (finish < 0) throw Unsupported(start, "A field reference or string literal is incomplete.");
+        if (ch is '"' or '\'') return ReadStringLiteral(ch, start);
+        if (ch == '{') {
+            int finish = source.IndexOf('}', _position);
+            if (finish < 0) throw Unsupported(start, "A field reference is incomplete.");
             if (finish - _position > MaxLiteralCharacters) throw Unsupported(start, "The operand exceeds the Crystal length limit.");
             string value = source.Substring(_position, finish - _position);
             _position = finish + 1;
-            return new Token(ch == '{' ? TokenKind.Field : TokenKind.String, value, start);
+            return new Token(TokenKind.Field, value, start);
         }
         if (ch == ':' && _position < source.Length && source[_position] == '=') {
             _position++;
@@ -49,6 +51,30 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
 
     internal ReportException Unsupported(int offset, string message) =>
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
+
+    private Token ReadStringLiteral(char delimiter, int start) {
+        StringBuilder? value = null;
+        int segmentStart = _position;
+        while (_position < source.Length) {
+            char character = source[_position++];
+            if (character is '\r' or '\n') throw Unsupported(start, "A string literal crosses a line break.");
+            if (character != delimiter) continue;
+            bool doubled = _position < source.Length && source[_position] == delimiter;
+            int segmentLength = _position - segmentStart - (doubled ? 0 : 1);
+            if ((value?.Length ?? 0) + segmentLength > MaxLiteralCharacters) {
+                throw Unsupported(start, "The operand exceeds the Crystal length limit.");
+            }
+            if (!doubled) {
+                string text = value is null ? source.Substring(segmentStart, segmentLength)
+                    : value.Append(source, segmentStart, segmentLength).ToString();
+                return new Token(TokenKind.String, text, start);
+            }
+            value ??= new StringBuilder();
+            value.Append(source, segmentStart, segmentLength);
+            segmentStart = ++_position;
+        }
+        throw Unsupported(start, "A string literal is incomplete.");
+    }
 
     private Token FromSource(TokenKind kind, int start) => new(kind, source.Substring(start, _position - start), start);
 

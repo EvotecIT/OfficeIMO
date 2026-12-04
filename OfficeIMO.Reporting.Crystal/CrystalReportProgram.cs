@@ -16,10 +16,11 @@ internal sealed partial class CrystalReportProgram {
     private readonly List<ReportRecordSum> _sums = new();
     private readonly List<ReportRunningSum> _runningSums = new();
     private readonly HashSet<string> _runningSumNames = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<string> _orderGuards = new();
+    private (string Field, int Ordinal)? _orderGuard;
+    private int _groupOrderOrdinal;
     private readonly List<ReportParameter> _parameters = new();
     private readonly HashSet<string> _parameterNames = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<CrystalComputedField> _computedFields = new();
+    private readonly Dictionary<int, CrystalComputedField> _computedFields = new();
     private readonly HashSet<string> _computedNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<int> _formulaSlots = new();
     private readonly Dictionary<int, CrystalPrintCondition> _printConditions = new();
@@ -51,6 +52,7 @@ internal sealed partial class CrystalReportProgram {
         var records = new CrystalRecordReader(definition);
         bool reportOptions = false;
         bool promptOptions = false;
+        bool printerSettings = false;
         bool groupName = false;
         int summaryOrdinal = 0;
         while (records.Remaining != 0) {
@@ -60,6 +62,11 @@ internal sealed partial class CrystalReportProgram {
             Require(schema == Schema || (schema == 0x0701 && tag is 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a),
                 $"Definition schema for record {tag:x4}");
             switch (tag) {
+                case 0x0005:
+                    Require(!printerSettings, "Duplicate printer settings");
+                    ReadPrinterSettings(record, records);
+                    printerSettings = true;
+                    break;
                 case 0x00e5:
                     Require(_group is null, "Multiple groups");
                     _group = ReadGroup(record);
@@ -124,8 +131,8 @@ internal sealed partial class CrystalReportProgram {
             && _formulaSlots.Contains(23), "Missing report options or selection records");
         Require((_parameters.Count != 0) == (_promptStreamLength != 0), "Unmatched report parameter declarations");
         Require(groupName == (_group is not null), "Unmatched group name metadata");
-        Require(_group is null ? _orderGuards.Count == 0 && !_sums.Any(sum => sum.InGroup)
-            : _orderGuards.Count == 1 && _orderGuards[0] == _group.Field, "Conditional group order or unresolved summary scope");
+        Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
+            : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection);
@@ -145,7 +152,9 @@ internal sealed partial class CrystalReportProgram {
         ReadString(record);
         var name = ReadReference(record);
         Require(name == ("Group #1 Name", 4, 0), "Nonstandard group name reference");
-        Require(ReadReference(record) == ("@Group #1 Order", 1, 0), "Unqualified group direction reference");
+        var (orderName, orderPool, orderOrdinal) = ReadReference(record);
+        Require(orderName == "@Group #1 Order" && orderPool == 1, "Unqualified group direction reference");
+        _groupOrderOrdinal = orderOrdinal;
         ReadGroupOptions(record);
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
@@ -188,7 +197,7 @@ internal sealed partial class CrystalReportProgram {
         }
         source = source.Trim();
         if (kind == 0) {
-            ReadCalculatedField(name, originalSource, source, references, reference, metadata, formula, wrapper);
+            ReadCalculatedField(ordinal, name, originalSource, source, references, reference, metadata, formula, wrapper);
             return;
         }
         string expectedName = kind switch {
@@ -228,7 +237,7 @@ internal sealed partial class CrystalReportProgram {
                 Require(!_crossTabOrder.ContainsKey(name), "Duplicate cross-tab order formula");
                 _crossTabOrder.Add(name, (field, ordinal));
             } else {
-                _orderGuards.Add(field.Name);
+                _orderGuard = (field.Name, ordinal);
             }
             return;
         }
@@ -301,14 +310,26 @@ internal sealed partial class CrystalReportProgram {
     private static bool SelectionMatches(string source, string expression) =>
         Regex.IsMatch(source, @"\A" + expression + @"\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-    private void ReadCalculatedField(string name, string originalSource, string source, int references,
+    private void ReadCalculatedField(int ordinal, string name, string originalSource, string source, int references,
         (string Name, int Pool, int Index) reference, CrystalRecordReader metadata,
         CrystalRecordReader formula, CrystalRecordReader wrapper) {
         Require(name.Length != 0 && _computedNames.Add(name) && wrapper.Matches([0, 0, 0, 0]), "Calculated field binding");
         if (references == 0 && originalSource.Length == 0) {
             Require(metadata.Matches([11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254])
                 && formula.Matches(new byte[19]), "Empty calculated field attributes");
-            _computedFields.Add(new CrystalComputedField(name, CrystalSavedFieldType.String, null));
+            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, null));
+            return;
+        }
+        if (references == 0) {
+            var tokens = new CrystalFormulaTokens(originalSource, name);
+            var literal = tokens.Read();
+            Require(literal.Kind == CrystalFormulaTokens.TokenKind.String && tokens.Read().Kind == CrystalFormulaTokens.TokenKind.End,
+                "Constant text formula");
+            int storedCharacters = literal.Text.Length + 1; // The declared capacity includes the terminator.
+            Require(metadata.ReadNarrow() == 11 && metadata.ReadUInt16() == storedCharacters && metadata.ReadInt32() == 1
+                && metadata.ReadNarrow() == 0 && metadata.ReadInt32() == 2 * storedCharacters && metadata.Remaining == 0
+                && formula.Matches(new byte[19]), "Constant text formula attributes");
+            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.String, new CrystalStaticExpression(literal.Text)));
             return;
         }
 
@@ -319,17 +340,17 @@ internal sealed partial class CrystalReportProgram {
             Require(formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
                 "Local number formula attributes");
             var compiled = CrystalLocalNumberFormula.Compile(name, originalSource, field.Name);
-            _computedFields.Add(new CrystalComputedField(name, CrystalSavedFieldType.Number, compiled));
+            _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.Number, compiled));
             return;
         }
 
         Require(field.Type == CrystalSavedFieldType.Number
             && formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
             "Calculated number formula attributes");
-        ReadCalculatedNumber(name, source, field);
+        ReadCalculatedNumber(ordinal, name, source, field);
     }
 
-    private void ReadCalculatedNumber(string name, string source, CrystalDatabaseField field) {
+    private void ReadCalculatedNumber(int ordinal, string name, string source, CrystalDatabaseField field) {
         const string number = @"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)";
         var terms = Regex.Match(source, @"\A" + Regex.Escape("{" + field.Name + "}")
             + $@"\s*\*\s*({number})\s*/\s*({number})\z", RegexOptions.CultureInvariant);
@@ -347,7 +368,7 @@ internal sealed partial class CrystalReportProgram {
             }
             return result;
         }, definition: new ReportExpressionDefinition.ScaledNumber(field.Name, multiplier, divisor));
-        _computedFields.Add(new CrystalComputedField(name, CrystalSavedFieldType.Number, expression));
+        _computedFields.Add(ordinal, new CrystalComputedField(name, CrystalSavedFieldType.Number, expression));
     }
 
     private void ReadSummary(CrystalRecordReader wrapper, int ordinal) {
