@@ -28,6 +28,16 @@ internal sealed partial class ReportExcelTextLayout {
         _token = token;
     }
 
+    internal PlacedReportText PrepareCellText(PlacedReportText text, string location) {
+        if (text.WrappedText is not { } wrapped ||
+            wrapped == text.Value.Replace("\r\n", "\n").Replace('\r', '\n')) return text;
+        if (_policy == OfficeConversionLossPolicy.Block) {
+            throw ReportExcelExtensions.LayoutError(location, "The worksheet cell needs explicit line breaks to keep its prepared wrapping.");
+        }
+        Approximation("REPORT_XLSX_TEXT_WRAP", location, "The cell value includes explicit line breaks to preserve the prepared text wrapping.");
+        return text with { Value = wrapped };
+    }
+
     internal (double FontSize, bool Wrap, string? Family) FitCell(PlacedReportText text, string location, ref long remainingWork) {
         string? family = text.Appearance.FontFamily;
         if (text.Value.Length == 0) return (text.FontSize, false, family);

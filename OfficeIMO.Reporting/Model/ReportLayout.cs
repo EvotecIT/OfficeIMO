@@ -51,6 +51,7 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal string ReadingValue => ReadingTextIsMasked ? string.Empty : DependsOnPage ? FlowValue ?? string.Empty : Value;
     internal bool IsFlowVisible => ReadingValue.Length != 0 || (!DependsOnPage && FlowLabel is { Length: > 0 });
     internal object? ScalarValue { get; init; }
+    internal string? WrappedText { get; init; }
     internal bool ScalarDisplaySuppressed { get; init; }
     internal string? ScalarFormat { get; init; }
     internal CultureInfo? NumberCulture { get; init; }

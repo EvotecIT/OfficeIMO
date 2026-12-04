@@ -70,7 +70,7 @@ public sealed partial class CrystalReportProgramTests {
         ];
         byte[] embedded = [
             .. Record(0x00a5, NativeTextGeometry(2200, 250), new byte[8], Word(1), Dword(0), Word(0)),
-            .. NativeTextProperties(true, unset, left: 1400, top: 0),
+            .. NativeTextProperties(true, unset, left: 1400, top: 0, grows: !grouped),
             .. Record(0x00c0, new byte[12], [1], Word(0), Word(2), [0], Dword(65536), [0]),
             .. Record(0x00c2, Name("Page "), Dword(0)), .. NativeTextFont(), .. Record(0x00c3),
             .. Record(0x00c4, page, new byte[11], [17, 3]), .. NativeTextFont(), .. formats, .. Record(0x00c5),

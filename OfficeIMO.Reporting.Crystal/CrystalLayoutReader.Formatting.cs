@@ -11,7 +11,8 @@ internal sealed partial class CrystalLayoutReader {
         ReadObjectFormat(records, out canGrow, out _, false, expectedTail, conditionCount, allowZeroExtension);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
-        bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false) {
+        bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false,
+        bool validateGrowthOptions = false) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
@@ -24,6 +25,9 @@ internal sealed partial class CrystalLayoutReader {
         canGrow = grow == 1;
         Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
+        if (canGrow && validateGrowthOptions) {
+            Require(format.Matches([0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]), "Growing text object options");
+        }
         Require(expectedTail is null || (format.Consume(expectedTail)
             && (format.Remaining == 0 || (allowZeroExtension && format.Matches([0, 0])))), "Extended object formatting");
         var condition = supportsVisibility ? ReadPrintProperty(wrapper, CrystalPrintProperty.ObjectVisibility) : null;

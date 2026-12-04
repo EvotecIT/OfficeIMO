@@ -50,7 +50,7 @@ public static partial class OfficeTextLayoutEngine {
             : output;
     }
 
-    private static IReadOnlyList<OfficeTextLine> WrapLines(
+    internal static IReadOnlyList<OfficeTextLine> WrapLines(
         string? text,
         double fontSize,
         double maxWidth,

@@ -4,7 +4,7 @@ namespace OfficeIMO.Reporting.Model;
 
 internal enum ReportTextAlignment { Left, Right, NumericRight, Center }
 
-internal sealed class ReportTextItem : ReportItem {
+internal sealed partial class ReportTextItem : ReportItem {
     private readonly IReadOnlyList<ReportExpression> _runs;
     private readonly double _fontSize;
     private readonly ReportTextAlignment _alignment;
@@ -54,13 +54,14 @@ internal sealed class ReportTextItem : ReportItem {
     internal CultureInfo? NumberCulture { get; init; }
     internal bool GregorianDate { get; init; }
     internal bool SuppressZeroDisplay { get; init; }
+    internal bool Grows { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
     internal bool HasTextConditions => _conditions is not null;
     internal ReportTextConditions? TextConditions => _conditions;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
-    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || GregorianDate || SuppressZeroDisplay || _decoration != default
+    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || GregorianDate || SuppressZeroDisplay || Grows || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
         || CurrencyHighlights is not null || _clipOverflow;
 
@@ -109,18 +110,22 @@ internal sealed class ReportTextItem : ReportItem {
             }
         }
         string value = string.Concat(pieces);
+        var (height, wrappedText) = Grows ? MeasureGrowingText(value, scope, cancellationToken) : (Rectangle.Height, null);
         if (Rectangle.Left + Rectangle.Width + appearance.ShadowOffset > availableWidth + 0.001) {
             throw new ReportException("REPORT_WIDTH_OVERFLOW", "Textbox", "A textbox exceeds the report or cell width.");
         }
-        if (Rectangle.Height + appearance.ShadowOffset > availableBandHeight + .001) {
-            throw new ReportException("REPORT_BAND_OVERFLOW", "Textbox", "A textbox shadow exceeds the available band height.");
+        double paintedHeight = height + appearance.ShadowOffset;
+        if (paintedHeight > availableBandHeight + .001) {
+            throw new ReportException("REPORT_BAND_OVERFLOW", "Textbox", Grows
+                ? "A growing textbox exceeds the available band height."
+                : "A textbox shadow exceeds the available band height.");
         }
         if (appearance.Frame && (Rectangle.Width <= 1 || Rectangle.Height <= 1)) {
             throw new ReportException("REPORT_BORDER_BOUNDS", "Textbox", "The textbox is too small to contain its border.");
         }
 
-        var rectangle = Rectangle with { Top = 0 };
-        yield return new ReportBand(Rectangle.Height,
+        var rectangle = Rectangle with { Top = 0, Height = height };
+        yield return new ReportBand(Grows ? paintedHeight : height,
             new[] { new PlacedReportText(rectangle, value, _fontSize, alignment, _bold, _decoration, _isFieldHeading) {
                 Appearance = appearance,
                 RepeatOnHorizontalPages = RepeatOnHorizontalPages,
@@ -130,6 +135,7 @@ internal sealed class ReportTextItem : ReportItem {
                     ? string.Concat(pieces.Take(_flowRunCount)) : null,
                 FlowLabel = scope.CaptureFlow ? _flowLabel : null,
                 ScalarValue = scalarValue,
+                WrappedText = wrappedText,
                 ScalarDisplaySuppressed = scalarDisplaySuppressed,
                 ScalarFormat = _runs.Count == 1 ? _numberFormat : null,
                 NumberCulture = _runs.Count == 1 ? NumberCulture : null

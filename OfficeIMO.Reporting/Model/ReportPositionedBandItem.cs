@@ -2,7 +2,7 @@ using System.Data;
 
 namespace OfficeIMO.Reporting.Model;
 
-/// <summary>Measures a fixed-height band of positioned items, optionally once per detail row.</summary>
+/// <summary>Measures a band of positioned items, optionally once per detail row.</summary>
 internal sealed class ReportPositionedBandItem : ReportItem {
     private readonly IReadOnlyList<ReportItem> _items;
     private readonly string? _detailDataset;
@@ -11,6 +11,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     private readonly ReportExpression? _suppress;
     private readonly bool _suppressedByDefault;
     private readonly string? _lastRecordDataset;
+    private readonly bool _hasGrowingText;
 
     internal ReportPositionedBandItem(ReportRectangle rectangle, IReadOnlyList<ReportItem> items,
         string? detailDataset = null, bool suppressIfBlank = false, int? anchorId = null,
@@ -22,6 +23,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         _suppress = suppress;
         _suppressedByDefault = suppressedByDefault;
         _lastRecordDataset = lastRecordDataset;
+        _hasGrowingText = items.Any(item => item is ReportTextItem { Grows: true });
     }
 
     internal ReportPositionedBandItem AtDesignTop(double top, string? lastRecordDataset = null) =>
@@ -35,7 +37,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal bool RestartPageNumberAfter { get; init; }
     internal int? BackgroundRgb { get; init; }
     internal ReportExpression? Background { get; init; }
-    internal bool CanReserveHeight => _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;
+    internal bool CanReserveHeight => !_hasGrowingText && _detailDataset is null && !_suppressIfBlank && _suppress?.DependsOnPage != true;
     internal bool HasSectionSuppression => _suppress is not null || _suppressedByDefault;
     internal bool UsesLastRecord => _lastRecordDataset is not null;
     internal IReadOnlyList<ReportItem> Items => _items;
@@ -68,8 +70,12 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         }
         scope.SpendWork(_items.Count);
         var items = new List<PlacedReportItem>();
+        double height = Rectangle.Height;
         foreach (var item in _items) {
-            foreach (var band in item.Measure(scope, width, Rectangle.Height - item.Rectangle.Top, token)) {
+            bool grows = item is ReportTextItem { Grows: true };
+            double itemHeightLimit = (grows ? availableBandHeight : Rectangle.Height) - item.Rectangle.Top;
+            foreach (var band in item.Measure(scope, width, itemHeightLimit, token)) {
+                if (grows) height = Math.Max(height, item.Rectangle.Top + band.Height);
                 foreach (var placed in band.Items) {
                     items.Add(placed with { Rectangle = placed.Rectangle with { Top = placed.Rectangle.Top + item.Rectangle.Top } });
                 }
@@ -83,12 +89,12 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         int? rgb = Background?.Evaluate(scope, token) as int? ?? BackgroundRgb;
         if (rgb is >= 0) {
             scope.SpendWork(1);
-            items.Insert(0, new PlacedReportFilledBox(new ReportRectangle(0, 0, width, Rectangle.Height), rgb.Value, 0) {
+            items.Insert(0, new PlacedReportFilledBox(new ReportRectangle(0, 0, width, height), rgb.Value, 0) {
                 IsSectionBackground = true
             });
         }
-        var anchors = AnchorAt(0) is { } anchor ? new[] { anchor } : null;
-        return new ReportBand(Rectangle.Height, items, PageBreakBefore, anchors) {
+        var anchors = _anchorId is int id ? new[] { new ReportBandAnchor(id, 0, height) } : null;
+        return new ReportBand(height, items, PageBreakBefore, anchors) {
             RestartPageNumberAfter = RestartPageNumberAfter
         };
     }

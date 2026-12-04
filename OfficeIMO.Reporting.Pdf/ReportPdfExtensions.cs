@@ -88,24 +88,25 @@ public static partial class ReportPdfExtensions {
                             string? authoredFamily = item.Appearance.FontFamily;
                             bool useNamedFont = options.HasNamedFontFamily(authoredFamily);
                             bool useSubstituteMetrics = page.UseStandardFontMetrics && !useNamedFont;
+                            string positionedText = item.WrappedText ?? item.Value;
                             OfficeFontStyle fontStyle = (item.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
                                 | (item.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
                             var namedPaint = useNamedFont && measureNamedPaint is not null
-                                ? measureNamedPaint(item.Value, item.FontSize, authoredFamily, fontStyle)
+                                ? measureNamedPaint(positionedText, item.FontSize, authoredFamily, fontStyle)
                                 : default;
                             double textLeftInset = 0D;
                             if (item.Alignment == ReportTextAlignment.Left) {
                                 if (useNamedFont) {
                                     textLeftInset = GetLeftInset(-namedPaint.Left, bounds.Width);
                                 } else if (useSubstituteMetrics) {
-                                    textLeftInset = GetLeftInset(PdfWriter.GetStandardTextLeftInset(item.Value, FontFace(item),
+                                    textLeftInset = GetLeftInset(PdfWriter.GetStandardTextLeftInset(positionedText, FontFace(item),
                                         item.FontSize), bounds.Width);
                                 }
                             }
                             string text = item.ClipOverflow && !useNamedFont && !useSubstituteMetrics
-                                ? FixedFieldText(item.Value, bounds.Width - textLeftInset - .02,
+                                ? FixedFieldText(positionedText, bounds.Width - textLeftInset - .02,
                                     value => PdfWriter.GetStandardTextAdvance(value, FontFace(item), item.FontSize))
-                                : item.Value;
+                                : positionedText;
                             if (text.Length == 0) {
                                 continue;
                             }

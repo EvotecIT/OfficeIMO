@@ -18,7 +18,8 @@ internal sealed partial class CrystalLayoutReader {
         var (width, height) = ReadObjectSize(geometry);
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
-        int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true);
+        int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true,
+            validateGrowthOptions: tag == 0x009f);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -78,11 +79,11 @@ internal sealed partial class CrystalLayoutReader {
             }
             records.ReadRecord(0x00a6, Schema);
         } else {
-            Require(!canGrow, "Growing field object");
             Require(source.TryReadFieldObjectReference(_limits.MaxTextCharacters, ref _remainingCharacters, out var field,
                 out int highlightCount),
                 "Conflicting field references or unsupported field overrides");
             var (expression, fieldType, explicitFormat) = ResolvePrintField(field, bandType);
+            Require(!canGrow || (fieldType == CrystalSavedFieldType.String && !expression.DependsOnPage), "Growing field object");
             if (bandType == 0x0095) flowLabel = field.Name;
             font = ReadFont(records, conditionalField: true);
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
@@ -90,7 +91,7 @@ internal sealed partial class CrystalLayoutReader {
             formatting = ReadFieldFormats(records, fieldType, explicitFormat, isPageNumber: field is ("Page Number", 3, 17));
             Require(!formatting.SuppressZero || !expression.DependsOnPage, "Numeric zero layout on a page counter");
             expressions.Add(formatting.RequiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
-            clipOverflow = field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
+            clipOverflow = !canGrow && field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
                 && alignment == ReportTextAlignment.Left && height < 2 * font.Size;
             if (fieldType is CrystalSavedFieldType.Int32 or CrystalSavedFieldType.Number or CrystalSavedFieldType.Currency
                 && alignmentCode == 0) {
@@ -112,7 +113,8 @@ internal sealed partial class CrystalLayoutReader {
             conditions: conditions) {
                 NumberCulture = formatting.Culture,
                 GregorianDate = formatting.GregorianDate,
-                SuppressZeroDisplay = formatting.SuppressZero
+                SuppressZeroDisplay = formatting.SuppressZero,
+                Grows = tag == 0x009f && canGrow
             };
     }
 

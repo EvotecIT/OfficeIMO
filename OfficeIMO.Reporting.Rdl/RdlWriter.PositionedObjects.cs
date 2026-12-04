@@ -37,6 +37,10 @@ internal sealed partial class RdlWriter {
 
     private XElement WritePositionedText(ReportTextItem text, ReportRectangle rectangle, PositionedBinding binding, PositionedScope scope) {
         string name = AnonymousName("Textbox");
+        if (text.Grows) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_GROWING_TEXT", name,
+                "Growing Crystal text has no qualified RDL translation that preserves fixed within-section positions.");
+        }
         if (!(text.FontSize >= 1 && text.FontSize <= 200) || text.Runs.Count == 0) {
             throw new ReportException("RDL_EXPORT_TEXTBOX", name, "The Crystal textbox size or content is outside the RDL range.");
         }
