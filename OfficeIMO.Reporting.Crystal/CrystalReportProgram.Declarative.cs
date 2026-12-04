@@ -256,8 +256,8 @@ internal sealed partial class CrystalReportProgram {
                 return operand;
             }, pending.UsesCurrentDate);
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
-            Require(expression.DependsOnPage == pending.UsesPrintPhase && (!expression.DependsOnPage || !expression.RequiresDetailRows),
-                "Declarative formula print scope");
+            // Placement binds any required record scope for a print-time expression.
+            Require(expression.DependsOnPage == pending.UsesPrintPhase, "Declarative formula print scope");
             active.Remove(ordinal);
             var bound = new CrystalComputedField(pending.Name, pending.Type, expression);
             _computedFields.Add(ordinal, bound);

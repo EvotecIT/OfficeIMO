@@ -232,7 +232,11 @@ public sealed partial class CrystalReportProgramTests {
             .. Calculated("First numeric choice", "Switch({Items.Label} = 'A', 1.5, True, {@Price})", CrystalSavedFieldType.Number,
                 true, true, [Reference("Items.Label", 0, 1), Reference("@Price", 1, 2)]),
             .. Calculated("Optional text", "If {Items.Label} = 'A' Then 'Optional'", CrystalSavedFieldType.String,
-                false, true, [Reference("Items.Label", 0, 1)])
+                false, true, [Reference("Items.Label", 0, 1)]),
+            .. Calculated("Optional switch text", "Switch({Items.Label} = 'A', 'Selected', {Items.Label} = 'B', 'Second')",
+                CrystalSavedFieldType.String, false, true, [Reference("Items.Label", 0, 1)]),
+            .. Calculated("Optional switch number", "Switch({Items.Code} >= .25, {Items.Code})", CrystalSavedFieldType.Number,
+                false, true, [Reference("Items.Code", 0, 0)])
         ];
         var compiled = Compile(DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Number), promptLength: 16);
         using var rows = new DataTable();
@@ -252,6 +256,13 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Null(Evaluate(9, DBNull.Value, "A"));
         Assert.Equal(string.Empty, Evaluate(10, 0d, "Other"));
         Assert.Null(Evaluate(10, 0d, DBNull.Value));
+        Assert.Equal("Selected", Evaluate(11, 0d, "A"));
+        Assert.Equal("Second", Evaluate(11, 0d, "B"));
+        Assert.Equal(string.Empty, Evaluate(11, 0d, "Other"));
+        Assert.Null(Evaluate(11, 0d, DBNull.Value));
+        Assert.Equal(.25d, Evaluate(12, .25d, "Other"));
+        Assert.Equal(0d, Evaluate(12, .249d, "Other"));
+        Assert.Null(Evaluate(12, DBNull.Value, "Other"));
 
         object? Evaluate(int slot, object code, object label) => compiled.ComputedFields[slot].Expression!
             .Evaluate(scope.Child(null, [rows.Rows.Add(code, label)]), default);

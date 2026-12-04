@@ -137,7 +137,7 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             var test = ReadCondition(depth + 1);
             Expect(TokenKind.Word, "Then");
             var positive = ReadValue(depth + 1);
-            var negative = Take(TokenKind.Word, "Else") ? ReadValue(depth + 1) : DefaultIfResult(positive.Type);
+            var negative = Take(TokenKind.Word, "Else") ? ReadValue(depth + 1) : DefaultConditionalResult(positive.Type);
             Require(positive.Type == negative.Type, "The conditional branches have different types.");
             return new Operand(positive.Type, test.RequiresDetailRows || positive.RequiresDetailRows || negative.RequiresDetailRows,
                 (scope, token) => test.Evaluate(scope, token) switch {
@@ -148,10 +148,10 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
                 test.PageUsage | positive.PageUsage | negative.PageUsage, IsInteger: positive.IsInteger && negative.IsInteger);
         }
 
-        private Operand DefaultIfResult(CrystalSavedFieldType type) => type switch {
+        private Operand DefaultConditionalResult(CrystalSavedFieldType type) => type switch {
             CrystalSavedFieldType.Number => IntegerConstant(0),
             CrystalSavedFieldType.String => Constant(type, string.Empty),
-            _ => throw _tokens.Unsupported(_current.Offset, "This conditional result type requires an explicit Else clause.")
+            _ => throw _tokens.Unsupported(_current.Offset, "This conditional result type requires an explicit default value.")
         };
 
         private Operand ReadIntegerText() {
@@ -183,15 +183,24 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private Operand ReadSwitch(int depth) {
             Expect(TokenKind.Symbol, "(");
             var cases = new List<(Condition Test, Operand Value)>();
-            while (!Take(TokenKind.Word, "True")) {
-                var test = ReadCondition(depth + 1);
+            Operand fallback;
+            while (true) {
+                bool unconditional = Take(TokenKind.Word, "True");
+                var test = unconditional ? null : ReadCondition(depth + 1);
                 Expect(TokenKind.Symbol, ",");
-                cases.Add((test, ReadValue(depth + 1)));
+                var value = ReadValue(depth + 1);
+                if (test is null) {
+                    Expect(TokenKind.Symbol, ")");
+                    fallback = value;
+                    break;
+                }
+                cases.Add((test, value));
+                if (Take(TokenKind.Symbol, ")")) {
+                    fallback = DefaultConditionalResult(value.Type);
+                    break;
+                }
                 Expect(TokenKind.Symbol, ",");
             }
-            Expect(TokenKind.Symbol, ",");
-            var fallback = ReadValue(depth + 1);
-            Expect(TokenKind.Symbol, ")");
             Require(cases.All(item => item.Value.Type == fallback.Type), "Switch results have different types.");
             return new Operand(fallback.Type, fallback.RequiresDetailRows || cases.Any(item => item.Test.RequiresDetailRows || item.Value.RequiresDetailRows),
                 Evaluate, 1 + cases.Aggregate(fallback.Depth, (current, item) => Math.Max(current, Math.Max(item.Test.Depth, item.Value.Depth))),

@@ -75,7 +75,8 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] RecordScopedPageLayout(string headerName = "@Page", int headerIndex = 9,
-        string footerName = "@Last label", byte footerPool = 1, int footerIndex = 10, bool numericFurniture = false) {
+        string footerName = "@Last label", byte footerPool = 1, int footerIndex = 10, bool numericFurniture = false,
+        bool includeReportHeader = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false) => Record(0x00ff,
@@ -109,7 +110,8 @@ public sealed partial class CrystalReportProgramTests {
         return [
             .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
             .. Record(0x018e, Dword(9000), Dword(2100), Unset(4), Word(1)),
-            .. Record(0x0082), .. Record(0x009b, [2], Word(0)), .. Area(2),
+            .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
+            .. (includeReportHeader ? Area(2, 0x008d, 400, Text(headerName, 1, headerIndex, numericFurniture)) : Area(2)),
             .. Area(2, 0x008f, 400, Text(footerName, footerPool, footerIndex, numericFurniture)), .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
             .. Area(1, 0x0091, 400, Text(headerName, 1, headerIndex, numericFurniture), conditional: !numericFurniture),
