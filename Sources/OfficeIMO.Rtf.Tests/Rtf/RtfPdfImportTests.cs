@@ -19,10 +19,10 @@ public class RtfPdfImportTests {
         RtfDocument document = LoadSemanticPdf(pdf).ToRtf();
         RtfRun red = document.Paragraphs
             .SelectMany(paragraph => paragraph.Runs)
-            .First(run => run.Text.Contains("Bold red", StringComparison.Ordinal));
+            .First(run => run.Text.IndexOf("Bold red", StringComparison.Ordinal) >= 0);
         RtfRun blue = document.Paragraphs
             .SelectMany(paragraph => paragraph.Runs)
-            .First(run => run.Text.Contains("italic blue", StringComparison.Ordinal));
+            .First(run => run.Text.IndexOf("italic blue", StringComparison.Ordinal) >= 0);
 
         Assert.True(red.Bold);
         Assert.Equal(14D, red.FontSize);
@@ -58,8 +58,8 @@ public class RtfPdfImportTests {
         RtfParagraph listItem = Assert.Single(document.Paragraphs);
         Assert.Equal("Bold red italic blue", listItem.ToPlainText());
         Assert.Equal(RtfListKind.Bullet, listItem.ListKind);
-        RtfRun red = listItem.Runs.First(run => run.Text.Contains("Bold red", StringComparison.Ordinal));
-        RtfRun blue = listItem.Runs.First(run => run.Text.Contains("italic blue", StringComparison.Ordinal));
+        RtfRun red = listItem.Runs.First(run => run.Text.IndexOf("Bold red", StringComparison.Ordinal) >= 0);
+        RtfRun blue = listItem.Runs.First(run => run.Text.IndexOf("italic blue", StringComparison.Ordinal) >= 0);
         Assert.True(red.Bold);
         Assert.True(blue.Italic);
         Assert.NotNull(red.ForegroundColorIndex);
@@ -84,7 +84,7 @@ public class RtfPdfImportTests {
         Assert.Equal(0, heading.OutlineLevel);
         Assert.True(heading.Runs[0].Bold);
 
-        Assert.Contains(document.Paragraphs, paragraph => paragraph.ToPlainText().Contains("semantic paragraph", StringComparison.Ordinal));
+        Assert.Contains(document.Paragraphs, paragraph => paragraph.ToPlainText().IndexOf("semantic paragraph", StringComparison.Ordinal) >= 0);
 
         RtfParagraph bullet = Assert.Single(document.Paragraphs, paragraph => paragraph.ToPlainText() == "First bullet");
         Assert.Equal(RtfListKind.Bullet, bullet.ListKind);

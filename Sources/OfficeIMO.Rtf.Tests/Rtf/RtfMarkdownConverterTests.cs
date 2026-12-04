@@ -116,7 +116,7 @@ public class RtfMarkdownConverterTests {
         RtfConversionResult<RtfDocument> result = MarkdownDocument.Parse("![Logo](logo.png)").ConvertToRtfWithEvidence(options);
         RtfDocument document = result.Value;
 
-        Assert.Contains(document.Paragraphs, paragraph => paragraph.ToPlainText().Contains("[Image: Logo]", StringComparison.Ordinal));
+        Assert.Contains(document.Paragraphs, paragraph => paragraph.ToPlainText().IndexOf("[Image: Logo]", StringComparison.Ordinal) >= 0);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "MDRTF003");
     }
 
@@ -457,7 +457,7 @@ public class RtfMarkdownConverterTests {
             Assert.Equal(RtfListKind.None, paragraph.ListKind);
             Assert.Null(paragraph.OutlineLevel);
         });
-        Assert.Contains(roundTrip.Paragraphs, paragraph => paragraph.ToPlainText().Contains("Term: Definition", StringComparison.Ordinal));
+        Assert.Contains(roundTrip.Paragraphs, paragraph => paragraph.ToPlainText().IndexOf("Term: Definition", StringComparison.Ordinal) >= 0);
     }
 
     [Fact]
@@ -672,7 +672,7 @@ public class RtfMarkdownConverterTests {
         Assert.Single(table.Rows);
         Assert.False(table.Rows[0].RepeatHeader);
         Assert.Equal("Only row", table.Rows[0].Cells[0].Paragraphs[0].ToPlainText());
-        Assert.DoesNotContain(document.Paragraphs, paragraph => paragraph.ToPlainText().Contains("OfficeIMO:RTF", StringComparison.Ordinal));
+        Assert.DoesNotContain(document.Paragraphs, paragraph => paragraph.ToPlainText().IndexOf("OfficeIMO:RTF", StringComparison.Ordinal) >= 0);
     }
 
     [Fact]
@@ -740,9 +740,9 @@ public class RtfMarkdownConverterTests {
         Assert.Equal(2, list.Items.Count);
         Assert.Equal("Lead", ExtractPlainText(list.Items[0].Content));
         Assert.Equal("Next", ExtractPlainText(list.Items[1].Content));
-        Assert.Contains(list.Items[0].AdditionalParagraphs, paragraph => ExtractPlainText(paragraph).Contains("Quoted", StringComparison.Ordinal));
-        Assert.Contains(list.Items[0].AdditionalParagraphs, paragraph => ExtractPlainText(paragraph).Contains("code", StringComparison.Ordinal));
-        Assert.Contains(list.Items[0].AdditionalParagraphs, paragraph => ExtractPlainText(paragraph).Contains("| A | B |", StringComparison.Ordinal));
+        Assert.Contains(list.Items[0].AdditionalParagraphs, paragraph => ExtractPlainText(paragraph).IndexOf("Quoted", StringComparison.Ordinal) >= 0);
+        Assert.Contains(list.Items[0].AdditionalParagraphs, paragraph => ExtractPlainText(paragraph).IndexOf("code", StringComparison.Ordinal) >= 0);
+        Assert.Contains(list.Items[0].AdditionalParagraphs, paragraph => ExtractPlainText(paragraph).IndexOf("| A | B |", StringComparison.Ordinal) >= 0);
         Assert.DoesNotContain(parsed.Blocks.Skip(1), block => block is QuoteBlock || block is TableBlock || block is CodeBlock);
     }
 
@@ -863,7 +863,7 @@ public class RtfMarkdownConverterTests {
         Assert.Contains("Hidden", result.Value, StringComparison.Ordinal);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RTFMD021" &&
             diagnostic.Action == RtfConversionAction.Flattened &&
-            diagnostic.Feature != null && diagnostic.Feature.Contains("hidden-visibility", StringComparison.Ordinal));
+            diagnostic.Feature != null && diagnostic.Feature.IndexOf("hidden-visibility", StringComparison.Ordinal) >= 0);
         Assert.True(result.HasLoss);
     }
 

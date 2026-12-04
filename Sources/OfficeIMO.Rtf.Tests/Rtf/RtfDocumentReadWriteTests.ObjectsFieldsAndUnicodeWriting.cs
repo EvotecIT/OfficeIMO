@@ -74,7 +74,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
         Assert.Equal("Visible Hidden shown", paragraph.ToPlainText());
         Assert.Contains(paragraph.Runs, run => run.Text == "Hidden" && run.Hidden);
-        Assert.Contains(paragraph.Runs, run => run.Text.Contains("shown", StringComparison.Ordinal) && !run.Hidden);
+        Assert.Contains(paragraph.Runs, run => run.Text.IndexOf("shown", StringComparison.Ordinal) >= 0 && !run.Hidden);
     }
 
     [Fact]

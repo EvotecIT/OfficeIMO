@@ -12,7 +12,7 @@ public sealed class RtfThemeApplicationTests {
     public void ExplicitThemeRestylesParsedContentWithoutReplacingItsSemanticsOrGeometry() {
         byte[] picture = OfficePngWriter.EncodeRgba(1, 1, new byte[] { 255, 0, 0, 255 });
         using RtfDocument document = RtfDocument.ParseResult(Source.Replace("PICTURE", BitConverter.ToString(picture).Replace("-", string.Empty))).Document;
-        RtfParagraph body = Assert.Single(document.Paragraphs, paragraph => paragraph.ToPlainText().Contains("PLAIN", StringComparison.Ordinal));
+        RtfParagraph body = Assert.Single(document.Paragraphs, paragraph => paragraph.ToPlainText().IndexOf("PLAIN", StringComparison.Ordinal) >= 0);
         RtfRun plain = Run(document, "PLAIN");
         RtfRun code = Run(document, "CODE");
         RtfRun symbol = Run(document, "SYMBOL");
@@ -31,7 +31,7 @@ public sealed class RtfThemeApplicationTests {
         Assert.Equal(9D, document.ResolveRunFormatting(body, plain).FontSize);
         string original = document.ToRtf();
         using (RtfDocument faithful = RtfDocument.ParseResult(original).Document)
-            Assert.Equal(9D, faithful.ResolveRunFormatting(faithful.Paragraphs.Single(paragraph => paragraph.ToPlainText().Contains("PLAIN", StringComparison.Ordinal)), Run(faithful, "PLAIN")).FontSize);
+            Assert.Equal(9D, faithful.ResolveRunFormatting(faithful.Paragraphs.Single(paragraph => paragraph.ToPlainText().IndexOf("PLAIN", StringComparison.Ordinal) >= 0), Run(faithful, "PLAIN")).FontSize);
 
         OfficeTheme theme = CustomTheme();
         Assert.Same(document, document.ApplyTheme(theme));
@@ -142,7 +142,7 @@ public sealed class RtfThemeApplicationTests {
     }
 
     private static RtfRun Run(RtfDocument document, string marker) => Assert.Single(document.Paragraphs.SelectMany(paragraph => paragraph.Runs),
-        run => run.Text.Contains(marker, StringComparison.Ordinal));
+        run => run.Text.IndexOf(marker, StringComparison.Ordinal) >= 0);
     private static string Font(RtfDocument document, RtfRun run) => document.Fonts.Single(font => font.Id == run.FontId).Name;
     private static void AssertPaint(PdfPigDocument pdf, string marker, double size, string font) {
         var word = Assert.Single(pdf.GetPages().SelectMany(page => page.GetWords()), word => word.Text == marker);
