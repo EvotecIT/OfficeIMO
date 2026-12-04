@@ -1,0 +1,135 @@
+using System.Data;
+using System.Globalization;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Html;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Theory]
+    [InlineData("en-US", "12/4/2026")]
+    [InlineData("fr-FR", "04/12/2026")]
+    public void CrystalReportHeaderPrintDateUsesTheRunShortDateFormat(string cultureName, string expected) {
+        var (definition, fields) = ReadReportHeaderItem(ShortPrintDateField());
+        using var rows = HeaderRows(fields);
+        var options = new ReportRunOptions { Culture = new CultureInfo(cultureName, useUserOverride: false), Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        options.Parameters.Set("FromDate", new DateTime(2026, 12, 4));
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
+        Assert.Equal("REPORT_PRINT_DATE_MISSING", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
+        options.PrintDate = new DateTimeOffset(2026, 12, 4, 17, 18, 19, TimeSpan.Zero);
+        var result = plan.Prepare(options).Run();
+        var date = Assert.Single(result.Pages.SelectMany(p => p.Items).OfType<PlacedReportText>(),
+            item => item.ScalarValue is DateTime);
+        Assert.Equal(new DateTime(2026, 12, 4, 17, 18, 19), date.ScalarValue);
+        Assert.Equal(expected, date.Value);
+        Assert.Contains(expected, FlowText(result));
+    }
+
+    [Fact]
+    public void CrystalReportHeaderPrintDateRejectsUnqualifiedTimeDisplay() {
+        var error = Assert.Throws<ReportException>(() => ReadReportHeaderItem(ShortPrintDateField(order: 2)));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", error.Code);
+        Assert.Contains("Combined date and time", error.Message);
+    }
+
+    [Fact]
+    public void CrystalReportHeaderLiteralVisibilityUsesTheParameterCondition() {
+        var (definition, fields) = ReadReportHeaderItem(ConditionallyHiddenLiteral());
+        using var rows = HeaderRows(fields);
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var plan = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml);
+        options.Parameters.Set("FromDate", new DateTime(1753, 1, 1));
+        var hidden = plan.Prepare(options);
+        options.Parameters.Set("FromDate", new DateTime(2026, 12, 4));
+        var shown = plan.Prepare(options);
+        var hiddenResult = hidden.Run();
+        var shownResult = shown.Run();
+        Assert.DoesNotContain(FlowText(hiddenResult), text => text == ":");
+        Assert.Contains(":", FlowText(shownResult));
+        Assert.Equal(hiddenResult.PageCount, shownResult.PageCount);
+        var hiddenPage = Assert.Single(hiddenResult.Pages).Items.OfType<PlacedReportText>().ToArray();
+        var shownPage = Assert.Single(shownResult.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(hiddenPage.Select(text => text.Rectangle), shownPage.Where(text => text.Value != ":").Select(text => text.Rectangle));
+        Assert.DoesNotContain(hiddenPage, text => text.Value == ":");
+        Assert.Equal(new ReportRectangle(80, 11, 10, 12), Assert.Single(shownPage, text => text.Value == ":").Rectangle);
+    }
+
+    private static string[] FlowText(ReportResult result) {
+        using var html = new MemoryStream();
+        result.SaveAsFlowHtml(html);
+        html.Position = 0;
+        return XDocument.Load(html).Root!.Element("body")!.Descendants().Where(element => !element.HasElements)
+            .Select(element => element.Value).ToArray();
+    }
+
+    private static DataTable HeaderRows(IReadOnlyList<CrystalDatabaseField> fields) {
+        var rows = new DataTable();
+        foreach (var field in fields) rows.Columns.Add(field.Name, field.ClrType);
+        rows.Rows.Add(1, "First row");
+        return rows;
+    }
+
+    private static (ReportDefinition Definition, IReadOnlyList<CrystalDatabaseField> Fields) ReadReportHeaderItem(byte[] item) {
+        byte[] formulas = [
+            .. PrintCondition("Object_Visibility", 22, "{?FromDate} = Date(1753,01,01)", [Reference("?FromDate", 5, 1)]),
+            .. Calculated("Unused", "'End of this report!'", CrystalSavedFieldType.String, false, false, []),
+            .. Calculated("Page", "'Account transaction'", CrystalSavedFieldType.String, false, false, []),
+            .. Calculated("Last label", "'End of this report!'", CrystalSavedFieldType.String, false, false, [])
+        ];
+        byte[] layout = RecordScopedPageLayout(includeReportHeader: true, reportHeaderExtra: item, conditionalPageHeader: false);
+        byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: DateParameter("FromDate", 1),
+            codeType: CrystalSavedFieldType.Int32), .. layout];
+        var limits = new OfficeLegacyImportLimits();
+        var fields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var program = CrystalReportProgram.Read(source, fields, 16, limits, default);
+        return (CrystalLayoutReader.Read(layout, fields, program, null!, 200, limits, default), fields);
+    }
+
+    private static byte[] ShortPrintDateField(byte order = 0) {
+        var unset = Reference(string.Empty, 0, 0xffff);
+        return [
+            .. Record(0x009f, HeaderTextGeometry(1200, 240), Reference("Print Date", 3, 0), new byte[6], Word(0), [3]),
+            .. HeaderTextProperties(visible: true, unset),
+            .. HeaderTextFont(),
+            .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
+            .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef),
+            .. Record(0x00f3, Record(0x00f2, [1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
+                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), HeaderUnsetReferences(15)),
+            .. Record(0x00f7), .. Record(0x00f5, Record(0x00f4, [order, 0, 0, 0, 3, 32, 32, 0]), HeaderUnsetReferences(2)),
+            .. Record(0x00fb), .. Record(0x00eb), .. Record(0x00a0)
+        ];
+    }
+
+    private static byte[] ConditionallyHiddenLiteral() => [
+        .. Record(0x00a5, HeaderTextGeometry(200, 240), new byte[8], Word(1), Dword(0), Word(0)),
+        .. HeaderTextProperties(visible: false, Reference("@Object_Visibility", 1, 7)),
+        .. Record(0x00c0, new byte[12], [2], Word(0), Word(1), [0], Dword(65536)),
+        .. Record(0x00c2, Name(":"), Dword(0)), .. HeaderTextFont(), .. Record(0x00c3),
+        .. Record(0x00c1), .. Record(0x00a6)
+    ];
+
+    private static byte[] HeaderTextGeometry(int width, int height) =>
+        Record(0x009e, Dword(width), Dword(height), new byte[8], Name(string.Empty), Dword(-1),
+            Record(0x0151), Record(0x0165), Name(string.Empty));
+
+    private static byte[] HeaderTextProperties(bool visible, byte[] condition) => [
+        .. Record(0x00be, Word(1400), Word(20)),
+        .. Record(0x00fd, Record(0x00fc, Word(visible ? 1 : 0), [0, 6], Word(1), new byte[4], Name(string.Empty),
+            Name(string.Empty), Word(0), Name(string.Empty)), condition, HeaderUnsetReferences(13)),
+        .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
+            [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), HeaderUnsetReferences(11))
+    ];
+
+    private static byte[] HeaderTextFont() => [
+        .. Record(0x0101, Record(0x0100, Dword(0)), HeaderUnsetReferences(6)),
+        .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
+        .. Record(0x0102)
+    ];
+
+    private static byte[] HeaderUnsetReferences(int count) =>
+        Enumerable.Range(0, count).SelectMany(_ => Reference(string.Empty, 0, 0xffff)).ToArray();
+}

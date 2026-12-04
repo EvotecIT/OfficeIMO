@@ -11,11 +11,11 @@ internal sealed partial class CrystalLayoutReader {
         ReadObjectFormat(records, out canGrow, out _, false, expectedTail, conditionCount, allowZeroExtension);
 
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
-        bool conditionalField, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false) {
+        bool supportsVisibility, byte[]? expectedTail = null, int conditionCount = 14, bool allowZeroExtension = false) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
         int visible = format.ReadUInt16();
-        Require(visible == 1 || (conditionalField && visible == 0), "Suppressed object");
+        Require(visible == 1 || (supportsVisibility && visible == 0), "Suppressed object");
         int alignment = format.ReadNarrow();
         Require(alignment is >= 0 and <= 3 && format.ReadNarrow() == 6, "Object alignment");
         Require(format.ReadUInt16() == 1 && format.ReadUInt16() == 0, "Object sizing options");
@@ -26,9 +26,9 @@ internal sealed partial class CrystalLayoutReader {
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
         Require(expectedTail is null || (format.Consume(expectedTail)
             && (format.Remaining == 0 || (allowZeroExtension && format.Matches([0, 0])))), "Extended object formatting");
-        var condition = conditionalField ? ReadPrintProperty(wrapper, CrystalPrintProperty.ObjectVisibility) : null;
+        var condition = supportsVisibility ? ReadPrintProperty(wrapper, CrystalPrintProperty.ObjectVisibility) : null;
         visibility = new ObjectVisibility(visible == 0, condition);
-        ReadUnsetReferences(wrapper, conditionalField ? conditionCount - 1 : conditionCount);
+        ReadUnsetReferences(wrapper, supportsVisibility ? conditionCount - 1 : conditionCount);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
         return alignment;
     }
@@ -155,11 +155,13 @@ internal sealed partial class CrystalLayoutReader {
         }
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
+        bool shortPrintDate = false;
         if (type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime) {
             var format = date.ReadRecord(0x00f2, Schema);
             Require(format.Remaining == 37, "Unqualified date style width");
             int style = format.ReadNarrow();
-            bool shortStyle = style == 1 && explicitFormat is null;
+            bool shortStyle = style == 1 && explicitFormat is null or "d";
+            shortPrintDate = shortStyle && explicitFormat == "d";
             Require(shortStyle
                 ? format.Matches([1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
                     0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
@@ -174,8 +176,9 @@ internal sealed partial class CrystalLayoutReader {
         }
         records.ReadRecord(0x00f7, Schema);
         var dateTime = records.ReadRecord(0x00f5, Schema);
-        if (type == CrystalSavedFieldType.Date || (type == CrystalSavedFieldType.DateTime && explicitFormat is null)) {
-            byte order = type == CrystalSavedFieldType.Date ? (byte)0 : (byte)2;
+        if (type == CrystalSavedFieldType.Date || shortPrintDate ||
+            (type == CrystalSavedFieldType.DateTime && explicitFormat is null)) {
+            byte order = type == CrystalSavedFieldType.Date || shortPrintDate ? (byte)0 : (byte)2;
             Require(dateTime.ReadRecord(0x00f4, Schema).Matches([order, 0, 0, 0, 3, 32, 32, 0]), "Combined date and time");
             ReadUnsetReferences(dateTime, 2);
             Require(dateTime.Remaining == 0, "Additional date or time options");

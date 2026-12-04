@@ -19,7 +19,7 @@ internal sealed partial class CrystalLayoutReader {
         var (width, height) = ReadObjectSize(geometry);
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
-        int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, conditionalField: tag == 0x009f);
+        int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, supportsVisibility: true);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -34,6 +34,7 @@ internal sealed partial class CrystalLayoutReader {
         ReportCurrencyHighlights? highlights = null;
         ReportTextConditions? conditions = null;
         if (tag == 0x00a5) {
+            conditions = BindTextConditions(visibility, null, CrystalSavedFieldType.String, bandType);
             source.Skip(8);
             Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
             Require(source.ReadInt32() == 0, "Text object options");
