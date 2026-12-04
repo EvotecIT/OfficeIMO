@@ -30,8 +30,8 @@ internal static class MixedOrientationReport {
             { "Maple", "Ownership and escalation demonstrated", "Full export pending pilot", "Restore exercise supplied", "Confirm exit assistance" }
         };
         var table = document.AddTable(4, 5, WordTableStyle.TableGrid);
-        table.SetWidthPercentage(100);
-        table.SetColumnWidthsPercentage(12, 24, 22, 22, 20);
+        table.WidthPercentage(100);
+        table.ColumnWidthsPercentage(12, 24, 22, 22, 20);
         for (int row = 0; row < 4; row++) for (int column = 0; column < 5; column++) {
             var cell = table.Rows[row].Cells[column];
             cell.Paragraphs[0].Text = rows[row, column];

@@ -501,8 +501,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-designbriefrecommendationspowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/DesignBriefRecommendationsPowerPoint.cs.txt",
-      "bytes": 6071,
-      "sha256": "34d9bfc3fca9c17c40b046c44db0c5a41812d5c2d44f9cfb2e2e217bd53b46a8",
+      "bytes": 6030,
+      "sha256": "d0f2ff64369beedd8dd47d5e9089094e8fcb976ce0105248bdb41bb7f0145ea5",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -533,8 +533,8 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/RealWorldWorkflowShowcase.cs.txt",
-      "bytes": 18100,
-      "sha256": "58e49fd578b5c2df335e7fb0764416f45f2a310845e7fc741557ce21fa5c0ce6",
+      "bytes": 18073,
+      "sha256": "fae26512396732a63e6f27a6565cca5d4786751cfc00b4779c16c65edd719c62",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -557,8 +557,8 @@
     {
       "id": "source-officeimo-tool-commands-reader-readercommand-cs",
       "path": "/downloads/showcase/source/OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs.txt",
-      "bytes": 8741,
-      "sha256": "7d9821b66dc2b574b37db57c384b65eddbba8a79b72d874ae3df4f953ce89dbe",
+      "bytes": 11329,
+      "sha256": "433123aca1525f445fadd716356a403ccd34dc50fe8d3bdd18fa97b6bc39244f",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -845,8 +845,8 @@
     {
       "id": "source-officeimo-examples-word-comparedocuments-comparedocuments-reports-cs",
       "path": "/downloads/showcase/source/Word/CompareDocuments/CompareDocuments.Reports.cs.txt",
-      "bytes": 8334,
-      "sha256": "38ba702a6cc60b99a5fef7bff26d3782b73b20df15a207785ea1bd595fface1b",
+      "bytes": 7901,
+      "sha256": "27694021e8712e32556c93ff541f03ac3698e7652f4c4b9d0be4f60bdeaabd4d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1077,8 +1077,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-themeandlayoutpowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/ThemeAndLayoutPowerPoint.cs.txt",
-      "bytes": 8593,
-      "sha256": "c301139dea5ea9504b02c51f20d0f00318173353c2024f37f5ca2f89ced363fb",
+      "bytes": 8508,
+      "sha256": "de1ee2eb04834020f026b36e50d018975fd1c997abf10c12118a297eba7b308d",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1285,8 +1285,8 @@
     {
       "id": "word-project-charter-source",
       "path": "/downloads/showcase/workflows/word-project-charter/ProjectCharter.cs.txt",
-      "bytes": 4077,
-      "sha256": "11ce27fe41258f293f4c78d523676b948d83576e613bf86753c58219c6aedd21",
+      "bytes": 4071,
+      "sha256": "405b35864e4f497e678f8c05f0003d87d0623d977123f02ba584451774450176",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1317,8 +1317,8 @@
     {
       "id": "word-meeting-minutes-source",
       "path": "/downloads/showcase/workflows/word-meeting-minutes/MeetingMinutes.cs.txt",
-      "bytes": 3975,
-      "sha256": "73f3f39847adf39fe444cb5c4160a97c50a42cce13d038dc2878d691076d2f6a",
+      "bytes": 3969,
+      "sha256": "57282f43f92d778a41e3107a329ed8b2faf942fef0fea027ecba082fc56e71f9",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1349,8 +1349,8 @@
     {
       "id": "word-onboarding-checklist-source",
       "path": "/downloads/showcase/workflows/word-onboarding-checklist/OnboardingChecklist.cs.txt",
-      "bytes": 4147,
-      "sha256": "429fef791ce547f74ff33dadc5784c5162dc2f505519f24528b1f0934ab3c4e6",
+      "bytes": 4141,
+      "sha256": "9262add42701452963356ed3ede07a2dcb95afbe83a1de56ef3466ff8fd31ca4",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1381,8 +1381,8 @@
     {
       "id": "word-policy-brief-source",
       "path": "/downloads/showcase/workflows/word-policy-brief/PolicyBrief.cs.txt",
-      "bytes": 4552,
-      "sha256": "41a25037e747e05dddc4b5254ebd030c4d7e3a4e04dfa05ae2e09086c1410978",
+      "bytes": 4546,
+      "sha256": "bb1fbc9b380805609bca441ebd5023ef1dfab7b8e3268f837301b936ed20a866",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -1413,8 +1413,8 @@
     {
       "id": "word-decision-record-source",
       "path": "/downloads/showcase/workflows/word-decision-record/WordDecisionRecord.cs.txt",
-      "bytes": 4085,
-      "sha256": "f0a5adfebbea9272af5322b2494994a6a427eb1bdc2582a444f64bea658c4101",
+      "bytes": 4079,
+      "sha256": "45dc688ad577b75852cbd1c89ed391ef9945a273765ebce99503cba0250ca019",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2029,8 +2029,8 @@
     {
       "id": "word-mixed-orientation-report-source",
       "path": "/downloads/showcase/workflows/word-mixed-orientation-report/MixedOrientationReport.cs.txt",
-      "bytes": 3586,
-      "sha256": "54dab3ccfdaffec228938b2dede5715fd052bfb5defea422e1e7cbdb95e47ffd",
+      "bytes": 3580,
+      "sha256": "ca67dda3eb7f28fcc471fe297324f928d9e541d35145f9b143b96efc5edcb184",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2765,8 +2765,8 @@
     {
       "id": "word-business-case-source",
       "path": "/downloads/showcase/workflows/word-business-case/BusinessCase.cs.txt",
-      "bytes": 4419,
-      "sha256": "f562d59319d1639151bb50f3e40f992faf3315ef6498bbce2e983d1770679077",
+      "bytes": 4413,
+      "sha256": "1b06916bc887e1e42d4b6582c3ed088307f3114e48bb8ec0a65d5d669f68b477",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2797,8 +2797,8 @@
     {
       "id": "word-renewal-proposal-source",
       "path": "/downloads/showcase/workflows/word-renewal-proposal/RenewalProposal.cs.txt",
-      "bytes": 4365,
-      "sha256": "a22f84f192886aff8a19c60fe0f973aded7e583efe6fc94eccbc4b897acefa9c",
+      "bytes": 4359,
+      "sha256": "f84e929e46dfc64b5a1a7cfd121cf0be2a7cfa4c7a3c10a701d141a568fec880",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2829,8 +2829,8 @@
     {
       "id": "word-post-incident-review-source",
       "path": "/downloads/showcase/workflows/word-post-incident-review/PostIncidentReview.cs.txt",
-      "bytes": 4514,
-      "sha256": "2fcdc602f38b4e662175a5e192ace2f13e29777764a71a8d81a9e36917ce3b8f",
+      "bytes": 4508,
+      "sha256": "59dff0f792f48799a7ac720fd662c6ffa77b6886cfab846af207ef90df2cee67",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2861,8 +2861,8 @@
     {
       "id": "word-statement-of-work-source",
       "path": "/downloads/showcase/workflows/word-statement-of-work/StatementOfWork.cs.txt",
-      "bytes": 4414,
-      "sha256": "aaffc84b65ae5eb313979dccef4c6d52ef9172542966954b2d9b935add0c2526",
+      "bytes": 4408,
+      "sha256": "45b35a89cffae3e74e8eb4d901c0d57fde67731e250b7d8e9cc528f849bfd549",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -5211,7 +5211,7 @@
       "receiptSha256": "eacd778c8a1e6fbfd5fbcefb2433adb906772db3badaff2f70e8cfcfb5333f5f",
       "previewReview": {
         "state": "reviewed",
-        "reviewedUtc": "2026-12-04T13:11:23.5280960Z",
+        "reviewedUtc": "2026-12-04T13:11:23.528096Z",
         "artifacts": [
           {
             "path": "/downloads/showcase/pswriteoffice/patch-compliance-report-page1.png",
@@ -7014,7 +7014,7 @@
       "receiptSha256": "393eb590cb5424ad721d2d65441682e6f238e639a38a96f3ecb1e8caae508225",
       "previewReview": {
         "state": "reviewed",
-        "reviewedUtc": "2026-12-04T13:11:23.5475180Z",
+        "reviewedUtc": "2026-12-04T13:11:23.547518Z",
         "artifacts": [
           {
             "path": "/downloads/showcase/pswriteoffice/project-delivery-pack-page1.png",
@@ -8825,7 +8825,7 @@
       "receiptSha256": "a24723ec8a05bd2916df6ef539cc2eb5a4c06764c77ae8cd372ba2017664d7bd",
       "previewReview": {
         "state": "reviewed",
-        "reviewedUtc": "2026-12-04T13:11:23.5619380Z",
+        "reviewedUtc": "2026-12-04T13:11:23.561938Z",
         "artifacts": [
           {
             "path": "/downloads/showcase/pswriteoffice/budget-forecast-review-page1.png",

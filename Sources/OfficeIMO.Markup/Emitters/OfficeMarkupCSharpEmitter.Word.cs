@@ -15,7 +15,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
     private static void EmitWordBlock(OfficeMarkupBlock block, string documentVariable, StringBuilder sb) {
         switch (block) {
             case OfficeMarkupHeadingBlock heading:
-                sb.AppendLine($"{documentVariable}.AddParagraph({CsString(heading.Text)}).SetStyle(WordParagraphStyles.Heading{Math.Max(1, Math.Min(6, heading.Level))});");
+                sb.AppendLine($"{documentVariable}.AddParagraph({CsString(heading.Text)}).Style(WordParagraphStyles.Heading{Math.Max(1, Math.Min(6, heading.Level))});");
                 break;
             case OfficeMarkupParagraphBlock paragraph:
                 sb.AppendLine($"{documentVariable}.AddParagraph({CsString(paragraph.Text)});");

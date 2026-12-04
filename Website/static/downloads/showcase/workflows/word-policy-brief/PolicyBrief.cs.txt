@@ -23,7 +23,7 @@ internal static class PolicyBrief {
             new[] { "Project room", "Up to 3 months", "Weekly with the Workplace team" }
         };
         WordTable table = document.AddTable(rules.Length, 3, WordTableStyle.TableGrid);
-        table.SetWidthPercentage(100);
+        table.WidthPercentage(100);
         for (int row = 0; row < rules.Length; row++) {
             for (int column = 0; column < 3; column++) {
                 WordTableCell cell = table.Rows[row].Cells[column];
@@ -31,7 +31,7 @@ internal static class PolicyBrief {
                 if (row == 0) {
                     cell.ShadingFillColor = OfficeColor.Parse("2F5597");
                     cell.Paragraphs[0].Bold = true;
-                    cell.Paragraphs[0].SetColor(OfficeColor.Parse("FFFFFF"));
+                    cell.Paragraphs[0].Color(OfficeColor.Parse("FFFFFF"));
                 }
             }
         }
