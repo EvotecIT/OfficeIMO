@@ -163,6 +163,7 @@ internal static partial class OneNoteSemanticMapper {
             });
         }
         PreserveUnknownObjects(section.UnknownObjects, sectionSpace);
+        section.History = new OneNoteSectionHistory(materializer, options);
         if (options.PreserveUnknownData) {
             section.PreservationState = OneNoteSectionPreservationState.Capture(materializer, sectionSpace, section.Pages);
         }
@@ -177,17 +178,29 @@ internal static partial class OneNoteSemanticMapper {
         return MapPage(materializer, objectSpaceId, null, false, options, pageMapping);
     }
 
+    /// <summary>Maps a page as of an earlier retained revision, without its conflict pages or version history.</summary>
+    internal static OneNotePage? MapPageRevision(
+        OneNoteObjectSpaceMaterializer materializer,
+        OneNoteRevisionManifest revision,
+        OneNoteExtendedGuid? contextId,
+        OneNoteLoadOptions options) {
+        return MapPage(materializer, revision.ObjectSpaceId!, contextId, false, options, new PageMappingState(options), revision);
+    }
+
     private static OneNotePage? MapPage(
         OneNoteObjectSpaceMaterializer materializer,
         OneNoteExtendedGuid objectSpaceId,
         OneNoteExtendedGuid? contextId,
         bool isVersionHistoryPage,
         OneNoteLoadOptions options,
-        PageMappingState pageMapping) {
+        PageMappingState pageMapping,
+        OneNoteRevisionManifest? selectedRevision = null) {
         string pageKey = OneNoteObjectSpaceMaterializer.GetSpaceKey(objectSpaceId, contextId);
         if (!pageMapping.TryEnter(pageKey)) return null;
         try {
-            OneNoteMaterializedObjectSpace? space = materializer.TryGetSpace(objectSpaceId, contextId);
+            OneNoteMaterializedObjectSpace? space = selectedRevision != null
+                ? materializer.MaterializeRevision(selectedRevision)
+                : materializer.TryGetSpace(objectSpaceId, contextId);
             OneNoteRevisionStoreObject? manifest = space?.GetRoot(1);
             if (space == null || manifest?.Jcid.Value != JcidPageManifestNode ||
                 GetReferences(manifest, ContentChildNodes).Select(space.GetObject)
@@ -253,6 +266,7 @@ internal static partial class OneNoteSemanticMapper {
                 }
             }
 
+            if (selectedRevision != null) return page;
             foreach (OneNoteExtendedGuid conflictSpaceId in GetReferences(manifest, ChildGraphSpaceElementNodes)) {
                 OneNotePage? conflict = MapPage(materializer, conflictSpaceId, options, pageMapping);
                 if (conflict != null) {
@@ -550,7 +564,7 @@ internal static partial class OneNoteSemanticMapper {
         page.PreservationIds.TitleTextId = text?.Id;
     }
 
-    private static OneNoteRevision MapRevision(OneNoteRevisionManifest source, bool current) {
+    internal static OneNoteRevision MapRevision(OneNoteRevisionManifest source, bool current) {
         return new OneNoteRevision {
             Id = source.Id,
             BaseRevisionId = source.DependencyId,
