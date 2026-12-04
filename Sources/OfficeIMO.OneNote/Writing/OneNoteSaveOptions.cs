@@ -75,4 +75,19 @@ public sealed class OneNoteSaveOptions {
     /// to a file path; <see langword="null"/> (the default) keeps every payload inside the section.
     /// </summary>
     public long? ExternalFileMinimumBytes { get; set; }
+
+    /// <summary>
+    /// Compression used for <c>.onepkg</c> packages. <see cref="OneNotePackageCompression.None"/> (the default) stores the
+    /// files as they are; <see cref="OneNotePackageCompression.MsZip"/> compresses them as OneNote does.
+    /// </summary>
+    public OneNotePackageCompression PackageCompression { get; set; }
+}
+
+/// <summary>Compression of the Cabinet data in a <c>.onepkg</c> package.</summary>
+public enum OneNotePackageCompression {
+    /// <summary>Files are stored without compression.</summary>
+    None,
+
+    /// <summary>Files are compressed with MSZIP (Deflate in 32 KiB blocks).</summary>
+    MsZip
 }
