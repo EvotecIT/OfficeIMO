@@ -99,12 +99,8 @@ public sealed partial class PowerPointDocument {
         return first;
     }
 
-    // Strict packages spell the relationship 'extendedProperties'; reading normalizes only its prefix.
-    private const string StrictExtendedPropertiesRelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "extendedProperties";
-
     private static string? FindApplicationPart(OfficeOpcPackage package) =>
-        (FindProvenancePart(package, ExtendedPropertiesRelationshipType, PowerPointPackageModel.ExtendedPropertiesContentType) ??
-         FindProvenancePart(package, StrictExtendedPropertiesRelationshipType, PowerPointPackageModel.ExtendedPropertiesContentType))?.TargetPartName;
+        FindProvenancePart(package, ExtendedPropertiesRelationshipType, PowerPointPackageModel.ExtendedPropertiesContentType)?.TargetPartName;
 
     private static bool HasPackageSignatures(byte[] data, OfficeProvenanceRemovalOptions options) =>
         OfficeProvenanceZip.HasNativePackageSignature(data, options) ||

@@ -63,6 +63,32 @@ public class PowerPointUnchangedSaveTests {
     }
 
     [Fact]
+    public void SavesStrictPropertyAndThumbnailRelationshipsWithTheirTransitionalTypes() {
+        // Strict spells these relationship types differently, not only under another prefix.
+        const string strictPrefix = "http://purl.oclc.org/ooxml/officeDocument/relationships/";
+        const string thumbnailType = "http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail";
+        byte[] source = PackageEntries.Rewrite(CreateStrictDeck(CreateDeckWithStaleProperties()), "_rels/.rels", xml => xml
+            .Replace(strictPrefix + "extended-properties", strictPrefix + "extendedProperties")
+            .Replace(thumbnailType, strictPrefix + "metadata/thumbnail"));
+        source = PackageEntries.Rewrite(source, ApplicationPart, xml => xml.Replace(
+            "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties", "http://purl.oclc.org/ooxml/officeDocument/extendedProperties"));
+        Assert.Contains(strictPrefix + "metadata/thumbnail", PackageEntries.ReadText(source, "_rels/.rels"), StringComparison.Ordinal);
+
+        using var presentation = PowerPointDocument.Load(new MemoryStream(source));
+        byte[] saved = presentation.ToBytes();
+
+        List<XElement> relationships = PackageEntries.ReadXml(saved, "_rels/.rels").Root!.Elements().ToList();
+        Assert.DoesNotContain(relationships, edge => ((string)edge.Attribute("Type")!).StartsWith(strictPrefix, StringComparison.Ordinal));
+        XElement application = Assert.Single(relationships, edge => (string?)edge.Attribute("Type") == OfficeOpcRelationshipTypes.ExtendedProperties);
+        Assert.Equal(ApplicationPart, ((string)application.Attribute("Target")!).TrimStart('/'));
+        Assert.Single(relationships, edge => (string?)edge.Attribute("Type") == thumbnailType);
+        Assert.DoesNotContain(PackageEntries.Names(saved), name => name.StartsWith("docProps/app", StringComparison.Ordinal) && name != ApplicationPart);
+        XElement properties = PackageEntries.ReadXml(saved, ApplicationPart).Root!;
+        Assert.Equal("http://schemas.openxmlformats.org/officeDocument/2006/extended-properties", properties.Name.NamespaceName);
+        Assert.Equal("2", properties.Elements().Single(item => item.Name.LocalName == "Slides").Value);
+    }
+
+    [Fact]
     public void ReadsStrictShapeAndRunHyperlinksBeforeSaving() {
         var target = new Uri("https://example.test/strict-slides?view=notes");
         using var author = PowerPointDocument.Create();

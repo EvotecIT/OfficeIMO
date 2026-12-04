@@ -24,7 +24,7 @@ public sealed partial class PowerPointDocument {
         }
 
         HashSet<string>? partsToTranslate = ReadStrictTemplateParts(template, package);
-        if (partsToTranslate != null) NormalizeStrictMainRelationship(package);
+        if (partsToTranslate != null) NormalizeStrictRootRelationships(package);
         string main = template._loadedPackage?.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)
             ?? throw new InvalidDataException("The template has no presentation part.");
         if (!template.TryPlanPackageSaveProjection(package, main, PresentationMainContentType, stripVba: false, out var projection))

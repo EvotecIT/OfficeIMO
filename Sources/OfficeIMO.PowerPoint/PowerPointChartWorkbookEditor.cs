@@ -434,18 +434,11 @@ namespace OfficeIMO.PowerPoint {
             return relationships;
         }
 
-        // Strict relationship types in their transitional spelling. The two document-property types are spelled
-        // differently in Strict; their transitional spelling under the Strict prefix is no known type.
-        private static string NormalizeRelationshipType(string type) {
-            if (!type.StartsWith(StrictRelationshipTypePrefix, StringComparison.Ordinal)) return type;
-            switch (type.Substring(StrictRelationshipTypePrefix.Length)) {
-                case "extendedProperties": return ExtendedPropertiesRelationshipType;
-                case "customProperties": return CustomPropertiesRelationshipType;
-                case "extended-properties":
-                case "custom-properties": return type;
-                default: return OfficeXmlNamespaces.NormalizeRelationshipType(type);
-            }
-        }
+        // Strict relationship types in their transitional spelling. The transitional document-property names under the
+        // Strict prefix are no known type, so they stay as they are.
+        private static string NormalizeRelationshipType(string type) =>
+            type == StrictRelationshipTypePrefix + "extended-properties" || type == StrictRelationshipTypePrefix + "custom-properties"
+                ? type : OfficeXmlNamespaces.NormalizeRelationshipType(type);
 
         private static bool HasRelationships(OfficeOpcEditablePackage package, string partName) {
             string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(partName);

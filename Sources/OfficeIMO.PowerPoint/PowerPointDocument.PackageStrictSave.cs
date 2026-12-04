@@ -38,19 +38,24 @@ public sealed partial class PowerPointDocument {
         return result;
     }
 
-    private static void NormalizeStrictMainRelationship(OfficeOpcEditablePackage package) {
+    // Every root relationship takes its Transitional type, so the package properties and thumbnail stay related once
+    // their parts are written in the Transitional form.
+    private static void NormalizeStrictRootRelationships(OfficeOpcEditablePackage package) {
         OfficeXmlTree relationships = package.GetRelationships(null);
-        const string transitionalType = OfficeOpcPackage.OfficeDocumentRelationshipType;
+        var retyped = new List<int>();
         for (int node = relationships.FindChild(relationships.Root, OfficeXmlNamespaces.PackageRelationships, "Relationship");
              node != OfficeXmlTree.NoNode;
              node = relationships.FindNextSibling(node, OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
             string? type = relationships.GetAttribute(node, OfficeXmlNamespaces.None, "Type");
-            if (type == null || type == transitionalType || OfficeXmlNamespaces.NormalizeRelationshipType(type) != transitionalType)
-                continue;
-            relationships.SetAttribute(node, OfficeXmlNamespaces.None, "Type", transitionalType);
+            if (type == null) continue;
+            string transitional = OfficeXmlNamespaces.NormalizeRelationshipType(type);
+            if (ReferenceEquals(transitional, type)) continue;
+            relationships.SetAttribute(node, OfficeXmlNamespaces.None, "Type", transitional);
+            retyped.Add(node);
+        }
+        foreach (int node in retyped) {
             relationships.RemoveKeepingAdjacentMarkup(node);
             relationships.Append(relationships.Root, node);
-            break;
         }
     }
 
