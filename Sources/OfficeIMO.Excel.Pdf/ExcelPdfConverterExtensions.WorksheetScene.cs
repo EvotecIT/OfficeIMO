@@ -1,5 +1,6 @@
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
@@ -77,7 +78,7 @@ namespace OfficeIMO.Excel.Pdf {
 
             if (headingHeight > 0D) {
                 canvas.Text(
-                    new[] { PdfCore.PdfTextRun.Bolded(plan.SheetName, fontSize: global::OfficeIMO.OfficeLength.Points(15D)) },
+                    new[] { PdfCore.PdfTextRun.Create(plan.SheetName, fontSize: global::OfficeIMO.OfficeLength.Points(15D)).Bold() },
                     PdfCore.PdfCanvasTextStructureRole.Heading1,
                     margins.Left,
                     margins.Top,

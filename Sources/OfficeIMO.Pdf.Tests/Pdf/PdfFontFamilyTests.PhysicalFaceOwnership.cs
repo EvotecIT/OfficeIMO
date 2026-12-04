@@ -13,7 +13,7 @@ public partial class PdfFontFamilyTests {
         byte[] regular = File.ReadAllBytes(Assert.IsType<string>(PdfComplianceTestFonts.FindBundledTrueTypeFont()));
         var family = new PdfEmbeddedFontFamily("Coverage Proof", regular).CreateFallbackSnapshot();
         var options = new PdfCreateOptions { CompressContentStreams = false }.RegisterNamedFontFamily(family);
-        byte[] bytes = PdfDocument.Create(options).Paragraph(p => p.AddText("Coverage italic").SetBold(bold).SetItalic().SetFontFamily(family.FamilyName)).ToBytes();
+        byte[] bytes = PdfDocument.Create(options).Paragraph(p => p.AddText("Coverage italic").Bold(bold).Italic().FontFamily(family.FamilyName)).ToBytes();
         Assert.Contains("1 0 0.333 1", Encoding.ASCII.GetString(bytes));
         Assert.Contains("Coverage italic", PdfReadDocument.Open(bytes).ExtractText());
     }
@@ -29,7 +29,7 @@ public partial class PdfFontFamilyTests {
         var faces = new OfficeFontFaceCollection().Add("Numeric Proof", bytes, descriptor);
         Assert.True(PdfEmbeddedFontFamily.TrySelectSystemFace(faces, "Numeric Proof", descriptor, "Italic proof", out var selected));
         var options = new PdfCreateOptions { CompressContentStreams = false }.RegisterNamedFontFamily(selected!);
-        byte[] pdf = PdfDocument.Create(options).Paragraph(p => p.AddText("Italic proof").SetItalic().SetFontFamily(selected!.FamilyName)).ToBytes();
+        byte[] pdf = PdfDocument.Create(options).Paragraph(p => p.AddText("Italic proof").Italic().FontFamily(selected!.FamilyName)).ToBytes();
         string raw = Encoding.ASCII.GetString(pdf);
         Assert.Equal(needsSynthesis, raw.Contains("1 0 0.333 1"));
         Assert.Contains("Italic proof", PdfReadDocument.Open(pdf).ExtractText());

@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable visual and text defaults for fixed-position canvas text boxes.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfCanvasTextBoxStyle {
     private OfficeAlignment _align = OfficeAlignment.Left;
     private global::OfficeIMO.OfficeLength _borderWidth = global::OfficeIMO.OfficeLength.Points(0.5D);

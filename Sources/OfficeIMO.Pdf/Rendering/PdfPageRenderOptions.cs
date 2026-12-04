@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Options for bounded page-range and thumbnail rendering.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageRenderOptions : OfficeImageExportOptions {
     /// <summary>Creates legacy page-render options with fail-fast pixel-limit behavior.</summary>
     public PdfPageRenderOptions() {

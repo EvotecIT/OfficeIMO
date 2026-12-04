@@ -11,7 +11,7 @@ public sealed class PdfPlainTextConverterTests {
     [InlineData("BEFORE")]
     public void WidePreservedWhitespaceWrapsWithoutHidingFollowingText(string prefix) {
         var options = new PdfTextImportOptions();
-        options.PdfOptions.PageSetup.Margins.Set(new PdfPageMargins(OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72)));
+        options.PdfOptions.PageSetup.Margins(new PdfPageMargins(OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(72)));
         byte[] bytes = PdfPlainTextConverter.ToPdfDocumentResult(prefix + new string(' ', 100) + "VISIBLE", options).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var page = pdf.GetPage(1);

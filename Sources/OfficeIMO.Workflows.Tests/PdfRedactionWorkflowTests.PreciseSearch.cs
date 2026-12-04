@@ -104,7 +104,7 @@ namespace OfficeIMO.Workflows.Tests {
             using RedactionTestDirectory scope = new RedactionTestDirectory();
             string input = scope.PathFor("source.pdf");
             string evidence = scope.PathFor("plan.json");
-            PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("AB").SetCharacterSpacing(global::OfficeIMO.OfficeLength.Points(-3))).Save(input);
+            PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("AB").CharacterSpacing(global::OfficeIMO.OfficeLength.Points(-3))).Save(input);
             PdfRedactionRecipe recipe = CreateRecipe("A");
             recipe.Rules[0].TextSelection = PdfRedactionTextSelection.MatchedGlyphs;
             PdfRedactionWorkflowResult result = await new OfficeWorkflowRunner().RunRedactionAsync(new PdfRedactionWorkflowRequest {

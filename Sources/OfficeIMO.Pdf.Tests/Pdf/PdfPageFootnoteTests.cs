@@ -42,9 +42,9 @@ public partial class PdfPageFootnoteTests {
         var doc = PdfDocument.Create(Options());
         var note = doc.Content.DefineFootnote(body => {
             for (int index = 0; index < 25; index++)
-                body.AddParagraph(p => p.AddText("LongNote" + index.ToString("00")).SetBold(), style: Style());
+                body.AddParagraph(p => p.AddText("LongNote" + index.ToString("00")).Bold(), style: Style());
         });
-        doc.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: Style());
+        doc.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
         doc.Content.AddParagraph("FollowingBody", style: Style());
         using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
         Assert.Equal(3, pdf.NumberOfPages);
@@ -64,7 +64,7 @@ public partial class PdfPageFootnoteTests {
         var doc = PdfDocument.Create(Options());
         var note = doc.Content.DefineFootnote(body => body.AddParagraph("FootnoteText", style: Style()));
         doc.Content.AddParagraph("PriorBody", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(75));
-        doc.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: Style());
+        doc.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
         using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.DoesNotContain("Reference", pdf.GetPage(1).Text);
@@ -77,7 +77,7 @@ public partial class PdfPageFootnoteTests {
     public void EmptyReferencePreservesAssociationWithoutVisibleReplacementAndSerializesRepeatedly() {
         var doc = PdfDocument.Create(Options());
         var note = doc.Content.DefineFootnote(body => body.AddParagraph("AssociatedNote", style: Style()));
-        doc.Content.AddParagraph(p => { p.AddText("BodyText"); p.AddRuns(new[] { PdfTextRun.Normal("").WithFootnoteReference(note).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1)).WithTextCase(OfficeIMO.Drawing.OfficeTextCase.Uppercase) }); }, style: Style());
+        doc.Content.AddParagraph(p => { p.AddText("BodyText"); p.AddRuns(new[] { PdfTextRun.Create("").WithFootnoteReference(note).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1)).WithTextCase(OfficeIMO.Drawing.OfficeTextCase.Uppercase) }); }, style: Style());
         foreach (byte[] bytes in new[] { doc.ToBytes(), doc.ToBytes() }) {
             using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
             Assert.Single(pdf.GetPages());
@@ -90,8 +90,8 @@ public partial class PdfPageFootnoteTests {
         var owner = PdfDocument.Create(Options());
         var note = owner.Content.DefineFootnote(body => body.AddParagraph("Note", style: Style()));
         var other = PdfDocument.Create(Options());
-        Assert.Throws<ArgumentException>(() => other.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Normal("1").WithFootnoteReference(note) })));
-        Assert.Throws<NotSupportedException>(() => owner.Content.DefineFootnote(body => body.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Normal("2").WithFootnoteReference(note) }))));
+        Assert.Throws<ArgumentException>(() => other.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Create("1").WithFootnoteReference(note) })));
+        Assert.Throws<NotSupportedException>(() => owner.Content.DefineFootnote(body => body.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Create("2").WithFootnoteReference(note) }))));
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public partial class PdfPageFootnoteTests {
         var note = doc.Content.DefineFootnote(body => body.AddParagraph("OversizedNote", style: new PdfParagraphStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(110)), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         }));
-        doc.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: Style());
+        doc.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style());
         Assert.Throws<ArgumentException>(() => doc.ToBytes());
 
         var limitedOptions = Options();
@@ -109,7 +109,7 @@ public partial class PdfPageFootnoteTests {
         var longNote = limited.Content.DefineFootnote(body => {
             for (int index = 0; index < 25; index++) body.AddParagraph("LongNote" + index, style: Style());
         });
-        limited.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(longNote) }), style: Style());
+        limited.Content.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(longNote) }), style: Style());
         Assert.Throws<InvalidDataException>(() => limited.ToBytes());
     }
 }

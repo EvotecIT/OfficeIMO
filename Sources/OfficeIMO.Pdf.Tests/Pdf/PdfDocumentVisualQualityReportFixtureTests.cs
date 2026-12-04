@@ -42,7 +42,7 @@ public partial class PdfDocumentVisualQualityTests {
                                         "LeftBulletTwo keeps a clear baseline."
                                     })
                                     .AddPanelParagraph(
-                                        p => { p.AddText("LeftPanel").SetBold(); p.AddText(": spacing remains visible after the list."); },
+                                        p => { p.AddText("LeftPanel").Bold(); p.AddText(": spacing remains visible after the list."); },
                                         new PdfPanelStyle {
                                             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191),
                                             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
@@ -58,7 +58,7 @@ public partial class PdfDocumentVisualQualityTests {
                                         "RightStepTwo preserves reading rhythm."
                                     })
                                     .AddPanelParagraph(
-                                        p => { p.AddText("RightPanel").SetBold(); p.AddText(": the final note avoids cramped text."); },
+                                        p => { p.AddText("RightPanel").Bold(); p.AddText(": the final note avoids cramped text."); },
                                         new PdfPanelStyle {
                                             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191),
                                             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
@@ -212,7 +212,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(12)
                             })
                             .AddParagraph(p => p.AddText("LeadMarker introduces a generic report section without any invoice-specific shape."), style: paragraphStyle)
-                            .AddPanelParagraph(p => { p.AddText("PanelMarker").SetBold(); p.AddText(": boxed notes keep visible padding and downstream rhythm."); }, panelStyle)
+                            .AddPanelParagraph(p => { p.AddText("PanelMarker").Bold(); p.AddText(": boxed notes keep visible padding and downstream rhythm."); }, panelStyle)
                             .AddList(new[] {
                                 "BulletMarker keeps list text in the normal document flow.",
                                 "BulletSecond keeps a second readable baseline."

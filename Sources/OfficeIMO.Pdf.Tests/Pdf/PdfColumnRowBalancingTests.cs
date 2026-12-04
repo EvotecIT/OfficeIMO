@@ -62,7 +62,7 @@ public sealed class PdfColumnRowBalancingTests {
             var paragraphs = Enumerable.Range(1, 12).Select(index => {
                 double height = right ? (index <= 6 && index % 2 == 1 ? 10 : 30)
                     : (index <= 6 && index % 2 == 1 ? 30 : 10);
-                return new PdfTableCellParagraph(new[] { PdfTextRun.Normal($"{prefix}{index:D3}", fontSize: global::OfficeIMO.OfficeLength.Points(8)) },
+                return new PdfTableCellParagraph(new[] { PdfTextRun.Create($"{prefix}{index:D3}", fontSize: global::OfficeIMO.OfficeLength.Points(8)) },
                     fontSize: global::OfficeIMO.OfficeLength.Points(8), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(height)), widowControl: false);
             }).ToArray();
             return new PdfTableCell(paragraphs.SelectMany(paragraph => paragraph.Runs), paragraphs);
@@ -80,8 +80,8 @@ public sealed class PdfColumnRowBalancingTests {
 
     [Fact]
     public void Columns_RowBalancingPreservesAFittingKeptCellParagraph() {
-        var first = new[] { PdfTextRun.Normal(string.Join("\n", Enumerable.Range(1, 10).Select(index => $"Kept{index:D3}"))) };
-        var second = new[] { PdfTextRun.Normal("Following001\nFollowing002\nFollowing003") };
+        var first = new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(1, 10).Select(index => $"Kept{index:D3}"))) };
+        var second = new[] { PdfTextRun.Create("Following001\nFollowing002\nFollowing003") };
         var paragraphs = new[] {
             new PdfTableCellParagraph(first, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: false, keepTogether: true),
             new PdfTableCellParagraph(second, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: false)
@@ -95,7 +95,7 @@ public sealed class PdfColumnRowBalancingTests {
     }
 
     private static PdfTableCell Cell(string prefix, int lines) {
-        var runs = new[] { PdfTextRun.Normal(string.Join("\n", Enumerable.Range(1, lines).Select(index => $"{prefix}{index:D3}"))) };
+        var runs = new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(1, lines).Select(index => $"{prefix}{index:D3}"))) };
         return new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12),
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: false) });
     }
@@ -105,8 +105,8 @@ public sealed class PdfColumnRowBalancingTests {
     [InlineData(false, 7, 5, 7)]
     public void Columns_RowBalancingHonorsCellParagraphKeepNextAndWidowBoundaries(
         bool keepNext, int firstCount, int secondCount, int leftLast) {
-        var first = new[] { PdfTextRun.Normal(string.Join("\n", Enumerable.Range(1, firstCount).Select(index => $"Boundary{index:D3}"))) };
-        var second = new[] { PdfTextRun.Normal(string.Join("\n", Enumerable.Range(firstCount + 1, secondCount).Select(index => $"Boundary{index:D3}"))) };
+        var first = new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(1, firstCount).Select(index => $"Boundary{index:D3}"))) };
+        var second = new[] { PdfTextRun.Create(string.Join("\n", Enumerable.Range(firstCount + 1, secondCount).Select(index => $"Boundary{index:D3}"))) };
         var paragraphs = new[] {
             new PdfTableCellParagraph(first, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
                 widowControl: !keepNext, keepWithNext: keepNext),

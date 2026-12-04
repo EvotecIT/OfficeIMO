@@ -102,7 +102,7 @@ public class PdfThemeCompositionDefaultsTests {
                     Margins = { Left = OfficeLength.Points(20), Right = OfficeLength.Points(20), Top = OfficeLength.Points(20), Bottom = OfficeLength.Points(20) }
                 }
             })
-            .Paragraph(p => p.AddText("Invoice EVO-DEMO-2026-0917").SetBold().SetFontSize(OfficeLength.Points(18)))
+            .Paragraph(p => p.AddText("Invoice EVO-DEMO-2026-0917").Bold().FontSize(OfficeLength.Points(18)))
             .ToBytes();
 
         Letter[] letters = Letters(bytes);

@@ -9,8 +9,8 @@ internal static class PdfRewritePreservationTestSupport {
                 IncludeXmpMetadata = true
             }
             .ConfigurePdfAGroundwork(PdfComplianceProfile.PdfA3B)
-            .SetCatalogView(PdfCatalogPageMode.UseThumbs, PdfCatalogPageLayout.SinglePage)
-            .SetLanguage("en-US")
+            .CatalogView(PdfCatalogPageMode.UseThumbs, PdfCatalogPageLayout.SinglePage)
+            .Language("en-US")
             .AddEmbeddedFile("preservation.txt", Encoding.UTF8.GetBytes("Preservation attachment"), "text/plain", PdfAssociatedFileRelationship.Data);
 
         return PdfDocument.Create(options)

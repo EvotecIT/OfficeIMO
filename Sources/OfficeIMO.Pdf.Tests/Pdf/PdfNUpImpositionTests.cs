@@ -341,7 +341,7 @@ public sealed class PdfNUpImpositionTests {
 
     [Fact]
     public void OutputIntentLossRequiresExplicitApproval() {
-        PdfDocument document = PdfDocument.Load(PdfDocument.Create(new PdfCreateOptions().SetSrgbOutputIntent())
+        PdfDocument document = PdfDocument.Load(PdfDocument.Create(new PdfCreateOptions().SrgbOutputIntent())
             .Paragraph(paragraph => paragraph.AddText("Sheet")).ToBytes());
         var layout = new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)), 2, 1);
 
@@ -407,7 +407,7 @@ public sealed class PdfNUpImpositionTests {
 
     [Fact]
     public void EncryptedSourceRequiresExplicitApprovalBeforeCreatingUnencryptedSheets() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("reader") {
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
             OwnerPassword = "owner"
         })).Paragraph(paragraph => paragraph.AddText("Confidential sheet")).ToBytes();
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "owner" });
@@ -523,7 +523,7 @@ public sealed class PdfNUpImpositionTests {
             OwnerPassword = "owner",
             AllowedPermissions = PdfStandardPermissions.Print
         };
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetEncryption(encryption))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().Encryption(encryption))
             .Paragraph(paragraph => paragraph.AddText("Restricted source")).ToBytes();
         PdfDocument document = PdfDocument.Load(source, new PdfLoadOptions { Password = "open" });
 

@@ -107,7 +107,7 @@ public sealed class OfficeConverterBatchPersistenceTests {
         using var files = new SavedFiles();
         const string password = "synthetic-pdf-source-password";
         string input = Path.Combine(files.Root, "encrypted.pdf");
-        using (var document = PdfDocument.Create(new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions(password)))) {
+        using (var document = PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(password)))) {
             document.Compose(builder => builder.Content(content => content.AddParagraph("Separate PDF password reference")));
             document.Save(input);
         }

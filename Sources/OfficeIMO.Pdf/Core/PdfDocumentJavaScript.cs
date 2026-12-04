@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Explicit active-content operations for named document-level JavaScript.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfDocumentJavaScript {
     private readonly PdfDocument _document;
 

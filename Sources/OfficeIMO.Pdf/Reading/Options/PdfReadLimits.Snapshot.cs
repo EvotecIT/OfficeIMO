@@ -1,5 +1,6 @@
 namespace OfficeIMO.Pdf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfReadLimits {
     /// <summary>Creates an independent snapshot of every parser and content resource budget.</summary>
     public PdfReadLimits Clone() => CloneWithMaximumInputBytes(null);

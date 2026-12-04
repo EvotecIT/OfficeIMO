@@ -213,7 +213,7 @@ public class PdfBoundedObjectBufferTests {
             OwnerPassword = "owner",
             Algorithm = PdfStandardEncryptionAlgorithm.Aes128
         };
-        var options = new PdfCreateOptions { ObjectBufferMemoryLimitBytes = 0 }.SetEncryption(encryption);
+        var options = new PdfCreateOptions { ObjectBufferMemoryLimitBytes = 0 }.Encryption(encryption);
         using var output = new MemoryStream();
 
         PdfSaveResult result = PdfDocument.Create(options)

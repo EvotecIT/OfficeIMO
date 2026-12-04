@@ -35,7 +35,7 @@ public class PdfContainerFontUsageTests {
         var family = new PdfEmbeddedFontFamily("Panel Font", fontData);
         PdfCreateOptions options = namedFont
             ? new PdfCreateOptions().RegisterNamedFontFamily(family)
-            : new PdfCreateOptions().UseFontFamily(family);
+            : new PdfCreateOptions().FontFamily(family);
         byte[] pdf = PdfDocument.Create(options)
             .Panel(content => content
                 .AddParagraph(paragraph => {

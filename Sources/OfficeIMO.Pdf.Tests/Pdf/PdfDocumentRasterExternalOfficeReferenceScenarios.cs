@@ -327,7 +327,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 using (ExcelDocument document = ExcelDocument.Load(sourcePath)) {
                     document.SaveAsPdf(
                         outputPath,
-                        new ExcelPdfExportOptions().UseProfile(PdfCore.PdfExportProfile.Faithful));
+                        new ExcelPdfExportOptions().Profile(PdfCore.PdfExportProfile.Faithful));
                 }
                 break;
             case "powerpoint":

@@ -4,6 +4,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Options controlling dependency-free Word document image export.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordImageExportOptions : OfficeImageExportOptions {
         /// <inheritdoc />
         public override double LogicalUnitsPerInch => 72D;

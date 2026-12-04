@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes a source-image crop rectangle using fractions of the original image edges.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfImageSourceCrop {
     private double _left;
     private double _top;

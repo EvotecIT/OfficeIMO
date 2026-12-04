@@ -149,7 +149,7 @@ public sealed class PdfDocumentViewingTests {
     }
 
     private static byte[] CreatePdf(PdfStandardPermissions permissions) =>
-        PdfDocument.Create(new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("reader") {
+        PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
             OwnerPassword = "owner", AllowedPermissions = permissions
         })).Meta(title: "Private metadata")
           .Paragraph(paragraph => paragraph.AddText("Visible content with restricted extraction"))

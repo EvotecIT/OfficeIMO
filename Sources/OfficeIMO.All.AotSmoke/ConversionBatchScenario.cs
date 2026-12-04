@@ -26,7 +26,7 @@ internal static class ConversionBatchScenario {
         var request = new OfficeBatchOptions {
             InputDirectory = input, OutputDirectory = output, ResumeFrom = Path.Combine(state, "batch.json"),
             ConversionOptions = new() {
-                PlainText = new() { PdfOptions = new PdfCreateOptions().SetEncryption(password, "Native smoke owner password") },
+                PlainText = new() { PdfOptions = new PdfCreateOptions().Encryption(password, "Native smoke owner password") },
                 Word = new() { Title = "Native Word" },
                 Excel = new() { IncludeSheetHeadings = true },
                 PowerPoint = new() { IncludeHiddenSlides = true },

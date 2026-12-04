@@ -41,7 +41,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             .H1("Core Layout Baseline", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => {
                 p.AddText("This page mixes ");
-                p.AddText("rich text").SetBold();
+                p.AddText("rich text").Bold();
                 p.AddText(", colors, list flow, a panel, a horizontal rule, and a wrapped table.");
             },
                 style: new PdfParagraphStyle { LineHeight = 1.5, LeftIndent = global::OfficeIMO.OfficeLength.Points(6), RightIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingAfter = global::OfficeIMO.OfficeLength.Points(7) })
@@ -56,7 +56,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 "Improve the engine instead of hiding rough output."
             }, color: global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81))
             .PanelParagraph(
-                p => { p.AddText("Panel check").SetBold(); p.AddLineBreak(); p.AddText("Text should sit comfortably inside its border and retain readable padding after rasterization."); },
+                p => { p.AddText("Panel check").Bold(); p.AddLineBreak(); p.AddText("Text should sit comfortably inside its border and retain readable padding after rasterization."); },
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
@@ -159,7 +159,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             .Paragraph(p => p.AddText("A compact visual sample for inline font style, color, underline, strike-through, and stateful run toggles."))
             .PanelParagraph(
                 p => {
-                    p.AddText("Inline styles").SetBold();
+                    p.AddText("Inline styles").Bold();
                     p.AddText(" should remain readable in normal business-report text, not only in synthetic text extraction checks.");
                 },
                 new PdfPanelStyle {
@@ -170,30 +170,30 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 })
             .Paragraph(p => {
                 p.AddText("You can mix ");
-                p.AddText("bold ").SetBold();
-                p.AddText("italic ").SetItalic();
-                p.AddText("bold italic ").SetBold().SetItalic();
-                p.AddText("underlined ").SetUnderline();
-                p.AddText("obsolete ").SetStrikethrough();
-                p.AddText("and ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
-                p.AddText("colors.").SetColor(global::OfficeIMO.OfficeColor.FromRgb(8, 28, 120));
+                p.AddText("bold ").Bold();
+                p.AddText("italic ").Italic();
+                p.AddText("bold italic ").Bold().Italic();
+                p.AddText("underlined ").Underline();
+                p.AddText("obsolete ").Strikethrough();
+                p.AddText("and ").Color(global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
+                p.AddText("colors.").Color(global::OfficeIMO.OfficeColor.FromRgb(8, 28, 120));
             },
                 style: new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(14) })
             .Paragraph(p => {
                 p.AddText("Underline respects color: ");
-                p.AddText("red").SetUnderline().SetColor(global::OfficeIMO.OfficeColor.FromRgb(200, 0, 0));
+                p.AddText("red").Underline().Color(global::OfficeIMO.OfficeColor.FromRgb(200, 0, 0));
                 p.AddText(", ");
-                p.AddText("blue").SetUnderline().SetColor(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
+                p.AddText("blue").Underline().Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                 p.AddText(", and ");
-                p.AddText("green").SetUnderline().SetColor(global::OfficeIMO.OfficeColor.FromRgb(0, 128, 0));
+                p.AddText("green").Underline().Color(global::OfficeIMO.OfficeColor.FromRgb(0, 128, 0));
                 p.AddText(".");
             })
             .Paragraph(p => {
                 p.AddText("Stateful color toggles: ");
-                p.AddText("critical ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28));
-                p.AddText("informational ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
-                p.AddText("healthy ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52));
-                p.AddText("normal.").SetColor(global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55));
+                p.AddText("critical ").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28));
+                p.AddText("informational ").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
+                p.AddText("healthy ").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52));
+                p.AddText("normal.").Color(global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55));
             })
             .Paragraph(p => p.AddText("End of styled runs sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80))
             .ToBytes();
@@ -223,7 +223,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(6),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
             })
-            .Paragraph(p => { p.AddText("Revenue").SetBold(); p.AddTab(PdfTabLeaderStyle.Dots, PdfTabAlignment.Right); p.AddText("128 450"); })
+            .Paragraph(p => { p.AddText("Revenue").Bold(); p.AddTab(PdfTabLeaderStyle.Dots, PdfTabAlignment.Right); p.AddText("128 450"); })
             .Paragraph(p => { p.AddText("Operating cost"); p.AddTab(PdfTabLeaderStyle.Dots, PdfTabAlignment.Right); p.AddText("84 210"); })
             .Paragraph(p => { p.AddText("Margin"); p.AddTab(PdfTabLeaderStyle.Dots, PdfTabAlignment.Right); p.AddText("44 240"); })
             .Paragraph(p => { p.AddText("Tax rate"); p.AddTab(PdfTabLeaderStyle.Dots, PdfTabAlignment.DecimalSeparator); p.AddText("8.50"); })

@@ -12,7 +12,7 @@ public sealed class PdfRunSpacingTableSizingTests {
     [InlineData(true, true)]
     public void TableShrinkingPreservesTabsAsLayoutControls(bool separateRun, bool styled) {
         PdfTextRun Text(string text) {
-            var run = PdfTextRun.Normal(text);
+            var run = PdfTextRun.Create(text);
             return styled ? run.WithHorizontalTextScaling(50D).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D)) : run;
         }
         var runs = separateRun ? new[] { Text("A"), PdfTextRun.Tab(), Text("B") } : new[] { Text("A\tB") };

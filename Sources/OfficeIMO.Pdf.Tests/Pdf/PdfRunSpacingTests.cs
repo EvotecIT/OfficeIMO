@@ -25,7 +25,7 @@ public sealed class PdfRunSpacingTests {
             options.EmbedStandardFont(PdfStandardFont.Helvetica, fontBytes, "SpacingTest");
             PdfTextRun word = new PdfTextRun("office", fontSize: global::OfficeIMO.OfficeLength.Points(12D));
             if (styled) word = word.WithHorizontalTextScaling(50D).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
-            return PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(new[] { word, PdfTextRun.Normal("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) })).ToBytes();
+            return PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(new[] { word, PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) })).ToBytes();
         }
         using var natural = PdfPigDocument.Open(Render(false));
         using var styled = PdfPigDocument.Open(Render(true));
@@ -91,7 +91,7 @@ public sealed class PdfRunSpacingTests {
     public void ParagraphBuilder_RestoresNaturalTextAfterStyledRuns() {
         byte[] actualBytes = PdfDocument.Create(Options())
             .Paragraph(paragraph => {
-                paragraph.AddText("AB").SetHorizontalTextScaling(50D).SetCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
+                paragraph.AddText("AB").HorizontalTextScaling(50D).CharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
                 paragraph.AddText("CD");
             })
             .ToBytes();
@@ -127,7 +127,7 @@ public sealed class PdfRunSpacingTests {
 
     [Fact]
     public void HorizontalTextScaling_RejectsNonFiniteAndNonPositiveValues() {
-        PdfTextRun run = PdfTextRun.Normal("ABCD");
+        PdfTextRun run = PdfTextRun.Create("ABCD");
         foreach (double invalid in new[] { double.NaN, double.PositiveInfinity, double.NegativeInfinity }) {
             Assert.Throws<ArgumentOutOfRangeException>(() => run.WithHorizontalTextScaling(invalid));
         }

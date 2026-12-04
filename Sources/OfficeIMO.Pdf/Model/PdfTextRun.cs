@@ -12,8 +12,7 @@ public sealed partial class PdfTextRun {
     public bool Underline => UnderlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
     /// <summary>Underline pattern rendered by the PDF writer.</summary>
     public OfficeIMO.Drawing.OfficeTextDecorationStyle UnderlineStyle { get; private set; }
-    /// <summary>True when strikethrough is applied.</summary>
-    public bool Strike => StrikeStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+    internal bool Strike => StrikeStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
     /// <summary>Strikethrough pattern rendered by the PDF writer.</summary>
     public OfficeIMO.Drawing.OfficeTextDecorationStyle StrikeStyle { get; private set; }
     /// <summary>Optional underline and strikethrough color. Null uses the run foreground color.</summary>
@@ -136,26 +135,14 @@ public sealed partial class PdfTextRun {
         FormField = (inlineElement as PdfInlineFormWidget)?.Field;
     }
 
-    /// <summary>Create a normal (unstyled) run.</summary>
-    public static PdfTextRun Normal(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: false, underline: false, color: color, italic: false, strike: false, fontSize: fontSize, standardFont: standardFont, backgroundColor: backgroundColor, fontFamily: fontFamily);
+    /// <summary>Creates a run with the paragraph's default formatting. Chain <c>Bold()</c>, <c>Italic()</c>, <c>Underline()</c> and the other run methods to style it.</summary>
+    public static PdfTextRun Create(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: false, underline: false, color: color, italic: false, strike: false, fontSize: fontSize, standardFont: standardFont, backgroundColor: backgroundColor, fontFamily: fontFamily);
     /// <summary>Create an explicit line-break run.</summary>
     public static PdfTextRun LineBreak() => new PdfTextRun("\n", bold: false, underline: false, color: null, italic: false, strike: false);
     /// <summary>Create an explicit paragraph tab run with alignment.</summary>
     public static PdfTextRun Tab(PdfTabLeaderStyle leader = PdfTabLeaderStyle.None, PdfTabAlignment alignment = PdfTabAlignment.Left) => new PdfTextRun("\t", tabLeader: leader, tabAlignment: alignment);
     /// <summary>Create an inline visual run.</summary>
     public static PdfTextRun Inline(PdfInlineElement element) => new PdfTextRun(element);
-    /// <summary>Create a bold run.</summary>
-    public static PdfTextRun Bolded(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: true, underline: false, color: color, italic: false, strike: false, fontSize: fontSize, standardFont: standardFont, backgroundColor: backgroundColor, fontFamily: fontFamily);
-    /// <summary>Create an underlined run.</summary>
-    public static PdfTextRun Underlined(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: false, underline: true, color: color, italic: false, strike: false, fontSize: fontSize, standardFont: standardFont, backgroundColor: backgroundColor, fontFamily: fontFamily);
-    /// <summary>Create an italic run.</summary>
-    public static PdfTextRun Italicized(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: false, underline: false, color: color, italic: true, strike: false, fontSize: fontSize, standardFont: standardFont, backgroundColor: backgroundColor, fontFamily: fontFamily);
-    /// <summary>Create a bold and underlined run.</summary>
-    public static PdfTextRun BoldUnderlined(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: true, underline: true, color: color, italic: false, strike: false, fontSize: fontSize, standardFont: standardFont, backgroundColor: backgroundColor, fontFamily: fontFamily);
-    /// <summary>Create a bold and italic run.</summary>
-    public static PdfTextRun BoldItalic(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: true, underline: false, color: color, italic: true, strike: false, fontSize: fontSize, standardFont: standardFont, backgroundColor: backgroundColor, fontFamily: fontFamily);
-    /// <summary>Create a strikethrough run.</summary>
-    public static PdfTextRun Strikethrough(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: false, underline: false, color: color, italic: false, strike: true, fontSize: fontSize, standardFont: standardFont, backgroundColor: backgroundColor, fontFamily: fontFamily);
     /// <summary>Create a superscript run.</summary>
     public static PdfTextRun Superscript(string text, global::OfficeIMO.OfficeColor? color = null, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? backgroundColor = null, PdfStandardFont? standardFont = null, string? fontFamily = null) => new PdfTextRun(text, bold: false, underline: false, color: color, italic: false, strike: false, fontSize: fontSize, standardFont: standardFont, baseline: PdfTextBaseline.Superscript, backgroundColor: backgroundColor, fontFamily: fontFamily);
     /// <summary>Create a subscript run.</summary>
@@ -167,8 +154,7 @@ public sealed partial class PdfTextRun {
         return CopyRunFormattingTo(new PdfTextRun(transformed, Bold, Underline, Color, Italic, Strike, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
     }
 
-    /// <summary>Creates a copy with explicit OpenType feature selections.</summary>
-    public PdfTextRun WithFeatureSettings(OfficeIMO.Drawing.OfficeTextFeatureSettings featureSettings) {
+    internal PdfTextRun WithFeatureSettings(OfficeIMO.Drawing.OfficeTextFeatureSettings featureSettings) {
 #if NET6_0_OR_GREATER
         System.ArgumentNullException.ThrowIfNull(featureSettings);
 #else

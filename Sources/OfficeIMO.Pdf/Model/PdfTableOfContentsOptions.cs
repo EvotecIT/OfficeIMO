@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Configures generated section navigation.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTableOfContentsOptions {
     private int _minimumLevel = 1;
     private int _maximumLevel = 3;

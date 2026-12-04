@@ -166,7 +166,7 @@ public sealed class PdfSearchableOcrReview {
                 cancellationToken.ThrowIfCancellationRequested();
                 canvas.SearchableText(replacementWords[word].Text, word.Geometry);
             }
-        }, new PdfCanvasStampOptions().UseTargetPages(pageSelector), _source.ReadOptions);
+        }, new PdfCanvasStampOptions().TargetPages(pageSelector), _source.ReadOptions);
         return new PdfSearchableOcrResult(searchable, Ocr, Array.AsReadOnly(modifiedPages), writtenWords, correctedCount);
     }
 }

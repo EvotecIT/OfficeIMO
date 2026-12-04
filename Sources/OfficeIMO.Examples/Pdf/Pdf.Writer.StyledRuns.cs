@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Pdf {
                 .AddParagraph(p => p.AddText("A compact visual sample for inline font style, color, underline, strike-through, and stateful run toggles."))
                 .AddPanelParagraph(
                     p => {
-                        p.AddText("Inline styles").SetBold();
+                        p.AddText("Inline styles").Bold();
                         p.AddText(" remain readable in ordinary business reports.");
                     },
                     new PdfPanelStyle {
@@ -27,35 +27,35 @@ namespace OfficeIMO.Examples.Pdf {
                     })
                 .AddParagraph(p => {
                     p.AddText("You can mix ");
-                    p.AddText("bold ").SetBold();
-                    p.AddText("italic ").SetItalic();
-                    p.AddText("bold italic ").SetBold().SetItalic();
-                    p.AddText("underlined ").SetUnderline();
-                    p.AddText("obsolete ").SetStrikethrough();
-                    p.AddText("and ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
-                    p.AddText("colors.").SetColor(global::OfficeIMO.OfficeColor.FromRgb(8, 28, 120));
+                    p.AddText("bold ").Bold();
+                    p.AddText("italic ").Italic();
+                    p.AddText("bold italic ").Bold().Italic();
+                    p.AddText("underlined ").Underline();
+                    p.AddText("obsolete ").Strikethrough();
+                    p.AddText("and ").Color(global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80));
+                    p.AddText("colors.").Color(global::OfficeIMO.OfficeColor.FromRgb(8, 28, 120));
                 },
                     style: new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(14) })
                 .AddParagraph(p => {
                     p.AddText("Underline respects color: ");
-                    p.AddText("red").SetUnderline().SetColor(global::OfficeIMO.OfficeColor.FromRgb(200, 0, 0));
+                    p.AddText("red").Underline().Color(global::OfficeIMO.OfficeColor.FromRgb(200, 0, 0));
                     p.AddText(", ");
-                    p.AddText("blue").SetUnderline().SetColor(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
+                    p.AddText("blue").Underline().Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
                     p.AddText(", and ");
-                    p.AddText("green").SetUnderline().SetColor(global::OfficeIMO.OfficeColor.FromRgb(0, 128, 0));
+                    p.AddText("green").Underline().Color(global::OfficeIMO.OfficeColor.FromRgb(0, 128, 0));
                     p.AddText(".");
                 })
                 .AddParagraph(p => {
                     p.AddText("Decoration variants: ");
-                    p.AddText("double").SetUnderline(OfficeIMO.Drawing.OfficeTextDecorationStyle.Double);
+                    p.AddText("double").Underline(OfficeIMO.Drawing.OfficeTextDecorationStyle.Double);
                     p.AddText(", ");
-                    p.AddText("dotted").SetUnderline(OfficeIMO.Drawing.OfficeTextDecorationStyle.Dotted);
+                    p.AddText("dotted").Underline(OfficeIMO.Drawing.OfficeTextDecorationStyle.Dotted);
                     p.AddText(", ");
-                    p.AddText("wavy strike").SetStrikethrough(OfficeIMO.Drawing.OfficeTextDecorationStyle.Wavy);
+                    p.AddText("wavy strike").Strikethrough(OfficeIMO.Drawing.OfficeTextDecorationStyle.Wavy);
                     p.AddText("; H");
-                    p.AddText("2").SetSubscript();
+                    p.AddText("2").Subscript();
                     p.AddText("O and x");
-                    p.AddText("2").SetSuperscript();
+                    p.AddText("2").Superscript();
                     p.AddText(".");
                 })
                 .AddParagraph(p => p.AddRuns(new[] {
@@ -64,10 +64,10 @@ namespace OfficeIMO.Examples.Pdf {
                 }))
                 .AddParagraph(p => {
                     p.AddText("Stateful color toggles: ");
-                    p.AddText("critical ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28));
-                    p.AddText("informational ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
-                    p.AddText("healthy ").SetColor(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52));
-                    p.AddText("normal.").SetColor(global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55));
+                    p.AddText("critical ").Color(global::OfficeIMO.OfficeColor.FromRgb(185, 28, 28));
+                    p.AddText("informational ").Color(global::OfficeIMO.OfficeColor.FromRgb(20, 90, 180));
+                    p.AddText("healthy ").Color(global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52));
+                    p.AddText("normal.").Color(global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55));
                 })
                 .AddParagraph(p => p.AddText("End of styled runs sample."), OfficeAlignment.Right, global::OfficeIMO.OfficeColor.FromRgb(80, 80, 80))), options)
                 .Meta(title: "OfficeIMO.Pdf Styled Runs", author: "OfficeIMO");

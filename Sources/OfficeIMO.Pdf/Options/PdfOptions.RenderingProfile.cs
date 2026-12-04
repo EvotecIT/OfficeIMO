@@ -18,7 +18,8 @@ public sealed partial class PdfCreateOptions {
     /// <param name="profile">Shared rendering profile.</param>
     /// <param name="mode">Whether profile-owned resources replace or overlay existing PDF settings.</param>
     /// <returns>This options instance for fluent configuration.</returns>
-    public PdfCreateOptions UseRenderingProfile(
+    [PowerForge.Fluent.FluentMutator("RenderingProfile")]
+    internal PdfCreateOptions UseRenderingProfile(
         OfficeRenderingProfile profile,
         OfficeRenderingProfileApplyMode mode = OfficeRenderingProfileApplyMode.Replace) {
         Guard.NotNull(profile, nameof(profile));

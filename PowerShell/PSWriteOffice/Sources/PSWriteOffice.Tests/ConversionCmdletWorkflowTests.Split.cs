@@ -151,7 +151,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
         string root = Directory.CreateTempSubdirectory("officeimo-split-password-").FullName;
         try {
             string source = Path.Combine(root, "protected.pdf"), destination = Path.Combine(root, "parts");
-            using (var document = PdfDocument.Create(new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("open") {
+            using (var document = PdfDocument.Create(new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.None
             }))) {
                 document.Content.AddParagraph(p => p.AddText("Authenticated split evidence"));

@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Resource policy for rendered page alignment.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageChangeOptions {
     /// <summary>Raster scale used to find same-looking pages. Higher values see smaller visual changes.</summary>
     public double RenderScale { get; set; } = 1D;

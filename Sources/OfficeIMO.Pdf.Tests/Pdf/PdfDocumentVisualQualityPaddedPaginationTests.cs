@@ -211,8 +211,8 @@ public partial class PdfDocumentVisualQualityTests {
 
     [Fact]
     public void PaddedRowTableRepeatedHeaderDoesNotCountAsBodyProgress() {
-        var first = new[] { PdfTextRun.Normal("First") };
-        var kept = new[] { PdfTextRun.Normal("Kept1\nKept2\nKept3\nKept4") };
+        var first = new[] { PdfTextRun.Create("First") };
+        var kept = new[] { PdfTextRun.Create("Kept1\nKept2\nKept3\nKept4") };
         var body = new PdfTableCell(first.Concat(kept), new[] {
             new PdfTableCellParagraph(first, fontSize: OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(OfficeLength.Points(15)), widowControl: false),
             new PdfTableCellParagraph(kept, fontSize: OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(OfficeLength.Points(15)), widowControl: false, keepTogether: true)
@@ -291,7 +291,7 @@ public partial class PdfDocumentVisualQualityTests {
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) };
         PdfDocument document = PdfDocument.Create(options).Panel(panel => panel
             .AddParagraph(p => p.AddText("Lead"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-            .AddParagraph(p => p.AddText("A").SetFontSize(global::OfficeIMO.OfficeLength.Points(55)), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }),
+            .AddParagraph(p => p.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(55)), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }),
             new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(30), PaddingX = global::OfficeIMO.OfficeLength.Points(5), KeepTogether = false, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }
@@ -304,7 +304,7 @@ public partial class PdfDocumentVisualQualityTests {
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) };
         PdfDocument document = PdfDocument.Create(options).Panel(panel => panel
             .AddParagraph(p => p.AddText("Lead"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) })
-            .AddList(new[] { PdfListItem.Rich(new[] { PdfTextRun.Normal("A") }) }, style: new PdfListStyle { FontSize = global::OfficeIMO.OfficeLength.Points(75), LineHeight = 1 }),
+            .AddList(new[] { PdfListItem.Rich(new[] { PdfTextRun.Create("A") }) }, style: new PdfListStyle { FontSize = global::OfficeIMO.OfficeLength.Points(75), LineHeight = 1 }),
             new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(30), PaddingX = global::OfficeIMO.OfficeLength.Points(5), KeepTogether = false, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }

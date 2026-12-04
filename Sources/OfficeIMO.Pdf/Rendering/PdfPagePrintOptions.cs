@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Bounded raster settings for printing the managed renderer's page appearance.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPagePrintOptions {
     /// <summary>Output pixels per inch, from 72 to 600. Defaults to 150.</summary>
     public double Dpi { get; set; } = 150;

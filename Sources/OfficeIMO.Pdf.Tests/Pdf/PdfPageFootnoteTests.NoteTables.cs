@@ -26,7 +26,7 @@ public partial class PdfPageFootnoteTests {
             ContinuationNotice = body => body.AddParagraph("TableContinues", style: Style())
         });
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
         document.Content.AddParagraph("FollowingBody", style: Style());
 
@@ -72,15 +72,15 @@ public partial class PdfPageFootnoteTests {
             if (line == 11) {
                 runs.Add(PdfTextRun.Link("LinkedCell", "https://example.com/note"));
                 runs.Add(PdfTextRun.Inline(new PdfInlineImage(PdfPngTestImages.CreateRgbPng(0, 180, 80), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))));
-            } else runs.Add(PdfTextRun.Normal("CellLine" + line.ToString("00")));
-            if (line < 23) runs.Add(PdfTextRun.Normal("\n"));
+            } else runs.Add(PdfTextRun.Create("CellLine" + line.ToString("00")));
+            if (line < 23) runs.Add(PdfTextRun.Create("\n"));
         }
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddTable(new[] { new[] {
             new PdfTableCell(runs, namedDestinationName: "NoteCell"), new PdfTableCell("ShortNeighbor")
         } }, style: NoteGridStyle()));
         document.Content.AddParagraph("PreviousBody", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(60));
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         foreach (byte[] bytes in new[] { document.ToBytes(), document.ToBytes() }) {
@@ -122,7 +122,7 @@ public partial class PdfPageFootnoteTests {
             body.AddParagraph("NoteAfterMergedTable", style: Style());
         });
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         foreach (byte[] bytes in new[] { document.ToBytes(), document.ToBytes() }) {
@@ -143,7 +143,7 @@ public partial class PdfPageFootnoteTests {
         var document = PdfDocument.Create(Options());
         var otherNote = document.Content.DefineFootnote(body => body.AddParagraph("OtherNote", style: Style()));
         Assert.Throws<NotSupportedException>(() => document.Content.DefineFootnote(body => body.AddTable(new[] { new[] {
-            new PdfTableCell(new[] { PdfTextRun.Normal("Recursive").WithFootnoteReference(otherNote) })
+            new PdfTableCell(new[] { PdfTextRun.Create("Recursive").WithFootnoteReference(otherNote) })
         } }, style: NoteGridStyle())));
 
         PdfTableStyle style = NoteGridStyle();
@@ -153,7 +153,7 @@ public partial class PdfPageFootnoteTests {
             new[] { "CannotFit" }
         }, style: style));
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
         Assert.Throws<ArgumentException>(() => document.ToBytes());
     }
@@ -177,7 +177,7 @@ public partial class PdfPageFootnoteTests {
         }));
         document.Content.AddParagraph("PreviousBody", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(60));
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -201,7 +201,7 @@ public partial class PdfPageFootnoteTests {
     public void MergedNoteTableCellsRejectInlineImagesInRunsAndResolvedParagraphs(bool inResolvedParagraph) {
         var document = PdfDocument.Create(Options());
         PdfTextRun[] imageRuns = { PdfTextRun.Inline(new PdfInlineImage(PdfPngTestImages.CreateRgbPng(0, 180, 80), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))) };
-        PdfTextRun[] cellRuns = inResolvedParagraph ? new[] { PdfTextRun.Normal("CellLabel") } : imageRuns;
+        PdfTextRun[] cellRuns = inResolvedParagraph ? new[] { PdfTextRun.Create("CellLabel") } : imageRuns;
         PdfTableCellParagraph[]? paragraphs = inResolvedParagraph ? new[] { new PdfTableCellParagraph(imageRuns) } : null;
         var merged = new PdfTableCell(cellRuns, paragraphs, rowSpan: 2);
 
@@ -233,7 +233,7 @@ public partial class PdfPageFootnoteTests {
         }
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddTable(rows, style: style));
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());

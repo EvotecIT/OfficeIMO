@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls the shared-Drawing layout diagnostics projected over one PDF page.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfLayoutDebugOverlayOptions {
     /// <summary>Creates an independent copy of these overlay settings.</summary>
     public PdfLayoutDebugOverlayOptions Clone() => (PdfLayoutDebugOverlayOptions)MemberwiseClone();

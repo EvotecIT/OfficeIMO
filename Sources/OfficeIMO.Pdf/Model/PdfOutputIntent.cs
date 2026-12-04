@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes a generated PDF output intent backed by an ICC profile.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfOutputIntent {
     private byte[] _iccProfile = Array.Empty<byte>();
     private string _outputConditionIdentifier = string.Empty;

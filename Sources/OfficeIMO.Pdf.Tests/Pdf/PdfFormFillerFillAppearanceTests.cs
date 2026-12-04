@@ -249,7 +249,7 @@ public partial class PdfFormFillerTests {
         }
 
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFile("OfficeIMO Fill Font", fontPath);
+            .AppearanceFontFile("OfficeIMO Fill Font", fontPath);
 
         byte[] filled = PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
             ["Name"] = "Łódź"
@@ -274,7 +274,7 @@ public partial class PdfFormFillerTests {
 
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFont("OfficeIMO Fill CFF Font", System.IO.File.ReadAllBytes(fontPath!))
+            .AppearanceFont("OfficeIMO Fill CFF Font", System.IO.File.ReadAllBytes(fontPath!))
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] filled = PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -320,7 +320,7 @@ public partial class PdfFormFillerTests {
 
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFont("OfficeIMO Fill CFF Font", System.IO.File.ReadAllBytes(fontPath!))
+            .AppearanceFont("OfficeIMO Fill CFF Font", System.IO.File.ReadAllBytes(fontPath!))
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] filled = PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -342,7 +342,7 @@ public partial class PdfFormFillerTests {
 
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFont("OfficeIMO Fill CFF Font", System.IO.File.ReadAllBytes(fontPath!))
+            .AppearanceFont("OfficeIMO Fill CFF Font", System.IO.File.ReadAllBytes(fontPath!))
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] flattened = PdfFormFiller.FillAndFlattenFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -361,7 +361,7 @@ public partial class PdfFormFillerTests {
     [Fact]
     public void FillFields_ThrowsWhenConfiguredAppearanceFontCannotBeUsed() {
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFont("Broken Fill Font", new byte[] { 0, 1, 2, 3 });
+            .AppearanceFont("Broken Fill Font", new byte[] { 0, 1, 2, 3 });
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -381,7 +381,7 @@ public partial class PdfFormFillerTests {
 
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFile("OfficeIMO Fill Font", fontPath)
+            .AppearanceFontFile("OfficeIMO Fill Font", fontPath)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
@@ -412,8 +412,8 @@ public partial class PdfFormFillerTests {
             new[] { PdfStandardFont.Helvetica });
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFont("Broken Fill Font", new byte[] { 0, 1, 2, 3 })
-            .UseAppearanceFontFallbacks(fallbackSet)
+            .AppearanceFont("Broken Fill Font", new byte[] { 0, 1, 2, 3 })
+            .AppearanceFontFallbacks(fallbackSet)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] filled = PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -443,8 +443,8 @@ public partial class PdfFormFillerTests {
             new[] { PdfStandardFont.Helvetica });
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFont("Broken Fill Font", new byte[] { 0, 1, 2, 3 })
-            .UseAppearanceFontFallbacks(fallbackSet)
+            .AppearanceFont("Broken Fill Font", new byte[] { 0, 1, 2, 3 })
+            .AppearanceFontFallbacks(fallbackSet)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] filled = PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -479,7 +479,7 @@ public partial class PdfFormFillerTests {
             new[] { PdfStandardFont.Helvetica });
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFallbacks(fallbackSet)
+            .AppearanceFontFallbacks(fallbackSet)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] filled = PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -506,7 +506,7 @@ public partial class PdfFormFillerTests {
             new[] { PdfStandardFont.Helvetica });
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFallbacks(fallbackSet)
+            .AppearanceFontFallbacks(fallbackSet)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] flattened = PdfFormFiller.FillAndFlattenFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -535,7 +535,7 @@ public partial class PdfFormFillerTests {
             },
             new[] { PdfStandardFont.Helvetica });
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFallbacks(fallbackSet);
+            .AppearanceFontFallbacks(fallbackSet);
 
         byte[] flattened = PdfFormFiller.FillAndFlattenFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
             ["Name"] = "Łódź"
@@ -565,7 +565,7 @@ public partial class PdfFormFillerTests {
             },
             new[] { PdfStandardFont.Helvetica });
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFallbacks(fallbackSet);
+            .AppearanceFontFallbacks(fallbackSet);
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
             PdfFormFiller.FillFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
@@ -590,7 +590,7 @@ public partial class PdfFormFillerTests {
             new[] { PdfStandardFont.Helvetica });
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFallbacks(fallbackSet)
+            .AppearanceFontFallbacks(fallbackSet)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
@@ -615,7 +615,7 @@ public partial class PdfFormFillerTests {
         }
 
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFile("OfficeIMO Fill Font", fontPath);
+            .AppearanceFontFile("OfficeIMO Fill Font", fontPath);
 
         byte[] flattened = PdfFormFiller.FillAndFlattenFields(BuildTextWidgetFormPdf(), new Dictionary<string, string> {
             ["Name"] = "Łódź"
@@ -640,7 +640,7 @@ public partial class PdfFormFillerTests {
         }
 
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFile("OfficeIMO Fill Font", fontPath);
+            .AppearanceFontFile("OfficeIMO Fill Font", fontPath);
 
         byte[] filled = PdfDocument
             .Load(BuildTextWidgetFormPdf())

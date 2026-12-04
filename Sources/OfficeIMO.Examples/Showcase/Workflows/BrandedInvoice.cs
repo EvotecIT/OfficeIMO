@@ -29,7 +29,7 @@ internal static class BrandedInvoice {
         var pdfOptions = new PdfCreateOptions {
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9.5D),
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers
-        }.UseFontFamily(new PdfEmbeddedFontFamily(
+        }.FontFamily(new PdfEmbeddedFontFamily(
             "Carlito",
             File.ReadAllBytes(Path.Combine(fonts, "Carlito-Regular.ttf")),
             File.ReadAllBytes(Path.Combine(fonts, "Carlito-Bold.ttf"))));

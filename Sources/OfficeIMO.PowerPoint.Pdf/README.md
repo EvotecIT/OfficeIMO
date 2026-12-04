@@ -97,7 +97,7 @@ using var presentation = PowerPointDocument.Load("complex-deck.pptx");
 var options = new PowerPointPdfExportOptions {
     IncludeCharts = true,
     IncludeAutoShapes = true
-}.UseProfile(PdfExportProfile.Faithful);
+}.Profile(PdfExportProfile.Faithful);
 
 options.TextFallbacks = PdfTextFallbackFeatures.Default;
 options.ResourcePolicy = PdfResourcePolicy.CreateTrustedHost();
@@ -141,7 +141,7 @@ Without this selection, preflight measures with installed system fonts.
 - Supported JPEG/PNG pictures through the shared PDF image pipeline, and SVG pictures as PDF vector content at their placed size with crop, rotation, mirroring, links and alternative text. An SVG part the PDF writer cannot read exports the stored PNG fallback, and SVG paint the vector writer cannot express is rasterized at the placed size; both report `svg-image-raster-fallback`.
 - Full-slide PDF output always uses the native per-shape PDF renderer, including hyperlinks and rich text. Conversion no longer chooses a different renderer from document content or an option toggle.
 - PNG, SVG, visual-review HTML, and notes/handout thumbnails use the shared visual snapshot; those surfaces have a different scene/raster contract and do not select the PDF engine at runtime.
-- Profile presets through `PowerPointPdfExportOptions.UseProfile(...)`, plus shared `TextFallbacks` and `ResourcePolicy` controls. The balanced default uses installed fonts while denying arbitrary local and remote reads; portable deterministic mode is explicit.
+- Profile presets through `PowerPointPdfExportOptions.Profile(...)`, plus shared `TextFallbacks` and `ResourcePolicy` controls. The balanced default uses installed fonts while denying arbitrary local and remote reads; portable deterministic mode is explicit.
 - Per-operation conversion findings through `OfficeConversionReport.Diagnostics`.
 
 Numbered paragraph counters reset deeper levels after a parent item in shared visual output and PDF text boxes. PDF table cells retain numbered and character markers as separate text runs, including explicit marker fonts and sizes. Percentage marker sizes use the effective body, header or footer text size. Tables report `table-list-layout-approximation` because paragraph indentation, marker placement and spacing use the PDF table's inline layout.

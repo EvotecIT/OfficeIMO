@@ -95,8 +95,8 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
             }
             .ReportDiagnosticsTo(report, "HarfBuzz vertical PDF")
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-            .SetLanguage(evidence.Language)
-            .SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance);
+            .Language(evidence.Language)
+            .TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance);
 
         byte[] pdf = PdfDocument.Create(
                 document => document.Content(content => content.Canvas(
@@ -144,8 +144,8 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
                 }
             }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, fontData))
-            .SetLanguage("ja")
-            .SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
+            .Language("ja")
+            .TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
             .ReportDiagnosticsTo(report, "Japanese vertical glyphs");
         byte[] pdf = PdfDocument.Create(document => document.Content(content => content.Canvas(
             canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(180D)))), options).ToBytes();
@@ -201,7 +201,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-            .SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
+            .TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
             .ReportDiagnosticsTo(report, "Logical vertical drawing");
 
         byte[] pdf = PdfDocument.Create(
@@ -226,7 +226,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(evidence.Family, fontData))
-            .SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
+            .TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
             .ReportDiagnosticsTo(report, "Tagged vertical drawing");
 
         byte[] pdf = PdfDocument.Create(document => document.Content(content =>
@@ -290,10 +290,10 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
         const string text = "सभी निर्धारित जाँचें सफल रहीं। दो अनुवर्ती कार्य शेष हैं।";
         var options = new PdfCreateOptions { CompressContentStreams = false }
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, File.ReadAllBytes(FontPath("NotoSansDevanagari-Regular.ttf"))))
-            .SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
-            .UsePdfUa(PdfComplianceProfile.PdfUa1, "hi");
+            .TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance)
+            .PdfUa(PdfComplianceProfile.PdfUa1, "hi");
         PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content =>
-            content.AddParagraph(paragraph => paragraph.AddText(text).SetFontFamily(family))), options);
+            content.AddParagraph(paragraph => paragraph.AddText(text).FontFamily(family))), options);
         document.Meta(title: "Devanagari conjuncts");
 
         string pdf = System.Text.Encoding.GetEncoding("ISO-8859-1").GetString(document.ToBytes());

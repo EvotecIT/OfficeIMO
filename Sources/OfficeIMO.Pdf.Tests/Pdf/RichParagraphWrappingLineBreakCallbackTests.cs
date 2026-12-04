@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests.Pdf {
                 ? new[] { 5 }
                 : Array.Empty<int>();
 
-            PdfCreateOptions options = new PdfCreateOptions().SetTextLineBreaks(callback);
+            PdfCreateOptions options = new PdfCreateOptions().TextLineBreaks(callback);
 
             PdfCreateOptions clone = options.Clone();
 
@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void WrapSimpleText_UsesTextLineBreakCallbackWithoutAddingHyphen() {
             const string text = "alphaomega";
             double maxWidth = InvokePrivateFontMethod<double>("EstimateSimpleTextWidth", "alpha", PdfStandardFont.Helvetica, 10.0) + 0.5D;
-            var options = new PdfCreateOptions().SetTextLineBreaks(token => token == text ? new[] { 5 } : Array.Empty<int>());
+            var options = new PdfCreateOptions().TextLineBreaks(token => token == text ? new[] { 5 } : Array.Empty<int>());
 
             var lines = InvokePrivateFontMethod<List<string>>("WrapSimpleTextForOptions", text, maxWidth, PdfStandardFont.Helvetica, 10.0, options);
 
@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void WrapRichRuns_UsesTextLineBreakCallbackWithoutAddingHyphen() {
             const string text = "alphaomega";
             double maxWidth = InvokePrivateFontMethod<double>("EstimateSimpleTextWidth", "alpha", PdfStandardFont.Helvetica, 10.0) + 0.5D;
-            var options = new PdfCreateOptions().SetTextLineBreaks(token => token == text ? new[] { 5 } : Array.Empty<int>());
+            var options = new PdfCreateOptions().TextLineBreaks(token => token == text ? new[] { 5 } : Array.Empty<int>());
 
             object result = InvokePrivateFontMethod<object>(
                 "WrapRichRunsCore",
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests.Pdf {
                 }
                 .ReportDiagnosticsTo(report, "OfficeIMO.Tests")
                 .EmbedStandardFont(PdfStandardFont.Helvetica, fontData, "OfficeIMO Thai Test Font")
-                .SetTextLineBreaks(token => token == text ? new[] { 4 } : Array.Empty<int>());
+                .TextLineBreaks(token => token == text ? new[] { 4 } : Array.Empty<int>());
 
             byte[] bytes = PdfDocument.Create(options)
                 .Paragraph(paragraph => paragraph.AddText(text))

@@ -50,7 +50,7 @@ public sealed class PdfTrackedBidiRunTests {
             TextShapingMode = PdfTextShapingMode.UnicodeScalar,
             CompressContentStreams = false,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D)
-        }.UseFontFamily(new PdfEmbeddedFontFamily("RtlIsolation", font));
+        }.FontFamily(new PdfEmbeddedFontFamily("RtlIsolation", font));
         PdfDocument document = PdfDocument.Create(options);
         if (richRuns) {
             document.Paragraph(paragraph => paragraph.AddRuns(new[] {

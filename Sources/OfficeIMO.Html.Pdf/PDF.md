@@ -327,7 +327,7 @@ source omissions that were not represented in its tags.
 
 The [accessible report example](../OfficeIMO.Examples/Converters/Html/HtmlAccessibleReport.cs)
 embeds the same regular and bold fonts for layout and PDF encoding, uses
-`PdfCreateOptions.UsePdfUa(...)`, and checks the retained result. Its
+`PdfCreateOptions.PdfUa(...)`, and checks the retained result. Its
 [HTML source](../OfficeIMO.Examples/Converters/Html/Content/Reports/accessibility-review.html)
 contains two pages, ordered and unordered lists, row and column table headers,
 a described figure, decorative SVG, an internal link, a labelled checkbox and

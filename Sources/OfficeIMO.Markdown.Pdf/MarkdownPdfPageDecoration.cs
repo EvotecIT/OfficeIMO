@@ -6,6 +6,7 @@ namespace OfficeIMO.Markdown.Pdf;
 /// <summary>
 /// Page-level visual treatment applied by Markdown PDF themes through the shared OfficeIMO.Pdf engine.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownPdfPageDecoration {
     private PdfCore.PdfPageBorder? _pageBorder;
     private List<PdfCore.PdfPageBackgroundShape>? _backgroundShapes;

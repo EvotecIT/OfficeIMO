@@ -12,6 +12,7 @@ using System.Text;
 using PdfCore = OfficeIMO.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests;
 
@@ -301,9 +302,9 @@ public sealed class HtmlPdfTests {
         byte[] pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
             .Paragraph(paragraph => {
                 paragraph.AddText("Read the ");
-                paragraph.AddText("release notes").SetBold();
+                paragraph.AddText("release notes").Bold();
                 paragraph.AddText(" and the ");
-                paragraph.AddText("<known issues>").SetItalic();
+                paragraph.AddText("<known issues>").Italic();
                 paragraph.AddText(".");
             })
             .ToBytes();
@@ -1990,7 +1991,7 @@ public sealed class HtmlPdfTests {
         const string uri = "https://example.com/details";
         byte[] pdf = PdfCore.PdfDocument.Create().Paragraph(paragraph => {
             paragraph.AddText("Details before ");
-            paragraph.AddLink("Details", uri).SetBold();
+            paragraph.AddLink("Details", uri).Bold();
             paragraph.AddText(" and Details after.");
         }).ToBytes();
         var options = PdfHtmlExportOptions.CreateSemanticProfile();
@@ -2064,7 +2065,7 @@ public sealed class HtmlPdfTests {
         var source = PdfCore.PdfDocument.Create();
         if (useList) {
             source.RichNumbered(new[] {
-                PdfCore.PdfListItem.Rich(new[] { PdfCore.PdfTextRun.Link("Open", uri), PdfCore.PdfTextRun.Normal("AI") }),
+                PdfCore.PdfListItem.Rich(new[] { PdfCore.PdfTextRun.Link("Open", uri), PdfCore.PdfTextRun.Create("AI") }),
                 PdfCore.PdfListItem.Plain("Next item")
             });
         } else {

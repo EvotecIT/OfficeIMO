@@ -17,8 +17,8 @@ public sealed class PdfInlineFormPaintTests {
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family,
             ManagedTextShapingTestAssets.CreateFontWithDeviceMetrics()));
-        var checkedRun = PdfTextRun.Normal("A", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: family);
-        var uncheckedRun = PdfTextRun.Normal("B", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: family);
+        var checkedRun = PdfTextRun.Create("A", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: family);
+        var uncheckedRun = PdfTextRun.Create("B", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: family);
         var field = new PdfInlineFormField(PdfCanvasFormFieldItem.CheckBox("OnlyWidgetFont", true,
             "Yes", "Yes", 0, 0, 12, 12, new PdfFormFieldStyle {
                 BackgroundColor = null, BorderColor = null, BorderWidth = global::OfficeIMO.OfficeLength.Points(0)
@@ -26,7 +26,7 @@ public sealed class PdfInlineFormPaintTests {
         var widget = new PdfInlineFormWidget(field, 12, 12, sourceRun: checkedRun);
         byte[] bytes = PdfDocument.Create(options).Compose(compose => compose.Page(page => page.Content(content =>
             content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal(precedingSpace ? "LEAD " : "LEAD"), PdfTextRun.Inline(widget), PdfTextRun.Normal(" TAIL")
+                PdfTextRun.Create(precedingSpace ? "LEAD " : "LEAD"), PdfTextRun.Inline(widget), PdfTextRun.Create(" TAIL")
             }))))).ToBytes();
 
         Assert.True(Assert.Single(PdfReadDocument.Open(bytes).FormFields).IsCheckBox);
@@ -75,7 +75,7 @@ public sealed class PdfInlineFormPaintTests {
     [InlineData(true)]
     public void InlineControlBackgroundRequiresStaticParagraphPaint(bool checkBox) {
         var style = new PdfFormFieldStyle { BackgroundColor = null, BorderColor = null, BorderWidth = global::OfficeIMO.OfficeLength.Points(0) };
-        var highlighted = PdfTextRun.Normal("CACHE", fontSize: global::OfficeIMO.OfficeLength.Points(10),
+        var highlighted = PdfTextRun.Create("CACHE", fontSize: global::OfficeIMO.OfficeLength.Points(10),
             backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0));
         var field = new PdfInlineFormField(checkBox
             ? PdfCanvasFormFieldItem.CheckBox("Background", true, "Yes", "Yes", 0, 0, 10, 10, style)
@@ -92,7 +92,7 @@ public sealed class PdfInlineFormPaintTests {
         var field = new PdfInlineFormField(PdfCanvasFormFieldItem.Text("Italic", cached, cached,
             0, 0, 1, 16, 16, style, style));
         byte[] Create(bool inline) {
-            PdfTextRun run = PdfTextRun.Normal(cached, fontSize: global::OfficeIMO.OfficeLength.Points(16), standardFont: PdfStandardFont.TimesItalic);
+            PdfTextRun run = PdfTextRun.Create(cached, fontSize: global::OfficeIMO.OfficeLength.Points(16), standardFont: PdfStandardFont.TimesItalic);
             if (inline) run = run.WithFormField(field);
             return PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
@@ -100,7 +100,7 @@ public sealed class PdfInlineFormPaintTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }, DefaultFont = PdfStandardFont.TimesRoman, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(16)
             }).Compose(compose => compose.Page(page => page.Content(content => content.AddParagraph(paragraph =>
-                paragraph.AddRuns(new[] { PdfTextRun.Normal("LEAD "), run, PdfTextRun.Normal("       TAIL") }))))).ToBytes();
+                paragraph.AddRuns(new[] { PdfTextRun.Create("LEAD "), run, PdfTextRun.Create("       TAIL") }))))).ToBytes();
         }
 
         byte[] source = Create(true);
@@ -146,10 +146,10 @@ public sealed class PdfInlineFormPaintTests {
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         }).Compose(compose => compose.Page(page => page.Content(content => content.AddParagraph(paragraph =>
             paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("LEAD "),
+                PdfTextRun.Create("LEAD "),
                 new PdfTextRun(cached, underline: true, fontSize: global::OfficeIMO.OfficeLength.Points(10), standardFont: PdfStandardFont.Helvetica)
                     .WithFormField(field),
-                PdfTextRun.Normal(" TAIL")
+                PdfTextRun.Create(" TAIL")
             }))))).ToBytes();
         PdfFormWidget widget = Assert.Single(Assert.Single(PdfReadDocument.Open(source).FormFields).Widgets);
         byte[] initial = PdfDocument.Load(source).Forms.Flatten().ToBytes();
@@ -199,8 +199,8 @@ public sealed class PdfInlineFormPaintTests {
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
         }.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family,
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphOutlines('A', 'B')));
-        var checkedRun = PdfTextRun.Italicized("A", fontSize: global::OfficeIMO.OfficeLength.Points(size), fontFamily: family);
-        var uncheckedRun = PdfTextRun.Italicized("B", fontSize: global::OfficeIMO.OfficeLength.Points(size), fontFamily: family);
+        var checkedRun = PdfTextRun.Create("A", fontSize: global::OfficeIMO.OfficeLength.Points(size), fontFamily: family).Italic();
+        var uncheckedRun = PdfTextRun.Create("B", fontSize: global::OfficeIMO.OfficeLength.Points(size), fontFamily: family).Italic();
         var metrics = Assert.IsType<PdfWriter.PositionedTextBoxMeasurement>(PdfWriter.MeasurePositionedTextBox(checkedRun, options));
         var alternateMetrics = Assert.IsType<PdfWriter.PositionedTextBoxMeasurement>(PdfWriter.MeasurePositionedTextBox(uncheckedRun, options));
         Assert.Equal(metrics.Width, alternateMetrics.Width, 3);
@@ -211,8 +211,8 @@ public sealed class PdfInlineFormPaintTests {
             -metrics.Descent, sourceRun: checkedRun);
         byte[] source = PdfDocument.Create(options).Compose(compose => compose.Page(page => page.Content(content =>
             content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("LEFT"), PdfTextRun.Inline(widget),
-                PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(0.01D), borderWidth: global::OfficeIMO.OfficeLength.Points(0D))), PdfTextRun.Normal("RIGHT")
+                PdfTextRun.Create("LEFT"), PdfTextRun.Inline(widget),
+                PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(0.01D), borderWidth: global::OfficeIMO.OfficeLength.Points(0D))), PdfTextRun.Create("RIGHT")
             }))))).ToBytes();
         PdfFormWidget beforeWidget = Assert.Single(Assert.Single(PdfReadDocument.Open(source).FormFields).Widgets);
         byte[] initial = PdfDocument.Load(source).Forms.Flatten().ToBytes();

@@ -4,6 +4,7 @@ namespace OfficeIMO.Pdf;
 /// Controls whether a source-to-PDF conversion may read resources from the host environment.
 /// Explicit in-memory font and image data remains available in every policy.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfResourcePolicy {
     /// <summary>
     /// Creates the balanced document-conversion default. Library-selected installed fonts and bounded in-source

@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Configures post-redaction checks for removed and retained PDF text markers.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRedactionVerificationOptions : IPdfOperationCancellation {
     private readonly List<string> _removedTextMarkers = new List<string>();
     private readonly List<string> _retainedTextMarkers = new List<string>();

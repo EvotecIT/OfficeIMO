@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable text style for document or page default typography.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextStyle {
     private PdfStandardFont _font = PdfStandardFont.Helvetica;
     private global::OfficeIMO.OfficeLength _fontSize = global::OfficeIMO.OfficeLength.Points(11);

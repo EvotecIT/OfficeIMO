@@ -118,7 +118,7 @@ public sealed class PowerPointNativeTextBoundaryTests {
             if (flow == "alignment") next.Alignment = PowerPointTextAlignment.Right;
             else box.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(4));
         }
-        var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions().UseRenderingProfile(profile));
+        var result = presentation.ConvertToPdfWithEvidence(new PowerPointPdfExportOptions().RenderingProfile(profile));
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(result.ToBytes());
         string pdfText = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
         Assert.Contains("VISIBLE", pdfText);

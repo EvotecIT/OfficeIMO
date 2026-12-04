@@ -8,7 +8,7 @@ public class PdfParagraphAuthoringTests {
     public void AddText_SetBoldFormatsOnlyThatRun_AndRunDefaultsApplyToLaterRuns() {
         var document = PdfDocument.Create();
         PdfParagraph paragraph = document.AddParagraph();
-        paragraph.AddText("BoldRun ").SetBold();
+        paragraph.AddText("BoldRun ").Bold();
         paragraph.AddText("PlainRun ");
         paragraph.RunDefaults.Italic = true;
         paragraph.AddText("ItalicRun");
@@ -31,8 +31,8 @@ public class PdfParagraphAuthoringTests {
         var document = PdfDocument.Create();
         PdfParagraph paragraph = document.AddParagraph("FirstRun ");
         document.AddParagraph("NextParagraph");
-        paragraph.AddText("LateRun").SetBold();
-        paragraph.Runs[0].SetItalic();
+        paragraph.AddText("LateRun").Bold();
+        paragraph.Runs[0].Italic();
 
         var spans = PdfReadDocument.Open(document.ToBytes()).Pages.SelectMany(page => page.GetTextSpans()).ToArray();
 

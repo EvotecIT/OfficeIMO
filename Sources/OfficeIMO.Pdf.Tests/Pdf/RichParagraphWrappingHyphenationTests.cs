@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests.Pdf;
 public class RichParagraphWrappingHyphenationTests {
     [Fact]
     public void AutomaticHyphenationClonesUseTheirOwnLanguageAndCanBeOverridden() {
-        var original = new PdfCreateOptions { Language = "en-US" }.UseAutomaticHyphenation();
+        var original = new PdfCreateOptions { Language = "en-US" }.AutomaticHyphenation();
         PdfCreateOptions clone = original.Clone();
         clone.Language = "zz";
         Assert.Empty(clone.TextHyphenationCallback!("hyphenation"));
@@ -16,7 +16,7 @@ public class RichParagraphWrappingHyphenationTests {
         clone.Language = "en-US";
         original.Language = "zz";
         Assert.NotEmpty(clone.TextHyphenationCallback!("hyphenation"));
-        clone.SetTextHyphenation(_ => new[] { 1 });
+        clone.TextHyphenation(_ => new[] { 1 });
         Assert.Equal(new[] { 1 }, clone.Clone().TextHyphenationCallback!("hyphenation"));
     }
 
@@ -72,7 +72,7 @@ public class RichParagraphWrappingHyphenationTests {
             ? new[] { 10 }
             : Array.Empty<int>();
 
-        PdfCreateOptions options = new PdfCreateOptions().SetTextHyphenation(callback);
+        PdfCreateOptions options = new PdfCreateOptions().TextHyphenation(callback);
 
         PdfCreateOptions clone = options.Clone();
 

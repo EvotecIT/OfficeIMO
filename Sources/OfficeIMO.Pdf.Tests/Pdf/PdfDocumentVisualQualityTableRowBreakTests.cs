@@ -63,7 +63,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), null };
 
         var richRuns = new[] {
-            PdfTextRun.Normal(string.Join(" ", Enumerable.Range(1, 30).Select(i => "large" + i.ToString("00", CultureInfo.InvariantCulture))), fontSize: global::OfficeIMO.OfficeLength.Points(22))
+            PdfTextRun.Create(string.Join(" ", Enumerable.Range(1, 30).Select(i => "large" + i.ToString("00", CultureInfo.InvariantCulture))), fontSize: global::OfficeIMO.OfficeLength.Points(22))
         };
 
         byte[] bytes = PdfDocument.Create(options)
@@ -102,7 +102,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), null };
 
         var richRuns = new[] {
-            PdfTextRun.Normal(string.Join(" ", Enumerable.Range(1, 30).Select(i => "large" + i.ToString("00", CultureInfo.InvariantCulture))), fontSize: global::OfficeIMO.OfficeLength.Points(22))
+            PdfTextRun.Create(string.Join(" ", Enumerable.Range(1, 30).Select(i => "large" + i.ToString("00", CultureInfo.InvariantCulture))), fontSize: global::OfficeIMO.OfficeLength.Points(22))
         };
 
         byte[] bytes = PdfDocument.Create(options)

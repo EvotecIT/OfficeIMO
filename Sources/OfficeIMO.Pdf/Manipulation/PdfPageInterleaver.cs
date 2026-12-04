@@ -12,6 +12,7 @@ public enum PdfInterleaveRemainderMode {
 }
 
 /// <summary>One source participating in an interleaved page composition.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfInterleaveSource {
     private readonly byte[] _pdf;
 
@@ -35,6 +36,7 @@ public sealed class PdfInterleaveSource {
 }
 
 /// <summary>Controls interleaved page composition and document-level merge policy.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfInterleaveOptions : IPdfOperationCancellation {
     /// <summary>Zero-based source whose metadata and keep-primary structures own the output catalog.</summary>
     public int PrimarySourceIndex { get; set; }

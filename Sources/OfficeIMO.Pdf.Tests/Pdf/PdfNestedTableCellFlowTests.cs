@@ -276,7 +276,7 @@ public class PdfNestedTableCellFlowTests {
         var note = document.Content.DefineFootnote(body => body.AddTable(new[] {
             new[] { Cell(Paragraph("NoteStart"), nested, Paragraph("NoteEnd")) }
         }, style: Style()));
-        document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: ParagraphStyle());
+        document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: ParagraphStyle());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var words = pdf.GetPages().SelectMany(page => page.GetWords()).ToArray();
@@ -310,14 +310,14 @@ public class PdfNestedTableCellFlowTests {
     public void OversizedKeptParagraphInAnOrderedRowContinuesWithoutLosingItsPeers(bool noteTable) {
         var document = PdfDocument.Create(Options(190D));
         var expected = Enumerable.Range(0, 40).Select(index => "KeptLine" + index.ToString("00")).ToArray();
-        var runs = new[] { PdfTextRun.Normal(string.Join("\n", expected)) };
+        var runs = new[] { PdfTextRun.Create(string.Join("\n", expected)) };
         var paragraph = new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8D), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D)),
             widowControl: false, keepTogether: true);
         var nested = new TableBlock(new[] { new[] { new PdfTableCell("NestedPeer") } }, OfficeAlignment.Left, Style());
         var rows = new[] { new[] { new PdfTableCell(runs, new[] { paragraph }), Cell(nested), new PdfTableCell("ShortPeer") } };
         if (noteTable) {
             var note = document.Content.DefineFootnote(body => body.AddTable(rows, style: Style()));
-            document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: ParagraphStyle());
+            document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: ParagraphStyle());
         } else document.Content.AddTable(rows, style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -335,7 +335,7 @@ public class PdfNestedTableCellFlowTests {
         document.Content.AddParagraph("Prefix", style: ParagraphStyle());
         document.Content.Spacer(global::OfficeIMO.OfficeLength.Points(80D));
         var expected = Enumerable.Range(0, 6).Select(index => "FittingLine" + index.ToString("00")).ToArray();
-        var runs = new[] { PdfTextRun.Normal(string.Join("\n", expected)) };
+        var runs = new[] { PdfTextRun.Create(string.Join("\n", expected)) };
         var paragraph = new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8D), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D)),
             widowControl: false, keepTogether: true);
         var nested = new TableBlock(new[] { new[] { new PdfTableCell("FittingPeer") } }, OfficeAlignment.Left, Style());
@@ -354,7 +354,7 @@ public class PdfNestedTableCellFlowTests {
     public void UnsupportedOrderedCellReferencesAreRejectedBeforeTheirNotesCanBeLost() {
         var document = PdfDocument.Create(Options());
         var note = document.Content.DefineFootnote(body => body.AddParagraph("RequiredNote"));
-        var reference = new RichParagraphBlock(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }, OfficeAlignment.Left, null, ParagraphStyle());
+        var reference = new RichParagraphBlock(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }, OfficeAlignment.Left, null, ParagraphStyle());
         document.Content.AddTable(new[] { new[] { Cell(reference) } }, style: Style());
 
         Assert.Throws<NotSupportedException>(() => document.ToBytes());
@@ -364,7 +364,7 @@ public class PdfNestedTableCellFlowTests {
         new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: blocks);
 
     private static RichParagraphBlock Paragraph(string text) =>
-        new(new[] { PdfTextRun.Normal(text) }, OfficeAlignment.Left, null, ParagraphStyle());
+        new(new[] { PdfTextRun.Create(text) }, OfficeAlignment.Left, null, ParagraphStyle());
 
     private static PdfParagraphStyle ParagraphStyle() => new() { FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineHeight = 1D, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) };
 

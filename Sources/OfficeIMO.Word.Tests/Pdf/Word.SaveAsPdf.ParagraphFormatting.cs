@@ -1561,7 +1561,7 @@ namespace OfficeIMO.Tests {
             MethodInfo createOptions = typeof(WordPdfConverterExtensions).GetMethod(
                 "CreateNativeOptions",
                 BindingFlags.NonPublic | BindingFlags.Static)!;
-            var saveOptions = new WordPdfExportOptions().UseRenderingProfile(
+            var saveOptions = new WordPdfExportOptions().RenderingProfile(
                 new OfficeIMO.Drawing.OfficeRenderingProfile(
                     "shaping-only",
                     textShapingProvider: OfficeIMO.Drawing.OfficeManagedTextShapingProvider.Instance));
@@ -1734,7 +1734,7 @@ namespace OfficeIMO.Tests {
                         OfficeIMO.Drawing.OfficeFontStyle.Regular,
                         onlyB));
             var saveOptions = new WordPdfExportOptions()
-                .UseRenderingProfile(profile);
+                .RenderingProfile(profile);
 
             Type converterType = typeof(WordPdfConverterExtensions);
             Type nativeFontMapType = converterType.GetNestedType(

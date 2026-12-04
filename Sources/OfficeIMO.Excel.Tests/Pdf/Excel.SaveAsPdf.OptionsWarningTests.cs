@@ -24,7 +24,7 @@ public partial class Excel {
     [Fact]
     public void SaveAsPdf_ExcelShapingOnlyProfileAllowsWorkbookFontDiscoveryUntilCallerConfiguresFonts() {
         var options = new ExcelPdfExportOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+            .RenderingProfile(new OfficeRenderingProfile("shaping-only"));
 
         Assert.False(options.HasExplicitPdfFontConfiguration);
 

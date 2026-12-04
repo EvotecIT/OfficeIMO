@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Options for preparing a dependency-free external PDF signature placeholder.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfExternalSignatureOptions : IPdfOperationCancellation {
     /// <summary>Default maximum PDF source size accepted by one-shot signing APIs (512 MiB).</summary>
     public const long DefaultMaxInputBytes = 512L * 1024L * 1024L;

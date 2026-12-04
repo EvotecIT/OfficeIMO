@@ -38,7 +38,7 @@ public class PdfDebuggerTests {
 
     [Fact]
     public void Dump_BoundsOperatorsAndReadsEncryptedDocumentsWithExplicitOptions() {
-        byte[] encrypted = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        byte[] encrypted = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Encrypted debugger"))
             .ToBytes();
 

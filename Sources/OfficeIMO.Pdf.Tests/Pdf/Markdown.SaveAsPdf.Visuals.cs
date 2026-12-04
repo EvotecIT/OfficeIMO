@@ -5,6 +5,7 @@ using PdfCore = OfficeIMO.Pdf;
 using System.Reflection;
 using System.Text;
 using Xunit;
+using static OfficeIMO.Pdf.PdfCreateOptionsFluent;
 
 namespace OfficeIMO.Tests.Pdf;
 
@@ -276,7 +277,7 @@ _Figure 2. Revenue chart_
     public void ToPdfDocument_MarkdownChartFence_PreflightsUnicodeDecodedFromJsonEscapes() {
         const string renderedLabel = "Zażółć";
         PdfCore.PdfEmbeddedFontFallbackSet? fallbackSet = new PdfCore.PdfCreateOptions()
-            .UseTextFallbacks(PdfCore.PdfTextFallbackFeatures.Default)
+            .TextFallbacks(PdfCore.PdfTextFallbackFeatures.Default)
             .EmbeddedFontFallbacks;
         if (fallbackSet == null || !fallbackSet.PlanText(renderedLabel).IsFullyCovered) {
             return;

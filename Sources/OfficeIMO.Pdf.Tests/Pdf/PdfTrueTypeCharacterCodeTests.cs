@@ -13,7 +13,7 @@ public class PdfTrueTypeCharacterCodeTests {
         byte[] data = ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B', 'C');
         var family = new PdfEmbeddedFontFamily("Shared Glyph", data);
         var options = new PdfCreateOptions { CompressEmbeddedFonts = false, CompressContentStreams = false };
-        if (named) options.RegisterNamedFontFamily(family); else options.UseFontFamily(family);
+        if (named) options.RegisterNamedFontFamily(family); else options.FontFamily(family);
         var document = PdfDocument.Create(options).Panel(parent => parent
             .AddParagraph(p => { if (named) { p.RunDefaults.FontFamily = "Shared Glyph"; p.RunDefaults.StandardFont = null; } p.AddText("AB"); })
             .Panel(child => child.AddParagraph(p => { if (named) { p.RunDefaults.FontFamily = "Shared Glyph"; p.RunDefaults.StandardFont = null; } p.AddText("BC"); })));
@@ -41,7 +41,7 @@ public class PdfTrueTypeCharacterCodeTests {
     [Fact]
     public void SharedFontResourceMergesCharacterCodesIntroducedOnLaterPageSnapshots() {
         byte[] data = ManagedTextShapingTestAssets.CreateFont(' ', 'A', 'B', 'C');
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().UseFontFamily(new PdfEmbeddedFontFamily("Page Glyph", data)))
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().FontFamily(new PdfEmbeddedFontFamily("Page Glyph", data)))
             .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("A")))))
             .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("B")))))
             .Page(page => page.Content(content => content.Item(item => item.AddParagraph(p => p.AddText("C")))))
@@ -62,7 +62,7 @@ public class PdfTrueTypeCharacterCodeTests {
     public void DistinctGlyphRunsShareOneShowOperatorWithoutActualText() {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 'B');
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }
-                .UseFontFamily(new PdfEmbeddedFontFamily("Distinct", data)))
+                .FontFamily(new PdfEmbeddedFontFamily("Distinct", data)))
             .Paragraph(p => p.AddText("AB BA AB"))
             .ToBytes();
         string raw = System.Text.Encoding.ASCII.GetString(pdf);

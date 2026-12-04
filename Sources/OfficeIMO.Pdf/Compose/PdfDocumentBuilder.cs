@@ -6,6 +6,7 @@ using OfficeIMO.Drawing;
 /// Entry point for the fluent composition DSL. Add ordinary flow through <see cref="Content"/>,
 /// or use <see cref="Page"/> and <see cref="Section"/> for scoped page settings and layout.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfDocumentBuilder {
     private readonly PdfDocument _doc;
     internal PdfDocumentBuilder(PdfDocument doc) { _doc = doc; }

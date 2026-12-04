@@ -11,7 +11,7 @@ public partial class PdfPageFootnoteTests {
             var document = PdfDocument.Create(Options());
             var note = document.Content.DefineFootnote(body => body.AddParagraph("AttachedNote", style: Style()));
             document.Content.AddParagraph("Host", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(75D));
-            var reference = PdfTextRun.Normal("LateReference");
+            var reference = PdfTextRun.Create("LateReference");
             if (associateNote) reference = reference.WithFootnoteReference(note);
             var style = FootnoteTableStyle();
             style.MinimumBodyRowsOnFirstPage = 0;

@@ -44,7 +44,7 @@ public sealed class PdfRunSpacingRegressionTests {
         var run = new PdfTextRun("MMMM" + new string(' ', separatorCount) + "MMMM", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
             .WithHorizontalTextScaling(scaling).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options)
-            .Paragraph(p => p.AddRuns(new[] { run, PdfTextRun.Normal("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) })).ToBytes());
+            .Paragraph(p => p.AddRuns(new[] { run, PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) })).ToBytes());
         Assert.Equal(1, pdf.NumberOfPages);
         Letter[] letters = pdf.GetPage(1).Letters.ToArray();
         Letter[] ems = letters.Where(letter => letter.Value == "M").ToArray();
@@ -70,7 +70,7 @@ public sealed class PdfRunSpacingRegressionTests {
     public void StyledSeparatorBeforeDefaultRun_UsesItsMeasuredAdvance() {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options())
             .Paragraph(p => {
-                p.AddText("AB ").SetHorizontalTextScaling(50D).SetCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
+                p.AddText("AB ").HorizontalTextScaling(50D).CharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
                 p.AddText("CD");
             }).ToBytes());
         var letters = pdf.GetPage(1).Letters;
@@ -88,12 +88,12 @@ public sealed class PdfRunSpacingRegressionTests {
             .Paragraph(p => {
                 p.AddText("Tax");
                 p.AddTab(PdfTabLeaderStyle.None, PdfTabAlignment.DecimalSeparator);
-                p.AddText("8.50").SetHorizontalTextScaling(50D).SetCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
+                p.AddText("8.50").HorizontalTextScaling(50D).CharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
             })
             .Paragraph(p => {
                 p.AddText("Total");
                 p.AddTab(PdfTabLeaderStyle.None, PdfTabAlignment.DecimalSeparator);
-                p.AddText("12845.75").SetHorizontalTextScaling(50D).SetCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
+                p.AddText("12845.75").HorizontalTextScaling(50D).CharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
             }).ToBytes());
         var periods = pdf.GetPage(1).Letters.Where(letter => letter.Value == ".").ToArray();
         Assert.Equal(2, periods.Length);
@@ -113,7 +113,7 @@ public sealed class PdfRunSpacingRegressionTests {
         }
         var run = new PdfTextRun("ABCD", fontSize: global::OfficeIMO.OfficeLength.Points(12D), underlineStyle: OfficeTextDecorationStyle.Words)
             .WithHorizontalTextScaling(50D).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1D));
-        using var pdf = PdfPigDocument.Open(PdfDocument.Create(options).Paragraph(p => p.AddRuns(new[] { run, PdfTextRun.Normal("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) })).ToBytes());
+        using var pdf = PdfPigDocument.Open(PdfDocument.Create(options).Paragraph(p => p.AddRuns(new[] { run, PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) })).ToBytes());
         var page = pdf.GetPage(1);
         double start = page.Letters.First(letter => letter.Value == "A").StartBaseLine.X;
         double end = page.Letters.Single(letter => letter.Value == "X").StartBaseLine.X;

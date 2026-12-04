@@ -166,7 +166,7 @@ public class PdfEncryptedMutationTests {
     [InlineData(PdfStandardEncryptionAlgorithm.Aes256)]
     public void MetadataExemptionAndRewriteBudgetsRemainEffective(PdfStandardEncryptionAlgorithm algorithm) {
         byte[] source = PdfDocument.Create(pdf => pdf.Content(c => c.AddParagraph(p => p.AddText("Protected text"))),
-            new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("open") {
+            new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", Algorithm = algorithm, EncryptMetadata = false
             })).ToBytes();
         var options = new PdfLoadOptions { Password = "owner" };
@@ -314,7 +314,7 @@ public class PdfEncryptedMutationTests {
 
     private static byte[] CreateEncryptedSource(PdfStandardEncryptionAlgorithm algorithm) =>
         PdfDocument.Create(pdf => pdf.Content(c => c.AddParagraph(p => p.AddText("ORIGINAL neighbor"))),
-            new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("open") {
+            new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("open") {
                 OwnerPassword = "owner", Algorithm = algorithm, AllowedPermissions = PdfStandardPermissions.Print
             })).ToBytes();
 

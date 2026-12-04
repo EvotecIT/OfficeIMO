@@ -5,6 +5,7 @@ namespace OfficeIMO.Markdown.Pdf;
 /// <summary>
 /// Markdown-aware visual profile used by the first-party Markdown to PDF adapter.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class MarkdownPdfStyle {
     internal OfficeTheme? SourceTheme { get; private set; }
     private PdfCore.PdfTheme? _documentTheme;

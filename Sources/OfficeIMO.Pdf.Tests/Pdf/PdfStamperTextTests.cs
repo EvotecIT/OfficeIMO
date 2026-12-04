@@ -36,7 +36,7 @@ public partial class PdfStamperTests {
         byte[] source = BuildTwoPagePdf();
 
         byte[] stamped = PdfStamper.StampText(source, "RANGE-STAMP", new PdfTextStampOptions()
-            .UsePageRange(2, 2));
+            .PageRange(2, 2));
 
         var read = PdfReadDocument.Open(stamped);
         Assert.DoesNotContain("RANGE-STAMP", Normalize(read.Pages[0].ExtractText()));
@@ -48,7 +48,7 @@ public partial class PdfStamperTests {
         byte[] source = BuildTwoPagePdf();
 
         byte[] stamped = PdfStamper.StampText(source, "RANGE-LIST-STAMP", new PdfTextStampOptions()
-            .UsePageRanges(PdfPageRange.ParseMany("1-2,2")));
+            .PageRanges(PdfPageRange.ParseMany("1-2,2")));
 
         var read = PdfReadDocument.Open(stamped);
         string firstPage = Normalize(read.Pages[0].ExtractText());

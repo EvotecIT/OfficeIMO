@@ -520,9 +520,9 @@ public partial class PdfDocumentReadResultTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
             .Paragraph(paragraph => {
                 paragraph.AddText("Read the ");
-                paragraph.AddText("release notes").SetBold();
+                paragraph.AddText("release notes").Bold();
                 paragraph.AddText(" and the ");
-                paragraph.AddText("known issues").SetItalic();
+                paragraph.AddText("known issues").Italic();
                 paragraph.AddText(" on the ");
                 paragraph.AddLink("project page", "https://officeimo.com/pdf");
                 paragraph.AddText(".");
@@ -541,9 +541,9 @@ public partial class PdfDocumentReadResultTests {
         var document = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
             .Paragraph(paragraph => {
                 paragraph.AddText("Punctuation a");
-                paragraph.AddText("(b)").SetBold();
+                paragraph.AddText("(b)").Bold();
                 paragraph.AddText("c and a");
-                paragraph.AddText("€b").SetBold();
+                paragraph.AddText("€b").Bold();
                 paragraph.AddText("c remains readable.");
             });
         document.AddNumberedList(new[] {
@@ -575,7 +575,7 @@ public partial class PdfDocumentReadResultTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) })
             .Paragraph(paragraph => {
                 for (int i = 0; i < styles.Length; i++) {
-                    paragraph.AddText(words[i]).SetBold(styles[i] is 'b' or 'c').SetItalic(styles[i] is 'i' or 'c');
+                    paragraph.AddText(words[i]).Bold(styles[i] is 'b' or 'c').Italic(styles[i] is 'i' or 'c');
                 }
             })
             .ToBytes();

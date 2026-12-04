@@ -1,6 +1,7 @@
 using System.Globalization;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -94,7 +95,7 @@ public static partial class WordPdfConverterExtensions {
         } else {
             // The anchor paragraph still owns an empty line in its own font.
             double fontSize = ResolveNativeParagraphFontSize(paragraph, defaults, GetNativeParagraphStyleDefaults(paragraph));
-            build = builder => builder.AddLineBreak().SetFontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
+            build = builder => builder.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(fontSize));
         }
         // The anchor paragraph keeps its own shading, borders and bottom rule, as on the ordinary route.
         if (CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {

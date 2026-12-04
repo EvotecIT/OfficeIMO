@@ -8,8 +8,7 @@ public sealed partial class PdfTextRun {
     /// <remarks>This advance is independent of <see cref="HorizontalTextScaling"/> and does not change glyph height.</remarks>
     public global::OfficeIMO.OfficeLength CharacterSpacing { get; private set; }
 
-    /// <summary>Creates a copy with a positive horizontal glyph width percentage, preserving font height and other formatting.</summary>
-    public PdfTextRun WithHorizontalTextScaling(double percentage) {
+    internal PdfTextRun WithHorizontalTextScaling(double percentage) {
         Guard.Positive(percentage, nameof(percentage));
         if (InlineElement != null) return this;
         PdfTextRun copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strike, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
@@ -17,9 +16,7 @@ public sealed partial class PdfTextRun {
         return copy;
     }
 
-    /// <summary>Creates a copy with additional advance after each rendered glyph, as a physical length.</summary>
-    /// <param name="spacing">Finite positive or negative spacing. Negative values condense the glyph advances.</param>
-    public PdfTextRun WithCharacterSpacing(global::OfficeIMO.OfficeLength spacing) {
+    internal PdfTextRun WithCharacterSpacing(global::OfficeIMO.OfficeLength spacing) {
         if (InlineElement != null) return this;
         PdfTextRun copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strike, FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader, TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
         copy.CharacterSpacing = spacing;

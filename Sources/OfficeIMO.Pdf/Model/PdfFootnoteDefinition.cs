@@ -39,6 +39,7 @@ public enum PdfFootnotePlacement {
 }
 
 /// <summary>Composition options captured by <see cref="PdfContentBuilder.DefineFootnote"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfFootnoteOptions {
     // Word conversion composes a section's shared stories once, then reuses the
     // validated, document-owned blocks for its remaining note definitions.

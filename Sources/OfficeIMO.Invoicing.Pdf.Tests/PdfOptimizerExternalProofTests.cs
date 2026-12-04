@@ -126,16 +126,16 @@ public sealed class PdfOptimizerExternalProofTests {
         options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "OfficeIMO Source Serif")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "OfficeIMO Source Serif");
         switch (source) {
-            case "pdfa2b": options.UsePdfA(PdfComplianceProfile.PdfA2B); break;
+            case "pdfa2b": options.PdfA(PdfComplianceProfile.PdfA2B); break;
             case "invoice-pdfa3b-ua1":
-                options.UsePdfA(PdfComplianceProfile.PdfA3B).UsePdfUa();
+                options.PdfA(PdfComplianceProfile.PdfA3B).PdfUa();
                 var contract = new InvoiceXmlOptions(InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
                     InvoiceSyntax.Cii, InvoiceProfile.En16931);
                 PdfInvoiceDocument invoice = PdfInvoiceDocument.Create(InvoiceFixture.Create(), contract);
                 xml = invoice.ToXmlBytes();
                 return invoice.ToPdfBytes(options);
-            case "pdfa4": options.UsePdfA(PdfComplianceProfile.PdfA4); break;
-            case "pdfua2": options.UsePdfUa(PdfComplianceProfile.PdfUa2); break;
+            case "pdfa4": options.PdfA(PdfComplianceProfile.PdfA4); break;
+            case "pdfua2": options.PdfUa(PdfComplianceProfile.PdfUa2); break;
             default: throw new ArgumentOutOfRangeException(nameof(source));
         }
         PdfDocument document = PdfDocument.Create(options).Meta(title: "Optimizer compliance proof", author: "OfficeIMO");

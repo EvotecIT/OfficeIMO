@@ -5,6 +5,7 @@ namespace OfficeIMO.Markdown.Pdf;
 /// <summary>
 /// Markdown-aware figure styling for images and generated visuals in PDF export.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class MarkdownPdfFigureStyle {
     private PdfCore.PdfPanelStyle? _panelStyle;
     private PdfCore.PdfImageStyle? _imageStyle;

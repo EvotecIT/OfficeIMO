@@ -13,7 +13,7 @@ internal static class ServiceCatalog {
         };
         PdfDocument.Create(pdf => pdf.Content(content => {
             content.Title("Choose the support you need");
-            content.AddParagraph(p => p.AddText("Northwind \u00B7 Service catalog").SetFontSize(OfficeLength.Points(9)), color: muted);
+            content.AddParagraph(p => p.AddText("Northwind \u00B7 Service catalog").FontSize(OfficeLength.Points(9)), color: muted);
             content.Subtitle("Three example offerings, with scope and handover expectations visible before work starts.");
             // The offerings and their notes sit in two rows, so the three notes start on one line
             // even when the lists above them differ in length.
@@ -21,15 +21,15 @@ internal static class ServiceCatalog {
                 row.Gap(global::OfficeIMO.OfficeLength.Points(18));
                 row.RelativeColumn(column => column
                     .H2("Essentials")
-                    .AddParagraph(p => p.AddText("Keep the service running.").SetBold())
+                    .AddParagraph(p => p.AddText("Keep the service running.").Bold())
                     .AddList(new[] { "Named support contact", "Monthly health summary", "Documented escalation path" }));
                 row.RelativeColumn(column => column
                     .H2("Improvement")
-                    .AddParagraph(p => p.AddText("Reduce repeated problems.").SetBold())
+                    .AddParagraph(p => p.AddText("Reduce repeated problems.").Bold())
                     .AddList(new[] { "Everything in Essentials", "Quarterly backlog review", "One improvement workshop" }));
                 row.RelativeColumn(column => column
                     .H2("Transition")
-                    .AddParagraph(p => p.AddText("Prepare a confident handover.").SetBold())
+                    .AddParagraph(p => p.AddText("Prepare a confident handover.").Bold())
                     .AddList(new[] { "Readiness assessment", "Recovery walkthrough", "Receiving-team training" }));
             });
             content.Row(row => {

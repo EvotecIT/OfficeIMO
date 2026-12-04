@@ -148,11 +148,11 @@ public partial class RichParagraphWrappingTests {
             .WithHorizontalTextScaling(90D).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(.3D));
         PdfTextRun linked = PdfTextRun.Link("X", "https://example.test/after-source-tab", fontSize: global::OfficeIMO.OfficeLength.Points(12D))
             .WithFootnoteReference(note);
-        PdfTextRun formText = PdfTextRun.Normal("Y", fontSize: global::OfficeIMO.OfficeLength.Points(12D), standardFont: PdfStandardFont.Helvetica)
+        PdfTextRun formText = PdfTextRun.Create("Y", fontSize: global::OfficeIMO.OfficeLength.Points(12D), standardFont: PdfStandardFont.Helvetica)
             .WithFormField(field);
         var direct = RestoreSourceTabTypography(new[] { source, linked, formText });
         var buffered = RestoreSourceTabTypography(new[] {
-            source, PdfTextRun.Normal(" ", fontSize: global::OfficeIMO.OfficeLength.Points(12D), standardFont: PdfStandardFont.Helvetica), linked, formText
+            source, PdfTextRun.Create(" ", fontSize: global::OfficeIMO.OfficeLength.Points(12D), standardFont: PdfStandardFont.Helvetica), linked, formText
         });
 
         // This contrast exercises existing private continuation machinery. The
@@ -197,17 +197,17 @@ public partial class RichParagraphWrappingTests {
         style.AddTabStop(global::OfficeIMO.OfficeLength.Points(tabStop), leader: paragraphLeader);
         var runs = new List<PdfTextRun> {
             literal
-                ? PdfTextRun.Normal("_____", fontSize: global::OfficeIMO.OfficeLength.Points(24D), standardFont: PdfStandardFont.Courier)
+                ? PdfTextRun.Create("_____", fontSize: global::OfficeIMO.OfficeLength.Points(24D), standardFont: PdfStandardFont.Courier)
                 : new PdfTextRun("\t", fontSize: global::OfficeIMO.OfficeLength.Points(sourceSize), standardFont: sourceFont,
                     tabLeader: PdfTabLeaderStyle.Underscores)
         };
         runs.Add(inline
             ? PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), background: global::OfficeIMO.OfficeColor.Black))
-            : PdfTextRun.Normal("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D), standardFont: PdfStandardFont.Helvetica));
+            : PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D), standardFont: PdfStandardFont.Helvetica));
         return PdfDocument.Create(TrailingTabOptions())
             .Paragraph(paragraph => paragraph.AddRuns(runs), style: style)
             .Paragraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("NEXT", fontSize: global::OfficeIMO.OfficeLength.Points(12D), standardFont: PdfStandardFont.Helvetica)
+                PdfTextRun.Create("NEXT", fontSize: global::OfficeIMO.OfficeLength.Points(12D), standardFont: PdfStandardFont.Helvetica)
             }), style: style)
             .ToBytes();
     }

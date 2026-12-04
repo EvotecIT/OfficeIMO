@@ -10,7 +10,7 @@ public sealed class PdfTableParagraphSpacingTests {
     [InlineData("column")]
     [InlineData("canvas")]
     public void Fixed_rows_keep_a_fitting_text_line_when_trailing_paragraph_spacing_does_not_fit(string mode) {
-        var first = new[] { PdfTextRun.Normal("Visible") };
+        var first = new[] { PdfTextRun.Create("Visible") };
         var cells = new[] {
             new[] { new PdfTableCell(first, new[] { new PdfTableCellParagraph(first, spacingAfter: global::OfficeIMO.OfficeLength.Points(10)) }) },
             new[] { new PdfTableCell("Following") }
@@ -28,8 +28,8 @@ public sealed class PdfTableParagraphSpacingTests {
     [InlineData("flow")]
     [InlineData("column")]
     public void Paragraph_gap_keeps_the_previous_line_visible_but_does_not_pull_the_next_line_into_a_fixed_row(string mode) {
-        var first = new[] { PdfTextRun.Normal("Visible") };
-        var second = new[] { PdfTextRun.Normal("Outside") };
+        var first = new[] { PdfTextRun.Create("Visible") };
+        var second = new[] { PdfTextRun.Create("Outside") };
         var paragraphs = new[] {
             new PdfTableCellParagraph(first, spacingAfter: global::OfficeIMO.OfficeLength.Points(8)),
             new PdfTableCellParagraph(second, spacingBefore: global::OfficeIMO.OfficeLength.Points(6))

@@ -8,14 +8,14 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiDocumentHeaderEssentials() {
         var missingHeaderOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeDocumentHeader: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingTradeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeSupplyChainTradeTransaction: false), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement missingHeader = AssertRequirement(
@@ -36,14 +36,14 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiDocumentTypeCodeListValue() {
         var invalidTypeCodeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(documentTypeCodeValue: "999"), "application/xml", PdfAssociatedFileRelationship.Data);
         var creditNoteTypeCodeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(documentTypeCodeValue: "381"), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement invalidTypeCode = AssertRequirement(
@@ -64,29 +64,29 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiDateFormats() {
         var invalidIssueDateOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(issueDateTimeValue: "20261340"), "application/xml", PdfAssociatedFileRelationship.Data);
         var invalidDueDateOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(dueDateTimeValue: "20260230"), "application/xml", PdfAssociatedFileRelationship.Data);
         var validDateTimeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(issueDateTimeFormat: "203", issueDateTimeValue: "202606031430"), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingIssueFormatOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(issueDateTimeFormat: ""), "application/xml", PdfAssociatedFileRelationship.Data);
         var unknownDueFormatOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(dueDateTimeFormat: "999"), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement invalidIssueDate = AssertRequirement(
@@ -121,19 +121,19 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiTradeTransactionEssentials() {
         var emptyTransactionOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeTradeTransactionEssentials: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingSellerOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeSellerTradeParty: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingAmountOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includePayableAmount: false), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement emptyTransaction = AssertRequirement(
@@ -161,9 +161,9 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessPreservesGrandTotalWhenDuePayableAmountIsBlank() {
         var options = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile(
                 "factur-x.xml",
                 CreateCiiXml(includeDuePayableAmount: true, duePayableAmount: string.Empty),
@@ -178,19 +178,19 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiPartyIdentificationEssentials() {
         var missingSellerCountryOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeSellerCountryId: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingBuyerNameOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeBuyerName: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingBuyerCountryOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeBuyerCountryId: false), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement missingSellerCountry = AssertRequirement(
@@ -214,19 +214,19 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiCountryCodeListValue() {
         var invalidSellerCountryOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(sellerCountryIdValue: "POL"), "application/xml", PdfAssociatedFileRelationship.Data);
         var invalidBuyerCountryOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(buyerCountryIdValue: "D"), "application/xml", PdfAssociatedFileRelationship.Data);
         var swissCountryOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(sellerCountryIdValue: "CH", buyerCountryIdValue: "LI"), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement invalidSellerCountry = AssertRequirement(
@@ -251,24 +251,24 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiElectronicAddressSchemeListValue() {
         var missingSellerAddressOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeSellerElectronicAddress: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingBuyerSchemeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeBuyerElectronicAddressSchemeId: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var invalidSchemeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(sellerElectronicAddressSchemeIdValue: "9999"), "application/xml", PdfAssociatedFileRelationship.Data);
         var leitwegIdOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(buyerElectronicAddressSchemeIdValue: "0204", buyerElectronicAddressValue: "991-12345-XX"), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement missingSellerAddress = AssertRequirement(
@@ -298,14 +298,14 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiPartyTaxRegistrationEssentials() {
         var missingSellerTaxOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeSellerTaxRegistration: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingBuyerTaxOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeBuyerTaxRegistration: false), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement missingSellerTax = AssertRequirement(
@@ -324,19 +324,19 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiPartyTaxRegistrationSchemeMetadata() {
         var missingSellerSchemeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeSellerTaxRegistrationSchemeId: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var missingBuyerSchemeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeBuyerTaxRegistrationSchemeId: false), "application/xml", PdfAssociatedFileRelationship.Data);
         var validSchemeOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement missingSellerScheme = AssertRequirement(

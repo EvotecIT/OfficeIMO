@@ -23,8 +23,8 @@ public partial class PdfDocumentComplianceAssessmentTests {
         return new PdfCreateOptions {
                 IncludeStandardFontToUnicodeMaps = true
             }
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent();
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent();
     }
 
     private static PdfCreateOptions CreatePdfUaGroundworkOptions() {
@@ -35,7 +35,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                     DisplayDocTitle = true
                 }
             }
-            .SetPdfUaIdentification();
+            .PdfUaIdentification();
     }
 
     private static PdfComplianceRequirement AssertRequirement(PdfComplianceReadinessReport report, string id, PdfComplianceRequirementStatus status) {

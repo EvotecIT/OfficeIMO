@@ -202,7 +202,7 @@ public sealed class OfficeConversionBatchExecutorTests {
         File.WriteAllText(Path.Combine(scope.Input, "one.txt"), "original");
         OfficeBatchOptions Protected(string password) {
             var text = new PdfTextImportOptions();
-            text.PdfOptions.SetEncryption(password);
+            text.PdfOptions.Encryption(password);
             return scope.Request with { ConversionOptions = new() { PlainText = text } };
         }
         string output = Path.Combine(scope.Output, "one.pdf");

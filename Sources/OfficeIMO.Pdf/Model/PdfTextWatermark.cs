@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable text watermark rendered behind page content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextWatermark {
     private string _text = string.Empty;
     private global::OfficeIMO.OfficeLength _fontSize = global::OfficeIMO.OfficeLength.Points(54D);

@@ -15,6 +15,7 @@ public enum PdfReadProfile {
 }
 
 /// <summary>Controls semantic reconstruction performed by <see cref="PdfDocument.Read(PdfLoadOptions, System.Threading.CancellationToken)"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfLoadOptions {
 
     /// <summary>Semantic reconstruction profile. Structured is the default public contract.</summary>

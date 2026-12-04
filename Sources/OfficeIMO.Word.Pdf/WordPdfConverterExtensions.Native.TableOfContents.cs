@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
 
@@ -201,7 +202,7 @@ namespace OfficeIMO.Word.Pdf {
                 string fallback = string.IsNullOrWhiteSpace(tableOfContent.TextNoContent)
                     ? "No table of contents entries found."
                     : tableOfContent.TextNoContent;
-                pdf.Paragraph(builder => builder.AddText(NormalizeNativeDirectText(fallback)).SetFontSize(global::OfficeIMO.OfficeLength.Points(10.5D)));
+                pdf.Paragraph(builder => builder.AddText(NormalizeNativeDirectText(fallback)).FontSize(global::OfficeIMO.OfficeLength.Points(10.5D)));
             }
         }
 

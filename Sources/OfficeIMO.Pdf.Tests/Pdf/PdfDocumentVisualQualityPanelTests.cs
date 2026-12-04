@@ -336,8 +336,8 @@ public partial class PdfDocumentVisualQualityTests {
                     .AddParagraph(p => p.AddText("A reusable panel can combine regular document blocks."))
                     .AddList(new[] {
                         PdfListItem.Rich(new[] {
-                            PdfTextRun.Bolded("Reusable"),
-                            PdfTextRun.Normal(" core behavior")
+                            PdfTextRun.Create("Reusable").Bold(),
+                            PdfTextRun.Create(" core behavior")
                         })
                     })
                     .AddTable(new[] {
@@ -347,7 +347,7 @@ public partial class PdfDocumentVisualQualityTests {
                         HeaderRowCount = 1
                     })
                     .HR()
-                    .AddPanelParagraph(p => { p.AddText("Nested note").SetBold(); p.AddText(": still uses panel text rendering."); }),
+                    .AddPanelParagraph(p => { p.AddText("Nested note").Bold(); p.AddText(": still uses panel text rendering."); }),
                 new PdfPanelStyle {
                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235),
@@ -433,17 +433,17 @@ public partial class PdfDocumentVisualQualityTests {
                             item.Element(element => element.Content(nested => nested
                                 .AddList(new[] {
                                     PdfListItem.Rich(new[] {
-                                        PdfTextRun.Bolded("Rich"),
-                                        PdfTextRun.Normal(" bullet")
+                                        PdfTextRun.Create("Rich").Bold(),
+                                        PdfTextRun.Create(" bullet")
                                     })
                                 })
                                 .AddNumberedList(new[] {
                                     PdfListItem.Rich(new[] {
-                                        PdfTextRun.Normal("Numbered element item")
+                                        PdfTextRun.Create("Numbered element item")
                                     })
                                 })
                                 .HR()
-                                .AddPanelParagraph(p => { p.AddText("Element note").SetBold(); p.AddText(": composed in a grouped flow."); })))))))
+                                .AddPanelParagraph(p => { p.AddText("Element note").Bold(); p.AddText(": composed in a grouped flow."); })))))))
             .ToBytes();
 
         string text = PdfReadDocument.Open(pdf).ExtractText();

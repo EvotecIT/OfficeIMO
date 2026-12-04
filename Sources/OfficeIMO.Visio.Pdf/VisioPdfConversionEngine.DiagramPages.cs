@@ -15,7 +15,7 @@ internal static partial class VisioPdfConversionEngine {
             fonts: drawingOptions.Fonts,
             textShapingProvider: drawingOptions.TextShapingProvider,
             textShapingLanguage: drawingOptions.TextShapingLanguage);
-        pdfOptions.UseRenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
+        pdfOptions.RenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
         drawingOptions.LayoutMetrics = PdfWriter.CreateDrawingTextMetrics(pdfOptions, token);
         OfficeConversionResult<IReadOnlyList<OfficeDrawing>, VisioDrawingConversionReport> projected = source.ToDrawings(drawingOptions, token);
         PdfDocument pdf = PdfDocument.CreateForImportedLayout(pdfOptions);

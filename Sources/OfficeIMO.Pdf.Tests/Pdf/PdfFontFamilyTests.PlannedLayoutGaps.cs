@@ -20,7 +20,7 @@ public partial class PdfFontFamilyTests {
                 ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 700, ' ', 'A')))
             .RegisterEmbeddedFontFallbacks(fallbacks);
         PdfTextRun template = fallbacks.PlanTextRuns("A", styleTemplate:
-                PdfTextRun.Normal("template", standardFont: PdfStandardFont.Courier))[0]
+                PdfTextRun.Create("template", standardFont: PdfStandardFont.Courier))[0]
             .WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1)).WithHorizontalTextScaling(50);
         PdfTextFallbackPlan plan = PdfTextDiagnostics.PlanEmbeddedFontFallbackText("A A", new[] {
             new PdfEmbeddedFontFallbackCandidate("Planner Without Spaces",
@@ -32,11 +32,11 @@ public partial class PdfFontFamilyTests {
         IReadOnlyList<PdfTextRun> runs = namedMapping
             ? plan.ToNamedTextRuns(new[] { "Caller Family" }, template)
             : plan.ToTextRuns(new[] { PdfStandardFont.TimesRoman }, template);
-        PdfTextRun MappedLetter() => PdfTextRun.Normal("A",
+        PdfTextRun MappedLetter() => PdfTextRun.Create("A",
                 standardFont: namedMapping ? null : PdfStandardFont.TimesRoman,
                 fontFamily: namedMapping ? "Caller Family" : null)
             .WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1)).WithHorizontalTextScaling(50);
-        PdfTextRun gap = PdfTextRun.Normal(" ", standardFont: PdfStandardFont.Courier)
+        PdfTextRun gap = PdfTextRun.Create(" ", standardFont: PdfStandardFont.Courier)
             .WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(1)).WithHorizontalTextScaling(50);
         byte[] Render(IReadOnlyList<PdfTextRun> textRuns) => PdfDocument.Create(options.Clone())
             .Paragraph(paragraph => paragraph.AddRuns(textRuns)).ToBytes();

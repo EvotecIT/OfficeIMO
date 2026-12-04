@@ -17,8 +17,8 @@ public partial class RichParagraphWrappingTests {
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(margin), Right = global::OfficeIMO.OfficeLength.Points(margin), Top = global::OfficeIMO.OfficeLength.Points(margin), Bottom = global::OfficeIMO.OfficeLength.Points(margin) }
             }, DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D)
         }).Paragraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("A"), PdfTextRun.Tab(), PdfTextRun.Normal(" "),
-            PdfTextRun.Normal("B "), new PdfTextRun("C", bold: true)
+            PdfTextRun.Create("A"), PdfTextRun.Tab(), PdfTextRun.Create(" "),
+            PdfTextRun.Create("B "), new PdfTextRun("C", bold: true)
         }), style: style).ToBytes();
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
@@ -54,8 +54,8 @@ public partial class RichParagraphWrappingTests {
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(40D), Right = global::OfficeIMO.OfficeLength.Points(40D), Top = global::OfficeIMO.OfficeLength.Points(40D), Bottom = global::OfficeIMO.OfficeLength.Points(40D) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D)
         }).Paragraph(p => p.AddRuns(new[] {
-            PdfTextRun.Normal("LABEL\tFooter "), new PdfTextRun("Right", bold: true),
-            PdfTextRun.Normal("\tTAIL")
+            PdfTextRun.Create("LABEL\tFooter "), new PdfTextRun("Right", bold: true),
+            PdfTextRun.Create("\tTAIL")
         }), style: style).ToBytes();
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);

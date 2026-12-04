@@ -295,7 +295,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         using var directory = new TestDirectory();
         string output = Path.Combine(directory.Path, "encrypted.pdf");
         var html = new HtmlPdfExportOptions();
-        html.PdfOptions.SetEncryption("reader", "owner");
+        html.PdfOptions.Encryption("reader", "owner");
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.Convert,
@@ -1213,7 +1213,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         string path = System.IO.Path.Combine(scope.Path, "encrypted.pdf");
         byte[] encrypted = PdfDocument.Create(
             compose => compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Protected local content"))))),
-            new PdfCreateOptions().SetEncryption("open", "owner"))
+            new PdfCreateOptions().Encryption("open", "owner"))
             .ToBytes();
         await File.WriteAllBytesAsync(path, encrypted);
         var runner = new OfficeWorkflowRunner();
@@ -1348,13 +1348,13 @@ public sealed partial class OfficeWorkflowRunnerTests {
             left,
             PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Comparable content"))))),
-                new PdfCreateOptions().SetEncryption("left-open", "left-owner"))
+                new PdfCreateOptions().Encryption("left-open", "left-owner"))
                 .ToBytes());
         await File.WriteAllBytesAsync(
             right,
             PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Comparable content"))))),
-                new PdfCreateOptions().SetEncryption("right-open", "right-owner"))
+                new PdfCreateOptions().Encryption("right-open", "right-owner"))
                 .ToBytes());
 
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {

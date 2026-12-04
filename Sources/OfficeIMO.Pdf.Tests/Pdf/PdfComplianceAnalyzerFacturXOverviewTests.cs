@@ -12,8 +12,8 @@ public partial class PdfComplianceAnalyzerTests {
                 FileVersion = PdfFileVersion.Pdf17,
                 IncludeStandardFontToUnicodeMaps = true
             }
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .AddFacturXInvoiceXml(invoiceXml)
             .SetEmbeddedFileModificationDate("factur-x.xml", new System.DateTimeOffset(2026, 8, 24, 8, 30, 0, System.TimeSpan.Zero));
 
@@ -119,13 +119,13 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessReportsMissingOrMismatchedEinvoiceXmpMetadata() {
         var missingOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(), "application/xml", PdfAssociatedFileRelationship.Data);
         var mismatchedOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(new PdfElectronicInvoiceMetadata("ORDER", "invoice.xml", "1.0", "EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement missing = AssertRequirement(
@@ -145,14 +145,14 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresKnownEinvoiceXmpConformanceLevel() {
         var invalidOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("CUSTOM"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("CUSTOM"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(), "application/xml", PdfAssociatedFileRelationship.Data);
         var basicWlOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("BASIC WL"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("BASIC WL"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement invalid = AssertRequirement(
@@ -172,24 +172,24 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresKnownCiiProfileContext() {
         var missingContextOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(null), "application/xml", PdfAssociatedFileRelationship.Data);
         var unknownContextOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml("urn:example:custom-profile"), "application/xml", PdfAssociatedFileRelationship.Data);
         var substringContextOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml("not-en16931-test"), "application/xml", PdfAssociatedFileRelationship.Data);
         var xRechnungOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("XRECHNUNG"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("XRECHNUNG"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml("urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceRequirement missing = AssertRequirement(

@@ -26,16 +26,16 @@ public sealed partial class PdfInvoiceDocument {
                     }
                 })
                 .PercentColumn(56D, column => {
-                    column.AddParagraph(p => p.AddText(DocumentTitle).SetBold().SetColor(theme.Text).SetFontSize(global::OfficeIMO.OfficeLength.Points(18D)), OfficeAlignment.Right, style: new PdfParagraphStyle {
+                    column.AddParagraph(p => p.AddText(DocumentTitle).Bold().Color(theme.Text).FontSize(global::OfficeIMO.OfficeLength.Points(18D)), OfficeAlignment.Right, style: new PdfParagraphStyle {
                         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                         SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D),
                         WidowControl = true
                     });
                     column.AddParagraph(p => {
-                        p.AddText(Label(InvoicePdfText.Issued) + ": ").SetColor(theme.MutedText);
-                        p.AddText(Date(_invoice.IssueDate)).SetBold().SetColor(theme.Text);
-                        p.AddText("\n" + Label(InvoicePdfText.Due) + ": ").SetColor(theme.MutedText);
-                        p.AddText(Date(_invoice.DueDate)).SetBold().SetColor(theme.Text);
+                        p.AddText(Label(InvoicePdfText.Issued) + ": ").Color(theme.MutedText);
+                        p.AddText(Date(_invoice.IssueDate)).Bold().Color(theme.Text);
+                        p.AddText("\n" + Label(InvoicePdfText.Due) + ": ").Color(theme.MutedText);
+                        p.AddText(Date(_invoice.DueDate)).Bold().Color(theme.Text);
                     }, OfficeAlignment.Right);
                 });
         });
@@ -70,7 +70,7 @@ public sealed partial class PdfInvoiceDocument {
 
     private void PartyCard(PdfContentBuilder content, string label, InvoiceParty party, InvoicePdfTheme theme) {
         content.Panel(card => {
-            card.AddParagraph(p => p.AddText(label.ToUpperInvariant()).SetBold().SetColor(theme.Accent), style: new PdfParagraphStyle {
+            card.AddParagraph(p => p.AddText(label.ToUpperInvariant()).Bold().Color(theme.Accent), style: new PdfParagraphStyle {
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(4D)
             });
@@ -139,7 +139,7 @@ public sealed partial class PdfInvoiceDocument {
             })
             .PercentColumn(55D, column => {
                 column.AddPanelParagraph(p => {
-                    p.AddText(Label(InvoicePdfText.PaymentReference) + "\n").SetBold().SetColor(theme.Text);
+                    p.AddText(Label(InvoicePdfText.PaymentReference) + "\n").Bold().Color(theme.Text);
                     p.RunDefaults.Color = theme.MutedText;
                     p.AddText(paymentReference);
                     p.AddText(_invoice.PaymentTerms == null ? string.Empty : "\n" + _invoice.PaymentTerms);
@@ -226,7 +226,7 @@ public sealed partial class PdfInvoiceDocument {
                 row.RelativeColumn(column => column.Panel(card => {
                     card.AddParagraph(p => p.AddText(approval.Label.ToUpperInvariant()), color: theme.MutedText, style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(9D) });
                     card.HR(global::OfficeIMO.OfficeLength.Points(0.8D), theme.Border, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(6D));
-                    card.AddParagraph(p => p.AddText(approval.Name).SetBold().SetColor(theme.Text));
+                    card.AddParagraph(p => p.AddText(approval.Name).Bold().Color(theme.Text));
                     string detail = string.Join(" · ", new[] {
                         approval.Role,
                         approval.Date.HasValue ? Date(approval.Date) : null

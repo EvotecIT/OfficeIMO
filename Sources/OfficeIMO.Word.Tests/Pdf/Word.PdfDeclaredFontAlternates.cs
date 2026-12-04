@@ -165,7 +165,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 300, Enumerable.Range(32, 95).ToArray()));
         if (literalAvailable) faces.Add(literalFamily,
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 900, Enumerable.Range(32, 95).ToArray()));
-        var options = Options(new PdfCreateOptions()).UseRenderingProfile(new OfficeRenderingProfile("declared-alternate", faces));
+        var options = Options(new PdfCreateOptions()).RenderingProfile(new OfficeRenderingProfile("declared-alternate", faces));
         string sourceBefore = SourceXml(document);
         string callerBefore = CallerFontState(options.PdfOptions!);
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);

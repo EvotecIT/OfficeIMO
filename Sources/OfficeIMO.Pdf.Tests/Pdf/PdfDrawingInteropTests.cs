@@ -48,7 +48,7 @@ public class PdfDrawingInteropTests {
     [Fact]
     public void PdfDocument_AcceptsByteRgbOfficeColor() {
         var doc = PdfDocument.Create();
-        doc.Paragraph(p => p.AddText("Drawing color reuse").SetColor(OfficeColor.CornflowerBlue));
+        doc.Paragraph(p => p.AddText("Drawing color reuse").Color(OfficeColor.CornflowerBlue));
 
         byte[] bytes = doc.ToBytes();
 

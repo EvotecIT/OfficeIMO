@@ -138,7 +138,7 @@ public sealed class ReaderPdfAttachmentsAndMarkupTests {
     public void ReadDocument_MarksEmbeddedFilesOfAPortfolioAsPortfolioItems() {
         PdfDocument portfolio = PdfDocument.Create(new PdfCreateOptions()
             .AddEmbeddedFile("first.pdf", CreatePdf("First portfolio item"), "application/pdf")
-            .SetPortfolio(new PdfPortfolioOptions { InitialDocumentFileName = "first.pdf" }));
+            .Portfolio(new PdfPortfolioOptions { InitialDocumentFileName = "first.pdf" }));
         portfolio.Paragraph(paragraph => paragraph.AddText("Portfolio cover"));
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddPdfHandler().Build();
 

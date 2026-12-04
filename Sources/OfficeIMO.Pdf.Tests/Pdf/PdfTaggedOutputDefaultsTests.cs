@@ -17,8 +17,8 @@ public class PdfTaggedOutputDefaultsTests {
 
     [Fact]
     public void TaggedOutputKeepsAnExplicitLanguageAndDisplayDocTitleChoice() {
-        var options = new PdfCreateOptions().EnableTaggedPdfCatalogMarkers().SetLanguage("pl-PL")
-            .SetViewerPreferences(new PdfViewerPreferencesOptions { DisplayDocTitle = false });
+        var options = new PdfCreateOptions().EnableTaggedPdfCatalogMarkers().Language("pl-PL")
+            .ViewerPreferences(new PdfViewerPreferencesOptions { DisplayDocTitle = false });
 
         PdfReadDocument read = PdfReadDocument.Open(CreateDocument(options).ToBytes());
 

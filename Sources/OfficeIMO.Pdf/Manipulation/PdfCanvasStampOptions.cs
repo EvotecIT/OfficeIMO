@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls arbitrary visual canvas content stamped onto existing PDF pages.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfCanvasStampOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }
@@ -46,13 +47,15 @@ public sealed class PdfCanvasStampOptions : IPdfOperationCancellation {
     internal PdfCreateOptions? RenderingOptionsSnapshot => _renderingOptions?.Clone();
 
     /// <summary>Sets target pages from a rich page-selector expression.</summary>
-    public PdfCanvasStampOptions UseTargetPages(string selector) {
+    [PowerForge.Fluent.FluentMutator("TargetPages")]
+    internal PdfCanvasStampOptions UseTargetPages(string selector) {
         TargetPages = OfficePageSelector.Parse(selector);
         return this;
     }
 
     /// <summary>Uses cloned generated-PDF rendering options for visual canvas content.</summary>
-    public PdfCanvasStampOptions UseRenderingOptions(PdfCreateOptions options) {
+    [PowerForge.Fluent.FluentMutator("RenderingOptions")]
+    internal PdfCanvasStampOptions UseRenderingOptions(PdfCreateOptions options) {
         Guard.NotNull(options, nameof(options));
         RenderingOptions = options;
         return this;

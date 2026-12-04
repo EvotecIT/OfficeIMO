@@ -34,11 +34,11 @@ internal static class OfficeImoPdfInvoiceGenerator {
                         linkContents: null,
                         altText: "Evotec"))
                     .PercentColumn(56D, right => {
-                        right.AddParagraph(p => p.AddText("Invoice").SetBold().SetColor(Navy).SetFontSize(global::OfficeIMO.OfficeLength.Points(18D)), OfficeAlignment.Right,
+                        right.AddParagraph(p => p.AddText("Invoice").Bold().Color(Navy).FontSize(global::OfficeIMO.OfficeLength.Points(18D)), OfficeAlignment.Right,
                             style: Tight(2D));
-                        right.AddParagraph(p => p.AddText(invoice.Number).SetBold().SetColor(Navy).SetFontSize(global::OfficeIMO.OfficeLength.Points(20D)), OfficeAlignment.Right,
+                        right.AddParagraph(p => p.AddText(invoice.Number).Bold().Color(Navy).FontSize(global::OfficeIMO.OfficeLength.Points(20D)), OfficeAlignment.Right,
                             style: Tight(4D));
-                        right.AddParagraph(p => p.AddText($"Issued {invoice.IssueDate:dd/MM/yyyy} · Due {invoice.DueDate:dd/MM/yyyy}").SetColor(Muted),
+                        right.AddParagraph(p => p.AddText($"Issued {invoice.IssueDate:dd/MM/yyyy} · Due {invoice.DueDate:dd/MM/yyyy}").Color(Muted),
                             OfficeAlignment.Right, style: Tight(0D));
                     }));
 
@@ -79,8 +79,8 @@ internal static class OfficeImoPdfInvoiceGenerator {
                 column.Item().Row(row => row
                     .Style(new PdfRowStyle { Gap = global::OfficeIMO.OfficeLength.Points(18D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(16D), KeepTogether = true })
                     .PercentColumn(55D, left => left.AddPanelParagraph(p => {
-                        p.AddText("Payment reference\n").SetBold().SetColor(Navy);
-                        p.AddText(invoice.Number + "\n" + invoice.PaymentTerms).SetColor(Muted);
+                        p.AddText("Payment reference\n").Bold().Color(Navy);
+                        p.AddText(invoice.Number + "\n" + invoice.PaymentTerms).Color(Muted);
                     }, CardStyle()))
                     .PercentColumn(45D, right => right.AddTable(TotalRows(scenario), style: TotalsStyle())));
 
@@ -109,15 +109,15 @@ internal static class OfficeImoPdfInvoiceGenerator {
     }
 
     private static void PartyCard(PdfContentBuilder content, string label, InvoiceParty party) => content.Panel(card => {
-        card.AddParagraph(p => p.AddText(label).SetBold().SetColor(Accent), style: Tight(4D));
+        card.AddParagraph(p => p.AddText(label).Bold().Color(Accent), style: Tight(4D));
         card.AddParagraph(p => p.AddText(party.Name + "\n" + InvoiceComparisonScenario.PartyDetails(party)), style: Tight(0D));
     }, CardStyle());
 
     private static void Approval(PdfContentBuilder content, string label, string name, string detail) => content.Panel(card => {
-        card.AddParagraph(p => p.AddText(label).SetColor(Muted), style: Tight(9D));
+        card.AddParagraph(p => p.AddText(label).Color(Muted), style: Tight(9D));
         card.HR(global::OfficeIMO.OfficeLength.Points(0.8D), Border, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(6D));
-        card.AddParagraph(p => p.AddText(name).SetBold().SetColor(Navy), style: Tight(3D));
-        card.AddParagraph(p => p.AddText(detail).SetColor(Muted), style: Tight(0D));
+        card.AddParagraph(p => p.AddText(name).Bold().Color(Navy), style: Tight(3D));
+        card.AddParagraph(p => p.AddText(detail).Color(Muted), style: Tight(0D));
     }, CardStyle());
 
     private static string[][] TotalRows(InvoiceComparisonScenario scenario) => new[] {

@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Selects visual annotations to paint into page content and remove as live annotations.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfAnnotationFlattenOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }

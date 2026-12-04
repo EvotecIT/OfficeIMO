@@ -126,9 +126,9 @@ public partial class RichParagraphWrappingTests {
         style.AddTabStop(global::OfficeIMO.OfficeLength.Points(180D));
         PdfTextRun content = inline
             ? PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), background: global::OfficeIMO.OfficeColor.Black))
-            : PdfTextRun.Normal("VISIBLE", fontSize: global::OfficeIMO.OfficeLength.Points(20D));
+            : PdfTextRun.Create("VISIBLE", fontSize: global::OfficeIMO.OfficeLength.Points(20D));
         byte[] bytes = PdfDocument.Create(TrailingTabInkOptions())
-            .Paragraph(p => p.AddRuns(new[] { PdfTextRun.Normal("\t", fontSize: global::OfficeIMO.OfficeLength.Points(24D)), content }), style: style)
+            .Paragraph(p => p.AddRuns(new[] { PdfTextRun.Create("\t", fontSize: global::OfficeIMO.OfficeLength.Points(24D)), content }), style: style)
             .Paragraph(p => p.AddText("NEXT"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) })
             .ToBytes();
 
@@ -170,7 +170,7 @@ public partial class RichParagraphWrappingTests {
             .Paragraph(p => p.AddText("NEXT"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) })
             .ToBytes();
         byte[] referenceBytes = PdfDocument.Create(TrailingTabInkOptions())
-            .Paragraph(p => p.AddRuns(new[] { PdfTextRun.Normal("___", fontSize: global::OfficeIMO.OfficeLength.Points(24D)) }),
+            .Paragraph(p => p.AddRuns(new[] { PdfTextRun.Create("___", fontSize: global::OfficeIMO.OfficeLength.Points(24D)) }),
                 style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) })
             .Paragraph(p => p.AddText("NEXT"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) })
             .ToBytes();
@@ -227,7 +227,7 @@ public partial class RichParagraphWrappingTests {
             };
         var runs = new[] {
             new PdfTextRun("\t", fontSize: global::OfficeIMO.OfficeLength.Points(24D), tabLeader: PdfTabLeaderStyle.Underscores),
-            PdfTextRun.Normal(" ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)),
+            PdfTextRun.Create(" ", fontSize: global::OfficeIMO.OfficeLength.Points(12D)),
             PdfTextRun.Tab()
         };
         object result = InvokePrivateFontMethod<object>("WrapRichRunsCoreWithFirstLineOrigin",
@@ -307,7 +307,7 @@ public partial class RichParagraphWrappingTests {
             var runs = new System.Collections.Generic.List<PdfTextRun>();
             for (int index = 0; index < count; index++) {
                 runs.Add(new PdfTextRun("\t", fontSize: global::OfficeIMO.OfficeLength.Points(24D)));
-                if (index + 1 < count) runs.Add(PdfTextRun.Normal("\n", fontSize: global::OfficeIMO.OfficeLength.Points(12D)));
+                if (index + 1 < count) runs.Add(PdfTextRun.Create("\n", fontSize: global::OfficeIMO.OfficeLength.Points(12D)));
             }
             return document.Paragraph(p => p.AddRuns(runs), style: style)
                 .Paragraph(p => p.AddText("NEXT"), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) })

@@ -25,10 +25,10 @@ public sealed class PdfNoteStructureTests {
     [InlineData(true, true)]
     public void WholeCellLinkRetainsInlineChildren(bool column, bool described) {
         var cells = new[] { new[] { PdfTableCell.RichTextCell(new[] {
-            PdfTextRun.Normal("Before "),
+            PdfTextRun.Create("Before "),
             PdfTextRun.Inline(new PdfInlineBox(global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(10), background: global::OfficeIMO.OfficeColor.Black,
                 altText: described ? "Status" : null)),
-            PdfTextRun.Normal(" after")
+            PdfTextRun.Create(" after")
         }, linkUri: "https://example.test/cell") } };
         var document = PdfDocument.Create().TaggedPdfCatalogMarkers();
         if (column) document.Compose(compose => compose.Page(page => page.Content(content => content.Row(row =>
@@ -55,12 +55,12 @@ public sealed class PdfNoteStructureTests {
     [InlineData(true, 3)]
     public void MixedRunsKeepLogicalContentInSourceOrder(bool inNote, int variant) {
         var runs = variant == 0
-            ? new[] { PdfTextRun.Link("LINK", "https://example.test"), PdfTextRun.Normal(" AFTER") }
+            ? new[] { PdfTextRun.Link("LINK", "https://example.test"), PdfTextRun.Create(" AFTER") }
             : variant == 1
-                ? new[] { PdfTextRun.Normal("BEFORE "), PdfTextRun.Link("LINK", "https://example.test"), PdfTextRun.Normal(" AFTER") }
+                ? new[] { PdfTextRun.Create("BEFORE "), PdfTextRun.Link("LINK", "https://example.test"), PdfTextRun.Create(" AFTER") }
                 : variant == 2
-                    ? new[] { PdfTextRun.Link("FIRST", "https://example.test/1"), PdfTextRun.Link("SECOND", "https://example.test/2"), PdfTextRun.Normal(" AFTER") }
-                    : new[] { PdfTextRun.Link("A", "https://example.test", contents: "Shared description"), PdfTextRun.Normal("x"), PdfTextRun.Link("B", "https://example.test", contents: "Shared description") };
+                    ? new[] { PdfTextRun.Link("FIRST", "https://example.test/1"), PdfTextRun.Link("SECOND", "https://example.test/2"), PdfTextRun.Create(" AFTER") }
+                    : new[] { PdfTextRun.Link("A", "https://example.test", contents: "Shared description"), PdfTextRun.Create("x"), PdfTextRun.Link("B", "https://example.test", contents: "Shared description") };
         var document = PdfDocument.Create().TaggedPdfCatalogMarkers();
         if (inNote) document.Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Note,
             note => note.Text(runs, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20))));

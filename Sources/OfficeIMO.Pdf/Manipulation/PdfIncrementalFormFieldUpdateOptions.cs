@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Options for append-only AcroForm field updates.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfIncrementalFormFieldUpdateOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }

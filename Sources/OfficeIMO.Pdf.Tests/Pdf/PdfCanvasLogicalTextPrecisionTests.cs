@@ -17,11 +17,11 @@ public class PdfCanvasLogicalTextPrecisionTests {
     public void BoundedActualText_FractionalHeightPreservesAuthoredAdvance(long heightEmus, double expectedHeight, bool embedded, bool customProvider) {
         var options = new PdfCreateOptions { CompressContentStreams = false };
         var provider = new ManagedTextShapingTestAssets.RecordingProvider();
-        if (customProvider) options.SetTextShapingProvider(provider);
+        if (customProvider) options.TextShapingProvider(provider);
         if (embedded) {
             string path = Path.Combine(AppContext.BaseDirectory, "Typography", "Carlito-Regular.ttf");
             Assert.True(File.Exists(path));
-            options.UseFontFamily(new PdfEmbeddedFontFamily("Fractional carrier", File.ReadAllBytes(path)));
+            options.FontFamily(new PdfEmbeddedFontFamily("Fractional carrier", File.ReadAllBytes(path)));
         }
         byte[] bytes = PdfDocument.Create(options)
             .Canvas(canvas => canvas.ActualText("Logical marker", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Emus(heightEmus),

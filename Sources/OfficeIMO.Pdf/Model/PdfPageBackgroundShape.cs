@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable page background shape rendered behind page content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageBackgroundShape {
     private OfficeShape _shape;
     private global::OfficeIMO.OfficeLength _x;

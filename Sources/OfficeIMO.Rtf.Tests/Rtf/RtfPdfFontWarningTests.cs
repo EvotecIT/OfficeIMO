@@ -5,6 +5,7 @@ using OfficeIMO.TestAssets;
 using PdfCore = OfficeIMO.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests.Rtf;
 
@@ -46,7 +47,7 @@ public sealed class RtfPdfFontWarningTests {
     public void ProfileOwnedFamilyDoesNotReportAnInactiveSubstitution(PdfCore.PdfFontFamilySubstitutionImpact impact) {
         RtfDocument document = CreateDocument(Source, Source);
         var fonts = new OfficeFontFaceCollection().Add(Source, CreateFont(300));
-        var caller = new PdfCore.PdfCreateOptions().UseRenderingProfile(new OfficeRenderingProfile("warning-source", fonts));
+        var caller = new PdfCore.PdfCreateOptions().RenderingProfile(new OfficeRenderingProfile("warning-source", fonts));
         caller.RegisterNamedFontFamily(CreateFamily(Target, 800));
         caller.RegisterFontFamilySubstitution(Source, Target, impact);
         PdfCore.PdfCreateOptions originalOptions = caller.Clone();

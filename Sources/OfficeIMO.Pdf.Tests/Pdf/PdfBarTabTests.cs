@@ -77,7 +77,7 @@ public sealed class PdfBarTabTests {
     public void LinkedCellRulesKeepParagraphOriginAndDoNotAbsorbFollowingBeforeSpacing(string route) {
         byte[] Render(bool bar) {
             var runs = new[] { new PdfTextRun("A\nB", linkUri: "https://example.com/inline") };
-            var next = new[] { PdfTextRun.Normal("C") };
+            var next = new[] { PdfTextRun.Create("C") };
             var stops = bar ? new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Points(36), PdfTabAlignment.Bar) } : Array.Empty<PdfTabStop>();
             var paragraphs = new[] {
                 new PdfTableCellParagraph(runs, spacingAfter: global::OfficeIMO.OfficeLength.Points(8), leftIndent: global::OfficeIMO.OfficeLength.Points(12), firstLineIndent: global::OfficeIMO.OfficeLength.Points(-6),
@@ -115,7 +115,7 @@ public sealed class PdfBarTabTests {
     [InlineData("flow")]
     [InlineData("canvas")]
     public void FixedCellRulesTrimAfterSpacingAtTheActualCellBoundary(string route) {
-        var runs = new[] { PdfTextRun.Normal("A") };
+        var runs = new[] { PdfTextRun.Create("A") };
         var paragraph = new PdfTableCellParagraph(runs, spacingAfter: global::OfficeIMO.OfficeLength.Points(10), fontSize: global::OfficeIMO.OfficeLength.Points(10),
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(12)), tabStops: new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Points(36), PdfTabAlignment.Bar) });
         PdfTableCell[][] rows = { new[] { new PdfTableCell(runs, new[] { paragraph }) }, new[] { new PdfTableCell("B") } };
@@ -176,7 +176,7 @@ public sealed class PdfBarTabTests {
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(7);
             if (bar) style.AddTabStop(global::OfficeIMO.OfficeLength.Points(36), PdfTabAlignment.Bar);
             return PdfDocument.Create(builder => builder.Content(content => content
-                .AddParagraph(paragraph => { paragraph.AddText("A").SetFontSize(global::OfficeIMO.OfficeLength.Points(24)); paragraph.AddText("\nB").SetFontSize(global::OfficeIMO.OfficeLength.Points(12)); }, style: style)
+                .AddParagraph(paragraph => { paragraph.AddText("A").FontSize(global::OfficeIMO.OfficeLength.Points(24)); paragraph.AddText("\nB").FontSize(global::OfficeIMO.OfficeLength.Points(12)); }, style: style)
                 .AddParagraph(paragraph => paragraph.AddText("TAIL"), style: ParagraphStyle())), Options()).ToBytes();
         }
 
@@ -268,7 +268,7 @@ public sealed class PdfBarTabTests {
             return PdfDocument.Create(builder => builder.Content(content => {
                 PdfFootnoteDefinition note = content.DefineFootnote(body => body.AddParagraph(paragraph => paragraph.AddText(
                     string.Join("\n", Enumerable.Range(0, 13).Select(index => "Note" + index.ToString("D2")))), style: style));
-                content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Normal("REF").WithFootnoteReference(note) }), style: ParagraphStyle());
+                content.AddParagraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("REF").WithFootnoteReference(note) }), style: ParagraphStyle());
             }), options).ToBytes();
         }
 
@@ -336,7 +336,7 @@ public sealed class PdfBarTabTests {
     [InlineData("flow")]
     [InlineData("canvas")]
     public void HorizontalViewportCanOmitEveryGlyphWhileKeepingAnInFrameBar(string route) {
-        var runs = new[] { PdfTextRun.Normal("A") };
+        var runs = new[] { PdfTextRun.Create("A") };
         var paragraph = new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12),
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)), tabStops: new[] { new PdfTabStop(global::OfficeIMO.OfficeLength.Points(36), PdfTabAlignment.Bar) });
         var cell = new PdfTableCell(runs, new[] { paragraph })

@@ -527,7 +527,7 @@ public sealed class ReaderPdfModularTests {
 
     [Fact]
     public void DocumentReaderPdf_ReadPdfDocument_ExposesOutputIntentMetadata() {
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SetSrgbOutputIntent())
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SrgbOutputIntent())
             .Paragraph(p => p.AddText("Output intent metadata proof."))
             .ToBytes();
 
@@ -696,9 +696,9 @@ public sealed class ReaderPdfModularTests {
     [Fact]
     public void DocumentReaderPdf_ReadPdfDocument_ExposesXmpMetadata() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions()
-                .SetPdfAIdentification(3, "B")
-                .SetPdfUaIdentification()
-                .SetElectronicInvoiceMetadata("EN 16931"))
+                .PdfAIdentification(3, "B")
+                .PdfUaIdentification()
+                .ElectronicInvoiceMetadata("EN 16931"))
             .Meta(title: "Reader XMP readback", author: "OfficeIMO", subject: "Reader metadata", keywords: "delta, epsilon")
             .Paragraph(p => p.AddText("Reader generated XMP readback."))
             .ToBytes();

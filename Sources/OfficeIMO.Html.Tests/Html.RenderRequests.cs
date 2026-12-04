@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using Xunit;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests;
 
@@ -451,7 +452,7 @@ public sealed class HtmlRenderRequestTests {
         var timeout = TimeSpan.FromSeconds(5D);
         var provider = new SlowFirstEncryptionProvider(timeout + TimeSpan.FromMilliseconds(300D));
         var options = new HtmlPdfExportOptions { RenderTimeout = timeout };
-        options.PdfOptions.SetEncryption(new OfficeIMO.Pdf.PdfStandardEncryptionOptions("open") {
+        options.PdfOptions.Encryption(new OfficeIMO.Pdf.PdfStandardEncryptionOptions("open") {
             OwnerPassword = "owner",
             Algorithm = OfficeIMO.Pdf.PdfStandardEncryptionAlgorithm.Aes128,
             AesCryptographyProvider = provider

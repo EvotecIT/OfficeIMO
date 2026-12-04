@@ -10,8 +10,8 @@ public partial class PdfComplianceAnalyzerTests {
         var options = new PdfCreateOptions {
                 IncludeStandardFontToUnicodeMaps = true
             }
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .AddEmbeddedFile("invoice.xml", CreateCiiXml(), "application/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, options);
@@ -26,8 +26,8 @@ public partial class PdfComplianceAnalyzerTests {
         var options = new PdfCreateOptions {
                 IncludeStandardFontToUnicodeMaps = true
             }
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(), "application/xml", PdfAssociatedFileRelationship.Supplement);
 
         PdfComplianceReadinessReport report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, options);
@@ -55,12 +55,12 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRejectsMalformedOrWrongRootXmlAttachment() {
         var malformedOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .AddEmbeddedFile("factur-x.xml", Encoding.UTF8.GetBytes("<rsm:CrossIndustryInvoice />"), "application/xml", PdfAssociatedFileRelationship.Data);
         var wrongRootOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .AddEmbeddedFile("factur-x.xml", Encoding.UTF8.GetBytes("<Invoice />"), "text/xml", PdfAssociatedFileRelationship.Data);
 
         PdfComplianceReadinessReport malformedReport = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, malformedOptions);
@@ -91,8 +91,8 @@ public partial class PdfComplianceAnalyzerTests {
         var options = new PdfCreateOptions {
                 IncludeStandardFontToUnicodeMaps = true
             }
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
             .AddEmbeddedFile("terms.pdf", Encoding.UTF8.GetBytes("%PDF-1.7\n"), "application/pdf", PdfAssociatedFileRelationship.Data);
         byte[] pdf = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("Factur-X invoice shell"))

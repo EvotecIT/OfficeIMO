@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes reusable layout rhythm for row/column blocks.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRowStyle {
     /// <summary>Built-in gutter used for multi-column rows when neither the row nor a default row style specifies one.</summary>
     public static readonly global::OfficeIMO.OfficeLength DefaultGap = global::OfficeIMO.OfficeLength.Points(18D);

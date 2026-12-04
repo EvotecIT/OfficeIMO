@@ -471,7 +471,7 @@ public sealed partial class MergeDocumentWorkflowTests {
             PdfStandardPermissions permissions = PdfStandardPermissions.All) {
             string path = PathFor(name);
             var options = new PdfCreateOptions();
-            if (password != null) options.SetEncryption(new PdfStandardEncryptionOptions(password) {
+            if (password != null) options.Encryption(new PdfStandardEncryptionOptions(password) {
                 OwnerPassword = "owner", AllowedPermissions = permissions
             });
             using var document = PdfDocument.Create(options);

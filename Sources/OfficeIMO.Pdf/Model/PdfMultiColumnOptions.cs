@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls sequential block flow across page columns.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfMultiColumnOptions {
     private int _columnCount = 2;
     private global::OfficeIMO.OfficeLength _gap = PdfRowStyle.DefaultGap;

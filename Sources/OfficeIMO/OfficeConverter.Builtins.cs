@@ -113,7 +113,7 @@ public static partial class OfficeConverter {
                 if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
                 if (settings.Theme != null) document.ApplyTheme(settings.Theme);
                 if (id is "doc-pdf" or "docx-pdf") {
-                    WordPdfExportOptions options = settings.Word ?? new WordPdfExportOptions().UseProfile(ExportProfile(settings.OutputProfile)); options.FailOnLoss |= settings.FailOnLoss;
+                    WordPdfExportOptions options = settings.Word ?? new WordPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); options.FailOnLoss |= settings.FailOnLoss;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 } else if (id == "docx-html") {
                     WordHtmlExportOptions options = settings.WordHtml ?? (settings.Theme == null ? new() : WordHtmlExportOptions.CreateSemanticDocumentProfile()); options.FailOnLoss |= settings.FailOnLoss;
@@ -130,7 +130,7 @@ public static partial class OfficeConverter {
                 using ExcelDocument document = await ExcelDocument.LoadAsync(input, ExcelInputOptions(settings), token).ConfigureAwait(false);
                 sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
                 if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
-                ExcelPdfExportOptions options = settings.Excel ?? new ExcelPdfExportOptions().UseProfile(ExportProfile(settings.OutputProfile)); options.FailOnLoss |= settings.FailOnLoss;
+                ExcelPdfExportOptions options = settings.Excel ?? new ExcelPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); options.FailOnLoss |= settings.FailOnLoss;
                 result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 break;
             }
@@ -148,7 +148,7 @@ public static partial class OfficeConverter {
                 if (settings.FailOnLoss) sourceReport.ThrowIfLoss();
                 if (id == "pptx-html") result = await ConvertPowerPointHtmlAsync(document, output, settings, token).ConfigureAwait(false);
                 else {
-                    PowerPointPdfExportOptions options = settings.PowerPoint ?? new PowerPointPdfExportOptions().UseProfile(ExportProfile(settings.OutputProfile)); options.FailOnLoss |= settings.FailOnLoss;
+                    PowerPointPdfExportOptions options = settings.PowerPoint ?? new PowerPointPdfExportOptions().Profile(ExportProfile(settings.OutputProfile)); options.FailOnLoss |= settings.FailOnLoss;
                     result = await document.SaveAsPdfAsync(output, options, token).ConfigureAwait(false);
                 }
                 break;

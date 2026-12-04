@@ -44,7 +44,7 @@ public sealed class PdfTableCellPaginationTests {
     }
 
     private static PdfTableCell Cell(string text, bool? widowControl, bool keepTogether = false) {
-        var runs = new[] { PdfTextRun.Normal(text) };
+        var runs = new[] { PdfTextRun.Create(text) };
         return new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12),
             lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: widowControl, keepTogether: keepTogether) });
     }
@@ -72,8 +72,8 @@ public sealed class PdfTableCellPaginationTests {
     [InlineData("row", true)]
     [InlineData("row", false)]
     public void CellKeepWithNextReservesTheNextCellParagraph(string mode, bool keepWithNext) {
-        var first = new[] { PdfTextRun.Normal("JoinedFirst") };
-        var next = new[] { PdfTextRun.Normal("NextOne\nNextTwo\nNextThree") };
+        var first = new[] { PdfTextRun.Create("JoinedFirst") };
+        var next = new[] { PdfTextRun.Create("NextOne\nNextTwo\nNextThree") };
         var cell = new PdfTableCell(first.Concat(next), new[] {
             new PdfTableCellParagraph(first, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: false, keepWithNext: keepWithNext),
             new PdfTableCellParagraph(next, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)), widowControl: false)

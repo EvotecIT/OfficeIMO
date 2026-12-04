@@ -84,11 +84,11 @@ public sealed class PdfCreationOfficeThemeReviewRegressions {
         byte[] font = File.ReadAllBytes(path);
         var family = new PdfEmbeddedFontFamily("ThemeCaller", font, bold: font, italic: font, boldItalic: font);
         var options = new PdfCreateOptions { Theme = OfficeTheme.Boardroom };
-        if (!pageScope) options.UseFontFamily(family);
+        if (!pageScope) options.FontFamily(family);
         using var document = PdfDocument.Create(options);
         if (pageScope) {
             document.Compose(builder => builder
-                .Page(page => page.UseFontFamily(family).Content(content => {
+                .Page(page => page.FontFamily(family).Content(content => {
                     AddHeadings(content, "Embedded");
                     content.Component(new ContextHeadings("EmbeddedContext"));
                 }))
@@ -114,7 +114,7 @@ public sealed class PdfCreationOfficeThemeReviewRegressions {
         });
         document.Content.H1("ExplicitDefaultHeading")
             .H2("ExplicitBlockHeading", new PdfHeadingStyle { Font = PdfStandardFont.Helvetica })
-            .Heading(3, "ExplicitRunHeading", paragraph => paragraph.AddText("ExplicitRunHeading").SetStandardFont(PdfStandardFont.Courier),
+            .Heading(3, "ExplicitRunHeading", paragraph => paragraph.AddText("ExplicitRunHeading").StandardFont(PdfStandardFont.Courier),
                 OfficeAlignment.Left, null, new PdfHeadingStyle { Font = PdfStandardFont.TimesRoman })
             .AddParagraph("ExplicitBody");
         document.Compose(builder => builder.Page(page => page.Theme(boardroom)

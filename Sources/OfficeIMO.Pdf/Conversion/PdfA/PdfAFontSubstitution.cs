@@ -6,6 +6,7 @@ namespace OfficeIMO.Pdf;
 /// positions it by, and only when its OS/2 embedding permission allows embedding. Supplied and installed faces pass the
 /// same checks.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfAFontSubstitution {
     private PdfAFontSubstitution(IReadOnlyList<PdfEmbeddedFontFamily> families, bool usesInstalledFonts) {
         Families = families;

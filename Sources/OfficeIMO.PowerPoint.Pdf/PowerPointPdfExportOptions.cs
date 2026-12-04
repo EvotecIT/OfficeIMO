@@ -16,6 +16,7 @@ public enum PowerPointPdfPageLayout {
 /// <summary>
 /// Options controlling first-party OfficeIMO PowerPoint-to-PDF export.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PowerPointPdfExportOptions {
         /// <summary>Blocks output when conversion reports fidelity loss.</summary>
         public bool FailOnLoss { get; set; }
@@ -166,7 +167,8 @@ public sealed class PowerPointPdfExportOptions {
     /// Applies shared deterministic typography resources to the first-party PDF engine.
     /// Slide composition and feature switches remain owned by this converter.
     /// </summary>
-    public PowerPointPdfExportOptions UseRenderingProfile(
+    [PowerForge.Fluent.FluentMutator("RenderingProfile")]
+    internal PowerPointPdfExportOptions UseRenderingProfile(
         DrawingCore.OfficeRenderingProfile profile,
         DrawingCore.OfficeRenderingProfileApplyMode mode = DrawingCore.OfficeRenderingProfileApplyMode.Replace) {
         ArgumentNullException.ThrowIfNull(profile);
@@ -218,7 +220,8 @@ public sealed class PowerPointPdfExportOptions {
     /// <summary>
     /// Applies a high-level export profile by setting the PowerPoint PDF options that correspond to that profile.
     /// </summary>
-    public PowerPointPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
+    [PowerForge.Fluent.FluentMutator("Profile")]
+    internal PowerPointPdfExportOptions UseProfile(PdfCore.PdfExportProfile profile) {
         switch (profile) {
             case PdfCore.PdfExportProfile.Faithful:
                 IncludePictures = true;

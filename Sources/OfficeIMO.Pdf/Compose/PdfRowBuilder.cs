@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Builds a horizontal row with explicit column sizing.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRowBuilder {
     private readonly PdfDocument _doc;
     private readonly RowBlock _row = new RowBlock();

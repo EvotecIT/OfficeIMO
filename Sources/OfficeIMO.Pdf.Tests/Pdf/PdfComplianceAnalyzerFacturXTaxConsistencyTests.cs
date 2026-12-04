@@ -8,29 +8,29 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiTaxCategoryConsistency() {
         var mismatchedLineRateOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(lineTradeTaxRateValue: "8"), "application/xml", PdfAssociatedFileRelationship.Data);
         var normalizedRateOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(lineTradeTaxRateValue: "23.00"), "application/xml", PdfAssociatedFileRelationship.Data);
         var mismatchedAllowanceRateOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", AddHeaderAllowanceCharge(CreateCiiXml(), charge: false, categoryCode: "S", actualAmount: "10.00", includeRate: true, rateValue: "0"), "application/xml", PdfAssociatedFileRelationship.Data);
         var normalizedChargeRateOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", AddHeaderAllowanceCharge(CreateCiiXml(), charge: true, categoryCode: "S", actualAmount: "10.00", includeRate: true, rateValue: "23.00"), "application/xml", PdfAssociatedFileRelationship.Data);
         var notSubjectWithoutRateOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(
                 headerTradeTaxCategoryCodeValue: "O",
                 lineTradeTaxCategoryCodeValue: "O",
@@ -41,9 +41,9 @@ public partial class PdfComplianceAnalyzerTests {
                 headerTradeTaxCalculatedAmountValue: "0.00",
                 headerTradeTaxExemptionReasonValue: "Not subject to VAT"), "application/xml", PdfAssociatedFileRelationship.Data);
         var allowanceNotSubjectWithoutRateOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", AddHeaderAllowanceCharge(CreateCiiXml(
                 headerTradeTaxCategoryCodeValue: "O",
                 lineTradeTaxCategoryCodeValue: "O",
@@ -93,19 +93,19 @@ public partial class PdfComplianceAnalyzerTests {
     [Fact]
     public void FacturXReadinessRequiresCiiTaxTotalConsistency() {
         var mismatchedBasisOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(headerTradeTaxBasisAmountValue: "99.00"), "application/xml", PdfAssociatedFileRelationship.Data);
         var mismatchedTaxOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(headerTradeTaxCalculatedAmountValue: "20.00"), "application/xml", PdfAssociatedFileRelationship.Data);
         var mismatchedNotSubjectBasisOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(
                 headerTradeTaxCategoryCodeValue: "O",
                 lineTradeTaxCategoryCodeValue: "O",
@@ -119,9 +119,9 @@ public partial class PdfComplianceAnalyzerTests {
                 headerTradeTaxCalculatedAmountValue: "0.00",
                 headerTradeTaxExemptionReasonValue: "Not subject to VAT"), "application/xml", PdfAssociatedFileRelationship.Data);
         var validNotSubjectBasisOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile("factur-x.xml", CreateCiiXml(
                 headerTradeTaxCategoryCodeValue: "O",
                 lineTradeTaxCategoryCodeValue: "O",
@@ -132,9 +132,9 @@ public partial class PdfComplianceAnalyzerTests {
                 headerTradeTaxCalculatedAmountValue: "0.00",
                 headerTradeTaxExemptionReasonValue: "Not subject to VAT"), "application/xml", PdfAssociatedFileRelationship.Data);
         var mismatchedStandardAllowanceBasisOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
@@ -155,9 +155,9 @@ public partial class PdfComplianceAnalyzerTests {
                 "application/xml",
                 PdfAssociatedFileRelationship.Data);
         var validStandardAllowanceBasisOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
@@ -178,9 +178,9 @@ public partial class PdfComplianceAnalyzerTests {
                 "application/xml",
                 PdfAssociatedFileRelationship.Data);
         var validStandardChargeBasisOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
@@ -201,9 +201,9 @@ public partial class PdfComplianceAnalyzerTests {
                 "application/xml",
                 PdfAssociatedFileRelationship.Data);
         var allowanceChargeAdjustedNotSubjectBasisOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(
@@ -233,9 +233,9 @@ public partial class PdfComplianceAnalyzerTests {
                 "application/xml",
                 PdfAssociatedFileRelationship.Data);
         var mismatchedChargeOnlyCategoryRateBasisOptions = new PdfCreateOptions()
-            .SetPdfAIdentification(3, "B")
-            .SetSrgbOutputIntent()
-            .SetElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
+            .PdfAIdentification(3, "B")
+            .SrgbOutputIntent()
+            .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
             .AddEmbeddedFile(
                 "factur-x.xml",
                 AddHeaderAllowanceCharge(

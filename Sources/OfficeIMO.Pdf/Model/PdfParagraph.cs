@@ -4,6 +4,7 @@ namespace OfficeIMO.Pdf;
 /// A paragraph of styled text runs in the document flow.
 /// The paragraph stays editable until the document is laid out: runs added or formatted later are rendered.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfParagraph {
     private readonly System.Collections.Generic.List<PdfTextRun> _runs = new();
     private readonly PdfDocument? _owner;

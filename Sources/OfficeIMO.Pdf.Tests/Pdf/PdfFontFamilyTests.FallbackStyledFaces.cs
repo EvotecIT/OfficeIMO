@@ -64,7 +64,7 @@ public partial class PdfFontFamilyTests {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .EmbedStandardFont(PdfStandardFont.Helvetica, CreateRegistrationPrimaryFont(), "OfficeIMO Primary")
             .RegisterEmbeddedFontFallbacks(fallbacks)
-            .Paragraph(paragraph => paragraph.AddText("A☃☂").SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(10)))
+            .Paragraph(paragraph => paragraph.AddText("A☃☂").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(10)))
             .ToBytes();
 
         Assert.Contains("A☃☂", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
@@ -88,7 +88,7 @@ public partial class PdfFontFamilyTests {
 
         // The companion cannot be registered, so the run is reported instead of pointing at an unknown family.
         Exception exception = Assert.ThrowsAny<ArgumentException>(() => PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("A☃").SetBold())
+            .Paragraph(paragraph => paragraph.AddText("A☃").Bold())
             .ToBytes());
         Assert.Contains("U+2603", exception.Message, StringComparison.Ordinal);
     }
@@ -100,7 +100,7 @@ public partial class PdfFontFamilyTests {
         var fallbacks = new PdfEmbeddedFontFallbackSet(new[] {
             new PdfEmbeddedFontFallbackCandidate(new PdfEmbeddedFontFamily("Template Fallback", regular, bold))
         });
-        IReadOnlyList<PdfTextRun> runs = fallbacks.PlanTextRuns("😀☃", styleTemplate: PdfTextRun.Normal(string.Empty, standardFont: PdfStandardFont.HelveticaBold));
+        IReadOnlyList<PdfTextRun> runs = fallbacks.PlanTextRuns("😀☃", styleTemplate: PdfTextRun.Create(string.Empty, standardFont: PdfStandardFont.HelveticaBold));
         var options = new PdfCreateOptions { CompressContentStreams = false };
         byte[] bytes = PdfDocument.Create(fallbacks.RegisterFonts(options)).Paragraph(paragraph => paragraph.AddRuns(runs)).ToBytes();
 
@@ -116,7 +116,7 @@ public partial class PdfFontFamilyTests {
         var fallbacks = new PdfEmbeddedFontFallbackSet(new[] {
             new PdfEmbeddedFontFallbackCandidate(new PdfEmbeddedFontFamily("Late Bold Fallback", regular, bold))
         });
-        PdfTextRun[] runs = fallbacks.PlanTextRuns("😀☃").Select(run => run.SetBold()).ToArray();
+        PdfTextRun[] runs = fallbacks.PlanTextRuns("😀☃").Select(run => run.Bold()).ToArray();
         byte[] bytes = PdfDocument.Create(fallbacks.RegisterFonts(new PdfCreateOptions { CompressContentStreams = false }))
             .Paragraph(paragraph => paragraph.AddRuns(runs)).ToBytes();
 
@@ -149,7 +149,7 @@ public partial class PdfFontFamilyTests {
             new PdfEmbeddedFontFallbackCandidate(new PdfEmbeddedFontFamily("Offset Fallback", regular, bold))
         });
         PdfTextRun run = Assert.Single(fallbacks.PlanTextRuns("😀☃"))
-            .WithHorizontalOffset(20D).SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(10));
+            .WithHorizontalOffset(20D).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(10));
         byte[] bytes = PdfDocument.Create(fallbacks.RegisterFonts(new PdfCreateOptions { CompressContentStreams = false }))
             .Paragraph(paragraph => paragraph.AddRuns(new[] { run })).ToBytes();
 
@@ -166,7 +166,7 @@ public partial class PdfFontFamilyTests {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .EmbedStandardFont(PdfStandardFont.Helvetica, CreateRegistrationPrimaryFont(), "OfficeIMO Primary")
             .RegisterEmbeddedFontFallbacks(fallbacks)
-            .Paragraph(paragraph => paragraph.AddText("A" + fallbackText).SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(10)))
+            .Paragraph(paragraph => paragraph.AddText("A" + fallbackText).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(10)))
             .ToBytes();
 
         Assert.Contains("A" + fallbackText, PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);

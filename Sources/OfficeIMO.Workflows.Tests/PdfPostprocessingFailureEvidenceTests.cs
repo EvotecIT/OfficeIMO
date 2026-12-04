@@ -37,7 +37,7 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
             var runner = new OfficeWorkflowRunner();
             OfficeConversionOptions Options(bool compressed, bool encrypted) {
                 var pdf = new PdfCreateOptions();
-                if (encrypted) pdf.SetEncryption(new PdfStandardEncryptionOptions("reader") { OwnerPassword = "owner" });
+                if (encrypted) pdf.Encryption(new PdfStandardEncryptionOptions("reader") { OwnerPassword = "owner" });
                 return new() {
                     CompressPdfOutput = compressed,                    PlainText = extension == ".txt" ? new PdfTextImportOptions { PdfOptions = pdf } : null,                    Word = extension == ".docx" ? new WordPdfExportOptions { PdfOptions = pdf, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } : null
 ,RegisteredSettings = new OfficeIMO.Workflows.OfficeWorkflowRouteSettings { Draw = extension == ".odg" ? new OdgPdfExportOptions { PdfOptions = pdf } : null, Visio = extension == ".vdx" ? new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages, PdfOptions = pdf } : null }                };

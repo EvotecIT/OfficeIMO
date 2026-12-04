@@ -288,7 +288,7 @@ public sealed partial class PdfStaticFormRecognizerTests {
     [Fact]
     public void GeneratedEncryptedSourceRetainsSecurityWhenApplyingRecognizedFields() {
         PdfDocument source = PdfDocument.Create(new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300)) } }
-            .SetEncryption(new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner" }))
+            .Encryption(new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner" }))
             .Canvas(canvas => canvas.Text("Name:", global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(70D), global::OfficeIMO.OfficeLength.Points(20D)).Shape(Box(140D, 20D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(28D)));
 
         PdfStaticFormRecognitionReport report = source.Forms.RecognizeStaticLayout();

@@ -69,7 +69,7 @@ public class PdfParagraphAutoDirectionTests {
         PdfCreateOptions options = CreateOptions();
         PdfDocument document = PdfDocument.Create(options);
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph(text));
-        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Normal("A").WithFootnoteReference(note) }));
+        document.Content.AddParagraph(body => body.AddRuns(new[] { PdfTextRun.Create("A").WithFootnoteReference(note) }));
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes(new PdfSaveOptions { AllowLoss = true }));
         Assert.True(pdf.NumberOfPages > 1);
@@ -95,7 +95,7 @@ public class PdfParagraphAutoDirectionTests {
 
     private static PdfCreateOptions CreateOptions() {
         var options = new PdfCreateOptions()
-            .UseFontFamily(new PdfEmbeddedFontFamily("Auto Direction",
+            .FontFamily(new PdfEmbeddedFontFamily("Auto Direction",
                 ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 0x05D0, 0x05D1, 0x05D2, 0x05D3)));
         options.TextShapingMode = PdfTextShapingMode.UnicodeScalar;
         return options;

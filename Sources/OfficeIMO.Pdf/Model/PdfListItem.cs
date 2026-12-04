@@ -26,7 +26,7 @@ public sealed class PdfListItem {
         }
 
         Text = text;
-        Runs = new[] { PdfTextRun.Normal(text) };
+        Runs = new[] { PdfTextRun.Create(text) };
         BookmarkName = bookmarkName;
         Marker = marker;
     }

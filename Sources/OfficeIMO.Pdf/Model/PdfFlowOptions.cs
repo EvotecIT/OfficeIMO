@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Configures conditional, bounded, and replayable document flow.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfFlowOptions {
     private global::OfficeIMO.OfficeLength _minimumRemainingHeight;
 

@@ -586,7 +586,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         var options = new PdfCreateOptions().ReportDiagnosticsTo(report)
             .EmbedStandardFont(PdfStandardFont.Helvetica, supported, "SharedName")
             .EmbedStandardFont(PdfStandardFont.HelveticaBold, unsupported, "SharedName");
-        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => { paragraph.AddText("fi"); paragraph.AddText("fi").SetBold(); }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] pdf = PdfDocument.Create(options).Paragraph(paragraph => { paragraph.AddText("fi"); paragraph.AddText("fi").Bold(); }).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         Assert.Contains("unsupported-font-ligature-substitution", report.Warnings.Select(warning => warning.Code));
     }
 

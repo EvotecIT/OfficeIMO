@@ -17,6 +17,7 @@ namespace OfficeIMO.Html.Pdf;
 /// using var pdf = HtmlConversionDocument.Parse(html).ToPdf(options);
 /// </code>
 /// </example>
+[PowerForge.Fluent.Fluent]
 public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOptions {
     private int _maxOutlinedTextCharactersPerRun = 16_384;
     private int _maxOutlinedTextPathCommands = 1_000_000;

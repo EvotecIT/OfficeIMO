@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests.Pdf
         public void MutationReportsCaptureWrongPasswordsWithoutAuthorizingOperations(bool withOutline) {
             byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Protected report input")),
-                new PdfCreateOptions { CreateOutlineFromHeadings = withOutline }.SetEncryption("open", "owner")).ToBytes();
+                new PdfCreateOptions { CreateOutlineFromHeadings = withOutline }.Encryption("open", "owner")).ToBytes();
             PdfLoadOptions incorrect = new PdfLoadOptions { Password = "incorrect" };
             PdfDocument document = PdfDocument.Load(bytes, incorrect);
 

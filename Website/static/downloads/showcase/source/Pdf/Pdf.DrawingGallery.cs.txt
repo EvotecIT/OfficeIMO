@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Pdf {
                 .Drawing(CreateDrawingScene(), OfficeAlignment.Center, spacingBefore: global::OfficeIMO.OfficeLength.Points(8), spacingAfter: global::OfficeIMO.OfficeLength.Points(10))
                 .AddParagraph(p => {
                     p.AddText("Covered: ");
-                    p.AddText("gradients").SetBold();
+                    p.AddText("gradients").Bold();
                     p.AddText(", shadows, dashed strokes, line caps and joins, clipping paths, transforms, grouped scenes, and freeform paths.");
                 })), new PdfCreateOptions {
                     PageSetup = {

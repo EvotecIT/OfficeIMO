@@ -99,7 +99,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void MergedTailContinuationReservesItsFirstTextLineBeforeOptionalSpacing() {
         string[] tokens = Enumerable.Range(1, 8).Select(n => $"Tall{n}").ToArray();
-        PdfTextRun[] runs = { PdfTextRun.Normal(string.Join("\n", tokens)) };
+        PdfTextRun[] runs = { PdfTextRun.Create(string.Join("\n", tokens)) };
         PdfTableCell anchor = new(runs, new[] {
             new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(60)), widowControl: false)
         }, rowSpan: 3);
@@ -128,9 +128,9 @@ public partial class PdfDocumentVisualQualityTests {
     public void MergedTailContinuationReservesItsParagraphBoundaryBeforeOptionalSpacing(bool oversizedWidowParagraph, bool inClosingPanelRow) {
         string[] tallTokens = Enumerable.Range(1, 8).Select(n => $"Tall{n}").ToArray();
         string[] keptTokens = Enumerable.Range(1, oversizedWidowParagraph ? 3 : 4).Select(n => $"Kept{n}").ToArray();
-        PdfTextRun[] tall = { PdfTextRun.Normal(string.Join("\n", tallTokens)) };
-        PdfTextRun[] kept = { PdfTextRun.Normal(string.Join("\n", keptTokens)) };
-        PdfTextRun[] runs = { PdfTextRun.Normal(string.Join("\n", tallTokens.Concat(keptTokens))) };
+        PdfTextRun[] tall = { PdfTextRun.Create(string.Join("\n", tallTokens)) };
+        PdfTextRun[] kept = { PdfTextRun.Create(string.Join("\n", keptTokens)) };
+        PdfTextRun[] runs = { PdfTextRun.Create(string.Join("\n", tallTokens.Concat(keptTokens))) };
         PdfTableCell anchor = new(runs, new[] {
             new PdfTableCellParagraph(tall, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(inClosingPanelRow ? 80 : 60)), widowControl: false),
             new PdfTableCellParagraph(kept, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(oversizedWidowParagraph ? 30 : 18)),
@@ -172,9 +172,9 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData(true, false)]
     public void MergedTailReservesContainerClosingPaddingOnlyOnItsLastFragment(bool inRow, bool repeatDecoration) {
         string[] tokens = Enumerable.Range(1, 8).Select(n => $"Tall{n}").ToArray();
-        PdfTextRun[] runs = { PdfTextRun.Normal(string.Join("\n", tokens) + "\nEnd") };
-        PdfTextRun[] ending = { PdfTextRun.Normal("End") };
-        PdfTextRun[] tall = { PdfTextRun.Normal(string.Join("\n", tokens)) };
+        PdfTextRun[] runs = { PdfTextRun.Create(string.Join("\n", tokens) + "\nEnd") };
+        PdfTextRun[] ending = { PdfTextRun.Create("End") };
+        PdfTextRun[] tall = { PdfTextRun.Create(string.Join("\n", tokens)) };
         PdfTableCell anchor = new(runs, new[] {
             new PdfTableCellParagraph(tall, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(90)), widowControl: false),
             new PdfTableCellParagraph(ending, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(15)), widowControl: false)
@@ -204,7 +204,7 @@ public partial class PdfDocumentVisualQualityTests {
 
     [Fact]
     public void DeferredMergedParagraphRetainsEveryLineWhenItsNeighborContinuesIntoANarrowerColumn() {
-        PdfTextRun[] runs = { PdfTextRun.Normal("Kept1\nKept2\nKept3\nKept4") };
+        PdfTextRun[] runs = { PdfTextRun.Create("Kept1\nKept2\nKept3\nKept4") };
         PdfTableCell anchor = new(runs, new[] {
             new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18)),
                 keepTogether: true, widowControl: false)

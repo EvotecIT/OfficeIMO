@@ -183,7 +183,7 @@ public partial class PowerPointSaveAsPdfTests {
     [Fact]
     public void SaveAsPdf_PowerPointShapingOnlyProfileAllowsPresentationFontDiscoveryUntilCallerConfiguresFonts() {
         var options = new PowerPointPdfExportOptions()
-            .UseRenderingProfile(new OfficeRenderingProfile("shaping-only"));
+            .RenderingProfile(new OfficeRenderingProfile("shaping-only"));
 
         Assert.False(options.HasExplicitPdfFontConfiguration);
 

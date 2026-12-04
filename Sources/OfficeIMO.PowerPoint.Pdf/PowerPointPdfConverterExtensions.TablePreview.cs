@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.PowerPoint.Pdf;
 
@@ -14,7 +15,7 @@ public static partial class PowerPointPdfConverterExtensions {
         // Discover only this table's fonts, using the same registration path as
         // slide export, before creating the canonical layout measurer.
         PdfCore.PdfCreateOptions pdfOptions = PdfCore.PdfCreateOptions.CreateNeutralOptions();
-        pdfOptions.PageSetup.Margins.Set(PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0)));
+        pdfOptions.PageSetup.Margins(PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0)));
         pdfOptions.UseContentStreamCompressionByDefault();
         pdfOptions.ReportDiagnosticsTo(options.Report, "OfficeIMO.PowerPoint.Pdf");
         var families = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

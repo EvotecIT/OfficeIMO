@@ -19,13 +19,13 @@ public partial class PdfPageFootnoteTests {
         options.DefaultFont = PdfStandardFont.Courier;
         options.TextWhitespaceMode = preserve ? PdfTextWhitespaceMode.Preserve : PdfTextWhitespaceMode.Collapse;
         var control = PdfDocument.Create(options);
-        AddWhitespaceReferenceBody(control.Content, PdfTextRun.Normal(label), terminal);
+        AddWhitespaceReferenceBody(control.Content, PdfTextRun.Create(label), terminal);
         using var controlPdf = PdfPigDocument.Open(control.ToBytes());
         var expected = controlPdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
 
         var document = PdfDocument.Create(options);
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph("AssociatedNote", style: Style()));
-        AddWhitespaceReferenceBody(document.Content, PdfTextRun.Normal(label).WithFootnoteReference(note), terminal);
+        AddWhitespaceReferenceBody(document.Content, PdfTextRun.Create(label).WithFootnoteReference(note), terminal);
         foreach (byte[] bytes in new[] { document.ToBytes(), document.ToBytes() }) {
             using var pdf = PdfPigDocument.Open(bytes);
             Assert.Equal(1, pdf.NumberOfPages);
@@ -51,9 +51,9 @@ public partial class PdfPageFootnoteTests {
         document.Content.AddParagraph(paragraph => {
             // Both references belong to this one wrapped paragraph. The spaces after
             // LEFT lose their painted carrier when RIGHT wraps out of the full line.
-            paragraph.AddText("LEFT"); paragraph.AddRuns(new[] { PdfTextRun.Normal("  ").WithFootnoteReference(note) }); paragraph.AddText("RIGHT"); paragraph.AddLineBreak();
+            paragraph.AddText("LEFT"); paragraph.AddRuns(new[] { PdfTextRun.Create("  ").WithFootnoteReference(note) }); paragraph.AddText("RIGHT"); paragraph.AddLineBreak();
             for (int index = 0; index < 12; index++) { paragraph.AddText("PAD"); paragraph.AddLineBreak(); }
-            paragraph.AddRuns(new[] { PdfTextRun.Normal("LATE").WithFootnoteReference(note) });
+            paragraph.AddRuns(new[] { PdfTextRun.Create("LATE").WithFootnoteReference(note) });
         }, style: Style());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());

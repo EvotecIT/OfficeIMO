@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes optional per-side padding overrides for one table cell.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfCellPadding {
     private global::OfficeIMO.OfficeLength? _left;
     private global::OfficeIMO.OfficeLength? _right;

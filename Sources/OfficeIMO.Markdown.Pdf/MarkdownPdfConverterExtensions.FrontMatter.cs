@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Yaml;
 using PdfCore = OfficeIMO.Pdf;
 using PdfTextRun = OfficeIMO.Pdf.PdfTextRun;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Markdown.Pdf;
 
@@ -63,7 +64,7 @@ public static partial class MarkdownPdfConverterExtensions {
             ?? GetFrontMatterMetadata(frontMatter, "summary")
             ?? GetFrontMatterMetadata(frontMatter, "subject");
         if (subtitle != null) {
-            pdf.Paragraph(builder => builder.AddText(subtitle).SetColor(visualTheme.DocumentHeaderSubtitleColorSnapshot).SetFontSize(visualTheme.DocumentHeaderSubtitleFontSizeSnapshot),
+            pdf.Paragraph(builder => builder.AddText(subtitle).Color(visualTheme.DocumentHeaderSubtitleColorSnapshot).FontSize(visualTheme.DocumentHeaderSubtitleFontSizeSnapshot),
                 color: visualTheme.DocumentHeaderSubtitleColorSnapshot,
                 style: new PdfCore.PdfParagraphStyle {
                     LineHeight = source?.TextStyle.LineSpacing ?? 1.25,
@@ -74,7 +75,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
         string? metadataLine = BuildFrontMatterMetadataLine(frontMatter);
         if (metadataLine != null) {
-            pdf.Paragraph(builder => builder.AddText(metadataLine).SetColor(visualTheme.DocumentHeaderMetadataColorSnapshot).SetFontSize(visualTheme.DocumentHeaderMetadataFontSizeSnapshot),
+            pdf.Paragraph(builder => builder.AddText(metadataLine).Color(visualTheme.DocumentHeaderMetadataColorSnapshot).FontSize(visualTheme.DocumentHeaderMetadataFontSizeSnapshot),
                 color: visualTheme.DocumentHeaderMetadataColorSnapshot,
                 style: new PdfCore.PdfParagraphStyle {
                     LineHeight = source?.TextStyle.LineSpacing ?? 1.2,

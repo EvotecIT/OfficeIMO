@@ -34,7 +34,8 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     /// <param name="familyName">Office, CSS, or system font family name such as <c>Aptos</c>, <c>Calibri</c>, or <c>Consolas</c>.</param>
     /// <param name="embedSystemFont">When true, installed TrueType faces are preferred over dependency-free standard PDF font aliases.</param>
-    public PdfCreateOptions UseOfficeFontFamily(string? familyName, bool embedSystemFont = true) {
+    [PowerForge.Fluent.FluentMutator("OfficeFontFamily")]
+    internal PdfCreateOptions UseOfficeFontFamily(string? familyName, bool embedSystemFont = true) {
         TryUseOfficeFontFamilyCore(familyName, embedSystemFont, requireEmbeddedFont: false);
         return this;
     }

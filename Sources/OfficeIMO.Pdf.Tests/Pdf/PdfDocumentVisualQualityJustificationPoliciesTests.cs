@@ -49,7 +49,7 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData(true)]
     public void CharacterJustificationKeepsCombiningClustersTogetherAcrossFormattingRuns(bool splitRuns) {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 'B', 0x0301);
-        var options = JustificationPolicyOptions().UseFontFamily(new PdfEmbeddedFontFamily("Cluster Font",
+        var options = JustificationPolicyOptions().FontFamily(new PdfEmbeddedFontFamily("Cluster Font",
             font));
         PdfTextRun[] runs = splitRuns ? new[] { new PdfTextRun("A"), new PdfTextRun("\u0301B", color: global::OfficeIMO.OfficeColor.FromNormalizedRgb(1, 0, 0)) }
             : new[] { new PdfTextRun("A\u0301B") };
@@ -85,7 +85,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void CharacterJustificationKeepsShapedLigaturesAsSingleDistributionUnits() {
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithLigature('f', 'i', scriptTag: "latn");
-        PdfCreateOptions options = JustificationPolicyOptions().UseFontFamily(new PdfEmbeddedFontFamily("Ligature Font",
+        PdfCreateOptions options = JustificationPolicyOptions().FontFamily(new PdfEmbeddedFontFamily("Ligature Font",
             font));
         options.TextShapingMode = PdfTextShapingMode.OpenTypeLigatures;
         PdfGlyphRun shaped = PdfTrueTypeFontProgram.Parse(font, "Ligature Font").ShapeText("fifi",
@@ -112,7 +112,7 @@ public partial class PdfDocumentVisualQualityTests {
 
     [Fact]
     public void CharacterJustificationAddsPagePointTrackingWithoutChangingAuthoredScalingAndSpacing() {
-        PdfCreateOptions options = JustificationPolicyOptions().UseFontFamily(new PdfEmbeddedFontFamily("Spacing Font",
+        PdfCreateOptions options = JustificationPolicyOptions().FontFamily(new PdfEmbeddedFontFamily("Spacing Font",
             ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(' ', 'A', 'B', 'C', 'D')));
         var runs = new[] { new PdfTextRun("AB").WithHorizontalTextScaling(150).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(2)),
             new PdfTextRun("CD").WithHorizontalTextScaling(75) };

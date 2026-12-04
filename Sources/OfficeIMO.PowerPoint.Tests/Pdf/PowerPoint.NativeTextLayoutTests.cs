@@ -54,7 +54,7 @@ public sealed class PowerPointNativeTextLayoutTests {
             && span.FontSize == 13D && !span.IsItalic);
         Assert.Contains(snapshot.TextSpans, span => span.Text.IndexOf("beta", StringComparison.Ordinal) >= 0
             && span.FontSize == 13D && span.IsItalic);
-        byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions().UseRenderingProfile(profile)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
+        byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions().RenderingProfile(profile)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var page = pdf.GetPage(1);
         var letters = page.Letters;
@@ -97,7 +97,7 @@ public sealed class PowerPointNativeTextLayoutTests {
 
         var options = new PowerPointPdfExportOptions {
             ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic()
-        }.UseRenderingProfile(new OfficeRenderingProfile("inherited-text-preflight", fonts));
+        }.RenderingProfile(new OfficeRenderingProfile("inherited-text-preflight", fonts));
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
 
         // This warning is deterministic even when the host has no Office fonts installed.

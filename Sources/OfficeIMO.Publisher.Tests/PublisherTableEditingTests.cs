@@ -44,7 +44,7 @@ public sealed class PublisherTableEditingTests {
         string editedSvg = document.ToSvg(document.Pages.ToList().FindIndex(page => page.Id == original.PageId));
         Assert.Contains("A longer replacement", VisibleSvgText(editedSvg));
         var pdfOptions = new PdfCreateOptions();
-        if (fixture == "NativeComparison/TableLabel/native-tablelabel.pub") pdfOptions.UseTextFallbacks();
+        if (fixture == "NativeComparison/TableLabel/native-tablelabel.pub") pdfOptions.TextFallbacks();
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document, pdfOptions);
         PdfReadPage pdfPage = pdf.Pages[document.Pages.ToList().FindIndex(page => page.Id == current.PageId)];
         PublisherTableCell editedCell = current.Cells[0];

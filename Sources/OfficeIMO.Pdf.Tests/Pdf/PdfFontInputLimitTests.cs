@@ -12,10 +12,10 @@ public class PdfFontInputLimitTests {
             Assert.Throws<InvalidDataException>(() => options.EmbedStandardFont(PdfStandardFont.Helvetica, path));
             Assert.Empty(options.EmbeddedFonts);
             Assert.Throws<InvalidDataException>(() => PdfEmbeddedFontFamily.FromFiles("Oversized", path));
-            Assert.Throws<InvalidDataException>(() => options.UseFontFamily("Oversized", path));
+            Assert.Throws<InvalidDataException>(() => options.FontFamily("Oversized", path));
             Assert.Empty(options.EmbeddedFonts);
             var formOptions = new PdfFormFillerOptions();
-            Assert.Throws<InvalidDataException>(() => formOptions.UseAppearanceFontFile("Oversized", path));
+            Assert.Throws<InvalidDataException>(() => formOptions.AppearanceFontFile("Oversized", path));
             Assert.Null(formOptions.AppearanceFontFamily);
         } finally {
             File.Delete(path);
@@ -30,7 +30,7 @@ public class PdfFontInputLimitTests {
             File.WriteAllBytes(regularPath, new byte[] { 1 });
             var options = new PdfCreateOptions();
             Assert.Throws<InvalidDataException>(() => PdfEmbeddedFontFamily.FromFiles("Oversized Bold", regularPath, boldPath: oversizedPath));
-            Assert.Throws<InvalidDataException>(() => options.UseFontFamily("Oversized Bold", regularPath, boldPath: oversizedPath));
+            Assert.Throws<InvalidDataException>(() => options.FontFamily("Oversized Bold", regularPath, boldPath: oversizedPath));
             Assert.Empty(options.EmbeddedFonts);
         } finally {
             File.Delete(regularPath);

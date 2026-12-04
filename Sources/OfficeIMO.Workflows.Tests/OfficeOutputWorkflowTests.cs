@@ -399,7 +399,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             input,
             PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item => item.AddParagraph(paragraph => paragraph.AddText("Protected assembly"))))),
-                new PdfCreateOptions().SetEncryption("open", "owner"))
+                new PdfCreateOptions().Encryption("open", "owner"))
                 .ToBytes());
         string output = Path.Combine(scope.Path, "assembled.pdf");
 
@@ -1451,7 +1451,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item =>
                     item.AddParagraph(paragraph => paragraph.AddText("Printable, not copyable"))))),
-                new PdfCreateOptions().SetEncryption(encryption))
+                new PdfCreateOptions().Encryption(encryption))
             .Save(input);
 
         PdfPrintPlan plan = PdfPrintPlanner.Create(new PdfPrintPlanRequest {
@@ -1471,7 +1471,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item =>
                     item.AddParagraph(paragraph => paragraph.AddText("Not printable"))))),
-                new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("reader") {
+                new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
                     OwnerPassword = "owner",
                     AllowedPermissions = PdfStandardPermissions.None
                 }))
@@ -1494,7 +1494,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item =>
                     item.AddParagraph(paragraph => paragraph.AddText("Owner printable"))))),
-                new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("reader") {
+                new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
                     OwnerPassword = "owner",
                     AllowedPermissions = PdfStandardPermissions.None
                 }))
@@ -1515,7 +1515,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfDocument.Create(
                 compose => compose.Page(page => page.Content(content => content.Item(item =>
                     item.AddParagraph(paragraph => paragraph.AddText("Authorized override"))))),
-                new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("reader") {
+                new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("reader") {
                     OwnerPassword = "owner",
                     AllowedPermissions = PdfStandardPermissions.None
                 }))

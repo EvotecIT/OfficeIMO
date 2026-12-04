@@ -183,7 +183,7 @@ public sealed class PdfDocumentSourceLifetimeTests {
     };
 
     private static byte[] CreateProtectedPdf() =>
-        PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Protected first page"))
             .PageBreak()
             .Paragraph(paragraph => paragraph.AddText("Protected second page"))

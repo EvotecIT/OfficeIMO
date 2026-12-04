@@ -2,6 +2,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Pdf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfPageCanvas {
     /// <summary>Retains a source document's rectangular paint boundary without treating that boundary as conversion loss.</summary>
     internal PdfPageCanvas SourceClip(double x, double y, double width, double height, Action<PdfPageCanvas> build) =>

@@ -182,7 +182,7 @@ public sealed class PdfTableHeaderFragmentTests {
     };
 
     private static PdfTableCell Cell(string text) {
-        var runs = new[] { PdfTextRun.Normal(text) };
+        var runs = new[] { PdfTextRun.Create(text) };
         return new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fontSize: P(12),
             lineSpacing: PdfLineSpacing.Exact(P(20)), widowControl: false) });
     }

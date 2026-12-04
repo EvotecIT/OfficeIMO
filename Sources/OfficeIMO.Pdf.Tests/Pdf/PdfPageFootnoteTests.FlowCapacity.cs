@@ -91,7 +91,7 @@ public partial class PdfPageFootnoteTests {
             for (int index = 0; index < 25; index++) body.AddParagraph("CapacityNote" + index.ToString("00"), style: Style());
         });
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("CapacityReference").WithFootnoteReference(note)
+            PdfTextRun.Create("CapacityReference").WithFootnoteReference(note)
         }), style: Style());
         return document;
     }

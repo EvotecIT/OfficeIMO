@@ -9,6 +9,7 @@ public enum PdfImageEditLayer {
 }
 
 /// <summary>Options for adding, replacing, or moving an image on an existing PDF page.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfImageEditOptions {
     private PdfImageEditLayer _layer = PdfImageEditLayer.AboveExistingContent;
     private long _maximumEncodedImageBytes = PdfImageInput.DefaultMaximumEncodedBytes;

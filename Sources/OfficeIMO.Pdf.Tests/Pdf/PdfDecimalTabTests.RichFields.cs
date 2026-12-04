@@ -20,11 +20,11 @@ public sealed class PdfDecimalRichFieldTests {
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D)
         };
         byte[] bytes = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("LABEL\t"),
-            PdfTextRun.Normal("USD ", fontSize: global::OfficeIMO.OfficeLength.Points(9D), standardFont: PdfStandardFont.HelveticaBold),
-            PdfTextRun.Normal(number, fontSize: global::OfficeIMO.OfficeLength.Points(16D), standardFont: PdfStandardFont.Courier)
+            PdfTextRun.Create("LABEL\t"),
+            PdfTextRun.Create("USD ", fontSize: global::OfficeIMO.OfficeLength.Points(9D), standardFont: PdfStandardFont.HelveticaBold),
+            PdfTextRun.Create(number, fontSize: global::OfficeIMO.OfficeLength.Points(16D), standardFont: PdfStandardFont.Courier)
                 .WithHorizontalTextScaling(125D).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(.5D)),
-            PdfTextRun.Normal(" net", fontSize: global::OfficeIMO.OfficeLength.Points(8D), standardFont: PdfStandardFont.TimesRoman)
+            PdfTextRun.Create(" net", fontSize: global::OfficeIMO.OfficeLength.Points(8D), standardFont: PdfStandardFont.TimesRoman)
         }), style: style).ToBytes();
 
         using var pdf = PdfPigDocument.Open(bytes);

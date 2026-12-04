@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Bounded PNG display settings. No source-content, font, codec, or text-shaping callbacks are exposed by the viewing path.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageDisplayOptions {
     /// <summary>Pixels per PDF point. Defaults to one.</summary>
     public double Scale { get; set; } = 1D;

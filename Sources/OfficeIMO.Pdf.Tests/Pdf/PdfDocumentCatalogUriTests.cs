@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void CatalogUriBase_CanBeEmittedClonedProbedAndPreservedOnExtraction() {
-        var options = new PdfCreateOptions().SetCatalogUriBase("https://evotec.xyz/docs/");
+        var options = new PdfCreateOptions().CatalogUriBase("https://evotec.xyz/docs/");
 
         byte[] bytes = PdfDocument.Create(options)
             .CatalogUriBase("https://officeimo.net/pdf/")
@@ -26,7 +26,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.True(preflight.Probe.HasCatalogUri);
         Assert.True(preflight.CanRewrite);
         Assert.Equal("https://evotec.xyz/docs/", clone.CatalogUriBase);
-        Assert.NotNull(typeof(PdfCreateOptions).GetMethod("SetCatalogUriBase", new[] { typeof(string) }));
+        Assert.NotNull(typeof(PdfCreateOptionsFluent).GetMethod("CatalogUriBase", new[] { typeof(PdfCreateOptions), typeof(string) }));
         Assert.Null(typeof(PdfDocument).GetMethod("CatalogUriBase", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance));
 
         byte[] extracted = PdfPageExtractor.ExtractPages(bytes, 1);
@@ -34,9 +34,9 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Contains("/URI << /Base (https://officeimo.net/pdf/) >>", extractedRaw, StringComparison.Ordinal);
         Assert.True(PdfInspector.Probe(extracted).HasCatalogUri);
 
-        Assert.Null(new PdfCreateOptions().SetCatalogUriBase("https://evotec.xyz/").ClearCatalogUriBase().CatalogUriBase);
-        Assert.Throws<ArgumentException>(() => new PdfCreateOptions().SetCatalogUriBase(""));
-        Assert.Throws<ArgumentException>(() => new PdfCreateOptions().SetCatalogUriBase("relative/path"));
+        Assert.Null(new PdfCreateOptions().CatalogUriBase("https://evotec.xyz/").ClearCatalogUriBase().CatalogUriBase);
+        Assert.Throws<ArgumentException>(() => new PdfCreateOptions().CatalogUriBase(""));
+        Assert.Throws<ArgumentException>(() => new PdfCreateOptions().CatalogUriBase("relative/path"));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().CatalogUriBase("bad\u0001uri"));
     }
 
@@ -46,7 +46,7 @@ public partial class PdfDocumentVisualQualityTests {
         const string headingTarget = "appendix/index.html";
         const string tableTarget = "tables/detail.html";
 
-        byte[] bytes = PdfDocument.Create(new PdfCreateOptions().SetCatalogUriBase("https://officeimo.net/docs/"))
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions().CatalogUriBase("https://officeimo.net/docs/"))
             .Paragraph(p => p.AddLink("relative paragraph", paragraphTarget, contents: "Relative paragraph"))
             .H2("relative heading", linkUri: headingTarget, linkContents: "Relative heading")
             .Table(new[] {

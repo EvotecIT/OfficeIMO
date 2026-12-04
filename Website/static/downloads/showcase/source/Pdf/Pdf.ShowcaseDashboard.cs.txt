@@ -27,10 +27,10 @@ namespace OfficeIMO.Examples.Pdf {
                             // Four KPI panels share the row width.
                             content.Row(row => {
                                 row.Gap(global::OfficeIMO.OfficeLength.Points(14))
-                                    .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("94.2%").SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(22)); p.AddText("\nSLA attainment (target 92%)").SetFontSize(global::OfficeIMO.OfficeLength.Points(9.5)); }, MetricPanel(global::OfficeIMO.OfficeColor.FromRgb(236, 253, 245), global::OfficeIMO.OfficeColor.FromRgb(22, 163, 74)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)))
-                                    .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("1.8 h").SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(22)); p.AddText("\nMean first response").SetFontSize(global::OfficeIMO.OfficeLength.Points(9.5)); }, MetricPanel(global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255), global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175)))
-                                    .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("37").SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(22)); p.AddText("\nOpen escalations").SetFontSize(global::OfficeIMO.OfficeLength.Points(9.5)); }, MetricPanel(global::OfficeIMO.OfficeColor.FromRgb(255, 251, 235), global::OfficeIMO.OfficeColor.FromRgb(217, 119, 6)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(146, 64, 14)))
-                                    .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("0").SetBold().SetFontSize(global::OfficeIMO.OfficeLength.Points(22)); p.AddText("\nCritical blockers").SetFontSize(global::OfficeIMO.OfficeLength.Points(9.5)); }, MetricPanel(global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252), global::OfficeIMO.OfficeColor.FromRgb(100, 116, 139)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(51, 65, 85)));
+                                    .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("94.2%").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(22)); p.AddText("\nSLA attainment (target 92%)").FontSize(global::OfficeIMO.OfficeLength.Points(9.5)); }, MetricPanel(global::OfficeIMO.OfficeColor.FromRgb(236, 253, 245), global::OfficeIMO.OfficeColor.FromRgb(22, 163, 74)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(22, 101, 52)))
+                                    .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("1.8 h").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(22)); p.AddText("\nMean first response").FontSize(global::OfficeIMO.OfficeLength.Points(9.5)); }, MetricPanel(global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255), global::OfficeIMO.OfficeColor.FromRgb(37, 99, 235)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175)))
+                                    .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("37").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(22)); p.AddText("\nOpen escalations").FontSize(global::OfficeIMO.OfficeLength.Points(9.5)); }, MetricPanel(global::OfficeIMO.OfficeColor.FromRgb(255, 251, 235), global::OfficeIMO.OfficeColor.FromRgb(217, 119, 6)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(146, 64, 14)))
+                                    .PercentColumn(25, column => column.AddPanelParagraph(p => { p.AddText("0").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(22)); p.AddText("\nCritical blockers").FontSize(global::OfficeIMO.OfficeLength.Points(9.5)); }, MetricPanel(global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252), global::OfficeIMO.OfficeColor.FromRgb(100, 116, 139)), OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(51, 65, 85)));
                             });
 
                             content.Spacer(global::OfficeIMO.OfficeLength.Points(12));
@@ -39,12 +39,12 @@ namespace OfficeIMO.Examples.Pdf {
                             content.Row(row => {
                                 row.Gap(global::OfficeIMO.OfficeLength.Points(18))
                                     .PercentColumn(58, column => {
-                                        column.AddParagraph(p => p.AddText("Tickets resolved per month").SetBold(), style: SectionLabel());
+                                        column.AddParagraph(p => p.AddText("Tickets resolved per month").Bold(), style: SectionLabel());
                                         column.Drawing(CreateTrendDrawing(), OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(8));
                                         column.AddTable(CreateServiceRows(), style: ServiceTableStyle());
                                     })
                                     .PercentColumn(42, column => {
-                                        column.AddParagraph(p => p.AddText("Summary").SetBold(), style: SectionLabel());
+                                        column.AddParagraph(p => p.AddText("Summary").Bold(), style: SectionLabel());
                                         column.AddPanelParagraph(
                                             p => p.AddText("SLA attainment finished above the 92% target in all three months while resolved volume grew 15%. Integrations is the only service line below target, and its response time is the main driver."),
                                             new PdfPanelStyle {
@@ -134,7 +134,7 @@ namespace OfficeIMO.Examples.Pdf {
         private static PdfTableCell[][] CreateServiceRows() {
             OfficeThemePalette palette = OfficeTheme.Default.Palette;
             PdfTableCell Status(string status) => PdfTableCell.RichTextCell(new[] {
-                PdfTextRun.Bolded(status, status == "Watch" ? palette.Warning : palette.Success)
+                PdfTextRun.Create(status, status == "Watch" ? palette.Warning : palette.Success).Bold()
             });
             PdfTableCell T(string value) => PdfTableCell.TextCell(value);
             return new[] {

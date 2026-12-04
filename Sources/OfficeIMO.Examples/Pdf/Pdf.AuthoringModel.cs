@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Pdf {
                 .Settings(options => {
                     options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
                     options.PageSetup.Size = PdfPageSizes.A4;
-                    options.PageSetup.Margins.Set(PdfPageMargins.Uniform(OfficeLength.Points(64)));
+                    options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeLength.Points(64)));
                     options.Language = "en-GB";
                 })
                 .Content(content => content

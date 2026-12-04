@@ -1,5 +1,6 @@
 using PdfCore = OfficeIMO.Pdf;
 using PptCore = OfficeIMO.PowerPoint;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.PowerPoint.Pdf;
 
@@ -16,7 +17,7 @@ public static partial class PowerPointPdfConverterExtensions {
         } else {
             pdfOptions.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(presentation.SlideSize.Width, presentation.SlideSize.Height);
         }
-        pdfOptions.PageSetup.Margins.Set(PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0)));
+        pdfOptions.PageSetup.Margins(PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0)));
         bool preserveConfiguredFontSlots = options.HasExplicitPdfFontConfiguration;
         if (!string.IsNullOrWhiteSpace(options.FontFamily) &&
             TryApplyPdfFontFamily(options.FontFamily, pdfOptions, options.ResourcePolicy.AllowSystemFontEmbedding)) {

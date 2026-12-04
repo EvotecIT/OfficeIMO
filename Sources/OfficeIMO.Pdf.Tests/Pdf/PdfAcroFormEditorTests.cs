@@ -77,9 +77,9 @@ public class PdfAcroFormEditorTests {
 
         PdfAcroFormEditResult result = PdfDocument.Load(source).Forms.Edit(edit => edit
             .SetTabOrder(1, PdfPageTabOrder.Column)
-            .SetCalculationOrder("First", "Second")
+            .CalculationOrder("First", "Second")
             .SetTabOrder(1, PdfPageTabOrder.Row)
-            .SetCalculationOrder("Second", "First"));
+            .CalculationOrder("Second", "First"));
 
         Assert.Equal("R", PdfInspector.Inspect(result.ToBytes()).Pages[0].TabOrder);
         Assert.Equal(new[] { "Second", "First" }, result.CalculationOrder);
@@ -94,7 +94,7 @@ public class PdfAcroFormEditorTests {
             .ToBytes();
 
         PdfAcroFormEditResult result = PdfDocument.Load(source).Forms.Edit(edit => edit
-            .SetCalculationOrder("RenameMe", "RemoveMe")
+            .CalculationOrder("RenameMe", "RemoveMe")
             .Flatten("FlattenMe")
             .Rename("FlattenMe", "FlattenedName")
             .Rename("RenameMe", "Renamed")
@@ -170,7 +170,7 @@ public class PdfAcroFormEditorTests {
                 Value = "Created"
             })
             .PlaceSignatureField("Approval.Signature", 2, 72, 450, 180, 40)
-            .SetCalculationOrder("Person.FullName", "Country", "Added.Note")
+            .CalculationOrder("Person.FullName", "Country", "Added.Note")
             .SetTabOrder(2, PdfPageTabOrder.Row)
             .Flatten("Payment.Method"));
 

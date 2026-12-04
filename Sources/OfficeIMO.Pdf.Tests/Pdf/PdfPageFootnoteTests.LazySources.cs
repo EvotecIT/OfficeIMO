@@ -19,7 +19,7 @@ public partial class PdfPageFootnoteTests {
             materialized = true;
             return new[] {
                 new[] { new PdfTableCell("PlainFirstBatch") },
-                new[] { new PdfTableCell(new[] { PdfTextRun.Normal("LazyReference").WithFootnoteReference(note) }) }
+                new[] { new PdfTableCell(new[] { PdfTextRun.Create("LazyReference").WithFootnoteReference(note) }) }
             };
         }, batchSize: 1, style: LazyFootnoteTableStyle());
         Assert.False(materialized);
@@ -39,7 +39,7 @@ public partial class PdfPageFootnoteTests {
         Action<PdfContentBuilder> build = body => {
             materialized = true;
             body.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("StaticQualifiedReference").WithFootnoteReference(note)
+                PdfTextRun.Create("StaticQualifiedReference").WithFootnoteReference(note)
             }), style: Style());
         };
         if (replayable) {
@@ -127,7 +127,7 @@ public partial class PdfPageFootnoteTests {
     private static void AddLazyFootnoteStaticReference(PdfDocument document) {
         PdfFootnoteDefinition note = document.Content.DefineFootnote(body => body.AddParagraph("OutsideNote", style: Style()));
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("OutsideReference").WithFootnoteReference(note)
+            PdfTextRun.Create("OutsideReference").WithFootnoteReference(note)
         }), style: Style());
     }
 

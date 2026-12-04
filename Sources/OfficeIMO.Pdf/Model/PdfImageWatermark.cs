@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable image watermark rendered behind page content.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfImageWatermark {
     private readonly OfficeImageInfo _info;
     private readonly PdfWriter.PdfImageStream? _preparedStream;

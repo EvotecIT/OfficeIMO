@@ -45,6 +45,7 @@ public enum PdfProjectionFormPolicy {
 /// Explicit, source-neutral policy for projecting an <see cref="OfficeDocumentModel"/> into PDF.
 /// Email attachment, EPUB resource/pagination, and diagram-page decisions all flow through these options.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfProjectionOptions {
     internal PdfProjectionOptions Snapshot() {
         var copy = (PdfProjectionOptions)MemberwiseClone();

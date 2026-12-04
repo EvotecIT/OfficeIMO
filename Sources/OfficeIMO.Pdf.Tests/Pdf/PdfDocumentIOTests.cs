@@ -81,7 +81,7 @@ public class PdfDocumentIOTests {
 
     [Fact]
     public void Save_DirectStreamOutputSupportsGeneratedEncryption() {
-        PdfDocument document = PdfDocument.Create(new PdfCreateOptions().SetEncryption("open", "owner"))
+        PdfDocument document = PdfDocument.Create(new PdfCreateOptions().Encryption("open", "owner"))
             .Paragraph(paragraph => paragraph.AddText("Direct encrypted stream"));
         using var stream = new MemoryStream();
 

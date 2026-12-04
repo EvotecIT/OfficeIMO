@@ -6,6 +6,7 @@ using OfficeIMO.Excel.Pdf;
 using System.Globalization;
 using Xunit;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tests;
 
@@ -144,7 +145,7 @@ logical,            workbook,
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
             },
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
-        }.SetOpenAction(1, destinationMode: PdfCore.PdfOpenActionDestinationMode.Fit);
+        }.OpenAction(1, destinationMode: PdfCore.PdfOpenActionDestinationMode.Fit);
         byte[] tablePdf = PdfCore.PdfDocument.Create(pdfOptions)
             .Table(new[] {
                 new[] { "Code", "Qty" },

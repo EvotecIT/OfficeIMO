@@ -35,7 +35,7 @@ public sealed class PdfNormalizedEncodingCoverageTests {
         PdfCreateOptions options = (named
             ? new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, data))
             : new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, data, family))
-            .SetTextShapingMode(PdfTextShapingMode.OpenTypeLigatures)
+            .TextShapingMode(PdfTextShapingMode.OpenTypeLigatures)
             .ReportDiagnosticsTo(report);
         PdfDocument document = PdfDocument.Create(options).Paragraph(paragraph => {
             if (named) { paragraph.RunDefaults.FontFamily = family; paragraph.RunDefaults.StandardFont = null; }
@@ -57,7 +57,7 @@ public sealed class PdfNormalizedEncodingCoverageTests {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs(true, 'A', 0x00C1);
         var options = new PdfCreateOptions()
             .EmbedStandardFont(PdfStandardFont.Helvetica, data, "Scalar encoding")
-            .SetTextShapingMode(PdfTextShapingMode.UnicodeScalar);
+            .TextShapingMode(PdfTextShapingMode.UnicodeScalar);
         PdfDocument document = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText(source));
 
         PdfTextEncodingDiagnostic diagnostic = Assert.Single(document.AnalyzeTextEncoding());

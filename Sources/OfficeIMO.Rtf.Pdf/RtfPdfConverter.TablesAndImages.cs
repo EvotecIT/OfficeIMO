@@ -119,7 +119,7 @@ internal static partial class RtfPdfConverter {
                 EnsureParagraphLineBoxStrut(document, paragraph, paragraphRuns, state);
                 cellParagraph = ToCellParagraph(document, paragraph, paragraphRuns, state.FontOptions);
             } else if (block is RtfTable nestedTable) {
-                paragraphRuns.Add(PdfCore.PdfTextRun.Normal(FlattenNestedTableText(document, nestedTable, options)));
+                paragraphRuns.Add(PdfCore.PdfTextRun.Create(FlattenNestedTableText(document, nestedTable, options)));
                 cellParagraph = new PdfCore.PdfTableCellParagraph(paragraphRuns);
                 AddConversionWarning(
                     options,
@@ -137,7 +137,7 @@ internal static partial class RtfPdfConverter {
         }
 
         if (paragraphs.Count == 0) {
-            runs.Add(PdfCore.PdfTextRun.Normal(string.Empty));
+            runs.Add(PdfCore.PdfTextRun.Create(string.Empty));
             paragraphs.Add(new PdfCore.PdfTableCellParagraph(runs));
         }
 

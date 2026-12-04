@@ -108,7 +108,7 @@ public sealed class PdfGeneratedNavigationRegressionTests {
     private static PdfCreateOptions StrictOptions() {
         string? font = PdfComplianceTestFonts.FindBundledTrueTypeFont();
         Assert.NotNull(font);
-        return new PdfCreateOptions().UseFontFamily("Carlito", font!).UsePdfUa(PdfComplianceProfile.PdfUa2, "en");
+        return new PdfCreateOptions().FontFamily("Carlito", font!).PdfUa(PdfComplianceProfile.PdfUa2, "en");
     }
 
     private static PdfCreateOptions TaggedOptions() => new PdfCreateOptions().ConfigurePdfUaGroundwork(PdfComplianceProfile.PdfUa2, "en");

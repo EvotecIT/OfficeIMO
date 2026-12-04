@@ -17,7 +17,7 @@ using OfficeIMO.Drawing.HarfBuzz;
 using OfficeIMO.Pdf;
 
 PdfCreateOptions options = new PdfCreateOptions()
-    .SetTextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance);
+    .TextShapingProvider(OfficeHarfBuzzTextShapingProvider.Instance);
 ```
 
 Use this package when documents contain scripts, combining marks, contextual

@@ -134,8 +134,8 @@ public class PdfDocumentBulletListTests {
     [Fact]
     public void RichListBlocks_SnapshotInputRunsBeforeRendering() {
         var runs = new System.Collections.Generic.List<PdfTextRun> {
-            PdfTextRun.Normal("Original"),
-            PdfTextRun.Bolded(" Bold")
+            PdfTextRun.Create("Original"),
+            PdfTextRun.Create(" Bold").Bold()
         };
         var items = new System.Collections.Generic.List<PdfListItem> {
             new PdfListItem(runs)
@@ -145,8 +145,8 @@ public class PdfDocumentBulletListTests {
             .RichBullets(items)
             .RichNumbered(items);
 
-        runs[0] = PdfTextRun.Normal("Mutated");
-        runs.Add(PdfTextRun.Normal(" Late"));
+        runs[0] = PdfTextRun.Create("Mutated");
+        runs.Add(PdfTextRun.Create(" Late"));
         items[0] = PdfListItem.Plain("Late item");
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(doc.ToBytes()));
@@ -162,7 +162,7 @@ public class PdfDocumentBulletListTests {
         byte[] bytes = PdfDocument.Create()
             .RichBullets(new[] {
                 PdfListItem.Plain("Bookmarked bullet", "BulletAnchor"),
-                PdfListItem.Rich(new[] { PdfTextRun.Normal("Second bookmarked bullet") }, "SecondBulletAnchor")
+                PdfListItem.Rich(new[] { PdfTextRun.Create("Second bookmarked bullet") }, "SecondBulletAnchor")
             })
             .Paragraph(p => p.AddBookmarkLink("Jump to second bullet", "SecondBulletAnchor", contents: "List bookmark jump"))
             .ToBytes();
@@ -204,13 +204,13 @@ public class PdfDocumentBulletListTests {
         byte[] bytes = PdfDocument.Create()
             .RichBullets(new[] {
                 new PdfListItem(new[] {
-                    PdfTextRun.Normal("Plain "),
-                    PdfTextRun.Bolded("Bold"),
-                    PdfTextRun.Normal(" "),
-                    PdfTextRun.Normal("Red", global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)),
-                    PdfTextRun.Normal(" "),
-                    PdfTextRun.Normal("Marked", backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)),
-                    PdfTextRun.Normal(" "),
+                    PdfTextRun.Create("Plain "),
+                    PdfTextRun.Create("Bold").Bold(),
+                    PdfTextRun.Create(" "),
+                    PdfTextRun.Create("Red", global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)),
+                    PdfTextRun.Create(" "),
+                    PdfTextRun.Create("Marked", backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)),
+                    PdfTextRun.Create(" "),
                     PdfTextRun.Link("Linked", linkUri, contents: "Rich list metadata")
                 })
             })

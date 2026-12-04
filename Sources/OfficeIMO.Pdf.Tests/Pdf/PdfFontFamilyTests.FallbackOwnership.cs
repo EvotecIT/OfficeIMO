@@ -51,7 +51,7 @@ public partial class PdfFontFamilyTests {
         string directText = fallbackOwned ? "★" : "AB";
         var document = PdfDocument.Create(options);
         if (canvas) document.Canvas(paint => paint.Text(directText, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20), font: PdfStandardFont.TimesRoman));
-        else document.Paragraph(paragraph => paragraph.AddText(directText).SetStandardFont(PdfStandardFont.TimesRoman));
+        else document.Paragraph(paragraph => paragraph.AddText(directText).StandardFont(PdfStandardFont.TimesRoman));
 
         byte[] bytes = document.Panel(content => content
             .AddParagraph(paragraph => paragraph.AddText("A"))
@@ -146,7 +146,7 @@ public partial class PdfFontFamilyTests {
             .RegisterEmbeddedFontFallbacks(CreateRegistrationEmojiFallbacks());
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("★").SetStandardFont(PdfStandardFont.TimesRoman))
+            .Paragraph(paragraph => paragraph.AddText("★").StandardFont(PdfStandardFont.TimesRoman))
             .Paragraph(paragraph => paragraph.AddText("A😀B"))
             .ToBytes();
         AssertRegistrationFonts(bytes, "OldSymbols-Regular", "EmojiFallback-Regular");

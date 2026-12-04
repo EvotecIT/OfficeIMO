@@ -69,7 +69,7 @@ using OfficeIMO.Pdf;
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Archive record")
         .AddParagraph("Retained for ten years.")),
-        new PdfCreateOptions().UsePdfA(PdfComplianceProfile.PdfA2B))
+        new PdfCreateOptions().PdfA(PdfComplianceProfile.PdfA2B))
     .Save("archive-record.pdf");
 ```
 

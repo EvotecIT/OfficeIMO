@@ -99,7 +99,7 @@ public sealed class XpsWorkflowTests {
                 CompressPdfOutput = compression,
                 RegisteredSettings = new OfficeIMO.Workflows.OfficeWorkflowRouteSettings {
                     Xps = new XpsPdfExportOptions {
-                        PdfOptions = new PdfCreateOptions().SetEncryption("open")
+                        PdfOptions = new PdfCreateOptions().Encryption("open")
                     }
                 }
             }
@@ -192,7 +192,7 @@ public sealed class XpsWorkflowTests {
             OutputDirectory = scope.File("outputs"),
             ResumeFrom = Path.Combine(scope.File("state"), "plan.json"),
             ConversionOptions = new() {
-                RegisteredSettings = new OfficeWorkflowRouteSettings { Xps = new() { PdfOptions = new PdfCreateOptions().SetEncryption(password) } }
+                RegisteredSettings = new OfficeWorkflowRouteSettings { Xps = new() { PdfOptions = new PdfCreateOptions().Encryption(password) } }
             }
         };
         var runner = new OfficeWorkflowRunner();
@@ -202,7 +202,7 @@ public sealed class XpsWorkflowTests {
             Assert.DoesNotContain(password, File.ReadAllText(file));
         var changed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request with {
             ConversionOptions = new() {
-                RegisteredSettings = new OfficeWorkflowRouteSettings { Xps = new() { PdfOptions = new PdfCreateOptions().SetEncryption("Changed native secret") } }
+                RegisteredSettings = new OfficeWorkflowRouteSettings { Xps = new() { PdfOptions = new PdfCreateOptions().Encryption("Changed native secret") } }
             }
         });
         Assert.Equal(1, changed.Failed);
@@ -212,12 +212,12 @@ public sealed class XpsWorkflowTests {
     public void RouteSettingsAreSnapshottedAndRemainSpecificToXps() {
         var options = new OfficeConversionOptions {
             RegisteredSettings = new OfficeWorkflowRouteSettings {
-                Xps = new() { PreserveLogicalStructure = false, PdfOptions = new PdfCreateOptions().SetEncryption("original") }
+                Xps = new() { PreserveLogicalStructure = false, PdfOptions = new PdfCreateOptions().Encryption("original") }
             }
         };
         OfficeConversionOptions snapshot = options.Clone();
         var native = Assert.IsType<OfficeWorkflowRouteSettings>(options.RegisteredSettings).Xps!;
-        native.PreserveLogicalStructure = true; native.PdfOptions!.SetEncryption("changed");
+        native.PreserveLogicalStructure = true; native.PdfOptions!.Encryption("changed");
         var copied = Assert.IsType<OfficeWorkflowRouteSettings>(snapshot.RegisteredSettings).Xps!;
         Assert.False(copied.PreserveLogicalStructure); Assert.Equal("original", copied.PdfOptions!.Encryption!.UserPassword);
         Assert.Null(options.ForRoute("txt-pdf").RegisteredSettings);

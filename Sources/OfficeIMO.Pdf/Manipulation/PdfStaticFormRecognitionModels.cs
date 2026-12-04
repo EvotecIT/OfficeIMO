@@ -51,6 +51,7 @@ public sealed class PdfStaticFormTextEvidence {
 }
 
 /// <summary>Limits and page selection for reviewable static-form recognition.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfStaticFormRecognitionOptions {
     /// <summary>Pages to inspect; null inspects every page within the page limit.</summary>
     public PdfPageSelection? PageSelection { get; set; }

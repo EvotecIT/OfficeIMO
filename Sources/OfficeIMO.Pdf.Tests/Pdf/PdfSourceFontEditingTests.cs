@@ -166,7 +166,7 @@ public class PdfSourceFontEditingTests {
     private static PdfDocument CreateSource(bool encrypted, string? baseFontAlias = null) {
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));
         var options = new PdfCreateOptions().RegisterFontFamily(PdfStandardFont.Helvetica, new PdfEmbeddedFontFamily("Baseline", font));
-        if (encrypted) options.SetEncryption(new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner", Algorithm = PdfStandardEncryptionAlgorithm.Aes256 });
+        if (encrypted) options.Encryption(new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner", Algorithm = PdfStandardEncryptionAlgorithm.Aes256 });
         byte[] source = PdfDocument.Create(pdf => pdf.Content(content => content.AddParagraph(p => p.AddText("alpha beta gamma"))), options).ToBytes();
         var loadOptions = new PdfLoadOptions { Password = encrypted ? "owner" : null };
         PdfReadDocument read = PdfReadDocument.Open(source, loadOptions);

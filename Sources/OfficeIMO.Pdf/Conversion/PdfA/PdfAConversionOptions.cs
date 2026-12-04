@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// An encrypted source is converted when it was loaded with its owner password in <see cref="PdfLoadOptions.Password"/>:
 /// PDF/A forbids encryption, so the converted file is written without it.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfAConversionOptions {
     private PdfAFontSubstitution _fontSubstitution = PdfAFontSubstitution.InstalledFonts;
 

@@ -6,6 +6,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes text that cannot be written through the current generated PDF text encoding path.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextEncodingDiagnostic {
     private readonly string? _code;
     private readonly Func<int, string>? _messageFactory;

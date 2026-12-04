@@ -2,6 +2,7 @@
 
 namespace OfficeIMO.Pdf;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfDocument {
     /// <summary>
     /// Reports read and rewrite capabilities for a PDF byte array without requiring the document to open successfully.

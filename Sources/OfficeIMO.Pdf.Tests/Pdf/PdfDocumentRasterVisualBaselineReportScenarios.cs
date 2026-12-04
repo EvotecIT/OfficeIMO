@@ -75,12 +75,12 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             .H1("Executive Security Summary", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85))
             .Paragraph(p => {
                 p.AddText("A polished first-party PDF report built with ");
-                p.AddText("OfficeIMO.Pdf").SetBold();
+                p.AddText("OfficeIMO.Pdf").Bold();
                 p.AddText(", shared drawing descriptors, wrapped tables, images, and generated bookmarks.");
             })
             .Image(logo, 120, 48, OfficeAlignment.Right, fit: OfficeImageFit.Contain)
             .PanelParagraph(
-                p => { p.AddText("Healthy").SetBold(); p.AddText(" posture with no critical findings."); },
+                p => { p.AddText("Healthy").Bold(); p.AddText(" posture with no critical findings."); },
                 CreateStatusPanelStyle(),
                 color: global::OfficeIMO.OfficeColor.FromRgb(42, 132, 82))
             .Image(alphaBadge, 18, 18, OfficeAlignment.Left)
@@ -165,7 +165,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                 .AddTable(lineItemRows, OfficeAlignment.Left, lineItemStyle)
                                 .AddTable(totalsRows, OfficeAlignment.Right, CreateLineItemTotalsTableStyle())
                                 .AddPanelParagraph(
-                                    p => { p.AddText("Document note: ").SetBold(); p.AddText("Project details, approval notes, or wrapper-provided metadata can be placed here by PSWriteOffice."); },
+                                    p => { p.AddText("Document note: ").Bold(); p.AddText("Project details, approval notes, or wrapper-provided metadata can be placed here by PSWriteOffice."); },
                                     new PdfPanelStyle {
                                         Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(210, 218, 226),

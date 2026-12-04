@@ -373,7 +373,7 @@ public class PdfEngineRoadmapFoundationTests {
         };
 
         PdfDocumentConversionResult result = source.ToPdfDocumentResult(new PdfProjectionOptions {
-            PdfOptions = new PdfCreateOptions().SetCatalogUriBase("https://officeimo.net/")
+            PdfOptions = new PdfCreateOptions().CatalogUriBase("https://officeimo.net/")
         });
         byte[] bytes = result.ToBytes();
 

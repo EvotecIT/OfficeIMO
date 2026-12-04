@@ -67,7 +67,7 @@ public sealed class OfficeConverterConversionTests {
         using var source = MarkdownDocument.Parse("Completed PDF conversion\n\n![Blocked image](https://example.invalid/image.png)");
         const string password = "synthetic-model-conversion-password";
         var options = new MarkdownPdfExportOptions {
-            PdfOptions = encrypt ? new PdfCreateOptions().SetEncryption(password) : null,
+            PdfOptions = encrypt ? new PdfCreateOptions().Encryption(password) : null,
             ResourcePolicy = new PdfResourcePolicy { AllowRemoteResourceResolution = false } };
         using PdfDocument result = source.ToPdf(options, out OfficeConversionReport report);
         Assert.True(report.HasLoss);

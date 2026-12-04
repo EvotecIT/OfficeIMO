@@ -23,6 +23,7 @@ public enum PdfOptimizationXrefFormat {
 }
 
 /// <summary>Options for lossless PDF optimization actions.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }

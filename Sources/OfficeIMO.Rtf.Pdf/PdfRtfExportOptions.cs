@@ -8,6 +8,7 @@ namespace OfficeIMO.Rtf.Pdf;
 /// supported document metadata, page breaks, headings, grouped paragraphs, and list markers, but
 /// it is not a visual reconstruction of arbitrary fixed-layout PDF content.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfRtfExportOptions {
     /// <summary>Rejects semantic reconstruction when the completed report describes content loss.</summary>
     public bool FailOnLoss { get; set; }

@@ -81,7 +81,7 @@ public sealed class PdfImportedLineFrameFitTests {
 
     [Fact]
     public void ImportedFrameFittingStillRejectsAnOversizedVisibleFontBox() {
-        var document = PdfDocument.Create(Options(20D)).Paragraph(p => p.AddText("A").SetFontSize(Pt(30D)),
+        var document = PdfDocument.Create(Options(20D)).Paragraph(p => p.AddText("A").FontSize(Pt(30D)),
             style: new PdfParagraphStyle { FontSize = Pt(10D), SpacingAfter = Pt(0D),
                 LineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D) });
         Assert.Throws<ArgumentException>(() => document.ToBytes());

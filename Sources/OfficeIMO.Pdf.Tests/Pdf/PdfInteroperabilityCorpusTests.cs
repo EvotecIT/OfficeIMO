@@ -58,7 +58,7 @@ public class PdfInteroperabilityCorpusTests {
                     RewrittenReadOptions = item.ReadOptions
                 }.AllowMetadataChanges("Title")
             }
-            .WithSourceFeatures(item.Features.ToArray());
+            .SourceFeatures(item.Features.ToArray());
     }
 
     private static byte[] ApplyPlannedMetadataUpdate(byte[] pdf, PdfLoadOptions? readOptions) {

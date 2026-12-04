@@ -38,8 +38,8 @@ public class PdfDocumentWorkflowTests {
             })
             .KeyValueTable(new[] {
                 PdfKeyValueRow.Rich(
-                    new[] { PdfTextRun.Bolded("Invoice") },
-                    new[] { PdfTextRun.Normal("FV/2026/001"), PdfTextRun.Bolded(" paid") }),
+                    new[] { PdfTextRun.Create("Invoice").Bold() },
+                    new[] { PdfTextRun.Create("FV/2026/001"), PdfTextRun.Create(" paid").Bold() }),
                 PdfKeyValueRow.Text("Customer", "Evotec")
             }, style: style, includeHeader: true, keyHeader: "Field", valueHeader: "Value")
             .ToBytes();
@@ -90,7 +90,7 @@ public class PdfDocumentWorkflowTests {
                 new[] {
                     new PdfTableCell("Alpha"),
                     PdfTableCell.RichTextCell(new[] {
-                        PdfTextRun.Normal(longValue, fontSize: global::OfficeIMO.OfficeLength.Points(30), standardFont: PdfStandardFont.Courier)
+                        PdfTextRun.Create(longValue, fontSize: global::OfficeIMO.OfficeLength.Points(30), standardFont: PdfStandardFont.Courier)
                     })
                 }
             }, style: new PdfTableStyle {
@@ -123,7 +123,7 @@ public class PdfDocumentWorkflowTests {
                 new[] {
                     new PdfTableCell("Alpha"),
                     PdfTableCell.RichTextCell(new[] {
-                        PdfTextRun.Normal(longValue, fontSize: global::OfficeIMO.OfficeLength.Points(8), standardFont: PdfStandardFont.Courier)
+                        PdfTextRun.Create(longValue, fontSize: global::OfficeIMO.OfficeLength.Points(8), standardFont: PdfStandardFont.Courier)
                     })
                 }
             }, style: new PdfTableStyle {
@@ -159,7 +159,7 @@ public class PdfDocumentWorkflowTests {
                 new[] {
                     new PdfTableCell("Alpha"),
                     PdfTableCell.RichTextCell(new[] {
-                        PdfTextRun.Normal(longValue, fontSize: global::OfficeIMO.OfficeLength.Points(30), standardFont: PdfStandardFont.Courier)
+                        PdfTextRun.Create(longValue, fontSize: global::OfficeIMO.OfficeLength.Points(30), standardFont: PdfStandardFont.Courier)
                     })
                 }
             }, style: new PdfTableStyle {
@@ -194,8 +194,8 @@ public class PdfDocumentWorkflowTests {
                 new[] {
                     new PdfTableCell("Alpha"),
                     PdfTableCell.RichTextCell(new[] {
-                        PdfTextRun.Normal(tinyValue, fontSize: global::OfficeIMO.OfficeLength.Points(4), standardFont: PdfStandardFont.Courier),
-                        PdfTextRun.Normal(longValue)
+                        PdfTextRun.Create(tinyValue, fontSize: global::OfficeIMO.OfficeLength.Points(4), standardFont: PdfStandardFont.Courier),
+                        PdfTextRun.Create(longValue)
                     })
                 }
             }, style: new PdfTableStyle {
@@ -223,8 +223,8 @@ public class PdfDocumentWorkflowTests {
                 new[] {
                     new PdfTableCell("Alpha"),
                     PdfTableCell.RichTextCell(new[] {
-                        PdfTextRun.Normal(prefix),
-                        PdfTextRun.Normal(largeValue, fontSize: global::OfficeIMO.OfficeLength.Points(30), standardFont: PdfStandardFont.Courier)
+                        PdfTextRun.Create(prefix),
+                        PdfTextRun.Create(largeValue, fontSize: global::OfficeIMO.OfficeLength.Points(30), standardFont: PdfStandardFont.Courier)
                     })
                 }
             }, style: new PdfTableStyle {
@@ -258,8 +258,8 @@ public class PdfDocumentWorkflowTests {
                 new[] {
                     new PdfTableCell("Alpha"),
                     PdfTableCell.RichTextCell(new[] {
-                        PdfTextRun.Normal(prefix),
-                        PdfTextRun.Normal(largeValue, fontSize: global::OfficeIMO.OfficeLength.Points(20), standardFont: PdfStandardFont.Courier)
+                        PdfTextRun.Create(prefix),
+                        PdfTextRun.Create(largeValue, fontSize: global::OfficeIMO.OfficeLength.Points(20), standardFont: PdfStandardFont.Courier)
                     })
                 }
             }, style: new PdfTableStyle {
@@ -422,9 +422,9 @@ public class PdfDocumentWorkflowTests {
     [Fact]
     public void Open_ExposesCatalogMetadataThroughFluentReader() {
         byte[] source = PdfDocument.Create(new PdfCreateOptions()
-                .SetSrgbOutputIntent()
-                .SetPdfAIdentification(3, "B")
-                .SetPdfUaIdentification())
+                .SrgbOutputIntent()
+                .PdfAIdentification(3, "B")
+                .PdfUaIdentification())
             .TaggedPdfCatalogMarkers()
             .Language("en-US")
             .Meta(title: "Reader catalog metadata", author: "OfficeIMO", subject: "Reader inspection", keywords: "xmp, intent")

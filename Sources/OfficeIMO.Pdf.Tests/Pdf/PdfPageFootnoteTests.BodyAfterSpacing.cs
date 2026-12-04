@@ -18,7 +18,7 @@ public partial class PdfPageFootnoteTests {
                 body.AddParagraph($"ReservedNote{index:D2}", style: BodyAfterStyle(0));
         });
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: BodyAfterStyle(0));
         // Resolve the following paragraph's after-space from the effective
         // default, as Word does for a paragraph without direct properties.
@@ -45,7 +45,7 @@ public partial class PdfPageFootnoteTests {
                 body.AddParagraph($"AdmittedNote{index:D2}", style: BodyAfterStyle(0));
         });
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: BodyAfterStyle(after));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -86,10 +86,10 @@ public partial class PdfPageFootnoteTests {
         });
         if (!introducesReference)
             document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+                PdfTextRun.Create("Reference").WithFootnoteReference(note)
             }), style: BodyAfterStyle(0));
 
-        PdfTextRun run = PdfTextRun.Normal("OwnerBody", fontSize: global::OfficeIMO.OfficeLength.Points(8), standardFont: PdfStandardFont.Helvetica);
+        PdfTextRun run = PdfTextRun.Create("OwnerBody", fontSize: global::OfficeIMO.OfficeLength.Points(8), standardFont: PdfStandardFont.Helvetica);
         if (introducesReference) run = run.WithFootnoteReference(note);
         if (owner == "heading") {
             document.Content.Heading(2, "OwnerBody", paragraph => paragraph.AddRuns(new[] { run }),
@@ -132,7 +132,7 @@ public partial class PdfPageFootnoteTests {
                 body.AddParagraph($"ContinuedNote{index:D2}", style: BodyAfterStyle(0));
         });
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: BodyAfterStyle(0));
         // Imported multiple spacing can fit a final font box while its full
         // advance plus after-space enters the continued note's reserved area.
@@ -187,7 +187,7 @@ public partial class PdfPageFootnoteTests {
                 body.AddParagraph($"PrefixNote{index:D2}", style: BodyAfterStyle(0));
         });
         document.Content.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("Reference").WithFootnoteReference(note)
+            PdfTextRun.Create("Reference").WithFootnoteReference(note)
         }), style: BodyAfterStyle(0));
         document.Content.AddParagraph("FirstBody\nLastBody", style: new PdfParagraphStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(10), LineSpacing = PdfLineSpacing.Multiple(2.8D).WithFontLineBoxBaseline(1.4D),

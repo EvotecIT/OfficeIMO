@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls bounded PDF debugger projections.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfDebuggerOptions {
     /// <summary>Includes decoded text previews for streams whose filters are supported.</summary>
     public bool IncludeDecodedStreamPreviews { get; set; }

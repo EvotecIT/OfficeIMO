@@ -6,7 +6,7 @@ namespace OfficeIMO.Pdf;
 public sealed class PdfKeyValueRow {
     /// <summary>Creates a plain text label/value row.</summary>
     public PdfKeyValueRow(string? key, string? value)
-        : this(new[] { PdfTextRun.Normal(key ?? string.Empty) }, new[] { PdfTextRun.Normal(value ?? string.Empty) }) {
+        : this(new[] { PdfTextRun.Create(key ?? string.Empty) }, new[] { PdfTextRun.Create(value ?? string.Empty) }) {
     }
 
     /// <summary>Creates a rich text label/value row.</summary>

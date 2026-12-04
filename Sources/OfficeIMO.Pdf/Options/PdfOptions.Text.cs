@@ -196,7 +196,8 @@ public sealed partial class PdfCreateOptions {
     /// Sets or clears the callback used to provide preferred break positions for long unspaced tokens.
     /// </summary>
     /// <param name="callback">Callback returning UTF-16 break indexes for a token, or null to disable the hook.</param>
-    public PdfCreateOptions SetTextHyphenation(PdfTextHyphenationCallback? callback) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetTextHyphenation(PdfTextHyphenationCallback? callback) {
         TextHyphenationCallback = callback;
         return this;
     }
@@ -206,7 +207,8 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     /// <param name="language">A supported tag such as <c>en-US</c> or <c>de-DE</c>; null uses <see cref="Language"/> at layout time.</param>
     /// <remarks>Unsupported languages produce no hyphenation. Words still wrap at Unicode line-break opportunities.</remarks>
-    public PdfCreateOptions UseAutomaticHyphenation(string? language = null) {
+    [PowerForge.Fluent.FluentMutator("AutomaticHyphenation")]
+    internal PdfCreateOptions UseAutomaticHyphenation(string? language = null) {
         _automaticHyphenation = true;
         _automaticHyphenationLanguage = language;
         _textHyphenationCallback = token => OfficeTextHyphenationPatterns.GetBreakpoints(token, language ?? Language);
@@ -224,7 +226,8 @@ public sealed partial class PdfCreateOptions {
     /// Sets or clears the callback used to provide preferred non-hyphenating break positions for long unspaced tokens.
     /// </summary>
     /// <param name="callback">Callback returning UTF-16 break indexes for a token, or null to disable the hook.</param>
-    public PdfCreateOptions SetTextLineBreaks(Func<string, IReadOnlyList<int>>? callback) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetTextLineBreaks(Func<string, IReadOnlyList<int>>? callback) {
         _textLineBreakCallback = callback;
         return this;
     }
@@ -233,7 +236,8 @@ public sealed partial class PdfCreateOptions {
     /// Sets the dependency-free generated text shaping mode used by embedded font output.
     /// </summary>
     /// <param name="mode">Shaping mode to apply when writing generated text with embedded fonts.</param>
-    public PdfCreateOptions SetTextShapingMode(PdfTextShapingMode mode) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetTextShapingMode(PdfTextShapingMode mode) {
         TextShapingMode = mode;
         return this;
     }
@@ -270,7 +274,8 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     /// <param name="provider">Provider that returns shaped glyph runs, or <c>null</c> to use only built-in shaping.</param>
     /// <returns>The current options instance for fluent configuration.</returns>
-    public PdfCreateOptions SetTextShapingProvider(IOfficeTextShapingProvider? provider) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetTextShapingProvider(IOfficeTextShapingProvider? provider) {
         TextShapingProvider = provider;
         return this;
     }

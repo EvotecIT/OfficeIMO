@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Controls viewer, print, export, and locking behavior for generated optional content.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfLayerOptions {
     /// <summary>Whether the layer is visible in the default configuration.</summary>
     public bool InitiallyVisible { get; set; } = true;

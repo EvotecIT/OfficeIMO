@@ -1,4 +1,5 @@
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Html.Pdf;
 
@@ -30,7 +31,7 @@ internal static partial class HtmlPdfRenderedConverter {
         options.LibrarySelectedDefaultFontFamily = family;
         PdfCore.PdfCreateOptions measurement = options.PdfOptions.Clone();
         measurement.TextShapingLanguageOverride = options.TextShapingLanguage;
-        measurement.SetTextShapingMode(options.TextShapingMode).SetTextShapingProvider(options.TextShapingProvider);
+        measurement.TextShapingMode(options.TextShapingMode).TextShapingProvider(options.TextShapingProvider);
         measurement.RegisterFontFamily(PdfCore.PdfStandardFont.Helvetica, options.LibrarySelectedDefaultFontFamily);
         ApplyLibraryDefaultFontEmbedding(options, measurement);
         options.FallbackTextMeasurement = CreateFallbackTextMeasurement(options, measurement);

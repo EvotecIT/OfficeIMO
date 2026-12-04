@@ -22,10 +22,10 @@ public sealed class OfficeConverterEpubTests {
             OutputProfile = profile,
             CompressPdfOutput = true,
             Html = new HtmlPdfExportOptions {
-                PdfOptions = new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions(htmlPassword))
+                PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(htmlPassword))
             },
             ReaderPdf = new() {
-                PdfOptions = new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions(readerPassword))
+                PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(readerPassword))
             }
         };
         OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Epub,
@@ -164,7 +164,7 @@ public sealed class OfficeConverterEpubTests {
             new EpubNavigationEntry("Closing", "EPUB/text/two.xhtml#closing")]);
         string font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "OfficeIMOBaselineSans-Regular.ttf");
         var html = new HtmlPdfExportOptions { PdfOptions = new PdfCreateOptions()
-            .UseFontFamily("OfficeIMO Baseline Sans", font).UsePdfUa(PdfComplianceProfile.PdfUa2, "en") };
+            .FontFamily("OfficeIMO Baseline Sans", font).PdfUa(PdfComplianceProfile.PdfUa2, "en") };
         using var source = new MemoryStream(book.Write().Bytes);
         using var output = new MemoryStream();
         OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf, new OfficeConversionOptions { Html = html });

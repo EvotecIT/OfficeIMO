@@ -515,7 +515,7 @@ public class PdfTableStreamExportContracts {
     [InlineData(false, true)]
     public void TableOnlyReportsUnpreservedSourceSecurityAndPageLabels(bool encrypted, bool labelled) {
         var options = new PdfCreateOptions { IncludePageLabels = labelled, PageLabelPrefix = "INV-" };
-        if (encrypted) options.SetEncryption(new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner" });
+        if (encrypted) options.Encryption(new PdfStandardEncryptionOptions("open") { OwnerPassword = "owner" });
         byte[] bytes = PdfDocument.Create(options)
             .Table(new[] { new[] { "Item", "Amount" }, new[] { "Service", "25.00" } })
             .ToBytes();
@@ -834,7 +834,7 @@ public class PdfTableStreamExportContracts {
 
     [Fact]
     public void SelectedPageConversionsDoNotReportOpenActionTargetingExcludedPage() {
-        byte[] source = PdfDocument.Create(new PdfCreateOptions().SetOpenAction(pageNumber: 2))
+        byte[] source = PdfDocument.Create(new PdfCreateOptions().OpenAction(pageNumber: 2))
             .Paragraph(paragraph => paragraph.AddText("First page"))
             .PageBreak()
             .Paragraph(paragraph => paragraph.AddText("Second page"))
@@ -1022,7 +1022,7 @@ public class PdfTableStreamExportContracts {
             warning.Code == OfficeDiagnosticCodes.PdfMetadataOmitted &&
             warning.LossKind == OfficeConversionLossKind.Omission);
 
-        byte[] xmpSource = PdfDocument.Create(new PdfCreateOptions().SetPdfAIdentification(3, "B"))
+        byte[] xmpSource = PdfDocument.Create(new PdfCreateOptions().PdfAIdentification(3, "B"))
             .Paragraph(paragraph => paragraph.AddText("XMP source"))
             .ToBytes();
         PdfDocumentReadResult xmp = PdfDocumentReadResult.Load(xmpSource);

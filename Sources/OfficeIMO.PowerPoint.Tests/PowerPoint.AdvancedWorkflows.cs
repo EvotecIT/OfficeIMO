@@ -714,8 +714,8 @@ namespace OfficeIMO.Tests {
 
             var controlOptions = new PowerPointPdfExportOptions { PageLayout = layout };
             var pictureOptions = new PowerPointPdfExportOptions { PageLayout = layout };
-            controlOptions.UseProfile(PdfCore.PdfExportProfile.TextOnly);
-            pictureOptions.UseProfile(PdfCore.PdfExportProfile.TextOnly);
+            controlOptions.Profile(PdfCore.PdfExportProfile.TextOnly);
+            pictureOptions.Profile(PdfCore.PdfExportProfile.TextOnly);
 
             byte[] controlThumbnail = PdfCore.PdfPageImageRenderer.RenderPageAsPng(
                 control.ToPdf(controlOptions).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));

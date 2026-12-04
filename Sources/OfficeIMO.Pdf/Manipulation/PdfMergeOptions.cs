@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Configures optional behavior for first-party PDF merge operations.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfMergeOptions {
     /// <summary>
     /// Gets or sets the catalog-structure policy used by the merge. The default preserves the

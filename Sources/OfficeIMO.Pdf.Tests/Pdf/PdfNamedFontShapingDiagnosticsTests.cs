@@ -19,7 +19,7 @@ public sealed class PdfNamedFontShapingDiagnosticsTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions()
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, font))
-            .SetTextShapingProvider(provider)
+            .TextShapingProvider(provider)
             .ReportDiagnosticsTo(report);
         PdfDocument document = PdfDocument.Create(options).Page(page => page.Canvas(canvas =>
             canvas.Text(new[] { new PdfTextRun(text, fontFamily: family) }, global::OfficeIMO.OfficeLength.Points(8D), global::OfficeIMO.OfficeLength.Points(8D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(40D))));

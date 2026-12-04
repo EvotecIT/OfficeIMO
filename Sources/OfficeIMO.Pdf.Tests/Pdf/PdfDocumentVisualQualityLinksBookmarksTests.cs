@@ -451,7 +451,7 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .Table(new[] {
                 new[] {
-                    PdfTableCell.RichTextCell(new[] { PdfTextRun.Normal("Direct table Times", standardFont: PdfStandardFont.TimesRoman) })
+                    PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Direct table Times", standardFont: PdfStandardFont.TimesRoman) })
                 }
             }, style: PdfTableStyles.Light())
             .Compose(document =>
@@ -461,7 +461,7 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column =>
                                 column.AddTable(new[] {
                                     new[] {
-                                        PdfTableCell.RichTextCell(new[] { PdfTextRun.Normal("Column table Courier", standardFont: PdfStandardFont.Courier) })
+                                        PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Column table Courier", standardFont: PdfStandardFont.Courier) })
                                     }
                                 }, style: PdfTableStyles.Light()))))))
             .ToBytes();

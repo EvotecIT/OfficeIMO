@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
@@ -43,7 +44,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             pdfOptions.PageSetup.Size = firstSection == null ? PdfCore.PdfPageSizes.A4 : GetNativePageSize(firstSection, options);
-            pdfOptions.PageSetup.Margins.Set(firstSection == null
+            pdfOptions.PageSetup.Margins(firstSection == null
                 ? PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72))
                 : GetNativeMargins(firstSection, options, GetNativeHeaderFooterMarginExpansion(firstSection, options, listMarkers)));
             pdfOptions.PageSetup.MirrorMargins = firstSection != null && ShouldMirrorNativeMargins(firstSection, options);

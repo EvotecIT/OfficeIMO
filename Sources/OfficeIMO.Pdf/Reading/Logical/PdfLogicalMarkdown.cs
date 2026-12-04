@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Options for rendering a logical PDF read model as Markdown.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfLogicalMarkdownOptions {
     /// <summary>Emit horizontal-rule separators between logical pages.</summary>
     public bool IncludePageSeparators { get; set; } = true;

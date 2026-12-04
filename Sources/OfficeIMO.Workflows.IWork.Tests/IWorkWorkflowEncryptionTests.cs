@@ -16,7 +16,7 @@ public sealed partial class IWorkWorkflowTests {
         using var files = new Files(kind, "pdf");
         File.WriteAllText(files.Output, "keep existing");
         var settings = new IWorkWorkflowSettings();
-        var pdf = new PdfCreateOptions().SetEncryption("synthetic-document-password");
+        var pdf = new PdfCreateOptions().Encryption("synthetic-document-password");
         if (kind == "pages") settings.PagesPdfOptions.PdfOptions = pdf;
         else if (kind == "numbers") settings.NumbersPdfOptions.PdfOptions = pdf;
         else settings.KeynotePdfOptions.PdfOptions = pdf;

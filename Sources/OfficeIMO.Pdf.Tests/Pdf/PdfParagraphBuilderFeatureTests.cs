@@ -21,7 +21,7 @@ public class PdfParagraphBuilderFeatureTests {
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options).Paragraph(builder => {
             builder.RunDefaults.FontFamily = family.FamilyName; builder.RunDefaults.StandardFont = null; builder.RunDefaults.FeatureSettings = OfficeTextFeatureSettings.Default.With("kern", 1);
             switch (kind) {
-                case "bold": builder.AddText("AB").SetBold(); break;
+                case "bold": builder.AddText("AB").Bold(); break;
                 case "link": builder.AddLink("AB", "https://example.com/"); break;
                 case "fallback": builder.AddFallbackText(fallback, "AB"); break;
                 default: builder.AddText("AB"); break;

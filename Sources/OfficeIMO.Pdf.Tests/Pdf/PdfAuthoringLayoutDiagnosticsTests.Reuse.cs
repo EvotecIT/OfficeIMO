@@ -68,8 +68,8 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
                 transformed ? OfficeTransform.RotateDegrees(15, 24, 24) : OfficeTransform.Identity, 1D,
                 effect => effect.Clip(global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(60), child => {
                     child.Text("AAAA", global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(18));
-                    child.Text(new[] { PdfTextRun.Bolded("AAAA", fontSize: global::OfficeIMO.OfficeLength.Points(9)) }, global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(18));
-                    child.Text(new[] { PdfTextRun.Normal("AAAA", fontSize: global::OfficeIMO.OfficeLength.Points(18)) }, global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(52), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(28));
+                    child.Text(new[] { PdfTextRun.Create("AAAA", fontSize: global::OfficeIMO.OfficeLength.Points(9)).Bold() }, global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(18));
+                    child.Text(new[] { PdfTextRun.Create("AAAA", fontSize: global::OfficeIMO.OfficeLength.Points(18)) }, global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(52), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(28));
                     child.Text("AAAA", global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(18));
                 }))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
         }
@@ -122,7 +122,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         }.RegisterNamedFontFamily(family).ReportDiagnosticsTo(report, "TranslatedSyntheticBoldText");
         using PdfDocument document = PdfDocument.Create(options).Compose(builder => builder.Content(content => content.Canvas(canvas => canvas.Effect(
             OfficeTransform.Translate(120D, 0D), 1D,
-            effect => effect.Text(new[] { PdfTextRun.Bolded("H", fontSize: global::OfficeIMO.OfficeLength.Points(18), fontFamily: family.FamilyName) },
+            effect => effect.Text(new[] { PdfTextRun.Create("H", fontSize: global::OfficeIMO.OfficeLength.Points(18), fontFamily: family.FamilyName).Bold() },
                 global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(28), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(28))))));
 
         byte[] bytes = document.ToBytes();

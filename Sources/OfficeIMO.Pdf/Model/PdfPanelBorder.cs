@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes one side of a panel border.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPanelBorder {
     private global::OfficeIMO.OfficeLength _width = global::OfficeIMO.OfficeLength.Points(0.5);
     private global::OfficeIMO.OfficeLength _offset;

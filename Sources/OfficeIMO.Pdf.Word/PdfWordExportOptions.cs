@@ -17,6 +17,7 @@ namespace OfficeIMO.Pdf.Word {
     /// placeholders. VisualPages instead embeds managed-rendered page appearances at their physical page sizes;
     /// image quality depends on the rendering resolution and the PDF renderer's supported content.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class PdfWordExportOptions {
     /// <summary>Blocks conversion when fidelity loss is reported.</summary>
     public bool FailOnLoss { get; set; }

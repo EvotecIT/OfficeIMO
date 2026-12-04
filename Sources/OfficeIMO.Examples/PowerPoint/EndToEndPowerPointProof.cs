@@ -133,7 +133,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     .ToImage(OfficeImageExportFormat.Svg)
                     .Save(Path.Combine(outputFolder, stem + ".svg"), OfficeImageExportFileConflictPolicy.Replace);
             }
-            var pdfOptions = new PowerPointPdfExportOptions().UseProfile(PdfExportProfile.Faithful);
+            var pdfOptions = new PowerPointPdfExportOptions().Profile(PdfExportProfile.Faithful);
             OfficeConversionReport pdfResult = presentation.SaveAsPdf(pdfPath, pdfOptions);
             presentation.SaveAsPdf(handoutPath, new PowerPointPdfExportOptions {
                 PageLayout = PowerPointPdfPageLayout.Handouts,

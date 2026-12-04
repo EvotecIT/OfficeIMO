@@ -17,7 +17,7 @@ public sealed class PdfNativeOptionsCloneContracts {
             AppearanceFontFallbacks = new PdfEmbeddedFontFallbackSet(new[] {
                 new PdfEmbeddedFontFallbackCandidate("Fallback", fontBytes)
             })
-        }.UseAppearanceFont("Original", fontBytes).ReportDiagnosticsTo(report, "form-snapshot");
+        }.AppearanceFont("Original", fontBytes).ReportDiagnosticsTo(report, "form-snapshot");
         PdfFormFillerOptions copy = original.Clone();
         Assert.True(copy.KeepNeedAppearances);
         Assert.Equal(1234, copy.MaxXfdfDocumentCharacters);
@@ -29,7 +29,7 @@ public sealed class PdfNativeOptionsCloneContracts {
         byte[] returnedFont = copy.AppearanceFontFamily!.Regular;
         returnedFont[0] = 255;
         Assert.Equal(0, original.AppearanceFontFamily!.Regular[0]);
-        copy.UseAppearanceFont("Override", fontBytes);
+        copy.AppearanceFont("Override", fontBytes);
         copy.AppearanceFontFallbacks = null;
         Assert.Equal("Original", original.AppearanceFontFamily!.FamilyName);
         Assert.True(original.HasAppearanceFontFallbacks);

@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes a small vector icon drawn inside a table cell before the cell text.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfCellIcon {
     private PdfCellIconKind _kind;
     private global::OfficeIMO.OfficeLength _size = global::OfficeIMO.OfficeLength.Points(8D);

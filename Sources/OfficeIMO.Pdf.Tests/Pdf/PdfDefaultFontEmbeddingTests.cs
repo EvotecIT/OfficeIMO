@@ -15,7 +15,7 @@ public class PdfDefaultFontEmbeddingTests {
     private static PdfDocument CreateStyledDocument(PdfCreateOptions? options = null) {
         return PdfDocument.Create(options).Compose(c => c.Page(page => page.Content(content => content
             .H1("Quarterly review")
-            .AddParagraph(p => { p.AddText("Regular, "); p.AddText("bold").SetBold(); p.AddText(" and "); p.AddText("italic").SetItalic(); p.AddText(" text."); }))));
+            .AddParagraph(p => { p.AddText("Regular, "); p.AddText("bold").Bold(); p.AddText(" and "); p.AddText("italic").Italic(); p.AddText(" text."); }))));
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class PdfDefaultFontEmbeddingTests {
     public void ExplicitlyRegisteredFontsAreNotReplaced() {
         string path = Path.Combine(AppContext.BaseDirectory, "Typography", "Carlito-Regular.ttf");
         if (!File.Exists(path)) return;
-        var options = new PdfCreateOptions().UseFontFamily("Carlito", path);
+        var options = new PdfCreateOptions().FontFamily("Carlito", path);
         byte[] bytes = CreateStyledDocument(options).ToBytes();
         using var document = PdfPigDocument.Open(bytes);
         Assert.All(document.GetPages().SelectMany(page => page.Letters), letter => Assert.Contains("Carlito", letter.FontName));

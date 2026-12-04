@@ -17,7 +17,7 @@ public sealed class PdfPermissionsOnlySecurityTests {
         Assert.Throws<ArgumentException>(() => copy.OwnerPassword = null);
         Assert.Throws<ArgumentException>(() => PdfStandardEncryptionOptions.ForPermissions("", PdfStandardPermissions.Print));
 
-        using var document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = false }.SetEncryption(copy))
+        using var document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = false }.Encryption(copy))
             .Paragraph(paragraph => paragraph.AddText("Permissions-only proof"));
         byte[] bytes = document.ToBytes();
         var reader = PdfInspector.Inspect(bytes);
@@ -43,7 +43,7 @@ public sealed class PdfPermissionsOnlySecurityTests {
         PdfStandardEncryptionAlgorithm algorithm, string user, string owner, bool distinct) {
         var options = new PdfStandardEncryptionOptions(user) { OwnerPassword = owner, Algorithm = algorithm };
         Assert.Equal(distinct, options.HasDistinctOwnerPassword);
-        using var document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = false }.SetEncryption(options));
+        using var document = PdfDocument.Create(new PdfCreateOptions { EmbedDefaultFonts = false }.Encryption(options));
         document.Content.AddParagraph(paragraph => paragraph.AddText("Password equivalence proof"));
         var opened = PdfInspector.Inspect(document.ToBytes(), new PdfLoadOptions { Password = user });
         Assert.Equal(distinct ? PdfPasswordAuthenticationRole.User : PdfPasswordAuthenticationRole.Owner,

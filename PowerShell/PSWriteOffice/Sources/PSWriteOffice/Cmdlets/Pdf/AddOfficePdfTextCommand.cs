@@ -59,10 +59,10 @@ public sealed class AddOfficePdfTextCommand : OfficeCmdlet {
         var run = new PdfTextRun(Text, color: Color, backgroundColor: BackgroundColor, fontSize: Size,
             standardFont: standard, fontFamily: family, linkUri: Link, linkDestinationName: LinkBookmark,
             linkContents: LinkContents, baseline: Baseline, tabLeader: TabLeader, tabAlignment: TabAlignment);
-        if (BoundSwitch(nameof(Bold)) is bool bold) run.SetBold(bold);
-        if (BoundSwitch(nameof(Italic)) is bool italic) run.SetItalic(italic);
-        if (BoundSwitch(nameof(Strikethrough)) is bool strike) run.SetStrikethrough(strike);
-        if (Underline.HasValue) run.SetUnderline(Underline.Value);
+        if (BoundSwitch(nameof(Bold)) is bool bold) run.Bold(bold);
+        if (BoundSwitch(nameof(Italic)) is bool italic) run.Italic(italic);
+        if (BoundSwitch(nameof(Strikethrough)) is bool strike) run.Strikethrough(strike);
+        if (Underline.HasValue) run.Underline(Underline.Value);
         var running = OfficeDocumentContext.Find<PdfRunningTextContent>();
         if (running != null && Document == null) { running.Run(run); return; }
         var runs = OfficeDocumentContext.Find<List<PdfTextRun>>();

@@ -96,11 +96,11 @@ public sealed class OfficeConverterOutputSecurityTests {
             new OfficeConversionOptions {
                 CompressPdfOutput = true,
                 Word = new WordPdfExportOptions {
-                    PdfOptions = new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions("different-route-password"))
+                    PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("different-route-password"))
                 },
                 NotebookPdf = new NotebookPdfExportOptions {
                     MarkdownOptions = new() {
-                        PdfOptions = new PdfCreateOptions().SetEncryption(new PdfStandardEncryptionOptions(password))
+                        PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(password))
                     }
                 }
             });

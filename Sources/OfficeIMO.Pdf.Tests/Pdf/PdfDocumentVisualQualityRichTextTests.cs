@@ -13,7 +13,7 @@ public partial class PdfDocumentVisualQualityTests {
     public void WavyUnderlineRejectsExcessiveSegmentsFromNegativeTrackingAndJustification() {
         PdfDocument document = PdfDocument.Create()
             .Paragraph(paragraph => {
-                paragraph.AddText("A A").SetUnderline(OfficeTextDecorationStyle.Wavy).SetCharacterSpacing(OfficeLength.Points(-100_000));
+                paragraph.AddText("A A").Underline(OfficeTextDecorationStyle.Wavy).CharacterSpacing(OfficeLength.Points(-100_000));
                 paragraph.AddText(new string('B', 120));
             }, OfficeAlignment.Justify);
 
@@ -28,7 +28,7 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .Paragraph(p => {
                 p.AddText("Before ");
-                p.AddText("Red").SetColor(global::OfficeIMO.OfficeColor.FromNormalizedRgb(1, 0, 0));
+                p.AddText("Red").Color(global::OfficeIMO.OfficeColor.FromNormalizedRgb(1, 0, 0));
                 p.AddText("After");
             })
             .ToBytes();
@@ -56,7 +56,7 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .Paragraph(p => {
                 p.AddText("Small");
-                p.AddText("Large").SetFontSize(global::OfficeIMO.OfficeLength.Points(18));
+                p.AddText("Large").FontSize(global::OfficeIMO.OfficeLength.Points(18));
                 p.AddText("Normal");
             })
             .ToBytes();
@@ -84,7 +84,7 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create()
             .Paragraph(p => {
                 p.AddText("Before ");
-                p.AddText("Marked").SetBackgroundColor(global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0));
+                p.AddText("Marked").BackgroundColor(global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0));
                 p.AddText("After");
             })
             .ToBytes();
@@ -109,7 +109,7 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create()
             .Paragraph(p => {
                 p.AddText("Before ");
-                p.AddText("Marked Words").SetBackgroundColor(global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0));
+                p.AddText("Marked Words").BackgroundColor(global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0));
                 p.AddText(" After");
             })
             .ToBytes();
@@ -135,14 +135,14 @@ public partial class PdfDocumentVisualQualityTests {
             .Table(new[] {
                 new[] {
                     PdfTableCell.RichTextCell(new[] {
-                        PdfTextRun.Normal("Plain "),
+                        PdfTextRun.Create("Plain "),
                         new PdfTextRun("CellRed", color: global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0)),
-                        PdfTextRun.Normal(" "),
-                        PdfTextRun.Bolded("CellBold"),
-                        PdfTextRun.Normal(" "),
-                        PdfTextRun.Normal("CellMarked", backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)),
-                        PdfTextRun.Normal(" "),
-                        PdfTextRun.Normal("CellLarge", fontSize: global::OfficeIMO.OfficeLength.Points(18))
+                        PdfTextRun.Create(" "),
+                        PdfTextRun.Create("CellBold").Bold(),
+                        PdfTextRun.Create(" "),
+                        PdfTextRun.Create("CellMarked", backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0)),
+                        PdfTextRun.Create(" "),
+                        PdfTextRun.Create("CellLarge", fontSize: global::OfficeIMO.OfficeLength.Points(18))
                     })
                 }
             }, style: new PdfTableStyle {
@@ -173,19 +173,19 @@ public partial class PdfDocumentVisualQualityTests {
             PdfDocument.Create().Paragraph(p => p.AddText(null!)));
 
         Assert.Throws<ArgumentNullException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddText(null!).SetBold()));
+            PdfDocument.Create().Paragraph(p => p.AddText(null!).Bold()));
 
         Assert.Throws<ArgumentNullException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddText(null!).SetItalic()));
+            PdfDocument.Create().Paragraph(p => p.AddText(null!).Italic()));
 
         Assert.Throws<ArgumentNullException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddText(null!).SetUnderline()));
+            PdfDocument.Create().Paragraph(p => p.AddText(null!).Underline()));
 
         Assert.Throws<ArgumentNullException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddText(null!).SetStrikethrough()));
+            PdfDocument.Create().Paragraph(p => p.AddText(null!).Strikethrough()));
 
         Assert.Throws<ArgumentNullException>(() =>
-            PdfTextRun.Normal(null!));
+            PdfTextRun.Create(null!));
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Contains("PDF text baseline must be Normal, Superscript, or Subscript.", exception.Message, StringComparison.Ordinal);
 
         var builderException = Assert.Throws<ArgumentException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddText("Invalid baseline").SetBaseline((PdfTextBaseline)99)));
+            PdfDocument.Create().Paragraph(p => p.AddText("Invalid baseline").Baseline((PdfTextBaseline)99)));
 
         Assert.Equal("baseline", builderException.ParamName);
         Assert.Contains("PDF text baseline must be Normal, Superscript, or Subscript.", builderException.Message, StringComparison.Ordinal);
@@ -210,9 +210,9 @@ public partial class PdfDocumentVisualQualityTests {
             })
             .Paragraph(p => {
                 p.AddText("Base");
-                p.AddLink("SUP", "https://example.com/sup").SetSuperscript();
+                p.AddLink("SUP", "https://example.com/sup").Superscript();
                 p.AddText("Mid");
-                p.AddText("SUB").SetSubscript();
+                p.AddText("SUB").Subscript();
                 p.AddText("End");
             })
             .ToBytes();
@@ -243,8 +243,8 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void ParagraphBlocks_SnapshotRunsIntoReadOnlyCollections() {
         var runs = new List<PdfTextRun> {
-            PdfTextRun.Normal("Stable alpha"),
-            PdfTextRun.Bolded("Stable beta")
+            PdfTextRun.Create("Stable alpha"),
+            PdfTextRun.Create("Stable beta").Bold()
         };
         var paragraphStyle = new PdfParagraphStyle {
             LineHeight = 1.6,
@@ -260,8 +260,8 @@ public partial class PdfDocumentVisualQualityTests {
 
         var paragraph = new RichParagraphBlock(runs, OfficeAlignment.Left, null, paragraphStyle);
 
-        runs[0] = PdfTextRun.Normal("Mutated alpha");
-        runs.Add(PdfTextRun.Normal("Late gamma"));
+        runs[0] = PdfTextRun.Create("Mutated alpha");
+        runs.Add(PdfTextRun.Create("Late gamma"));
         paragraphStyle.LineHeight = 2.2;
         paragraphStyle.LeftIndent = global::OfficeIMO.OfficeLength.Points(20);
         paragraphStyle.RightIndent = global::OfficeIMO.OfficeLength.Points(21);

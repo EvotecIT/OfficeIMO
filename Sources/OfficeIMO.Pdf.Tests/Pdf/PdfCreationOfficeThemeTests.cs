@@ -82,12 +82,12 @@ public sealed class PdfCreationOfficeThemeTests {
         document.Content.H1("OptionHeading")
             .H1("BlockHeading", new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(19) })
             .AddParagraph("OptionBody")
-            .AddParagraph(paragraph => paragraph.AddText("RunBody").SetColor(OfficeColor.Black).SetFontSize(global::OfficeIMO.OfficeLength.Points(7)))
+            .AddParagraph(paragraph => paragraph.AddText("RunBody").Color(OfficeColor.Black).FontSize(global::OfficeIMO.OfficeLength.Points(7)))
             .AddTable(new[] { new { Item = "TableBody" } });
         options.Theme = OfficeTheme.Dark;
         options.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(40);
         options.PageSetup.Size = new PdfPageSize(OfficeLength.Inches(9), options.PageSetup.Size.Height);
-        options.PageSetup.Margins.Set(PdfPageMargins.Uniform(OfficeLength.Inches(1)));
+        options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeLength.Inches(1)));
         options.PageSetup.Header.Offset = OfficeLength.Inches(0.25);
         options.PageSetup.Footer.FontSize = OfficeLength.Points(20);
         headings.Level1 = new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(60) };

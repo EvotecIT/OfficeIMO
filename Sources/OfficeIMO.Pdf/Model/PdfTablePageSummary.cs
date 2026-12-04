@@ -18,6 +18,7 @@ public enum PdfTableAggregateFunction {
 /// Declares a numeric aggregate over one column of a table's body rows. The aggregate is computed per page
 /// fragment after layout and is shown in summary rows through its tokens.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTableAggregate {
     private string? _format;
 
@@ -99,6 +100,7 @@ public sealed class PdfTableAggregate {
 /// <see cref="PdfTableAggregate.BroughtForwardToken"/> and <see cref="PdfTableAggregate.RunningToken"/>).
 /// Summary rows use the table's footer styling.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTablePageSummary {
     /// <summary>Aggregates available to summary row tokens.</summary>
     public System.Collections.Generic.List<PdfTableAggregate> Aggregates { get; } = new();

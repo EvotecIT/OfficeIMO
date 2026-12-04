@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests.Pdf;
 public class PdfStandardsIdentificationTests {
     [Fact]
     public void CombinedArchivalAccessibilityReadbackRejectsMissingExtensionProperty() {
-        PdfCreateOptions options = FontOptions().UsePdfA(PdfComplianceProfile.PdfA2B).UsePdfUa();
+        PdfCreateOptions options = FontOptions().PdfA(PdfComplianceProfile.PdfA2B).PdfUa();
         byte[] pdf = Document(options).ToBytes();
         Assert.Equal(PdfComplianceRequirementStatus.Satisfied, PdfComplianceAnalyzer.AssessReadback(PdfComplianceProfile.PdfA2B, pdf).Requirements
             .Single(r => r.Id == "readback-pdfua-extension-schema").Status);
@@ -23,7 +23,7 @@ public class PdfStandardsIdentificationTests {
 
     [Fact]
     public void UseHelpersEnableStrictGateAndValidateBothClaims() {
-        PdfCreateOptions options = FontOptions().UsePdfA(PdfComplianceProfile.PdfA2B).UsePdfUa();
+        PdfCreateOptions options = FontOptions().PdfA(PdfComplianceProfile.PdfA2B).PdfUa();
         Assert.Equal(PdfComplianceProfile.PdfA2B, options.ComplianceProfile);
         Assert.Throws<InvalidOperationException>(() => PdfDocument.Create(options).Paragraph(p => p.AddText("No UA title")).ToBytes());
         Assert.NotEmpty(Document(options).ToBytes());
@@ -33,7 +33,7 @@ public class PdfStandardsIdentificationTests {
 
     [Fact]
     public void PdfA4StoresMetadataOnlyInXmpAndDeclaresRevision() {
-        byte[] pdf = Document(FontOptions().UsePdfA(PdfComplianceProfile.PdfA4)).ToBytes();
+        byte[] pdf = Document(FontOptions().PdfA(PdfComplianceProfile.PdfA4)).ToBytes();
         string raw = Encoding.ASCII.GetString(pdf);
         Assert.DoesNotContain(" /Info ", raw.Substring(raw.LastIndexOf("trailer", StringComparison.Ordinal)), StringComparison.Ordinal);
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
@@ -43,11 +43,11 @@ public class PdfStandardsIdentificationTests {
 
     [Fact]
     public void ConflictingPdfVersionsInCombinedClaimsFailClosed() {
-        PdfCreateOptions options = FontOptions().UsePdfA(PdfComplianceProfile.PdfA4).UsePdfUa(PdfComplianceProfile.PdfUa1);
+        PdfCreateOptions options = FontOptions().PdfA(PdfComplianceProfile.PdfA4).PdfUa(PdfComplianceProfile.PdfUa1);
         Assert.Throws<InvalidOperationException>(() => Document(options).ToBytes());
     }
 
-    private static PdfCreateOptions FontOptions() => new PdfCreateOptions().UseFontFamily("Carlito", PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
+    private static PdfCreateOptions FontOptions() => new PdfCreateOptions().FontFamily("Carlito", PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
     private static PdfDocument Document(PdfCreateOptions options) => PdfDocument.Create(options)
         .Meta(title: "Standards sample", author: "OfficeIMO")
         .Paragraph(p => p.AddText("Accessible archival text: café, Zażółć."));

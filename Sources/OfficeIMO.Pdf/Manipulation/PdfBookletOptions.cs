@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Two-up duplex booklet layout in print order, with blank pages padded to a multiple of four.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfBookletOptions {
     /// <summary>Creates a booklet layout using the physical sheet size in PDF points.</summary>
     public PdfBookletOptions(PdfPageSize sheetSize) => SheetSize = sheetSize;

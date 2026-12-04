@@ -16,11 +16,11 @@ public partial class PdfFontFamilyTests {
         string request = "Missing Family" + separator + OfficeFontFamilyParser.Quote(family);
         Assert.True(options.HasNamedFontFamily(request));
 
-        byte[] bytes = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("BB").SetFontFamily(request)).ToBytes();
+        byte[] bytes = PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddText("BB").FontFamily(request)).ToBytes();
         Assert.Equal(1, PdfFontInspector.Inspect(PdfReadDocument.Open(bytes)).EmbeddedFontCount);
         Assert.Contains("BB", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
         var plainOptions = new PdfCreateOptions().RegisterNamedFontFamily(new PdfEmbeddedFontFamily("PlainFixture", font));
-        byte[] control = PdfDocument.Create(plainOptions).Paragraph(paragraph => paragraph.AddText("BB").SetFontFamily("PlainFixture")).ToBytes();
+        byte[] control = PdfDocument.Create(plainOptions).Paragraph(paragraph => paragraph.AddText("BB").FontFamily("PlainFixture")).ToBytes();
         Assert.Equal(OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(control)).GetPixels(),
             OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(bytes)).GetPixels());
     }
@@ -47,7 +47,7 @@ public partial class PdfFontFamilyTests {
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 300, 'B')));
 
         byte[] bytes = PdfDocument.Create(options)
-            .Paragraph(paragraph => paragraph.AddText("BB").SetFontFamily(OfficeFontFamilyParser.Quote(literal)))
+            .Paragraph(paragraph => paragraph.AddText("BB").FontFamily(OfficeFontFamilyParser.Quote(literal)))
             .ToBytes();
 
         var page = Assert.Single(PdfReadDocument.Open(bytes).Pages);

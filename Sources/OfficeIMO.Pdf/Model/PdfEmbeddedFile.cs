@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Describes a file embedded in a generated PDF and associated with the document catalog or a canvas structure element.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfEmbeddedFile {
     private readonly byte[] _data;
     private string _fileName;

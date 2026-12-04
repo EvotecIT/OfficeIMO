@@ -5,6 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Reusable page border rendered as a page decoration.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfPageBorder {
     private global::OfficeIMO.OfficeLength _width = global::OfficeIMO.OfficeLength.Points(1D);
     private global::OfficeIMO.OfficeLength _inset = global::OfficeIMO.OfficeLength.Points(36D);

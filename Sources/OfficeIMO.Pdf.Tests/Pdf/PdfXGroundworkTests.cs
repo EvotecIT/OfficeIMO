@@ -97,7 +97,7 @@ public class PdfXGroundworkTests {
                 IccMabTestProfiles.CreateCmykLab8Bidirectional(),
                 "FOGRA51",
                 PdfTrappingStatus.False)
-            .SetFlattenVisualAnnotations();
+            .FlattenVisualAnnotations();
         options.CompressContentStreams = false;
 
         byte[] pdf = PdfDocument.Create(options)
@@ -526,7 +526,7 @@ public class PdfXGroundworkTests {
                 PdfComplianceProfile.PdfX4,
                 IccMabTestProfiles.CreateCmykLab8Bidirectional(),
                 "FOGRA51")
-            .SetEncryption("open", "owner");
+            .Encryption("open", "owner");
 
         Assert.Throws<ArgumentException>(() => PdfDocument.Create(options).ToBytes());
     }
@@ -1081,7 +1081,7 @@ public class PdfXGroundworkTests {
                 IccMabTestProfiles.CreateCmykLab8Bidirectional(),
                 "FOGRA51",
                 PdfTrappingStatus.False)
-            .SetPdfXProductionMetadata(production)
+            .PdfXProductionMetadata(production)
             .EmbedStandardFont(PdfStandardFont.Helvetica, File.ReadAllBytes(fontPath!), "PDF/X metadata font");
 
         byte[] pdf = PdfDocument.Create(options)
@@ -1134,7 +1134,7 @@ public class PdfXGroundworkTests {
             new Guid("6ad44c01-cdb5-4a3e-a310-2346af838ba5"),
             new Guid("1a814373-f8ca-4b2b-b9e0-0b6553485b03"));
 
-        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().SetPdfXProductionMetadata(metadata)).ToBytes();
+        byte[] pdf = PdfDocument.Create(new PdfCreateOptions().PdfXProductionMetadata(metadata)).ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
 
         Assert.True(info.XmpMetadata!.IsWellFormedXml);
@@ -1364,7 +1364,7 @@ public class PdfXGroundworkTests {
             PdfOutputIntent.CreatePdfX(CreateMinimalIccProfile("RGB "), "sRGB"));
 
         PdfOutputIntent clone = new PdfCreateOptions()
-            .SetPdfXOutputIntent(IccMabTestProfiles.CreateCmykLab8Bidirectional(), "FOGRA51")
+            .PdfXOutputIntent(IccMabTestProfiles.CreateCmykLab8Bidirectional(), "FOGRA51")
             .Clone()
             .OutputIntent!;
 
@@ -1450,7 +1450,7 @@ public class PdfXGroundworkTests {
                 IccMabTestProfiles.CreateCmykLab8Bidirectional(),
                 "FOGRA51",
                 PdfTrappingStatus.False)
-            .SetPdfXProductionMetadata(metadata)
+            .PdfXProductionMetadata(metadata)
             .EmbedStandardFont(PdfStandardFont.Helvetica, File.ReadAllBytes(fontPath!), "PDF/X edit font");
         return PdfDocument.Create(options)
             .Meta(title: "Original production metadata")

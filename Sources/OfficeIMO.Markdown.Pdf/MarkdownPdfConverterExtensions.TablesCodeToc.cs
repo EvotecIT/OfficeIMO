@@ -1,6 +1,7 @@
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 using PdfTextRun = OfficeIMO.Pdf.PdfTextRun;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Markdown.Pdf;
 
@@ -444,7 +445,7 @@ public static partial class MarkdownPdfConverterExtensions {
         RenderPanel(pdf, visualTheme.CodeBlockPanelStyleSnapshot, options, contentBuilder => contentBuilder.AddParagraph(builder => {
             if (language.Length > 0) {
                 builder.RunDefaults.FontSize = visualTheme.CodeBlockLabelFontSizeSnapshot;
-                builder.AddText(language).SetBold().SetColor(visualTheme.CodeBlockLabelColorSnapshot);
+                builder.AddText(language).Bold().Color(visualTheme.CodeBlockLabelColorSnapshot);
                 builder.AddLineBreak();
             }
 
@@ -464,7 +465,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }));
 
         if (!string.IsNullOrWhiteSpace(code.Caption)) {
-            pdf.Paragraph(builder => builder.AddText(code.Caption!).SetItalic(), style: new PdfCore.PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(8) });
+            pdf.Paragraph(builder => builder.AddText(code.Caption!).Italic(), style: new PdfCore.PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(8) });
         }
     }
 
@@ -505,7 +506,7 @@ public static partial class MarkdownPdfConverterExtensions {
     private static void RenderSemanticSourcePanel(PdfCore.PdfDocument pdf, string label, string? content, string? caption, MarkdownPdfExportOptions options, MarkdownPdfStyle visualTheme) {
         pdf.PanelParagraph(builder => {
             builder.RunDefaults.FontSize = visualTheme.SemanticBlockLabelFontSizeSnapshot;
-            builder.AddText(label).SetBold().SetColor(visualTheme.SemanticBlockLabelColorSnapshot);
+            builder.AddText(label).Bold().Color(visualTheme.SemanticBlockLabelColorSnapshot);
             builder.AddLineBreak();
             builder.RunDefaults.StandardFont = PdfCore.PdfStandardFont.Courier;
             builder.RunDefaults.FontFamily = null;
@@ -515,7 +516,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }, FitPanelStyle(visualTheme.SemanticBlockPanelStyleSnapshot, options, out _));
 
         if (!string.IsNullOrWhiteSpace(caption)) {
-            pdf.Paragraph(builder => builder.AddText(caption!).SetItalic(), style: new PdfCore.PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(8) });
+            pdf.Paragraph(builder => builder.AddText(caption!).Italic(), style: new PdfCore.PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(8) });
         }
     }
 
@@ -529,7 +530,7 @@ public static partial class MarkdownPdfConverterExtensions {
             RenderPanel(pdf, panelStyle, options, panel => {
                 panel.AddParagraph(builder => {
                     if (IsEmpty(callout.TitleInlines)) {
-                        builder.AddText(title).SetBold();
+                        builder.AddText(title).Bold();
                     } else {
                         AppendInlines(builder, callout.TitleInlines, CreateInlineStyle(visualTheme, options.Anchors).With(bold: true));
                     }
@@ -543,7 +544,7 @@ public static partial class MarkdownPdfConverterExtensions {
             RenderPanel(pdf, panelStyle, options, panel => {
                 panel.AddParagraph(builder => {
                     if (IsEmpty(callout.TitleInlines)) {
-                        builder.AddText(title).SetBold();
+                        builder.AddText(title).Bold();
                     } else {
                         AppendInlines(builder, callout.TitleInlines, CreateInlineStyle(visualTheme, options.Anchors).With(bold: true));
                     }
@@ -559,12 +560,12 @@ public static partial class MarkdownPdfConverterExtensions {
             RenderBlocksWithPanelRuns(
                 pdf, children, document, options, visualTheme, panelStyle,
                 panel => panel.AddParagraph(builder => {
-                    if (IsEmpty(callout.TitleInlines)) builder.AddText(title).SetBold();
+                    if (IsEmpty(callout.TitleInlines)) builder.AddText(title).Bold();
                     else AppendInlines(builder, callout.TitleInlines, CreateInlineStyle(visualTheme, options.Anchors).With(bold: true));
                 }));
         } else {
             pdf.PanelParagraph(builder => {
-                if (IsEmpty(callout.TitleInlines)) builder.AddText(title).SetBold();
+                if (IsEmpty(callout.TitleInlines)) builder.AddText(title).Bold();
                 else AppendInlines(builder, callout.TitleInlines, CreateInlineStyle(visualTheme, options.Anchors).With(bold: true));
             }, FitPanelStyle(panelStyle, options, out _));
         }
@@ -573,7 +574,7 @@ public static partial class MarkdownPdfConverterExtensions {
     private static void RenderDetailsBlock(PdfCore.PdfDocument pdf, DetailsBlock details, MarkdownDocument document, MarkdownPdfExportOptions options, MarkdownPdfStyle visualTheme) {
         if (details.Summary != null) {
             pdf.PanelParagraph(builder => {
-                builder.AddText(details.Open ? "Details: " : "Collapsed details: ").SetBold();
+                builder.AddText(details.Open ? "Details: " : "Collapsed details: ").Bold();
                 AppendInlines(builder, details.Summary.Inlines, CreateInlineStyle(visualTheme, options.Anchors).With(bold: true));
             }, FitPanelStyle(visualTheme.DetailsPanelStyleSnapshot, options, out _));
         }
@@ -618,7 +619,7 @@ public static partial class MarkdownPdfConverterExtensions {
         }
 
         pdf.Paragraph(builder => {
-            builder.AddText(footnote.Label).SetSuperscript();
+            builder.AddText(footnote.Label).Superscript();
             builder.AddText(" ");
             if (footnote.ChildBlocks.Count > 0 && footnote.ChildBlocks[0] is ParagraphBlock paragraph) {
                 AppendInlines(builder, paragraph.Inlines, CreateInlineStyle(visualTheme, options.Anchors));

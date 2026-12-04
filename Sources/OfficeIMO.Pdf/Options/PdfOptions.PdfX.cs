@@ -106,25 +106,29 @@ public sealed partial class PdfCreateOptions {
     internal PdfPrintProductionPageBoxes? PrintProductionPageBoxesSnapshot => _printProductionPageBoxes;
 
     /// <summary>Sets PDF/X identification metadata.</summary>
-    public PdfCreateOptions SetPdfXIdentification(PdfXIdentification? identification) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPdfXIdentification(PdfXIdentification? identification) {
         PdfXIdentification = identification;
         return this;
     }
 
     /// <summary>Sets explicit PDF/X production timestamps and identity for reproducible generation.</summary>
-    public PdfCreateOptions SetPdfXProductionMetadata(PdfXProductionMetadata? metadata) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPdfXProductionMetadata(PdfXProductionMetadata? metadata) {
         PdfXProductionMetadata = metadata;
         return this;
     }
 
     /// <summary>Sets the print trapping status written to the document information dictionary.</summary>
-    public PdfCreateOptions SetTrappingStatus(PdfTrappingStatus? status) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetTrappingStatus(PdfTrappingStatus? status) {
         TrappingStatus = status;
         return this;
     }
 
     /// <summary>Sets a PDF/X output intent from a caller-supplied CMYK print-condition ICC profile.</summary>
-    public PdfCreateOptions SetPdfXOutputIntent(byte[] iccProfile, string outputConditionIdentifier) {
+    [PowerForge.Fluent.FluentMutator]
+    internal PdfCreateOptions SetPdfXOutputIntent(byte[] iccProfile, string outputConditionIdentifier) {
         OutputIntent = PdfOutputIntent.CreatePdfX(iccProfile, outputConditionIdentifier);
         return this;
     }

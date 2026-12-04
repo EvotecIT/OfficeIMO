@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Configures a generated document section.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfSectionOptions {
     private int _level = 1;
 

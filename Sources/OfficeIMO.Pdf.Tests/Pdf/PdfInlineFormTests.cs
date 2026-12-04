@@ -94,9 +94,9 @@ public sealed class PdfInlineFormTests {
         PdfInlineFormField first = CreateDescriptor("First", false, "FIRST", cached);
         PdfInlineFormField second = CreateDescriptor("Second", false, "SECOND", cached);
         var rows = new[] { new[] {
-            new PdfTableCell(new[] { PdfTextRun.Normal(cached).WithFormField(first) }),
-            new PdfTableCell(new[] { PdfTextRun.Normal(cached).WithFormField(second) }),
-            new PdfTableCell(new[] { PdfTextRun.Normal(cached) })
+            new PdfTableCell(new[] { PdfTextRun.Create(cached).WithFormField(first) }),
+            new PdfTableCell(new[] { PdfTextRun.Create(cached).WithFormField(second) }),
+            new PdfTableCell(new[] { PdfTextRun.Create(cached) })
         } };
         byte[] source = PdfDocument.Create(Options(400, 160)).Table(rows, style: new PdfTableStyle {
             HeaderRowCount = 0, HeaderBold = false, FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 1.2D,
@@ -130,7 +130,7 @@ public sealed class PdfInlineFormTests {
             PdfInlineFormField first = CreateDescriptor("Duplicate", false, "ONE", "ONE");
             PdfInlineFormField second = CreateDescriptor("Duplicate", false, "TWO", "TWO");
             document.Paragraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("ONE ").WithFormField(first), PdfTextRun.Normal("TWO").WithFormField(second)
+                PdfTextRun.Create("ONE ").WithFormField(first), PdfTextRun.Create("TWO").WithFormField(second)
             }));
         } else {
             document.TextField("Duplicate", value: "ONE").TextField("Duplicate", value: "TWO");
@@ -158,10 +158,10 @@ public sealed class PdfInlineFormTests {
         // Styled runs share one descriptor, just as one Word SDT can contain
         // multiple runs and wrap across independently editable line widgets.
         return PdfDocument.Create(Options(pageWidth, pageHeight)).Paragraph(paragraph => paragraph.AddRuns(new[] {
-            PdfTextRun.Normal("LEAD "),
-            PdfTextRun.Normal(cached.Substring(0, split)).WithFormField(descriptor),
+            PdfTextRun.Create("LEAD "),
+            PdfTextRun.Create(cached.Substring(0, split)).WithFormField(descriptor),
             new PdfTextRun(cached.Substring(split), bold: true).WithFormField(descriptor),
-            PdfTextRun.Normal(" TAIL")
+            PdfTextRun.Create(" TAIL")
         }), style: new PdfParagraphStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineHeight = 1.2D });
     }
 

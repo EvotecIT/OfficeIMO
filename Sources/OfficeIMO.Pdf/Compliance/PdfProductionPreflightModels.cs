@@ -47,6 +47,7 @@ public enum PdfProductionFindingKind {
 }
 
 /// <summary>Bounded settings for production inspection.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfProductionPreflightOptions {
     /// <summary>Rule profile; independent validation remains necessary for standards claims.</summary>
     public PdfProductionPreflightProfile Profile { get; set; } = PdfProductionPreflightProfile.GeneralPrint;

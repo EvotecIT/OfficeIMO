@@ -22,7 +22,7 @@ public partial class PdfPageFootnoteTests {
         document.Content.AddTable(new[] {
             new[] {
                 new PdfTableCell(TableReferenceLines(12, 8, "LRef", earlierSource), rowSpan: 2),
-                new PdfTableCell(new[] { PdfTextRun.Normal("RRef").WithFootnoteReference(laterSource), PdfTextRun.Normal("\nRightFirstTail") })
+                new PdfTableCell(new[] { PdfTextRun.Create("RRef").WithFootnoteReference(laterSource), PdfTextRun.Create("\nRightFirstTail") })
             },
             new[] { new PdfTableCell(string.Join("\n", Enumerable.Range(1, 10).Select(index => "RightTail" + index))) }
         }, style: style);
@@ -54,7 +54,7 @@ public partial class PdfPageFootnoteTests {
         });
         document.Compose(pages => {
             pages.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(140)).Content(body =>
-                body.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Normal("Reference").WithFootnoteReference(note) }), style: Style())));
+                body.AddParagraph(p => p.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: Style())));
             pages.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(140)).Content(body => body.AddParagraph("NarrowPageBody", style: Style())));
         });
         using var pdf = PdfPigDocument.Open(document.ToBytes());

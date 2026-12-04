@@ -7,8 +7,8 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
             OfficeColor muted = OfficeTheme.Default.Palette.TextMuted;
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .Title("Workshop travel itinerary")
-                .AddParagraph(p => p.AddText("Northwind · Copenhagen · 14–15 October 2026").SetFontSize(OfficeLength.Points(9)), color: muted)
-                .AddPanelParagraph(p => { p.AddText("All times are local to Copenhagen (CEST).\n").SetBold(); p.AddText("Fictional itinerary: confirm live bookings and transport information before travelling."); })
+                .AddParagraph(p => p.AddText("Northwind · Copenhagen · 14–15 October 2026").FontSize(OfficeLength.Points(9)), color: muted)
+                .AddPanelParagraph(p => { p.AddText("All times are local to Copenhagen (CEST).\n").Bold(); p.AddText("Fictional itinerary: confirm live bookings and transport information before travelling."); })
                 .H2("Wednesday: arrival")
                 .AddTable(new[] {
                     new[] { "Time", "Plan", "Location" },

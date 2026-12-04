@@ -26,6 +26,7 @@ public enum PdfMergeCollisionMode {
 /// Shared document-level policy for first-party PDF merge and page-import workflows.
 /// Defaults preserve the primary source, matching the historical OfficeIMO.Pdf merge behavior.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfMergePolicy {
     /// <summary>Metadata scalar handling. Combine fills missing primary values from later sources.</summary>
     public PdfMergeStructureMode Metadata { get; set; } = PdfMergeStructureMode.KeepPrimary;

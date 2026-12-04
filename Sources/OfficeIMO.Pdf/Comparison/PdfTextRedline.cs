@@ -184,6 +184,7 @@ public static class PdfTextRedline {
 }
 
 /// <summary>Settings for <see cref="PdfTextRedline"/>.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfTextRedlineOptions {
     /// <summary>Word alignment strategy. The default is <see cref="OfficeDiffAlgorithm.Myers"/>.</summary>
     public OfficeDiffAlgorithm Algorithm { get; set; } = OfficeDiffAlgorithm.Myers;

@@ -13,7 +13,7 @@ public sealed class RedactionReviewTests {
         using var files = new TestFiles();
         string text = string.Join(" ", Enumerable.Repeat("x", 1001).Concat(Enumerable.Repeat("y", 999)).Append("z"));
         PdfDocument.Create(compose => compose.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(800)).Content(content =>
-            content.Item(item => item.AddParagraph(paragraph => paragraph.AddText(text).SetFontSize(global::OfficeIMO.OfficeLength.Points(10)).SetStandardFont(PdfStandardFont.Courier),
+            content.Item(item => item.AddParagraph(paragraph => paragraph.AddText(text).FontSize(global::OfficeIMO.OfficeLength.Points(10)).StandardFont(PdfStandardFont.Courier),
                 style: new PdfParagraphStyle { LineHeight = 2D }))))).Save(files.Input);
         using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null));
         await model.OpenDocumentAsync(files.Input);

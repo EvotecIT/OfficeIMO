@@ -12,7 +12,7 @@ public partial class PdfFormFillerTests {
 
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFont("OfficeIMO Fill CFF Font", System.IO.File.ReadAllBytes(fontPath!))
+            .AppearanceFont("OfficeIMO Fill CFF Font", System.IO.File.ReadAllBytes(fontPath!))
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] flattened = PdfDocument
@@ -39,7 +39,7 @@ public partial class PdfFormFillerTests {
 
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFont("OfficeIMO Fill CFF Font", File.ReadAllBytes(fontPath!))
+            .AppearanceFont("OfficeIMO Fill CFF Font", File.ReadAllBytes(fontPath!))
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         PdfOperationResult<PdfDocument> result = PdfDocument
@@ -74,7 +74,7 @@ public partial class PdfFormFillerTests {
             new[] { PdfStandardFont.Helvetica });
         var report = new PdfConversionReport();
         var options = new PdfFormFillerOptions()
-            .UseAppearanceFontFallbacks(fallbackSet)
+            .AppearanceFontFallbacks(fallbackSet)
             .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
         byte[] flattened = PdfDocument
@@ -104,7 +104,7 @@ public partial class PdfFormFillerTests {
             File.WriteAllBytes(inputPath, BuildTextWidgetFormPdf());
             var report = new PdfConversionReport();
             var options = new PdfFormFillerOptions()
-                .UseAppearanceFont("OfficeIMO Fill CFF Font", File.ReadAllBytes(fontPath!))
+                .AppearanceFont("OfficeIMO Fill CFF Font", File.ReadAllBytes(fontPath!))
                 .ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
             using var output = new MemoryStream();

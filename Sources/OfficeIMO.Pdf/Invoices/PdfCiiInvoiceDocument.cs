@@ -5,6 +5,7 @@ using OfficeIMO.Internal.Invoicing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>An immutable CII namespace-100 XML document with bounded header editing. Loading does not establish schema, business-rule, tax, or profile compliance.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed partial class PdfCiiInvoiceDocument {
     private readonly InvoicePreservedXml _source;
     private PdfCiiInvoiceDocument(InvoicePreservedXml source) {

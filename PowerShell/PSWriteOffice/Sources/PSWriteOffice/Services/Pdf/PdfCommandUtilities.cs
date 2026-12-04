@@ -260,7 +260,7 @@ internal static class PdfCommandUtilities
             var familyName = string.IsNullOrWhiteSpace(appearanceFontFamilyName)
                 ? Path.GetFileNameWithoutExtension(fontPath)
                 : appearanceFontFamilyName!;
-            options.UseAppearanceFontFile(familyName, fontPath);
+            options.AppearanceFontFile(familyName, fontPath);
         }
 
         return options;
@@ -468,7 +468,7 @@ internal static class PdfCommandUtilities
     {
         if (!string.IsNullOrWhiteSpace(pageRange))
         {
-            options.UsePageRanges(PdfPageRange.ParseMany(pageRange!));
+            options.PageRanges(PdfPageRange.ParseMany(pageRange!));
         }
     }
 
@@ -476,7 +476,7 @@ internal static class PdfCommandUtilities
     {
         if (!string.IsNullOrWhiteSpace(pageRange))
         {
-            options.UsePageRanges(PdfPageRange.ParseMany(pageRange!));
+            options.PageRanges(PdfPageRange.ParseMany(pageRange!));
         }
     }
 

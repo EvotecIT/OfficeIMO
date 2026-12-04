@@ -17,7 +17,7 @@ public partial class PdfPageFootnoteTests {
             for (int index = 0; index < 9; index++) body.AddParagraph("OwnerNote" + index, style: Style());
         });
         document.Content.AddParagraph("Host", style: Style()).Spacer(global::OfficeIMO.OfficeLength.Points(75D));
-        var reference = PdfTextRun.Normal("BodyReference", fontSize: global::OfficeIMO.OfficeLength.Points(8), standardFont: PdfStandardFont.Helvetica).WithFootnoteReference(note);
+        var reference = PdfTextRun.Create("BodyReference", fontSize: global::OfficeIMO.OfficeLength.Points(8), standardFont: PdfStandardFont.Helvetica).WithFootnoteReference(note);
         if (owner == "heading") {
             // This is the existing converter-facing rich heading entry used by Word.
             document.Content.Heading(2, "BodyReference", paragraph => paragraph.AddRuns(new[] { reference }),

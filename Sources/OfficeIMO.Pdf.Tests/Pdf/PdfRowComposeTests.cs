@@ -522,7 +522,7 @@ namespace OfficeIMO.Tests.Pdf {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column => column.AddPanelParagraph(
-                                paragraph => { paragraph.AddText("Callout").SetBold(); paragraph.AddText(": stable panel in a column"); },
+                                paragraph => { paragraph.AddText("Callout").Bold(); paragraph.AddText(": stable panel in a column"); },
                                 new PdfPanelStyle {
                                     Background = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),

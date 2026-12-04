@@ -13,8 +13,8 @@ public sealed class PdfTaggingStandardsTests {
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers,
             Language = "en-US",
             ObjectSerializationMode = mode
-        }.UseFontFamily("Carlito", PdfComplianceTestFonts.FindBundledTrueTypeFont()!)
-            .UsePdfUa(PdfComplianceProfile.PdfUa2)).Meta(title: "Tagged standards")
+        }.FontFamily("Carlito", PdfComplianceTestFonts.FindBundledTrueTypeFont()!)
+            .PdfUa(PdfComplianceProfile.PdfUa2)).Meta(title: "Tagged standards")
             .Paragraph(paragraph => paragraph.AddText("Accessible document")).ToBytes();
         var raw = PdfReadDocument.Open(bytes).RawStructure();
         var root = ObjectOfType(raw, "StructTreeRoot");
@@ -134,7 +134,7 @@ public sealed class PdfTaggingStandardsTests {
         var document = PdfDocument.Create(new PdfCreateOptions { Language = "en-US" }).TaggedPdfCatalogMarkers();
         document.Compose(compose => compose.Page(page => {
             page.Options.Language = "fr-FR";
-            page.Content(content => content.Canvas(canvas => canvas.Text(new[] { PdfTextRun.Normal("Bonjour") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20))));
+            page.Content(content => content.Canvas(canvas => canvas.Text(new[] { PdfTextRun.Create("Bonjour") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20))));
         }));
         var raw = PdfReadDocument.Open(document.ToBytes()).RawStructure();
         var root = Assert.Single(Elements(raw), item => item.Value.Entries["S"].Text == "Document");
@@ -149,14 +149,14 @@ public sealed class PdfTaggingStandardsTests {
         var document = PdfDocument.Create(new PdfCreateOptions { Language = "en-US" }).TaggedPdfCatalogMarkers()
             .Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Paragraph, paragraph => paragraph
                 .Structure(PdfCanvasStructureRole.Span, span => span
-                    .Text(new[] { PdfTextRun.Normal("Bonjour") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20))
+                    .Text(new[] { PdfTextRun.Create("Bonjour") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20))
                     .Structure(PdfCanvasStructureRole.Span, inherited => inherited
-                        .Text(new[] { PdfTextRun.Normal("Encore") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20)))
+                        .Text(new[] { PdfTextRun.Create("Encore") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20)))
                     .Structure(PdfCanvasStructureRole.Span, english => english
-                        .Text(new[] { PdfTextRun.Normal("Hello") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20)),
+                        .Text(new[] { PdfTextRun.Create("Hello") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(220), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20)),
                         new PdfCanvasStructureOptions { Language = "en-US" }), french)
                 .Structure(PdfCanvasStructureRole.Span, sibling => sibling
-                    .Text(new[] { PdfTextRun.Normal("After") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20)))));
+                    .Text(new[] { PdfTextRun.Create("After") }, PdfCanvasTextStructureRole.Span, global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(20)))));
         french.Language = "de-DE";
         var raw = PdfReadDocument.Open(document.ToBytes()).RawStructure();
         var elements = Elements(raw).ToDictionary(element => element.ObjectNumber);

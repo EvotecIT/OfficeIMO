@@ -62,7 +62,7 @@ public class PdfInvoiceDocumentTests {
     public void PresentationPdfRejectsElectronicInvoiceOptions() {
         Invoice invoice = InvoiceFixture.Create();
         PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, Contract());
-        PdfCreateOptions options = Options().UseFacturX(snapshot.ToXmlBytes());
+        PdfCreateOptions options = Options().FacturX(snapshot.ToXmlBytes());
 
         ArgumentException exception = Assert.Throws<ArgumentException>(() => snapshot.ToPresentationPdfBytes(options));
         Assert.Equal("options", exception.ParamName);

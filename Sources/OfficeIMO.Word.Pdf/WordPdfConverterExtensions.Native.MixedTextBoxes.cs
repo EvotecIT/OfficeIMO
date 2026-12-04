@@ -1,4 +1,5 @@
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -51,7 +52,7 @@ public static partial class WordPdfConverterExtensions {
                             ResolveNativeParagraphAlign(paragraph, allowJustify: false), options, groupStyle, ref imageCount, null,
                             runningStory: defaults.RunningContentContext != null);
                         if (groupStyle.AnchoredCanvas != null) {
-                            pdf.Paragraph(builder => builder.AddLineBreak().SetFontSize(global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphFontSize(paragraph,
+                            pdf.Paragraph(builder => builder.AddLineBreak().FontSize(global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphFontSize(paragraph,
                                 defaults, GetNativeParagraphStyleDefaults(paragraph)))), style: groupStyle);
                             emittedOwnParagraph = true;
                         }

@@ -61,7 +61,7 @@ public static class RtfImageConversionExtensions {
         PdfImageExportOptions image = imageOptions?.Clone() ?? new PdfImageExportOptions();
         RtfPdfExportOptions conversion = conversionOptions?.Clone() ?? new RtfPdfExportOptions();
         image.FailOnLoss |= conversion.FailOnLoss;
-        (conversion.PdfOptions ??= new PdfCreateOptions()).UseRenderingProfile(new OfficeRenderingProfile("rtf-image", image.Fonts,
+        (conversion.PdfOptions ??= new PdfCreateOptions()).RenderingProfile(new OfficeRenderingProfile("rtf-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflictPolicy,
             (_, effective) => Collect(document, effective, conversion),

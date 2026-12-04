@@ -1,6 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 /// <summary>Sheet geometry and preservation policy for vector PDF N-up output.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfNUpOptions {
     /// <summary>Creates an N-up sheet layout.</summary>
     public PdfNUpOptions(PdfPageSize sheetSize, int columns, int rows) {

@@ -308,7 +308,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         style.FontSize = global::OfficeIMO.OfficeLength.Points(20D);
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(150D), null };
         style.MinimumBodyRowsOnFirstPage = style.MinimumBodyRowsOnLastPage = 1;
-        var runs = new[] { PdfTextRun.Normal("B01\nB02\nB03\nB04") };
+        var runs = new[] { PdfTextRun.Create("B01\nB02\nB03\nB04") };
         // The Word adapter supplies these paragraph-level widow constraints
         // through the existing cell model. Two 25pt lines fit the short frame.
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs,
@@ -400,7 +400,7 @@ public sealed class PdfRunningFrameAdmissionTests {
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), WidowControl = false
             }));
             Action<PdfContentBuilder> body = group => group.AddParagraph(paragraph => paragraph.AddRuns(new[] {
-                PdfTextRun.Normal("REF").WithFootnoteReference(note)
+                PdfTextRun.Create("REF").WithFootnoteReference(note)
             }), style: new PdfParagraphStyle {
                 LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(80D)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D), WidowControl = false

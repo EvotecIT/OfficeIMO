@@ -20,6 +20,7 @@ public enum PdfBatesPosition {
 }
 
 /// <summary>One PDF supplied to a Bates-numbering batch.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfBatesDocument {
     private readonly byte[] _pdf;
 
@@ -43,6 +44,7 @@ public sealed class PdfBatesDocument {
 }
 
 /// <summary>Controls continuous Bates numbering across one or more PDFs.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfBatesNumberingOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
     System.Threading.CancellationToken IPdfOperationCancellation.CancellationToken { get => CancellationToken; set => CancellationToken = value; }

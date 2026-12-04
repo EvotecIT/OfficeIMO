@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Debug drawing toggles. When enabled, the writer overlays guides (margins, baselines, row boxes).
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public sealed class PdfDebugOptions {
     /// <summary>Draw the content area (margins) rectangle on each page.</summary>
     public bool ShowContentArea { get; set; }

@@ -43,7 +43,7 @@ public sealed class PdfRichInlineLineHeightTests {
     [Fact]
     public void CompressedTextOnlySpacingRetainsItsAuthoredAdvance() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(8) })
-            .Paragraph(p => { p.AddText("A\n").SetFontSize(global::OfficeIMO.OfficeLength.Points(24)); p.AddText("B").SetFontSize(global::OfficeIMO.OfficeLength.Points(8)); },
+            .Paragraph(p => { p.AddText("A\n").FontSize(global::OfficeIMO.OfficeLength.Points(24)); p.AddText("B").FontSize(global::OfficeIMO.OfficeLength.Points(8)); },
                 style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), LineSpacing = PdfLineSpacing.Multiple(.5) }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var first = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A");

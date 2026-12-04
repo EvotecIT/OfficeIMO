@@ -53,12 +53,12 @@ public class PdfSequentialColumnFlowTests {
     public void Columns_UnequalTableContinuationPreservesParagraphIndentsAndSpacing() {
         string text = string.Join(" ", Enumerable.Range(1, 80).Select(index => "m" + index.ToString("D3")));
         var paragraphs = new[] {
-            new PdfTableCellParagraph(new[] { PdfTextRun.Normal(text) }, spacingAfter: global::OfficeIMO.OfficeLength.Points(6), leftIndent: global::OfficeIMO.OfficeLength.Points(6), rightIndent: global::OfficeIMO.OfficeLength.Points(4),
+            new PdfTableCellParagraph(new[] { PdfTextRun.Create(text) }, spacingAfter: global::OfficeIMO.OfficeLength.Points(6), leftIndent: global::OfficeIMO.OfficeLength.Points(6), rightIndent: global::OfficeIMO.OfficeLength.Points(4),
                 firstLineIndent: global::OfficeIMO.OfficeLength.Points(10), fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20))),
-            new PdfTableCellParagraph(new[] { PdfTextRun.Normal("SecondA\nSecondB") }, spacingBefore: global::OfficeIMO.OfficeLength.Points(10), leftIndent: global::OfficeIMO.OfficeLength.Points(6),
+            new PdfTableCellParagraph(new[] { PdfTextRun.Create("SecondA\nSecondB") }, spacingBefore: global::OfficeIMO.OfficeLength.Points(10), leftIndent: global::OfficeIMO.OfficeLength.Points(6),
                 firstLineIndent: global::OfficeIMO.OfficeLength.Points(20), fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)))
         };
-        var cell = new PdfTableCell(new[] { PdfTextRun.Normal(text + "\nSecondA\nSecondB") }, paragraphs);
+        var cell = new PdfTableCell(new[] { PdfTextRun.Create(text + "\nSecondA\nSecondB") }, paragraphs);
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.AddTable(new[] { new[] { cell } },
             style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12),
                 LineHeight = 20D / 12D, BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }), Unequal()).ToBytes();
