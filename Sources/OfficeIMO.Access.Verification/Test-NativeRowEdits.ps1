@@ -284,7 +284,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         throw 'Could not identify the verification source revision.'
     }
-    $sourceChanges = @(git -C $repository status --porcelain -- OfficeIMO.Access OfficeIMO.Access.Verification OfficeIMO.Core)
+    $sourceChanges = @(git -C $repository status --porcelain -- Sources/OfficeIMO.Access Sources/OfficeIMO.Access.Verification Sources/OfficeIMO.Core)
     if ($LASTEXITCODE -ne 0) {
         throw 'Could not identify local changes to the verification source.'
     }
