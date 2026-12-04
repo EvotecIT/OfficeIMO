@@ -905,7 +905,7 @@ namespace OfficeIMO.Word.Pdf {
             followingText = new List<OfficeDrawing>();
             bool afterText = false;
             foreach (WordParagraph run in runs) {
-                if (!afterText && IsNativeVisibleTextRun(run, paragraph)) afterText = true;
+                if (!afterText && (IsNativeVisibleTextRun(run, paragraph) || HasNativeOwnTextBeforeDrawing(run, paragraph))) afterText = true;
                 // Only the selected view has already been dispatched. Other views
                 // can share its source run while owning different drawings.
                 if (ReferenceEquals(run, currentChartRun)) {
@@ -923,11 +923,16 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool IsNativeRunAfterVisibleText(IReadOnlyList<WordParagraph> runs, WordParagraph target, WordParagraph paragraph) {
             foreach (WordParagraph run in runs) {
-                if (ReferenceEquals(run, target)) return false;
+                if (ReferenceEquals(run, target)) return HasNativeOwnTextBeforeDrawing(run, paragraph);
                 if (IsNativeVisibleTextRun(run, paragraph)) return true;
             }
             return false;
         }
+
+        /// <summary>Whether a chart run's own visible text comes before its drawing, so the chart follows that text.</summary>
+        private static bool HasNativeOwnTextBeforeDrawing(WordParagraph run, WordParagraph paragraph) =>
+            run.Chart != null && IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text) &&
+            IsNativeRunTextBeforeDrawing(run);
 
         private static bool IsNativeVisibleTextRun(WordParagraph run, WordParagraph paragraph) =>
             run.Chart == null && IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text);

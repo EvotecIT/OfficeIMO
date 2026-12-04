@@ -28,19 +28,39 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
-        private static bool IsNativeVmlTextPathOff(OfficeXmlNode textPath) {
-            string? on = textPath.Attr("on");
-            return (on == "f" ? false : WordXml.ParseBoolean(on)) == false;
+        /// <summary>
+        /// Whether a shape's text path is drawn. An explicit <c>on</c> wins; without one the shape takes it from its
+        /// shape type, and Word's text preset (<c>_x0000_t136</c>, <c>o:spt="136"</c>) turns it on. VML's default is off.
+        /// </summary>
+        private static bool IsNativeVmlTextPathOn(OfficeXmlNode shape, OfficeXmlNode textPath) {
+            if (ParseNativeVmlBoolean(textPath.Attr("on")) is bool on) return on;
+            string? typeId = shape.Attr("type")?.TrimStart('#');
+            if (string.IsNullOrEmpty(typeId)) return false;
+            OfficeXmlNode root = shape;
+            while (!root.Parent.IsNone) root = root.Parent;
+            foreach (OfficeXmlNode shapeType in root.Descendants(V, "shapetype")) {
+                if (!string.Equals(shapeType.Attr("id"), typeId, StringComparison.Ordinal)) continue;
+                if (ParseNativeVmlBoolean(shapeType.Child(V, "textpath").Attr("on")) is bool typeOn) return typeOn;
+                if (shapeType.Attr("urn:schemas-microsoft-com:office:office", "spt") == "136") return true;
+                break;
+            }
+            return typeId == "_x0000_t136";
         }
+
+        private static bool? ParseNativeVmlBoolean(string? value) => value switch {
+            "t" => true,
+            "f" => false,
+            _ => WordXml.ParseBoolean(value)
+        };
 
         private static OfficeShape? CreateNativeShape(WordShape shape) {
             if (shape == null || shape.Hidden == true) {
                 return null;
             }
             // WordArt draws its text path, not a filled frame; without text-path rendering it is left out and reported.
-            // A text path turned off (on="f") is not drawn, so the shape is an ordinary one.
+            // A text path that is off is not drawn, so the shape is an ordinary one.
             OfficeXmlNode textPath = shape.VmlShapeNode.Child(V, "textpath");
-            if (textPath.Exists && !IsNativeVmlTextPathOff(textPath)) {
+            if (textPath.Exists && IsNativeVmlTextPathOn(shape.VmlShapeNode, textPath)) {
                 return null;
             }
 
