@@ -405,6 +405,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         destination.Strikethrough = source.Strikethrough;
         destination.Superscript = source.Superscript;
         destination.Subscript = source.Subscript;
+        destination.Hidden = source.Hidden;
         destination.LanguageId = source.LanguageId;
         destination.IsMath = source.IsMath;
     }

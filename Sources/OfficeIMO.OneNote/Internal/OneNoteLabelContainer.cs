@@ -11,6 +11,8 @@ internal static class OneNoteLabelContainer {
     private static readonly byte[] CompoundSignature = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
     private const string UnencryptedPackage = "UnencryptedPackage";
     private const string EncryptedPackage = "EncryptedPackage";
+    // MS-OFFCRYPTO 2.2.10: rights-protected content outside ECMA-376, OneNote included.
+    private const string DrmContent = "\u0009DRMContent";
     private const string LabelInfo = "\u0006DataSpaces/TransformInfo/LabelInfo";
 
     /// <summary>Returns the wrapped section stream, or null when <paramref name="stream"/> is not a compound file.</summary>
@@ -35,7 +37,7 @@ internal static class OneNoteLabelContainer {
         if (!OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error) || compound == null) {
             throw new OneNoteFormatException("ONENOTE_COMPOUND_CONTAINER", "The compound file could not be read: " + error);
         }
-        if (compound.Streams.ContainsKey(EncryptedPackage)) {
+        if (compound.Streams.ContainsKey(EncryptedPackage) || compound.Streams.ContainsKey(DrmContent)) {
             throw new OneNoteFormatException("ONENOTE_RIGHTS_PROTECTED",
                 "The section is protected by a sensitivity label that encrypts it. Opening it needs the rights-management service, so it is not read.");
         }

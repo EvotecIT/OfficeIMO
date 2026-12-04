@@ -157,7 +157,7 @@ internal static partial class OneNoteSemanticMapper {
             section.Diagnostics.Add(new OneNoteDiagnostic {
                 Code = "ONENOTE_EXTERNAL_FILE_UNAVAILABLE",
                 Message = materializer.UnresolvedExternalFiles.ToString(System.Globalization.CultureInfo.InvariantCulture)
-                    + " attachment(s) stored in the section's onefiles folder could not be read; set OneNoteLoadOptions.ExternalFileFolder when the folder is elsewhere.",
+                    + " attachment(s) stored in the section's onefiles folder could not be read or exceed OneNoteLoadOptions.MaxAssetBytes or MaxTotalAssetBytes; set OneNoteLoadOptions.ExternalFileFolder when the folder is elsewhere.",
                 Severity = OneNoteDiagnosticSeverity.Warning,
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });
@@ -249,6 +249,7 @@ internal static partial class OneNoteSemanticMapper {
             page.Margins.OriginY = ReadFloat(pageNode, OneNoteSchema.PageMarginOriginY);
             page.PreservationIds.ManifestId = manifest.Id;
             page.PreservationIds.MetadataId = metadata?.Id;
+            if (ReadData(metadata, OneNoteSchema.NotebookManagementEntityGuid) is { Length: 16 } managementId) page.PreservationIds.HyperlinkId = new Guid(managementId);
             page.PreservationIds.RevisionMetadataId = revisionMetadata?.Id;
             page.PreservationIds.PageNodeId = pageNode.Id;
             CaptureTitleIds(page, space, pageNode);
@@ -276,6 +277,7 @@ internal static partial class OneNoteSemanticMapper {
                 }
             }
 
+            PreserveUnknownObjects(page.UnknownObjects, space);
             if (selectedRevision != null) return page;
             foreach (OneNoteExtendedGuid conflictSpaceId in GetReferences(manifest, ChildGraphSpaceElementNodes)) {
                 OneNotePage? conflict = MapPage(materializer, conflictSpaceId, options, pageMapping);
@@ -284,7 +286,6 @@ internal static partial class OneNoteSemanticMapper {
                     page.ConflictPages.Add(conflict);
                 }
             }
-            PreserveUnknownObjects(page.UnknownObjects, space);
             if (!isVersionHistoryPage) MapVersionHistory(page, materializer, objectSpaceId, manifest, metadata, options, pageMapping);
             return page;
         } finally {

@@ -197,7 +197,12 @@ namespace OfficeIMO.Internal {
         }
 
         internal static FileStream OpenRegularFileForRead(string path, string physicalRoot, int bufferSize,
-            FileShare share = FileShare.Read) {
+            FileShare share = FileShare.Read) =>
+            OpenRegularFileForRead(path, physicalRoot, bufferSize, share, out _);
+
+        /// <summary>Opens a regular file inside <paramref name="physicalRoot"/> and returns the opened file's physical path.</summary>
+        internal static FileStream OpenRegularFileForRead(string path, string physicalRoot, int bufferSize,
+            FileShare share, out string openedPhysicalPath) {
             ArgumentNullException.ThrowIfNull(path);
             ArgumentNullException.ThrowIfNull(physicalRoot);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(bufferSize);
@@ -221,6 +226,8 @@ namespace OfficeIMO.Internal {
                 if (!isWithinRoot) {
                     throw new InvalidDataException("The opened filesystem entry resolves outside the source directory.");
                 }
+                // Without a handle path the identity check above matched the handle to this resolved path.
+                openedPhysicalPath = openedPath ?? ResolvePhysicalPath(fullPath);
                 return stream;
             } catch {
                 stream.Dispose();

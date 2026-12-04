@@ -268,10 +268,11 @@ internal static class OneNoteWriteModelValidator {
         }
 
         private static void ValidateIndents(IList<double> indents) {
-            if (indents.Count > byte.MaxValue || indents.Any(value => double.IsNaN(value) || double.IsInfinity(value) || value < 0)) {
+            if (indents.Count > byte.MaxValue || indents.Any(value => double.IsNaN(value) || value < 0 || value > float.MaxValue)) {
+                // Stored as 32-bit floats, so a larger value would be written as infinity.
                 throw new OneNoteFormatException(
                     "ONENOTE_WRITE_INDENT_DISTANCES",
-                    "OneNote indent distances must be at most 255 finite, non-negative values.");
+                    "OneNote indent distances must be at most 255 non-negative values that fit a 32-bit float.");
             }
         }
 

@@ -38,12 +38,13 @@ internal static class OneNoteCabinetArchiveWriter {
             int blockCount = checked((int)((data.LongLength + BlockSize - 1) / BlockSize));
             if (blockCount > ushort.MaxValue) throw new IOException("The uncompressed OneNote package requires too many Cabinet data blocks.");
             bool msZip = compression == OneNotePackageCompression.MsZip;
-            var blocks = new List<byte[]>(blockCount);
+            // Stored blocks are ranges of the folder data, so they are not copied.
+            var blocks = new List<ArraySegment<byte>>(blockCount);
             long blockBytes = 0;
             for (int offset = 0; offset < data.Length; offset += BlockSize) {
                 int count = Math.Min(BlockSize, data.Length - offset);
-                byte[] block = msZip ? CompressMsZipBlock(data, offset, count) : Slice(data, offset, count);
-                blockBytes = checked(blockBytes + block.Length);
+                ArraySegment<byte> block = msZip ? new ArraySegment<byte>(CompressMsZipBlock(data, offset, count)) : new ArraySegment<byte>(data, offset, count);
+                blockBytes = checked(blockBytes + block.Count);
                 if (blockBytes > maxOutputBytes) throw new IOException("OneNote package output exceeds MaxOutputBytes.");
                 blocks.Add(block);
             }
@@ -72,14 +73,14 @@ internal static class OneNoteCabinetArchiveWriter {
                 byte[] files = fileTable.ToArray();
                 output.Write(files, 0, files.Length);
                 for (int index = 0; index < blocks.Count; index++) {
-                    byte[] block = blocks[index];
+                    ArraySegment<byte> block = blocks[index];
                     int expanded = Math.Min(BlockSize, data.Length - index * BlockSize);
                     // The CFDATA checksum also covers the stored and expanded sizes that follow it.
-                    uint checksum = (uint)(block.Length | (expanded << 16)) ^ OneNoteCabinetChecksum.Compute(block, 0, block.Length);
+                    uint checksum = (uint)(block.Count | (expanded << 16)) ^ OneNoteCabinetChecksum.Compute(block.Array!, block.Offset, block.Count);
                     WriteUInt32(output, checksum);
-                    WriteUInt16(output, (ushort)block.Length);
+                    WriteUInt16(output, (ushort)block.Count);
                     WriteUInt16(output, (ushort)expanded);
-                    output.Write(block, 0, block.Length);
+                    output.Write(block.Array!, block.Offset, block.Count);
                 }
                 return output.ToArray();
             }
@@ -104,12 +105,6 @@ internal static class OneNoteCabinetArchiveWriter {
         stored[5] = (byte)~count; stored[6] = (byte)(~count >> 8);
         Buffer.BlockCopy(data, offset, stored, 7, count);
         return stored;
-    }
-
-    private static byte[] Slice(byte[] data, int offset, int count) {
-        var block = new byte[count];
-        Buffer.BlockCopy(data, offset, block, 0, count);
-        return block;
     }
 
     /// <summary>Validates the CAB size fields against both the caller limit and managed buffer capacity.</summary>

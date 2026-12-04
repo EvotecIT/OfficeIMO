@@ -63,15 +63,19 @@ public sealed class OneNoteExtractedFile {
 /// </summary>
 public static class OneNoteFileExtractor {
     /// <summary>Writes the selected payloads of a section's current pages to <paramref name="folder"/>.</summary>
-    public static IReadOnlyList<OneNoteExtractedFile> Extract(OneNoteSection section, string folder, OneNoteFileExtractionOptions? options = null) {
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled; files already written are kept.</exception>
+    public static IReadOnlyList<OneNoteExtractedFile> Extract(OneNoteSection section, string folder, OneNoteFileExtractionOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(section);
-        return Extract(OneNotePageTraversal.Flatten(section), folder, options);
+        return Extract(OneNotePageTraversal.Flatten(section), folder, options, cancellationToken);
     }
 
     /// <summary>Writes the selected payloads of a notebook's current pages to <paramref name="folder"/>.</summary>
-    public static IReadOnlyList<OneNoteExtractedFile> Extract(OneNoteNotebook notebook, string folder, OneNoteFileExtractionOptions? options = null) {
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled; files already written are kept.</exception>
+    public static IReadOnlyList<OneNoteExtractedFile> Extract(OneNoteNotebook notebook, string folder, OneNoteFileExtractionOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(notebook);
-        return Extract(OneNotePageTraversal.Flatten(notebook), folder, options);
+        return Extract(OneNotePageTraversal.Flatten(notebook), folder, options, cancellationToken);
     }
 
     /// <summary>
@@ -89,7 +93,8 @@ public static class OneNoteFileExtractor {
         };
     }
 
-    private static IReadOnlyList<OneNoteExtractedFile> Extract(IReadOnlyList<OneNotePageReference> pages, string folder, OneNoteFileExtractionOptions? options) {
+    private static IReadOnlyList<OneNoteExtractedFile> Extract(IReadOnlyList<OneNotePageReference> pages, string folder, OneNoteFileExtractionOptions? options,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(folder);
         OneNoteFileExtractionOptions effective = options ?? new OneNoteFileExtractionOptions();
         if (effective.MaxFileBytes < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxFileBytes must be greater than zero.");
@@ -104,6 +109,7 @@ public static class OneNoteFileExtractor {
                     _ => null
                 };
                 if (kind == null) continue;
+                cancellationToken.ThrowIfCancellationRequested();
                 var binary = (OneNoteBinaryElement)element;
                 var result = new OneNoteExtractedFile {
                     Kind = kind,

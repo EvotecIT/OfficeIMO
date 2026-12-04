@@ -146,6 +146,8 @@ public sealed class OneNotePageMargins {
 }
 
 internal sealed class OneNotePagePreservationIds {
+    /// <summary>The page metadata's management GUID, which native <c>onenote:</c> links use as <c>page-id</c> (MS-ONE 2.3.47).</summary>
+    internal Guid? HyperlinkId { get; set; }
     internal OneNoteExtendedGuid? ManifestId { get; set; }
     internal OneNoteExtendedGuid? MetadataId { get; set; }
     internal OneNoteExtendedGuid? RevisionMetadataId { get; set; }

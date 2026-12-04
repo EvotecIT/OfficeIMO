@@ -51,6 +51,15 @@ public sealed class SensitivityLabelTests {
         Assert.Equal("ONENOTE_RIGHTS_PROTECTED", error.Code);
     }
 
+    [Fact]
+    public void SectionsStoredAsRightsProtectedContentAreRefused() {
+        byte[] container = OfficeCompoundFileWriter.Write(new[] { new OfficeCompoundStream("\u0009DRMContent", new byte[64]) });
+
+        OneNoteFormatException error = Assert.Throws<OneNoteFormatException>(() => OneNoteSection.Load(new MemoryStream(container)));
+
+        Assert.Equal("ONENOTE_RIGHTS_PROTECTED", error.Code);
+    }
+
     private static byte[] SectionBytes() {
         var section = new OneNoteSection { Name = "Labelled" };
         section.Pages.Add(new OneNotePage { Title = "Labelled" });

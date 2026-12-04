@@ -21,6 +21,17 @@ public sealed class PageHistoryTests {
     }
 
     [Fact]
+    public void ARevisionKeepsTheUnknownObjectsOfItsPage() {
+        OneNoteSection section = OneNoteSection.Load(Fixture("testOneNoteFromOffice365-2.one"));
+        OneNotePage page = section.Pages[0];
+        Assert.NotEmpty(page.UnknownObjects);
+
+        OneNotePage current = section.LoadPageRevision(page, section.GetPageRevisions(page).Single(revision => revision.IsCurrent));
+
+        Assert.Equal(page.UnknownObjects.Select(item => item.Id), current.UnknownObjects.Select(item => item.Id));
+    }
+
+    [Fact]
     public void RevisionsWithoutAPageAndForeignRevisionsAreRefused() {
         OneNoteSection section = OneNoteSection.Load(Fixture("testOneNote.one"));
         OneNotePage page = Assert.Single(section.Pages);
