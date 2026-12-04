@@ -43,6 +43,55 @@ public sealed class NotebookLinkTests {
     }
 
     [Fact]
+    public void LinksOnIncludedConflictAndVersionPagesAndToConflictPagesPointIntoTheExport() {
+        OneNoteNotebook notebook = CreateNotebook();
+        OneNotePage roadmap = notebook.Sections.Single(section => section.Name == "Plans").Pages[0];
+        OneNotePage tasks = notebook.Sections.Single(section => section.Name == "Work").Pages[0];
+        roadmap.ConflictPages.Add(new OneNotePage { Title = "Roadmap draft", IsConflictPage = true });
+        var version = new OneNotePage { Title = "Tasks", IsVersionHistoryPage = true };
+        AddLink(version, "old link", "onenote:Plans.one#Roadmap&end");
+        tasks.VersionHistory.Add(version);
+        AddLink(tasks, "to conflict", "onenote:Plans.one#Roadmap%20draft&end");
+        var options = new OneNoteMarkdownExportOptions { IncludeConflictPages = true, IncludeVersionHistory = true };
+
+        string markdown = notebook.ToMarkdown(options).ToMarkdown();
+        string html = notebook.ToHtml(new OneNoteHtmlExportOptions { Fragment = true, ProjectionOptions = options });
+
+        Assert.Contains("[old link](#onenote-page-1)", markdown);
+        Assert.Contains("[to conflict](#onenote-page-2)", markdown);
+        Assert.Contains("<a id=\"onenote-page-2\"></a>", markdown);
+        Assert.Contains("<a href=\"#onenote-page-1\">old link</a>", html);
+        Assert.Contains("<a href=\"#onenote-page-2\">to conflict</a>", html);
+        Assert.Contains("id=\"onenote-page-2\"", html);
+    }
+
+    [Fact]
+    public void APathIntoAnotherNotebookIsNotTakenForASectionOfThisExport() {
+        OneNoteNotebook notebook = CreateNotebook();
+        const string elsewhere = "onenote:https://example.test/Other/Plans.one#Roadmap&end";
+        AddLink(notebook.Sections.Single(section => section.Name == "Work").Pages[0], "elsewhere", elsewhere);
+
+        string markdown = notebook.ToMarkdown().ToMarkdown();
+
+        Assert.Contains("[by title](#onenote-page-1)", markdown);
+        Assert.Contains("[elsewhere](" + elsewhere + ")", markdown);
+    }
+
+    [Fact]
+    public void NativePageLinksResolveByThePageManagementGuid() {
+        OneNoteNotebook notebook = Reload(CreateNotebook());
+        OneNotePage roadmap = notebook.Sections.Single(section => section.Name == "Plans").Pages.Single(page => page.Title == "Roadmap");
+        Guid hyperlinkId = roadmap.PreservationIds.HyperlinkId!.Value;
+        Assert.NotEqual(roadmap.Id!.Identifier, hyperlinkId);
+        AddLink(notebook.Sections.Single(section => section.Name == "Work").Pages[0], "native",
+            "onenote:#Renamed&page-id={" + hyperlinkId.ToString("D") + "}&end");
+
+        string markdown = notebook.ToMarkdown().ToMarkdown();
+
+        Assert.Contains("[native](#onenote-page-1)", markdown);
+    }
+
+    [Fact]
     public void LinksStayAsTheyAreWhenRewritingIsOff() {
         OneNoteNotebook notebook = CreateNotebook();
 

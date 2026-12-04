@@ -63,7 +63,8 @@ public static class OneNoteMarkdownProjection {
         ArgumentNullException.ThrowIfNull(section);
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
-        if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(new OneNoteLinkTargets(new[] { section }));
+        if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(new OneNoteLinkTargets(new[] { section },
+            operation.IncludeConflictPages, operation.IncludeVersionHistory, RelationshipDepth(operation)));
         using ProjectionScope scope = new ProjectionScope(operation);
         var builder = new StringBuilder();
         AppendAnchor(builder, section, operation);
@@ -79,7 +80,8 @@ public static class OneNoteMarkdownProjection {
         ArgumentNullException.ThrowIfNull(notebook);
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, operation);
-        if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, operation.MaxSectionGroupDepth));
+        if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, operation.MaxSectionGroupDepth,
+            operation.IncludeConflictPages, operation.IncludeVersionHistory, RelationshipDepth(operation)));
         using ProjectionScope scope = new ProjectionScope(operation);
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : notebook.Name);
@@ -88,6 +90,10 @@ public static class OneNoteMarkdownProjection {
     }
 
     private static OneNoteLinkTargets CreateLinkTargets(OneNoteLinkTargets targets) => targets.ResolveAll(targets.Hyperlinks().ToList());
+
+    // The Markdown projection writes related pages down to MaxPageRelationshipDepth itself; link targets count depth from 0.
+    private static int RelationshipDepth(OneNoteMarkdownExportOptions options) =>
+        options.MaxPageRelationshipDepth == int.MaxValue ? int.MaxValue : options.MaxPageRelationshipDepth + 1;
 
     private static void AppendAnchor(StringBuilder builder, object target, OneNoteMarkdownExportOptions options) {
         string? anchor = options.LinkTargets?.AnchorFor(target);
@@ -131,7 +137,6 @@ public static class OneNoteMarkdownProjection {
     }
 
     private static void AppendPageWithRelated(StringBuilder builder, OneNotePage page, int headingLevel, OneNoteMarkdownExportOptions options) {
-        AppendAnchor(builder, page, options);
         AppendPageWithRelated(builder, page, headingLevel, null, options);
     }
 
@@ -141,6 +146,7 @@ public static class OneNoteMarkdownProjection {
         int headingLevel,
         string? prefix,
         OneNoteMarkdownExportOptions options) {
+        AppendAnchor(builder, page, options);
         AppendPage(builder, page, headingLevel, prefix, options.AssetUriResolver);
         int relatedHeadingLevel = Math.Min(6, headingLevel + 1);
         if (options.IncludeConflictPages) {

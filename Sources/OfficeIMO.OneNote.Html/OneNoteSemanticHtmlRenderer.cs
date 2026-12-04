@@ -9,7 +9,8 @@ namespace OfficeIMO.OneNote.Html;
 internal static class OneNoteSemanticHtmlRenderer {
     internal static MarkdownDocument CreateDocument(OneNoteSection section, OneNoteMarkdownExportOptions options) {
         var html = new StringBuilder(4096);
-        OneNoteLinkTargets? links = options.LinkPagesWithinExport ? CreateLinkTargets(new OneNoteLinkTargets(new[] { section })) : null;
+        OneNoteLinkTargets? links = options.LinkPagesWithinExport ? CreateLinkTargets(new OneNoteLinkTargets(new[] { section },
+            options.IncludeConflictPages, options.IncludeVersionHistory, options.MaxPageRelationshipDepth)) : null;
         html.Append("<article class=\"officeimo-onenote-semantic\">");
         AppendHeading(html, options.HeadingLevel, Name(section.Name, "OneNote section"), links?.AnchorFor(section));
         foreach (OneNotePage page in section.Pages) AppendPageWithRelated(html, page, Math.Min(6, options.HeadingLevel + 1), null, options, 0, links);
@@ -22,7 +23,8 @@ internal static class OneNoteSemanticHtmlRenderer {
     internal static MarkdownDocument CreateDocument(OneNoteNotebook notebook, OneNoteMarkdownExportOptions options) {
         var html = new StringBuilder(4096);
         OneNoteLinkTargets? links = options.LinkPagesWithinExport
-            ? CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, options.MaxSectionGroupDepth))
+            ? CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, options.MaxSectionGroupDepth,
+                options.IncludeConflictPages, options.IncludeVersionHistory, options.MaxPageRelationshipDepth))
             : null;
         html.Append("<article class=\"officeimo-onenote-semantic\">");
         AppendHeading(html, options.HeadingLevel, Name(notebook.Name, "OneNote notebook"));
@@ -71,16 +73,16 @@ internal static class OneNoteSemanticHtmlRenderer {
         OneNoteMarkdownExportOptions options, int depth, OneNoteLinkTargets? links = null) {
         if (depth >= options.MaxPageRelationshipDepth) return;
         AppendHeading(html, headingLevel, string.IsNullOrEmpty(prefix) ? Name(page.Title, "Untitled page") : prefix + ": " + Name(page.Title, "Untitled page"),
-            prefix == null ? links?.AnchorFor(page) : null);
+            links?.AnchorFor(page));
         html.Append("<section class=\"officeimo-onenote-page\">");
         AppendElements(html, page.Outlines.Cast<OneNoteElement>().Concat(page.DirectContent), options, 0);
         html.Append("</section>");
         int relatedLevel = Math.Min(6, headingLevel + 1);
         if (options.IncludeConflictPages) {
-            foreach (OneNotePage conflict in page.ConflictPages) AppendPageWithRelated(html, conflict, relatedLevel, "Conflict", options, depth + 1);
+            foreach (OneNotePage conflict in page.ConflictPages) AppendPageWithRelated(html, conflict, relatedLevel, "Conflict", options, depth + 1, links);
         }
         if (options.IncludeVersionHistory) {
-            foreach (OneNotePage version in page.VersionHistory) AppendPageWithRelated(html, version, relatedLevel, "Version", options, depth + 1);
+            foreach (OneNotePage version in page.VersionHistory) AppendPageWithRelated(html, version, relatedLevel, "Version", options, depth + 1, links);
         }
     }
 
