@@ -159,16 +159,24 @@ internal sealed partial class CrystalReportProgram {
         foreach (int ordinal in _declarativeFormulas.Keys) Bind(ordinal);
         foreach (var (ordinal, input, inputOrdinal) in _calculatedSummaries) {
             var calculation = BindSummableFormula(input, inputOrdinal);
-            _sums.Add(new ReportRecordSum(ordinal, input, InGroup: false) { Calculation = calculation });
+            _sums.Add(new ReportRecordSum(ordinal, input, InGroup: false) { Calculation = calculation.Expression! });
         }
         _sums.Sort((left, right) => left.Index.CompareTo(right.Index));
         return Enumerable.Range(0, _runningSumSources.Count).Select(BindRunningSum).ToArray();
 
-        ReportExpression BindSummableFormula(string name, int ordinal, string reason = "Unresolved calculated summary operand") {
+        CrystalComputedField BindSummableFormula(string name, int ordinal, string reason = "Unresolved calculated summary operand",
+            bool allowMissingField = false) {
             var input = Bind(ordinal);
             Require(StringComparer.Ordinal.Equals(name, "@" + input.Name) && input.Type == CrystalSavedFieldType.Number
-                && input.Expression is { DependsOnPage: false } && !summaryDependencies.Contains(ordinal), reason);
-            return input.Expression!;
+                && !summaryDependencies.Contains(ordinal), reason);
+            if (input.MissingField is { } missing) {
+                if (!allowMissingField || missing.PageUsage != CrystalDeclarativeFormula.PageFields.None) {
+                    throw new ReportException("CRYSTAL_DATA_UNSUPPORTED", input.Name, missing.Reason);
+                }
+            } else {
+                Require(input.Expression is { DependsOnPage: false }, reason);
+            }
+            return input;
         }
 
         CrystalRunningSum BindRunningSum(int index) {
@@ -181,7 +189,7 @@ internal sealed partial class CrystalReportProgram {
             if (source.ChangeField is { } changeField) {
                 expression = ReportRunningSum.OnIntegerChange(source.Name, CrystalLayoutReader.DatasetName, source.Value.Name, changeField);
             } else {
-                var input = BindSummableFormula(source.Value.Name, source.Value.Index, "Unresolved or ordered running sum operand");
+                var input = BindSummableFormula(source.Value.Name, source.Value.Index, "Unresolved or ordered running sum operand").Expression!;
                 depth += input is CrystalDeclarativeFormula formula ? formula.Depth : 1;
                 Require(depth <= CrystalDeclarativeFormula.MaximumEvaluationDepth, "Running sum evaluation depth");
                 expression = ReportRunningSum.ForEachNumber(source.Name, CrystalLayoutReader.DatasetName, input);
@@ -211,25 +219,22 @@ internal sealed partial class CrystalReportProgram {
                 // This profile omits the reference directory, so the authored formula name is the identity.
                 string inputName = "@" + (_computedFields.TryGetValue(inputOrdinal, out var boundInput)
                     ? boundInput.Name : _declarativeFormulas[inputOrdinal].Name);
-                var input = BindSummableFormula(inputName, inputOrdinal);
-                int depth = 1 + (input is CrystalDeclarativeFormula formula ? formula.Depth : 1);
+                var input = BindSummableFormula(inputName, inputOrdinal, allowMissingField: true);
+                int depth = 1 + (input.MissingField?.Depth ?? (input.Expression as CrystalDeclarativeFormula)?.Depth ?? 1);
                 Require(depth <= CrystalDeclarativeFormula.MaximumEvaluationDepth, "Report sum evaluation depth");
-                var sum = ReportNumericSum.ForDataset(pending.Name, CrystalLayoutReader.DatasetName, input);
+                summaryDependencies.Add(ordinal);
+                if (input.MissingField is { } missing) {
+                    return RememberMissing(ordinal, pending, missing with { Depth = depth, IsInteger = false });
+                }
+                var sum = ReportNumericSum.ForDataset(pending.Name, CrystalLayoutReader.DatasetName, input.Expression!);
                 var aggregate = new CrystalDeclarativeFormula(pending.Source,
                     new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, sum.Evaluate, depth));
-                var aggregateField = new CrystalComputedField(pending.Name, pending.Type, aggregate);
-                summaryDependencies.Add(ordinal);
-                _computedFields.Add(ordinal, aggregateField);
-                active.Remove(ordinal);
-                return aggregateField;
+                return Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, aggregate));
             }
             // Producers may retain aliases to deleted database fields. These cannot define a printed value or operand.
             if (pending.UnlistedDatabaseAlias is { } alias && !fields.Contains(alias)) {
-                var unavailable = new CrystalComputedField(pending.Name, pending.Type, null,
-                    "The formula alias refers to a database field absent from the report dataset.");
-                _computedFields.Add(ordinal, unavailable);
-                active.Remove(ordinal);
-                return unavailable;
+                Require(!pending.UsesPrintPhase, "Declarative formula print scope");
+                return RememberMissing(ordinal, pending, new CrystalMissingFormulaField(alias));
             }
             var references = new Dictionary<string, (string Name, int Pool, int Index)>(StringComparer.OrdinalIgnoreCase);
             foreach (var reference in pending.References) {
@@ -237,6 +242,7 @@ internal sealed partial class CrystalReportProgram {
                 references.Add(reference.Name, reference);
             }
             var operands = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
+            CrystalMissingFormulaField? missingField = null;
             var expression = CrystalDeclarativeFormula.Compile(pending.Name, pending.Source, pending.Type, (symbol, expectsCounter) => {
                 bool declaredCounter = references.TryGetValue(symbol, out var declared) && declared.Pool == 3;
                 Require(declaredCounter == expectsCounter, "Declarative formula page counter reference syntax");
@@ -249,7 +255,7 @@ internal sealed partial class CrystalReportProgram {
                     operand = new CrystalDeclarativeFormula.Operand(total.Type, true, total.Expression.Evaluate, total.Depth);
                     summaryDependencies.Add(ordinal);
                 } else {
-                    operand = DeclarativeOperand(reference, Bind);
+                    operand = DeclarativeOperand(reference, Bind, missing => missingField ??= missing);
                     if (reference.Pool == 1 && summaryDependencies.Contains(reference.Index)) summaryDependencies.Add(ordinal);
                 }
                 operands.Add(symbol, operand);
@@ -258,10 +264,20 @@ internal sealed partial class CrystalReportProgram {
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
             // Placement binds any required record scope for a print-time expression.
             Require(expression.DependsOnPage == pending.UsesPrintPhase, "Declarative formula print scope");
+            return missingField is { } missingDependency
+                ? RememberMissing(ordinal, pending, missingDependency with {
+                    Depth = expression.Depth, PageUsage = expression.PageUsage, IsInteger = expression.IsInteger
+                })
+                : Remember(ordinal, new CrystalComputedField(pending.Name, pending.Type, expression));
+        }
+
+        CrystalComputedField RememberMissing(int ordinal, DeclarativeSource source, CrystalMissingFormulaField missing) =>
+            Remember(ordinal, new CrystalComputedField(source.Name, source.Type, null, missing.Reason) { MissingField = missing });
+
+        CrystalComputedField Remember(int ordinal, CrystalComputedField field) {
             active.Remove(ordinal);
-            var bound = new CrystalComputedField(pending.Name, pending.Type, expression);
-            _computedFields.Add(ordinal, bound);
-            return bound;
+            _computedFields.Add(ordinal, field);
+            return field;
         }
 
         (string Name, int Pool, int Index) BindReference(string symbol,
@@ -283,7 +299,7 @@ internal sealed partial class CrystalReportProgram {
     }
 
     private CrystalDeclarativeFormula.Operand DeclarativeOperand((string Name, int Pool, int Index) reference,
-        Func<int, CrystalComputedField> bindFormula) {
+        Func<int, CrystalComputedField> bindFormula, Action<CrystalMissingFormulaField>? recordMissingField = null) {
         switch (reference.Pool) {
             case 0:
                 var field = Resolve(reference);
@@ -297,8 +313,16 @@ internal sealed partial class CrystalReportProgram {
                     IsInteger: field.Type is CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32);
             case 1:
                 var calculated = bindFormula(reference.Index);
-                Require(reference.Name == "@" + calculated.Name && calculated.Expression is not null,
-                    "Unresolved declarative calculated field");
+                Require(reference.Name == "@" + calculated.Name, "Unresolved declarative calculated field");
+                if (calculated.MissingField is { } missing) {
+                    ReportException Missing() => new("CRYSTAL_DATA_UNSUPPORTED", calculated.Name, missing.Reason);
+                    if (recordMissingField is null) throw Missing();
+                    recordMissingField(missing);
+                    // This operand is only used to validate the enclosing formula. Unavailable formulas are never executed.
+                    return new CrystalDeclarativeFormula.Operand(calculated.Type, true, (_, _) => throw Missing(),
+                        1 + missing.Depth, missing.PageUsage, IsInteger: missing.IsInteger);
+                }
+                Require(calculated.Expression is not null, "Unresolved declarative calculated field");
                 bool detail = calculated.Expression is not CrystalDeclarativeFormula { RequiresDetailRows: false }
                     && calculated.Expression!.Definition is not ReportExpressionDefinition.Literal;
                 var formula = calculated.Expression as CrystalDeclarativeFormula;
