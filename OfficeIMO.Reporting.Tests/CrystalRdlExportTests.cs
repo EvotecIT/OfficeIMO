@@ -110,6 +110,49 @@ public sealed class CrystalRdlExportTests {
     }
 
     [Fact]
+    public void RdlAuthoringBindsPhysicalPageFieldsToTheDetailRowScope() {
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> { ["Records.Key"] = "Source Key" },
+            new Dictionary<string, Type> { ["Records.Key"] = typeof(string) });
+        var header = Band(new CrystalStaticExpression("First record", "Records.Key"));
+        var footer = Band(new CrystalStaticExpression("Last record", "Records.Key"));
+        var detail = Band(new CrystalStaticExpression("Detail"), dataset: dataset.Name);
+        var bands = new ReportPageBands(new[] { header }, new[] { header }, new[] { footer }) {
+            HeaderRecordDataset = dataset.Name, FooterRecordDataset = dataset.Name
+        };
+        var report = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { dataset }, new[] {
+            new ReportSection(240, 150, 12, 12, 12, 12, 16, new[] { detail }, bands, UseStandardFontMetrics: true)
+        }, System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+        using var output = new MemoryStream();
+        var conversion = RdlReport.Save(report, output, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGE_RECORDS"
+            && item.LossKind == OfficeConversionLossKind.Approximation);
+
+        var xml = XDocument.Load(output);
+        var field = Assert.Single(xml.Descendants(Rdl + "Field"));
+        Assert.Equal("Source Key", field.Element(Rdl + "DataField")!.Value);
+        var detailRow = Assert.Single(xml.Descendants(Rdl + "TablixRow"));
+        var source = Assert.Single(detailRow.Descendants(Rdl + "Textbox"), box =>
+            box.Element(Rdl + "Visibility")?.Element(Rdl + "Hidden")?.Value == "true");
+        Assert.Equal("=Fields!" + (string?)field.Attribute("Name") + ".Value",
+            Assert.Single(source.Descendants(Rdl + "Value")).Value);
+        string reference = "ReportItems!" + (string?)source.Attribute("Name") + ".Value";
+        Assert.Equal("=First(" + reference + ")", Assert.Single(xml.Descendants(Rdl + "PageHeader")
+            .SelectMany(page => page.Descendants(Rdl + "Value"))).Value);
+        Assert.Equal("=Last(" + reference + ")", Assert.Single(xml.Descendants(Rdl + "PageFooter")
+            .SelectMany(page => page.Descendants(Rdl + "Value"))).Value);
+
+        var section = report.Sections.Single();
+        var titled = new ReportDefinition(report.Profile, report.Datasets, new[] {
+            section with { PageBands = bands with { FirstPageHeader = new[] { Band(new CrystalStaticExpression("Title")), header } } }
+        }, report.DefaultCulture);
+        byte[] existing = output.ToArray();
+        var unsupported = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(titled, output, OfficeConversionLossPolicy.Allow));
+        Assert.Contains(unsupported.Report.Diagnostics,
+            item => item.Code == "RDL_EXPORT_CRYSTAL_LAYOUT" && item.Location == "Crystal page bands");
+        Assert.Equal(existing, output.ToArray());
+    }
+
+    [Fact]
     public void CrystalTextParameterChoicesRemainLiteralStringsInRdl() {
         var dataset = new ReportDataset("Records", new Dictionary<string, string> { ["Value"] = "Source Value" },
             new Dictionary<string, Type> { ["Value"] = typeof(string) });

@@ -11,7 +11,7 @@ internal sealed partial class RdlWriter {
     private bool _positionedFormatsNumbers;
     private bool _positionedCalculatesNumbers;
 
-    private IReadOnlyList<XElement> WriteBandItems(ReportPositionedBandItem band, double top, double width,
+    private List<XElement> WriteBandItems(ReportPositionedBandItem band, double top, double width,
         PositionedBinding binding, PositionedScope scope, int firstZIndex = 0) {
         var items = new List<XElement>(band.Items.Count);
         foreach (var item in band.Items) {
@@ -52,7 +52,7 @@ internal sealed partial class RdlWriter {
         }
         _positionedFormatsNumbers |= text.NumberFormat is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$';
         var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name)).ToArray();
-        var (foreground, background) = PositionedColors(text, values, binding, name);
+        var (foreground, background) = PositionedColors(text, values, binding, scope, name);
         var runs = values.Select(value => new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
             text.Appearance, text.Decoration.Underline, text.NumberFormat, name, foreground, text.NumberCulture)));
         var paragraph = WritePositionedParagraph(runs, text.Alignment);
@@ -92,7 +92,7 @@ internal sealed partial class RdlWriter {
     }
 
     private static (string? Foreground, string? Background) PositionedColors(ReportTextItem text, XElement[] values,
-        PositionedBinding binding, string location) {
+        PositionedBinding binding, PositionedScope scope, string location) {
         string? foreground = text.Appearance.TextRgb is int ink ? Color(ink) : null;
         string? background = text.Appearance.BackgroundRgb is int fill ? Color(fill) : null;
         if (text.CurrencyHighlights is not { Rules.Count: > 0 } highlights) return (foreground, background);
@@ -101,7 +101,8 @@ internal sealed partial class RdlWriter {
             ReportExpressionDefinition.Sum sum => sum.FieldName,
             _ => null
         } : null;
-        if (fieldName is null || binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true ||
+        if (IsPositionedPageScope(scope) || fieldName is null ||
+            binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true ||
             type != typeof(decimal) || !values[0].Value.StartsWith("=", StringComparison.Ordinal)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", location,
                 "The Crystal highlights require a single typed decimal field or summary.");
@@ -189,14 +190,16 @@ internal sealed partial class RdlWriter {
         }
         string formula = expression.Definition switch {
             ReportExpressionDefinition.Field field when scope == PositionedScope.Detail => FieldValue(binding, field.Name),
+            ReportExpressionDefinition.Field field when scope is PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord =>
+                PositionedPageField(binding, field.Name, scope),
             ReportExpressionDefinition.NonNegativeIntegerField field when scope == PositionedScope.Detail =>
                 WriteNonNegativeIntegerField(field, binding, location),
-            ReportExpressionDefinition.Sum sum when scope != PositionedScope.Page => PositionedSum(sum, binding, scope),
+            ReportExpressionDefinition.Sum sum when !IsPositionedPageScope(scope) => PositionedSum(sum, binding, scope),
             ReportExpressionDefinition.ScaledNumber scaled when scope == PositionedScope.Detail => PositionedScale(scaled, binding),
             ReportExpressionDefinition.CharacterCount count when scope == PositionedScope.Detail => PositionedCharacterCount(count, binding),
             ReportExpressionDefinition.GroupKey when scope == PositionedScope.Group && binding.Dataset.Execution?.Group is { } group =>
                 $"First({FieldValue(binding, group.Field)}, {VbString(binding.GroupName!)})",
-            ReportExpressionDefinition.PageNumber page when scope == PositionedScope.Page => page.IncludeTotal
+            ReportExpressionDefinition.PageNumber page when IsPositionedPageScope(scope) => page.IncludeTotal
                 ? "\"Page \" & Globals!PageNumber & \" of \" & Globals!TotalPages" : "Globals!PageNumber",
             ReportExpressionDefinition.PrintDate date when binding.PrintDateName is { } parameter => date.AsText
                 ? $"Format(Parameters!{parameter}.Value, \"d\")" : $"Parameters!{parameter}.Value",
@@ -205,6 +208,26 @@ internal sealed partial class RdlWriter {
         };
         return new XElement(_ns + "Value", "=" + formula);
     }
+
+    private static bool IsPositionedPageScope(PositionedScope scope) =>
+        scope is PositionedScope.Page or PositionedScope.PageFirstRecord or PositionedScope.PageLastRecord;
+
+    private string PositionedPageField(PositionedBinding binding, string field, PositionedScope scope) {
+        if (!binding.PageRecordFields.TryGetValue(field, out string? textbox)) {
+            textbox = AnonymousName("PageRecordField");
+            binding.PageRecordFields.Add(field, textbox);
+        }
+        string aggregate = scope == PositionedScope.PageFirstRecord ? "First" : "Last";
+        return $"{aggregate}(ReportItems!{textbox}.Value)";
+    }
+
+    private XElement WritePageRecordSource(PositionedBinding binding, string field, string name) =>
+        new(_ns + "Textbox", new XAttribute("Name", name),
+            new XElement(_ns + "Paragraphs", WritePositionedParagraph(new[] {
+                new XElement(_ns + "TextRun", new XElement(_ns + "Value", "=" + FieldValue(binding, field)))
+            }, ReportTextAlignment.Left)), new XElement(_ns + "CanGrow", false),
+            new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", true)),
+            WriteRectangle(new ReportRectangle(0, 0, 1, 1), name));
 
     private string WriteNonNegativeIntegerField(ReportExpressionDefinition.NonNegativeIntegerField field,
         PositionedBinding binding, string location) {

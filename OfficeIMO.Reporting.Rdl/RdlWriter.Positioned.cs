@@ -4,10 +4,12 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
-    private enum PositionedScope { Report, Detail, Group, Page }
+    private enum PositionedScope { Report, Detail, Group, Page, PageFirstRecord, PageLastRecord }
 
     private sealed record PositionedBinding(ReportDataset Dataset, IReadOnlyDictionary<string, string> Fields,
-        IReadOnlyDictionary<string, string> Parameters, string? GroupName, string? PrintDateName);
+        IReadOnlyDictionary<string, string> Parameters, string? GroupName, string? PrintDateName) {
+        internal Dictionary<string, string> PageRecordFields { get; } = new(StringComparer.Ordinal);
+    }
 
     private XElement WritePositionedReport(ReportDefinition definition) {
         const string location = "Crystal report";
@@ -17,15 +19,6 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
                 "The Crystal report requires a single dataset and positioned section without cross-band drawings.");
         }
-        if (pageBands.HeaderRecordDataset is not null) {
-            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
-                "A Crystal header that depends on the first record on its page has no qualified RDL translation.");
-        }
-        if (pageBands.FooterRecordDataset is not null) {
-            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
-                "A Crystal footer that depends on the last record on its page has no qualified RDL translation.");
-        }
-
         var dataset = definition.Datasets[0];
         RegisterName(dataset.Name, "Dataset");
         string source = _names.Add(RdlLocalBinding.SourceName) ? RdlLocalBinding.SourceName : AnonymousName("DataSource");
@@ -47,11 +40,13 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_SORT", location,
                 "A Crystal record sort has no qualified translation for this cross-tab.");
         }
+        bool hasPageRecordBands = pageBands.HeaderRecordDataset is not null || pageBands.FooterRecordDataset is not null;
+        var reportSection = hasPageRecordBands ? WritePositionedSection(section, pageBands, binding, matrix) : null;
         var root = CreateRoot(definition);
         root.AddFirst(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)),
             new XElement(_ns + "DataSets", WritePositionedDataset(binding, source)));
         WritePositionedParameters(root, definition.Parameters, binding);
-        root.Add(new XElement(_ns + "ReportSections", WritePositionedSection(section, pageBands, binding, matrix)));
+        root.Add(new XElement(_ns + "ReportSections", reportSection ?? WritePositionedSection(section, pageBands, binding, matrix)));
         if (matrix is not null) {
             root.Add(new XElement(_ns + "ConsumeContainerWhitespace", true));
         }
@@ -71,6 +66,11 @@ internal sealed partial class RdlWriter {
                 "Supply well-formed Unicode text in group and cross-tab axis fields. Unpaired UTF-16 surrogates can prevent rendering.",
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
+        if (binding.PageRecordFields.Count != 0) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGE_RECORDS", OfficeDiagnosticSeverity.Warning,
+                "Page headers and footers take field values from the first or last detail record on each page produced by the RDL renderer. Changes in pagination or sort order can select different records. Renderers such as Excel may omit these values or show them only once.",
+                location, lossKind: OfficeConversionLossKind.Approximation));
+        }
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGINATION", OfficeDiagnosticSeverity.Information,
             "The RDL renderer uses its own text metrics and pagination. Text in fixed or overlapping boxes may wrap, clip, or collide differently.",
             location, lossKind: OfficeConversionLossKind.Approximation));
@@ -81,34 +81,73 @@ internal sealed partial class RdlWriter {
         ReportCrossTabItem? matrix) {
         const string location = "Crystal section";
         double width = section.Width - section.LeftMargin - section.RightMargin;
-        if (!(width > 0) || section.TopMargin + section.BottomMargin + pageBands.Footer.Sum(BandHeight) >= section.Height) {
-            throw new ReportException("RDL_EXPORT_SIZE", location, "The Crystal paper, margins and page footer leave no body area.");
-        }
         int headerCount = pageBands.FirstPageHeader.Count - pageBands.Header.Count;
         if (headerCount < 0 || !pageBands.FirstPageHeader.Skip(headerCount).SequenceEqual(pageBands.Header)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
                 "The Crystal first page and repeating header bands cannot be separated for RDL pagination.");
         }
 
+        bool firstPageRecord = pageBands.HeaderRecordDataset is not null;
+        bool lastPageRecord = pageBands.FooterRecordDataset is not null;
+        bool usePhysicalHeader = (firstPageRecord || lastPageRecord) && pageBands.Header.Count != 0;
+        double footerHeight = pageBands.Footer.Sum(BandHeight);
+        double physicalHeaderHeight = usePhysicalHeader ? pageBands.Header.Sum(BandHeight) : 0;
+        double bodyCapacity = section.Height - section.TopMargin - section.BottomMargin - footerHeight - physicalHeaderHeight;
+        if (!(width > 0) || !(bodyCapacity > 0)) {
+            throw new ReportException("RDL_EXPORT_SIZE", location, "The Crystal paper, margins and page bands leave no body area.");
+        }
+
+        XElement? physicalHeader = null;
+        XElement? recordFooter = null;
+        if (firstPageRecord || lastPageRecord) {
+            RequirePageRecordLayout(section, pageBands, binding, headerCount, width, bodyCapacity);
+            if (usePhysicalHeader) {
+                physicalHeader = WritePositionedPageBand("PageHeader", pageBands.Header, width, physicalHeaderHeight,
+                    binding, firstPageRecord ? PositionedScope.PageFirstRecord : PositionedScope.Page);
+            }
+            if (lastPageRecord) {
+                recordFooter = WritePositionedPageBand("PageFooter", pageBands.Footer, width, footerHeight,
+                    binding, PositionedScope.PageLastRecord);
+            }
+        }
+
         var prologue = WriteBandStack(pageBands.FirstPageHeader.Take(headerCount), width, binding, PositionedScope.Report);
         double headerHeight = pageBands.FirstPageHeader.Take(headerCount).Sum(BandHeight);
         var tablix = matrix is not null && pageBands.Header.Count == 0 && binding.GroupName is null
             ? WritePositionedMatrix(matrix, width, section.BodyHeight, headerHeight, binding)
-            : WritePositionedTablix(section.Items, pageBands.Header, width, headerHeight, binding);
+            : WritePositionedTablix(section.Items, usePhysicalHeader ? Array.Empty<ReportItem>() : pageBands.Header,
+                width, headerHeight, binding);
         var bodyItems = new XElement(_ns + "ReportItems", prologue, tablix.Element);
         var body = new XElement(_ns + "Body", bodyItems, Size("Height", headerHeight + tablix.Height, location));
         var page = new XElement(_ns + "Page", Size("PageWidth", section.Width, location, positive: true),
             Size("PageHeight", section.Height, location, positive: true), Size("LeftMargin", section.LeftMargin, location),
             Size("RightMargin", section.RightMargin, location), Size("TopMargin", section.TopMargin, location),
             Size("BottomMargin", section.BottomMargin, location));
-        if (pageBands.Footer.Count != 0) {
-            var items = WriteBandStack(pageBands.Footer, width, binding, PositionedScope.Page);
-            page.AddFirst(new XElement(_ns + "PageFooter", Size("Height", pageBands.Footer.Sum(BandHeight), location),
-                new XElement(_ns + "PrintOnFirstPage", true), new XElement(_ns + "PrintOnLastPage", true),
-                WriteOptionalReportItems(items)));
-        }
+        var physicalFooter = recordFooter ?? (pageBands.Footer.Count == 0 ? null
+            : WritePositionedPageBand("PageFooter", pageBands.Footer, width, footerHeight, binding, PositionedScope.Page));
+        page.AddFirst(physicalHeader, physicalFooter);
         return new XElement(_ns + "ReportSection", body, Size("Width", width, location, positive: true), page);
     }
+
+    private static void RequirePageRecordLayout(ReportSection section, ReportPageBands bands, PositionedBinding binding,
+        int titleBandCount, double width, double bodyCapacity) {
+        if ((bands.HeaderRecordDataset is not null && (bands.HeaderRecordDataset != binding.Dataset.Name || bands.Header.Count == 0)) ||
+            (bands.FooterRecordDataset is not null && (bands.FooterRecordDataset != binding.Dataset.Name || bands.Footer.Count == 0)) ||
+            bands.Header.Concat(bands.Footer).Any(item => item is not ReportPositionedBandItem { CanReserveHeight: true, HasSectionSuppression: false }) ||
+            titleBandCount != 0 || binding.GroupName is not null || section.Items.Count != 1 ||
+            section.Items[0] is not ReportPositionedBandItem detail || detail.DetailDataset != binding.Dataset.Name ||
+            detail.HasSectionSuppression || detail.SuppressesIfBlank || width < 1 ||
+            detail.Rectangle.Height < 1 || detail.Rectangle.Height > bodyCapacity) {
+            string scope = bands.HeaderRecordDataset is not null ? "first record" : "last record";
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal page bands",
+                $"A Crystal page band that depends on the {scope} requires fixed page bands and a single fixed detail band with room for a record on each populated page, without report-level bands or groups.");
+        }
+    }
+
+    private XElement WritePositionedPageBand(string name, IReadOnlyList<ReportItem> bands, double width, double height,
+        PositionedBinding binding, PositionedScope scope) =>
+        new(_ns + name, Size("Height", height, name, positive: true), new XElement(_ns + "PrintOnFirstPage", true),
+            new XElement(_ns + "PrintOnLastPage", true), WriteOptionalReportItems(WriteBandStack(bands, width, binding, scope)));
 
     private (XElement Element, double Height) WritePositionedTablix(IReadOnlyList<ReportItem> body,
         IReadOnlyList<ReportItem> pageHeaders, double width, double top, PositionedBinding binding) {
@@ -161,6 +200,9 @@ internal sealed partial class RdlWriter {
             double bandHeight = BandHeight(band);
             string bandName = AnonymousName("Band");
             var items = WriteBandItems(band, 0, width, binding, scope);
+            if (scope == PositionedScope.Detail && binding.PageRecordFields.Count != 0) {
+                foreach (var field in binding.PageRecordFields) items.Add(WritePageRecordSource(binding, field.Key, field.Value));
+            }
             var cell = new XElement(_ns + "Rectangle", new XAttribute("Name", bandName), new XElement(_ns + "KeepTogether", true),
                 WriteOptionalReportItems(items));
             rows.Add(new XElement(_ns + "TablixRow", Size("Height", bandHeight, bandName, positive: true),
