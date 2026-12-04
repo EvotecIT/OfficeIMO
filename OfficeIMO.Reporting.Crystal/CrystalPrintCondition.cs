@@ -3,8 +3,15 @@ namespace OfficeIMO.Reporting.Crystal;
 internal enum CrystalPrintProperty {
     FontColor = 1,
     BackgroundColor = 2,
-    NewPageBefore = 22
+    NewPageBefore = 22,
+    ObjectVisibility
 }
 
 /// <summary>Source text and wire identity for a formula attached to a print property.</summary>
-internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty Property, string Source);
+internal sealed record CrystalPrintCondition(string Name, CrystalPrintProperty Property, string Source,
+    (string Name, int Pool, int Index)[] References) {
+    internal CrystalDeclarativeFormula? Formula { get; init; }
+    internal bool IsEmpty { get; init; }
+    internal bool SuppressesZero { get; init; }
+    internal string? BindingError { get; init; }
+}

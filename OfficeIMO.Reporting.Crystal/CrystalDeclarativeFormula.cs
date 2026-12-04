@@ -38,14 +38,16 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
         private readonly string _name;
         private readonly CrystalFormulaTokens _tokens;
         private readonly Func<string, bool, Operand> _resolve;
+        private readonly bool _allowDateTimeBeforeDate;
         private readonly List<Token> _lookahead = new();
         private int _tokenIndex;
         private Token _current;
 
-        internal Parser(string name, string source, Func<string, bool, Operand> resolve) {
+        internal Parser(string name, string source, Func<string, bool, Operand> resolve, bool allowDateTimeBeforeDate = false) {
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name);
             _resolve = resolve;
+            _allowDateTimeBeforeDate = allowDateTimeBeforeDate;
             _current = TokenAt(0);
         }
 
@@ -259,7 +261,9 @@ internal sealed partial class CrystalDeclarativeFormula(string source, CrystalDe
             Require(operation is "=" or "<>" || (left.Type != CrystalSavedFieldType.String && operation is ("<" or "<=" or ">" or ">=")),
                 "The comparison operator is unsupported for this operand type.");
             var right = ReadValue(depth);
-            Require(left.Type == right.Type, "The comparison operands have different types.");
+            Require(left.Type == right.Type || (_allowDateTimeBeforeDate && operation == "<" &&
+                left.Type == CrystalSavedFieldType.DateTime && right.Type == CrystalSavedFieldType.Date),
+                "The comparison operands have different types.");
             return new Condition(left.RequiresDetailRows || right.RequiresDetailRows,
                 (scope, token) => EvaluateComparison(left, right, operation, scope, token), Math.Max(left.Depth, right.Depth),
                 left.PageUsage | right.PageUsage);

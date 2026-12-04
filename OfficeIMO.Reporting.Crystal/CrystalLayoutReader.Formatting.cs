@@ -4,11 +4,17 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalLayoutReader {
+    private readonly record struct ObjectVisibility(bool Suppressed, CrystalPrintCondition? Condition);
+
     private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, byte[]? expectedTail = null,
-        int conditionCount = 14) {
+        int conditionCount = 14) => ReadObjectFormat(records, out canGrow, out _, false, expectedTail, conditionCount);
+
+    private int ReadObjectFormat(CrystalRecordReader records, out bool canGrow, out ObjectVisibility visibility,
+        bool conditionalField, byte[]? expectedTail = null, int conditionCount = 14) {
         var wrapper = records.ReadRecord(0x00fd, Schema);
         var format = wrapper.ReadRecord(0x00fc, Schema);
-        Require(format.ReadUInt16() == 1, "Suppressed object");
+        int visible = format.ReadUInt16();
+        Require(visible == 1 || (conditionalField && visible == 0), "Suppressed object");
         int alignment = format.ReadNarrow();
         Require(alignment is >= 0 and <= 3 && format.ReadNarrow() == 6, "Object alignment");
         Require(format.ReadUInt16() == 1 && format.ReadUInt16() == 0, "Object sizing options");
@@ -18,7 +24,9 @@ internal sealed partial class CrystalLayoutReader {
         Require(ReadString(format).Length == 0 && ReadString(format).Length == 0
             && format.ReadUInt16() == 0 && ReadString(format).Length == 0, "Object hyperlink, rotation, or style");
         Require(expectedTail is null || format.Matches(expectedTail), "Extended object formatting");
-        ReadUnsetReferences(wrapper, conditionCount);
+        var condition = conditionalField ? ReadPrintProperty(wrapper, CrystalPrintProperty.ObjectVisibility) : null;
+        visibility = new ObjectVisibility(visible == 0, condition);
+        ReadUnsetReferences(wrapper, conditionalField ? conditionCount - 1 : conditionCount);
         Require(wrapper.Remaining == 0, "Extra conditional object properties");
         return alignment;
     }
@@ -49,14 +57,16 @@ internal sealed partial class CrystalLayoutReader {
             background == -1 ? null : ToRgb(background));
     }
 
-    private readonly record struct PrintFont(string Name, double Size, bool Bold, bool Underline, bool Italic, int Color);
+    private readonly record struct PrintFont(string Name, double Size, bool Bold, bool Underline, bool Italic, int Color,
+        CrystalPrintCondition? ColorCondition);
 
-    private PrintFont ReadFont(CrystalRecordReader records) {
+    private PrintFont ReadFont(CrystalRecordReader records, bool conditionalField = false) {
         var wrapper = records.ReadRecord(0x0101, Schema);
         var color = wrapper.ReadRecord(0x0100, Schema);
         int rgb = color.ReadInt32();
         Require(rgb <= 0xffffff && color.Remaining == 0, "Text color");
-        ReadUnsetReferences(wrapper, 6);
+        var condition = conditionalField ? ReadPrintProperty(wrapper, CrystalPrintProperty.FontColor) : null;
+        ReadUnsetReferences(wrapper, conditionalField ? 5 : 6);
         Require(wrapper.Remaining == 0, "Extra conditional font properties");
         var font = records.ReadRecord(0x0008, Schema);
         string name = ReadString(font);
@@ -70,7 +80,21 @@ internal sealed partial class CrystalLayoutReader {
         int size = font.ReadInt32();
         Require(weight is 400 or 700 && size > 0 && italic is 0 or 1 && font.Remaining == 0, "Font weight or size");
         records.ReadRecord(0x0102, Schema);
-        return new PrintFont(name, Points(size), weight == 700, underline == 1, italic == 1, ToRgb(rgb));
+        return new PrintFont(name, Points(size), weight == 700, underline == 1, italic == 1, ToRgb(rgb), condition);
+    }
+
+    private CrystalPrintCondition? ReadPrintProperty(CrystalRecordReader reader, CrystalPrintProperty property) {
+        var reference = ReadFieldReference(reader);
+        if (reference == (string.Empty, 0, 0xffff)) return null;
+        if (reference.Pool != 1 || !_printConditions.TryGetValue(reference.Index, out var condition)
+            || reference.Name != "@" + condition.Name || condition.Property != property) {
+            throw Unsupported("Unqualified conditional print property attachment.");
+        }
+        if (condition.IsEmpty) return null;
+        if (condition.Formula is null && !condition.SuppressesZero) {
+            throw Unsupported(condition.BindingError ?? "Unqualified conditional print property formula.");
+        }
+        return condition;
     }
 
     private static int ToRgb(int colorRef) => (colorRef & 0x00ff00) | ((colorRef & 0xff) << 16) | (colorRef >> 16);
@@ -127,23 +151,22 @@ internal sealed partial class CrystalLayoutReader {
         }
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
-        if (type == CrystalSavedFieldType.Date) {
+        if (type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime) {
             var format = date.ReadRecord(0x00f2, Schema);
-            Require(format.Matches([1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
-                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified Date style");
+            Require(format.Remaining == 37, "Unqualified date style width");
+            int style = format.ReadNarrow();
+            bool shortStyle = style == 1 && explicitFormat is null;
+            Require(shortStyle
+                ? format.Matches([1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
+                    0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
+                : style == 2 && type == CrystalSavedFieldType.DateTime && (explicitFormat == "d"
+                    ? format.Matches([1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+                        0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
+                    : format.Matches([1, 1, 1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+                        0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])), "Unqualified date style");
             ReadUnsetReferences(date, 15);
-            Require(date.Remaining == 0, "Additional Date options");
-            numberFormat = "d";
-        } else if (type == CrystalSavedFieldType.DateTime) {
-            var format = date.ReadRecord(0x00f2, Schema);
-            Require(explicitFormat == "d"
-                ? format.Matches([2, 1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
-                : format.Matches([2, 1, 1, 1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), "Unqualified date style");
-            ReadUnsetReferences(date, 15);
-            Require(!embeddedTotalFooter || date.Remaining == 0, "Additional embedded footer date options");
-            if (explicitFormat is null) numberFormat = "MM'/'dd'/'yyyy";
+            Require(!(embeddedTotalFooter || shortStyle) || date.Remaining == 0, "Additional date options");
+            if (explicitFormat is null) numberFormat = shortStyle ? "d" : "MM'/'dd'/'yyyy";
         }
         records.ReadRecord(0x00f7, Schema);
         var dateTime = records.ReadRecord(0x00f5, Schema);

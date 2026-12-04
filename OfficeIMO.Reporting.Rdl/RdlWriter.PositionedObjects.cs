@@ -42,6 +42,9 @@ internal sealed partial class RdlWriter {
         if (text.HasOpaqueConditionalAppearance) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", name, "The Crystal conditional text appearance has no qualified RDL translation.");
         }
+        if (text.HasTextConditions) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_TEXT_CONDITIONS", name, "The Crystal text property conditions have no qualified RDL translation.");
+        }
         if (text.Appearance.Shadow) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));

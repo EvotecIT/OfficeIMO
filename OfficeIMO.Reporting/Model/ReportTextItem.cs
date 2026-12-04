@@ -12,6 +12,7 @@ internal sealed class ReportTextItem : ReportItem {
     private readonly bool _isFieldHeading;
     private readonly ReportTextAppearance _appearance;
     private readonly Func<object?, ReportTextAppearance, ReportTextAppearance>? _applyAppearance;
+    private readonly ReportTextConditions? _conditions;
     private readonly bool _clipOverflow;
     private readonly bool _dependsOnPage;
     private readonly int _flowRunCount;
@@ -21,7 +22,8 @@ internal sealed class ReportTextItem : ReportItem {
         ReportTextAlignment alignment = ReportTextAlignment.Left, bool bold = false, string? numberFormat = null,
         ReportTextDecoration decoration = default, bool isFieldHeading = false, ReportTextAppearance appearance = default,
         Func<object?, ReportTextAppearance, ReportTextAppearance>? applyAppearance = null, bool clipOverflow = false,
-        string? name = null, int flowRunCount = 0, string? flowLabel = null, ReportCurrencyHighlights? currencyHighlights = null)
+        string? name = null, int flowRunCount = 0, string? flowLabel = null, ReportCurrencyHighlights? currencyHighlights = null,
+        ReportTextConditions? conditions = null)
         : base(rectangle) {
         _runs = runs.ToArray();
         _fontSize = fontSize;
@@ -32,6 +34,7 @@ internal sealed class ReportTextItem : ReportItem {
         _isFieldHeading = isFieldHeading;
         _appearance = appearance;
         _applyAppearance = applyAppearance;
+        _conditions = conditions;
         CurrencyHighlights = currencyHighlights;
         _clipOverflow = clipOverflow;
         _dependsOnPage = _runs.Any(run => run.DependsOnPage);
@@ -49,29 +52,41 @@ internal sealed class ReportTextItem : ReportItem {
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
+    internal bool HasTextConditions => _conditions is not null;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _decoration != default
-        || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || CurrencyHighlights is not null || _clipOverflow;
+        || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
+        || CurrencyHighlights is not null || _clipOverflow;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         scope.SpendWork(1);
+        if (_conditions is { SuppressIfZero: false } condition &&
+            (condition.Suppress?.Evaluate(scope, cancellationToken) as bool? ?? condition.SuppressedByDefault)) yield break;
+        int runCount = _dependsOnPage && scope.OmitPageFields ? _flowRunCount : _runs.Count;
+        bool checksZero = runCount > 0 && _conditions?.SuppressIfZero == true;
+        object? firstValue = null;
+        if (checksZero) {
+            scope.SpendWork(1);
+            firstValue = _runs[0].Evaluate(scope, cancellationToken);
+            if (IsZero(firstValue) ?? _conditions!.SuppressedByDefault) yield break;
+        }
         if (Rectangle.Height > availableBandHeight + 0.001) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Textbox", "A textbox exceeds the available band height.");
         }
-        int runCount = _dependsOnPage && scope.OmitPageFields ? _flowRunCount : _runs.Count;
-        scope.SpendWork(runCount);
+        scope.SpendWork(runCount - (checksZero ? 1 : 0));
         var pieces = new string[runCount];
         var alignment = _alignment == ReportTextAlignment.NumericRight ? ReportTextAlignment.Left : _alignment;
         var appearance = _appearance;
         object? scalarValue = null;
         for (int i = 0; i < runCount; i++) {
-            object? item = _runs[i].Evaluate(scope, cancellationToken);
+            object? item = i == 0 && checksZero ? firstValue : _runs[i].Evaluate(scope, cancellationToken);
             if (_runs.Count == 1) scalarValue = item;
             if (i == 0) {
                 if (_applyAppearance is not null) appearance = _applyAppearance(item, appearance);
                 if (CurrencyHighlights is not null) appearance = CurrencyHighlights.Apply(item, appearance);
+                if (_conditions?.TextColor?.Evaluate(scope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
             }
             string piece = item is IFormattable formatted && _numberFormat is not null
                 ? formatted.ToString(_numberFormat, scope.Culture)
@@ -109,4 +124,12 @@ internal sealed class ReportTextItem : ReportItem {
                 ScalarFormat = _runs.Count == 1 ? _numberFormat : null
             } });
     }
+
+    private static bool? IsZero(object? value) => value switch {
+        short number => number == 0,
+        int number => number == 0,
+        double number => number == 0,
+        decimal number => number == 0,
+        _ => null
+    };
 }

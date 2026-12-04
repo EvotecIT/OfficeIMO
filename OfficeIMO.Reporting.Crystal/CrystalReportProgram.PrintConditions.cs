@@ -1,0 +1,81 @@
+using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
+
+namespace OfficeIMO.Reporting.Crystal;
+
+internal sealed partial class CrystalReportProgram {
+    private void ReadPrintCondition(int ordinal, string name, string source, (string Name, int Pool, int Index)[] references,
+        CrystalRecordReader metadata, CrystalRecordReader body, CrystalRecordReader wrapper) {
+        int selector = body.ReadNarrow();
+        var property = (selector, name) switch {
+            (1, "Font_Color") => CrystalPrintProperty.FontColor,
+            (2, "Back_Color") => CrystalPrintProperty.BackgroundColor,
+            (22, "New_Page_Before") => CrystalPrintProperty.NewPageBefore,
+            (22, "Object_Visibility") => CrystalPrintProperty.ObjectVisibility,
+            _ => throw Unsupported($"Print condition '{name}'")
+        };
+        Require(wrapper.Matches([0, 0, 0, 0]) && body.Remaining == 18, "Print condition record shape");
+        byte[] attributes = body.ReadBytes(18);
+        bool IsAttributes(params int[] allowed) => attributes.Select((value, index) => value == (allowed.Contains(index) ? 1 : 0)).All(match => match);
+        var condition = new CrystalPrintCondition(name, property, source, references);
+        switch (property) {
+            case CrystalPrintProperty.NewPageBefore:
+                Require(references.Length == 0 && source.Length != 0
+                    && metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) && IsAttributes(5), "Conditional page-break attributes");
+                break;
+            case CrystalPrintProperty.BackgroundColor:
+                Require(references.Length == 0 && source.Length != 0
+                    && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]) && IsAttributes(), "Conditional background attributes");
+                break;
+            case CrystalPrintProperty.FontColor:
+                Require(source.Length != 0 && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8])
+                    && (references.Length == 0 ? IsAttributes() : IsAttributes(1)), "Conditional font attributes");
+                break;
+            case CrystalPrintProperty.ObjectVisibility:
+                Require(metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]) &&
+                    (references.Length == 0 ? IsAttributes() : IsAttributes() || IsAttributes(1) || IsAttributes(1, 3)
+                        || IsAttributes(1, 9) || IsAttributes(1, 9, 15) || IsAttributes(15)), "Conditional object visibility attributes");
+                break;
+        }
+        _printConditions.Add(ordinal, condition);
+    }
+
+    private void BindPrintConditions(CancellationToken token) {
+        foreach (int ordinal in _printConditions.Keys.ToArray()) {
+            token.ThrowIfCancellationRequested();
+            var condition = _printConditions[ordinal];
+            if (condition.Property is not (CrystalPrintProperty.ObjectVisibility or CrystalPrintProperty.FontColor)) continue;
+            try {
+                _printConditions[ordinal] = BindPrintCondition(condition);
+            } catch (ReportException ex) when (ex.Code == "CRYSTAL_DATA_UNSUPPORTED") {
+                string location = ex.Location == "Contents" ? condition.Name : ex.Location;
+                _printConditions[ordinal] = condition with { BindingError = $"{location}. {ex.Message}" };
+            }
+        }
+    }
+
+    private CrystalPrintCondition BindPrintCondition(CrystalPrintCondition condition) {
+        var tokens = new CrystalFormulaTokens(condition.Source, condition.Name);
+        var first = tokens.Read();
+        if (first.Kind == TokenKind.End && condition.References.Length == 0) return condition with { IsEmpty = true };
+        if (condition.Property == CrystalPrintProperty.ObjectVisibility && condition.References.Length == 0 && IsWord(first, "CurrentFieldValue")) {
+            Require(tokens.Read() is { Kind: TokenKind.Symbol, Text: "=" } && tokens.Read() is { Kind: TokenKind.Integer, Text: "0" }
+                && tokens.Read().Kind == TokenKind.End, "Current-field suppression expression");
+            return condition with { SuppressesZero = true };
+        }
+        var references = new Dictionary<string, (string Name, int Pool, int Index)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var reference in condition.References) {
+            Require(!references.ContainsKey(reference.Name), "Duplicate print condition dependency");
+            references.Add(reference.Name, reference);
+        }
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var formula = CrystalDeclarativeFormula.CompilePrint(condition, (symbol, counter) => {
+            bool declared = references.TryGetValue(symbol, out var reference);
+            Require(declared && !counter && reference.Pool is 0 or 1 or 5, "Undeclared or unqualified print condition dependency");
+            used.Add(symbol);
+            return DeclarativeOperand(reference, slot => _computedFields.TryGetValue(slot, out var field)
+                ? field : throw Unsupported("Unresolved print condition calculated field"));
+        });
+        Require(used.Count == references.Count, "Unused print condition dependency");
+        return condition with { Formula = formula };
+    }
+}

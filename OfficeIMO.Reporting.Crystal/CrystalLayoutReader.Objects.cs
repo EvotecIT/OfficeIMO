@@ -21,7 +21,7 @@ internal sealed partial class CrystalLayoutReader {
         var (width, height) = ReadObjectSize(geometry);
         var (left, top) = ReadObjectPosition(records);
         Require(width > 0 && height > 0, "Object geometry");
-        int alignmentCode = ReadObjectFormat(records, out bool canGrow);
+        int alignmentCode = ReadObjectFormat(records, out bool canGrow, out var visibility, conditionalField: tag == 0x009f);
         var alignment = TextAlignment(alignmentCode);
         var border = ReadTextBorder(records);
 
@@ -33,6 +33,7 @@ internal sealed partial class CrystalLayoutReader {
         int flowRunCount = 0;
         string? flowLabel = null;
         ReportCurrencyHighlights? highlights = null;
+        ReportTextConditions? conditions = null;
         if (tag == 0x00a5) {
             source.Skip(8);
             Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
@@ -71,7 +72,9 @@ internal sealed partial class CrystalLayoutReader {
                 "Conflicting field references or unsupported field overrides");
             var (expression, fieldType, explicitFormat) = ResolvePrintField(field, bandType);
             if (bandType == 0x0095) flowLabel = field.Name;
-            font = ReadFont(records);
+            font = ReadFont(records, conditionalField: true);
+            conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
+            Require(conditions?.SuppressIfZero != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
             numberFormat = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger);
             expressions.Add(requiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
             clipOverflow = field.Pool == 0 && fieldType == CrystalSavedFieldType.String
@@ -82,6 +85,7 @@ internal sealed partial class CrystalLayoutReader {
             }
             if (highlightCount != 0) {
                 Require(fieldType == CrystalSavedFieldType.Currency, "Highlights on a non-currency field");
+                Require(font.ColorCondition is null, "Combined conditional font and currency highlights");
                 highlights = ReadHighlights(records, highlightCount);
             }
             Require(records.ReadRecord(0x00a0, Schema).Remaining == 0, "Field object boundary");
@@ -91,7 +95,20 @@ internal sealed partial class CrystalLayoutReader {
             alignment, font.Bold, numberFormat, new ReportTextDecoration(font.Underline, border.Top, border.Bottom),
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name
-            }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights);
+            }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
+            conditions: conditions);
+    }
+
+    private static ReportTextConditions? BindTextConditions(ObjectVisibility visibility, CrystalPrintCondition? color,
+        CrystalSavedFieldType fieldType, ushort bandType) {
+        var suppress = visibility.Condition;
+        if (suppress is null && color is null && !visibility.Suppressed) return null;
+        bool suppressIfZero = suppress?.SuppressesZero == true;
+        Require(!suppressIfZero || fieldType is CrystalSavedFieldType.Currency or CrystalSavedFieldType.Number
+            or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32, "Current-field suppression on a non-numeric field");
+        Require(bandType == 0x0095 || (suppress?.Formula?.RequiresDetailRows != true && color?.Formula?.RequiresDetailRows != true),
+            "Detail-dependent formatting outside a detail band");
+        return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed, suppressIfZero);
     }
 
     private static ReportTextAlignment TextAlignment(int value) => value switch {

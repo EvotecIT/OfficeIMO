@@ -1,0 +1,110 @@
+using System.Data;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Html;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void AttachedCrystalConditionsOverrideVisibilityAndColorInFixedAndFlowOutput() {
+        byte[] fields = [.. Field("DueDate", CrystalSavedFieldType.DateTime), .. Field("DisplayDate", CrystalSavedFieldType.DateTime)];
+        byte[] color = PrintCondition("Font_Color", 1, "If {Items.DueDate} < {?Cutoff} Then crRed Else crGreen",
+            [Reference("Items.DueDate", 0, 2), Reference("?Cutoff", 5, 1)], 1);
+        byte[] formulas = [
+            .. PrintCondition("Object_Visibility", 22, "{Items.Label} = 'hide'", [Reference("Items.Label", 0, 1)], 1, 9),
+            .. color
+        ];
+        var limits = new OfficeLegacyImportLimits();
+        byte[] layout = ConditionalDetailLayout(7, 8);
+        byte[] source = [.. DeclarativeDefinition(extraFormulas: formulas, additionalParameter: DateParameter("Cutoff", 1),
+            extraFields: fields), .. layout];
+        var nativeFields = CrystalDatabaseField.ReadPushedFields(source, limits, default);
+        var compiled = CrystalReportProgram.Read(source, nativeFields, 16, limits, default);
+        var definition = CrystalLayoutReader.Read(layout, nativeFields, compiled, null!, 360, limits, default);
+        using var rows = new DataTable();
+        foreach (var field in compiled.Dataset.FieldTypes!) rows.Columns.Add(field.Key, field.Value);
+        var cutoff = new DateTime(2026, 12, 4);
+        rows.Rows.Add(1, "late", cutoff.AddDays(-1).AddHours(23), cutoff.AddDays(1));
+        rows.Rows.Add(2, "hide", cutoff.AddDays(-1), cutoff.AddDays(2));
+        rows.Rows.Add(3, "on cutoff", cutoff, cutoff.AddDays(3));
+        rows.Rows.Add(4, "no due date", DBNull.Value, cutoff.AddDays(4));
+        var options = new ReportRunOptions();
+        options.Data.Add("Records", rows);
+        options.Parameters.Set("LanguageCode", 11d);
+        options.Parameters.Set("Cutoff", cutoff);
+
+        var report = definition.Compile(ReportOutputs.Pdf | ReportOutputs.FlowHtml).Prepare(options).Run();
+        var texts = Assert.Single(report.Pages).Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(new[] { "12/5/2026", "12/7/2026", "12/8/2026" }, texts.Select(text => text.Value));
+        Assert.Equal(new int?[] { 0xff0000, 0x008000, 0x0000ff }, texts.Select(text => text.Appearance.TextRgb));
+        Assert.Equal(50d, texts[1].Rectangle.Top - texts[0].Rectangle.Top);
+        using var html = new MemoryStream();
+        report.SaveAsFlowHtml(html);
+        html.Position = 0;
+        var body = XDocument.Load(html).Root!.Element("body")!;
+        Assert.DoesNotContain("12/6/2026", body.Value);
+        foreach ((string text, string rgb) in new[] { ("12/5/2026", "#FF0000"), ("12/7/2026", "#008000"), ("12/8/2026", "#0000FF") }) {
+            Assert.Contains(body.Descendants(), element => !element.HasElements && element.Value == text
+                && ((string?)element.Attribute("style"))?.IndexOf("color:" + rgb, StringComparison.Ordinal) >= 0);
+        }
+
+        var invalid = Assert.Throws<ReportException>(() => CrystalLayoutReader.Read(ConditionalDetailLayout(8, 7),
+            nativeFields, compiled, null!, 360, limits, default));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", invalid.Code);
+        Assert.Contains("conditional print property attachment", invalid.Message);
+
+        byte[] mixedVisibility = PrintCondition("Object_Visibility", 22, "{Items.DueDate} = {?Cutoff}",
+            [Reference("Items.DueDate", 0, 2), Reference("?Cutoff", 5, 1)], 1);
+        byte[] invalidSource = [.. DeclarativeDefinition(extraFormulas: [.. mixedVisibility, .. color],
+            additionalParameter: DateParameter("Cutoff", 1), extraFields: fields), .. layout];
+        var invalidProgram = CrystalReportProgram.Read(invalidSource, nativeFields, 16, limits, default);
+        var mixedTypes = Assert.Throws<ReportException>(() => CrystalLayoutReader.Read(layout, nativeFields, invalidProgram, null!, 360, limits, default));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", mixedTypes.Code);
+        Assert.Contains("different types", mixedTypes.Message);
+    }
+
+    private static byte[] PrintCondition(string name, byte selector, string source, byte[][] references, params int[] setAttributes) {
+        var flags = new byte[18];
+        foreach (int index in setAttributes) flags[index] = 1;
+        byte[] type = selector == 22 ? [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2] : [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8];
+        return Record(0x0077, Record(0x0076, Record(0x0071, Name(name), type), Word(references.Length),
+            references.SelectMany(reference => reference).ToArray(), FormulaSource(source), [6, selector], flags), new byte[4]);
+    }
+
+    private static byte[] ConditionalDetailLayout(int suppressionSlot, int colorSlot) {
+        var unset = Reference(string.Empty, 0, 0xffff);
+        byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
+        byte[] SectionFormat() => Record(0x00ff,
+            Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
+                new byte[8], Name(string.Empty), new byte[7], Dword(0)), Unset(14));
+        byte[] Geometry() => Record(0x009e, Dword(5000), Dword(400), new byte[8], Name(string.Empty), Dword(-1),
+            Record(0x0151), Record(0x0165), Name(string.Empty));
+        byte[] field = [
+            .. Record(0x009f, Geometry(), Reference("Items.DisplayDate", 0, 3), new byte[6], Word(3), [0]),
+            .. Record(0x00be, Word(0), Word(0)),
+            .. Record(0x00fd, Record(0x00fc, Word(0), [1, 6], Word(1), new byte[4], Name(string.Empty), Name(string.Empty),
+                Word(0), Name(string.Empty)), Reference("@Object_Visibility", 1, suppressionSlot), Unset(13)),
+            .. Record(0x00ed, Record(0x00ec, new byte[14], Dword(-1),
+                [0, 0, 0, 20, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), Unset(11)),
+            .. Record(0x0101, Record(0x0100, Dword(255 << 16)), Reference("@Font_Color", 1, colorSlot), Unset(5)),
+            .. Record(0x0008, Name("Arial"), new byte[11], Word(400), Dword(200)),
+            .. Record(0x0102), .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
+            .. Record(0x00f9), .. Record(0x00f9), .. Record(0x00ef),
+            .. Record(0x00f3, Record(0x00f2, [1, 1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
+                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]), Unset(15)),
+            .. Record(0x00f7), .. Record(0x00f5, Record(0x00f4, [2, 0, 0, 0, 3, 32, 32, 0]), Unset(2)),
+            .. Record(0x00fb), .. Record(0x00eb), .. Record(0x00a0)
+        ];
+        return [
+            .. Record(0x0066, new byte[3], Dword(360), Dword(360), Dword(360), Dword(360)),
+            .. Record(0x018e, Dword(9000), Dword(12000), Unset(4), Word(1)),
+            .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
+            .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. SectionFormat(),
+            .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
+            .. field, .. Record(0x0096), .. Record(0x008b),
+            .. Record(0x008a, Dword(0), Word(0)), .. Record(0x009c), .. SectionFormat(), .. Record(0x008b), .. Record(0x0087)
+        ];
+    }
+}

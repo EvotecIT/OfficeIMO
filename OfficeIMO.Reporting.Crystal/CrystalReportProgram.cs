@@ -144,6 +144,7 @@ internal sealed partial class CrystalReportProgram {
         Require(_group is null ? _orderGuard is null && !_sums.Any(sum => sum.InGroup)
             : _orderGuard == (_group.Field, _groupOrderOrdinal), "Conditional group order or unresolved summary scope");
         BindDeclarativeFormulas(token);
+        BindPrintConditions(token);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
         var execution = new ReportRecordExecution(_include, _group, _sums, _selection);
@@ -203,7 +204,7 @@ internal sealed partial class CrystalReportProgram {
         string source = originalSource;
         int kind = formula.ReadNarrow();
         if (kind == 6) {
-            ReadPrintCondition(ordinal, name, source, references, metadata, formula, wrapper);
+            ReadPrintCondition(ordinal, name, source, dependencies, metadata, formula, wrapper);
             return;
         }
         source = source.Trim();
@@ -267,22 +268,6 @@ internal sealed partial class CrystalReportProgram {
         string value = literal.Substring(1, literal.Length - 2);
         _include = (row, scope, _) => row[field.Name] is string text && SelectionTextEquals(text, value, scope);
         _selection = new ReportRecordSelection.TextEquals(field.Name, value);
-    }
-
-    private void ReadPrintCondition(int ordinal, string name, string source, int references, CrystalRecordReader metadata,
-        CrystalRecordReader body, CrystalRecordReader wrapper) {
-        var property = (CrystalPrintProperty)body.ReadNarrow();
-        Require(references == 0 && source.Length != 0 && wrapper.Matches([0, 0, 0, 0]), "Print condition references");
-        Require(property switch {
-            CrystalPrintProperty.NewPageBefore => name == "New_Page_Before"
-                && metadata.Matches([8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2])
-                && body.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-            CrystalPrintProperty.FontColor or CrystalPrintProperty.BackgroundColor =>
-                name == (property == CrystalPrintProperty.FontColor ? "Font_Color" : "Back_Color")
-                && metadata.Matches([6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]) && body.Matches(new byte[18]),
-            _ => false
-        }, "Print condition attributes");
-        _printConditions.Add(ordinal, new CrystalPrintCondition(name, property, source));
     }
 
     private void ReadParameterizedSelection(string source, (string Name, int Pool, int Index) first,
