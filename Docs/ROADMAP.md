@@ -28,11 +28,11 @@ The [API design](officeimo.api-design.md) defines the shared lengths, colors, th
 ## Notebook formats
 
 - [ ] Measure browser latency and memory for large Jupyter notebooks on representative phones.
-- [ ] Extend [saved chart fidelity](../Sources/OfficeIMO.Notebook/SUPPORT.md) to mixed subplot axes and scenes, Vega-Lite layers and facets, Bokeh, and additional WebGL traces. Qualify camera rotation, additional map projections, and more standalone widget models with saved producer fixtures.
+- [ ] Extend [saved chart fidelity](../Sources/OfficeIMO.Jupyter/SUPPORT.md) to mixed subplot axes and scenes, Vega-Lite layers and facets, Bokeh, and additional WebGL traces. Qualify camera rotation, additional map projections, and more standalone widget models with saved producer fixtures.
 - [ ] Extend offline publishing notebook imports to caller-supplied static resources and separately qualify native publisher directives, cached results, and richer saved layouts.
 - [ ] Repeat Kaggle and Databricks qualification against exports collected directly from current hosted runtimes. The pinned public producer corpus covers saved results.
 
-The [Jupyter support matrix](../Sources/OfficeIMO.Notebook/SUPPORT.md) and [notebook import guide](../Sources/OfficeIMO.Notebook.Import/README.md) describe the current format contracts.
+The [Jupyter support matrix](../Sources/OfficeIMO.Jupyter/SUPPORT.md) and [notebook import guide](../Sources/OfficeIMO.Jupyter.Import/README.md) describe the current format contracts.
 
 ## VBA host integration
 

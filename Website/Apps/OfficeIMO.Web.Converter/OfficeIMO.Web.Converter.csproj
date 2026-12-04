@@ -38,7 +38,7 @@
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Excel.Pdf\OfficeIMO.Excel.Pdf.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.PowerPoint.Pdf\OfficeIMO.PowerPoint.Pdf.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Publisher.Pdf\OfficeIMO.Publisher.Pdf.csproj" />
-    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Notebook.Pdf\OfficeIMO.Notebook.Pdf.csproj" />
+    <ProjectReference Include="..\..\..\Sources\OfficeIMO.Jupyter.Pdf\OfficeIMO.Jupyter.Pdf.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Markdown.Html\OfficeIMO.Markdown.Html.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.MarkdownRenderer\OfficeIMO.MarkdownRenderer.csproj" />
     <ProjectReference Include="..\..\..\Sources\OfficeIMO.Word.Markdown\OfficeIMO.Word.Markdown.csproj" />
@@ -108,9 +108,9 @@
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Excel.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.PowerPoint.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Publisher.Pdf.wasm" />
-    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Notebook.wasm" />
-    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Notebook.Markdown.wasm" />
-    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Notebook.Pdf.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Jupyter.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Jupyter.Markdown.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Jupyter.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Markdown.Pdf.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Web.Fonts.Notebook.wasm" />
     <BlazorWebAssemblyLazyLoad Include="OfficeIMO.Html.Pdf.wasm" />

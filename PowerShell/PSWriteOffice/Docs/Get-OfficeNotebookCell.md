@@ -11,7 +11,7 @@ Streams notebook cells in document order, optionally by position or cell kind.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Get-OfficeNotebookCell -Document <NotebookDocument> [-Index <Int32>] [-Kind <NotebookCellKind>] [<CommonParameters>]
+Get-OfficeNotebookCell -Document <JupyterDocument> [-Index <Int32>] [-Kind <JupyterCellKind>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ $notebook | Get-OfficeNotebookCell -Kind Code | Get-OfficeNotebookOutput
 Live notebook containing the cells.
 
 ```yaml
-Type: NotebookDocument
+Type: JupyterDocument
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -63,7 +63,7 @@ Accept wildcard characters: False
 Optional cell-kind filter.
 
 ```yaml
-Type: NotebookCellKind
+Type: JupyterCellKind
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values: Unknown, Markdown, Code, Raw
@@ -80,11 +80,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookCell`
+- `OfficeIMO.Jupyter.JupyterCell`
 
 ## RELATED LINKS
 

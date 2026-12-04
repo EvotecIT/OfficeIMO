@@ -6,20 +6,20 @@
       "alias": null,
       "status": "new",
       "synopsis": "Appends a Markdown, code, or raw cell to a live notebook.",
-      "outputType": "OfficeIMO.Notebook.NotebookCell",
+      "outputType": "OfficeIMO.Jupyter.JupyterCell",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
           "parameters": [
             {
               "name": "Document",
-              "type": "OfficeIMO.Notebook.NotebookDocument",
+              "type": "OfficeIMO.Jupyter.JupyterDocument",
               "mandatory": true,
               "pipeline": "byValue"
             },
             {
               "name": "Kind",
-              "type": "OfficeIMO.Notebook.NotebookCellKind",
+              "type": "OfficeIMO.Jupyter.JupyterCellKind",
               "mandatory": true,
               "position": 0
             },
@@ -60,7 +60,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Attaches saved output or supplied console text to a code cell.",
-      "outputType": "OfficeIMO.Notebook.NotebookCell",
+      "outputType": "OfficeIMO.Jupyter.JupyterCell",
       "parameterSets": [
         {
           "name": "Stream",
@@ -68,7 +68,7 @@
           "parameters": [
             {
               "name": "Cell",
-              "type": "OfficeIMO.Notebook.NotebookCell",
+              "type": "OfficeIMO.Jupyter.JupyterCell",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -94,13 +94,13 @@
           "parameters": [
             {
               "name": "Cell",
-              "type": "OfficeIMO.Notebook.NotebookCell",
+              "type": "OfficeIMO.Jupyter.JupyterCell",
               "mandatory": true,
               "pipeline": "byValue"
             },
             {
               "name": "Output",
-              "type": "OfficeIMO.Notebook.NotebookOutput",
+              "type": "OfficeIMO.Jupyter.JupyterOutput",
               "mandatory": true
             },
             {
@@ -129,7 +129,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Clears saved results from a code cell, optionally including its execution count.",
-      "outputType": "OfficeIMO.Notebook.NotebookCell",
+      "outputType": "OfficeIMO.Jupyter.JupyterCell",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -137,7 +137,7 @@
           "parameters": [
             {
               "name": "Cell",
-              "type": "OfficeIMO.Notebook.NotebookCell",
+              "type": "OfficeIMO.Jupyter.JupyterCell",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -179,7 +179,7 @@
           "parameters": [
             {
               "name": "Document",
-              "type": "OfficeIMO.Notebook.NotebookDocument",
+              "type": "OfficeIMO.Jupyter.JupyterDocument",
               "mandatory": true,
               "pipeline": "byValue"
             }
@@ -213,7 +213,7 @@
           "parameters": [
             {
               "name": "Document",
-              "type": "OfficeIMO.Notebook.NotebookDocument",
+              "type": "OfficeIMO.Jupyter.JupyterDocument",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -280,7 +280,7 @@
           "parameters": [
             {
               "name": "Output",
-              "type": "OfficeIMO.Notebook.NotebookOutput",
+              "type": "OfficeIMO.Jupyter.JupyterOutput",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -316,14 +316,14 @@
       "alias": null,
       "status": "new",
       "synopsis": "Streams notebook cells in document order, optionally by position or cell kind.",
-      "outputType": "OfficeIMO.Notebook.NotebookCell",
+      "outputType": "OfficeIMO.Jupyter.JupyterCell",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
           "parameters": [
             {
               "name": "Document",
-              "type": "OfficeIMO.Notebook.NotebookDocument",
+              "type": "OfficeIMO.Jupyter.JupyterDocument",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -334,7 +334,7 @@
             },
             {
               "name": "Kind",
-              "type": "OfficeIMO.Notebook.NotebookCellKind",
+              "type": "OfficeIMO.Jupyter.JupyterCellKind",
               "mandatory": false
             }
           ]
@@ -358,14 +358,14 @@
       "alias": null,
       "status": "new",
       "synopsis": "Returns saved notebook outputs in cell order without running any code.",
-      "outputType": "OfficeIMO.Notebook.NotebookOutput",
+      "outputType": "OfficeIMO.Jupyter.JupyterOutput",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
           "parameters": [
             {
               "name": "Cell",
-              "type": "OfficeIMO.Notebook.NotebookCell",
+              "type": "OfficeIMO.Jupyter.JupyterCell",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -395,7 +395,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Runs selected PowerShell notebook cells in one persistent session and records their outputs.",
-      "outputType": "OfficeIMO.Notebook.PowerShell.NotebookExecutionReport",
+      "outputType": "OfficeIMO.Jupyter.PowerShell.JupyterExecutionReport",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -431,7 +431,7 @@
             },
             {
               "name": "Isolation",
-              "type": "PowerShellNotebookIsolation",
+              "type": "PowerShellJupyterIsolation",
               "mandatory": false
             },
             {
@@ -501,7 +501,7 @@
             },
             {
               "name": "Isolation",
-              "type": "PowerShellNotebookIsolation",
+              "type": "PowerShellJupyterIsolation",
               "mandatory": false
             },
             {
@@ -541,7 +541,7 @@
           "parameters": [
             {
               "name": "Document",
-              "type": "OfficeIMO.Notebook.NotebookDocument",
+              "type": "OfficeIMO.Jupyter.JupyterDocument",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -567,7 +567,7 @@
             },
             {
               "name": "Isolation",
-              "type": "PowerShellNotebookIsolation",
+              "type": "PowerShellJupyterIsolation",
               "mandatory": false
             },
             {
@@ -621,14 +621,14 @@
       "alias": null,
       "status": "new",
       "synopsis": "Moves a cell within a live notebook while keeping its identity and saved content.",
-      "outputType": "OfficeIMO.Notebook.NotebookDocument",
+      "outputType": "OfficeIMO.Jupyter.JupyterDocument",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
           "parameters": [
             {
               "name": "Document",
-              "type": "OfficeIMO.Notebook.NotebookDocument",
+              "type": "OfficeIMO.Jupyter.JupyterDocument",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -670,7 +670,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Creates a live Jupyter notebook that can be populated and saved without running cells.",
-      "outputType": "OfficeIMO.Notebook.NotebookDocument",
+      "outputType": "OfficeIMO.Jupyter.JupyterDocument",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
@@ -702,7 +702,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Opens a Jupyter notebook or imports a saved notebook source into the editable model.",
-      "outputType": "OfficeIMO.Notebook.NotebookDocument",
+      "outputType": "OfficeIMO.Jupyter.JupyterDocument",
       "parameterSets": [
         {
           "name": "Path",
@@ -717,7 +717,7 @@
             },
             {
               "name": "Format",
-              "type": "OfficeIMO.Notebook.Import.NotebookImportFormat",
+              "type": "OfficeIMO.Jupyter.Import.JupyterImportFormat",
               "mandatory": false
             },
             {
@@ -737,7 +737,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "OfficeIMO.Notebook.NotebookLoadOptions",
+              "type": "OfficeIMO.Jupyter.JupyterLoadOptions",
               "mandatory": false
             },
             {
@@ -762,7 +762,7 @@
             },
             {
               "name": "Format",
-              "type": "OfficeIMO.Notebook.Import.NotebookImportFormat",
+              "type": "OfficeIMO.Jupyter.Import.JupyterImportFormat",
               "mandatory": false
             },
             {
@@ -782,7 +782,7 @@
             },
             {
               "name": "LoadOptions",
-              "type": "OfficeIMO.Notebook.NotebookLoadOptions",
+              "type": "OfficeIMO.Jupyter.JupyterLoadOptions",
               "mandatory": false
             },
             {
@@ -811,7 +811,7 @@
       "alias": null,
       "status": "new",
       "synopsis": "Removes a cell from a live notebook.",
-      "outputType": "OfficeIMO.Notebook.NotebookDocument",
+      "outputType": "OfficeIMO.Jupyter.JupyterDocument",
       "shouldProcess": true,
       "parameterSets": [
         {
@@ -819,7 +819,7 @@
           "parameters": [
             {
               "name": "Document",
-              "type": "OfficeIMO.Notebook.NotebookDocument",
+              "type": "OfficeIMO.Jupyter.JupyterDocument",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -863,7 +863,7 @@
           "parameters": [
             {
               "name": "Document",
-              "type": "OfficeIMO.Notebook.NotebookDocument",
+              "type": "OfficeIMO.Jupyter.JupyterDocument",
               "mandatory": true,
               "pipeline": "byValue"
             },
@@ -914,14 +914,14 @@
       "alias": null,
       "status": "new",
       "synopsis": "Updates cell text or a saved code-cell execution count without running code.",
-      "outputType": "OfficeIMO.Notebook.NotebookCell",
+      "outputType": "OfficeIMO.Jupyter.JupyterCell",
       "parameterSets": [
         {
           "name": "__AllParameterSets",
           "parameters": [
             {
               "name": "Cell",
-              "type": "OfficeIMO.Notebook.NotebookCell",
+              "type": "OfficeIMO.Jupyter.JupyterCell",
               "mandatory": true,
               "pipeline": "byValue"
             },

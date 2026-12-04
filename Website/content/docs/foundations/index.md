@@ -72,7 +72,7 @@ document.Save();
 
 The same calls exist for worksheets (`sheet.AddQrCode("B2", payload)`), slides (`slide.AddQrCode(payload, box)`) and PDF content (`content.AddQrCode(payload)`). `AddBarcode` takes any CodeGlyphX `SymbolFormat`, including Code 128, GS1-128, EAN, UPC-A, Data Matrix, PDF417 and Aztec. An optional callback sets the size, quiet zone, colors, QR error correction, the text under linear barcodes and the alternative text, which defaults to the symbology and the payload.
 
-Word, Excel and PowerPoint receive an SVG picture with a PNG fallback, as Office writes it, and PDF receives vector paths. When OfficeIMO converts a Word, Excel or PowerPoint file to PDF, the code is placed as a print-resolution image with the same module geometry. See the [OfficeIMO.Drawing.CodeGlyphX README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Drawing.CodeGlyphX/README.md) for the defaults.
+Word, Excel and PowerPoint receive an SVG picture with a PNG fallback, as Office writes it, and PDF receives vector paths. When OfficeIMO converts a Word, Excel or PowerPoint file to PDF, the code is placed as a print-resolution image with the same module geometry. See the [OfficeIMO.CodeGlyphX README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md) for the defaults.
 
 In PowerShell, `WordBarcode`, `ExcelBarcode`, `PowerPointBarcode` and `PdfBarcode` take the same options as parameters:
 

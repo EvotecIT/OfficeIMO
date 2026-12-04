@@ -11,7 +11,7 @@ Moves a cell within a live notebook while keeping its identity and saved content
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Move-OfficeNotebookCell [-Index] <int> [-DestinationIndex] <int> -Document <NotebookDocument> [-PassThru] [<CommonParameters>]
+Move-OfficeNotebookCell [-Index] <int> [-DestinationIndex] <int> -Document <JupyterDocument> [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -47,7 +47,7 @@ Accept wildcard characters: False
 Live notebook containing the cell.
 
 ```yaml
-Type: NotebookDocument
+Type: JupyterDocument
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -96,11 +96,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## RELATED LINKS
 

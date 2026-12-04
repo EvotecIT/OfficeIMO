@@ -39,8 +39,8 @@
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Archives\OfficeIMO.Archives.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Project\OfficeIMO.Project.csproj" />
-    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Notebook.Excel\OfficeIMO.Notebook.Excel.csproj" />
-    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Notebook.PowerShell\OfficeIMO.Notebook.PowerShell.csproj" />
+    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Jupyter.Excel\OfficeIMO.Jupyter.Excel.csproj" />
+    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Jupyter.PowerShell\OfficeIMO.Jupyter.PowerShell.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Access\OfficeIMO.Access.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Epub\OfficeIMO.Epub.csproj" />
 

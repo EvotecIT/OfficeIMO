@@ -141,8 +141,9 @@
     <Reference Include="System.Net.Http" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="OfficeIMO.Notebook" />
-    <InternalsVisibleTo Include="OfficeIMO.Notebook.Import" />
-    <InternalsVisibleTo Include="OfficeIMO.Notebook.Markdown" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter.Html" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter.Import" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter.Markdown" />
   </ItemGroup>
 </Project>

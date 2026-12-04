@@ -1,5 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
 
@@ -8,15 +8,15 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// $cell | Add-OfficeNotebookOutput -Stream stdout -Text 'Lab result'
 /// </code></example>
 [Cmdlet(VerbsCommon.Add, "OfficeNotebookOutput", DefaultParameterSetName = "Stream")]
-[OutputType(typeof(NotebookCell))]
+[OutputType(typeof(JupyterCell))]
 public sealed class AddOfficeNotebookOutputCommand : PSCmdlet {
     /// <summary>Code cell to extend.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public NotebookCell Cell { get; set; } = null!;
+    public JupyterCell Cell { get; set; } = null!;
 
     /// <summary>Existing saved output to copy to the cell.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Saved"), ValidateNotNull]
-    public NotebookOutput Output { get; set; } = null!;
+    public JupyterOutput Output { get; set; } = null!;
 
     /// <summary>Console stream associated with the supplied text.</summary>
     [Parameter(ParameterSetName = "Stream"), ValidateSet("stdout", "stderr")]
@@ -32,7 +32,7 @@ public sealed class AddOfficeNotebookOutputCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var output = ParameterSetName == "Saved" ? Output : NotebookOutput.CreateStream(Stream.ToLowerInvariant(), Text);
+        var output = ParameterSetName == "Saved" ? Output : JupyterOutput.CreateStream(Stream.ToLowerInvariant(), Text);
         Cell.AddOutput(output);
         if (PassThru) WriteObject(Cell);
     }

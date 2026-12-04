@@ -60,7 +60,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Excel.Benchmarks" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Csv" />
     <InternalsVisibleTo Include="OfficeIMO.Excel.Csv" />
-    <InternalsVisibleTo Include="OfficeIMO.Notebook.Excel" />
+    <InternalsVisibleTo Include="OfficeIMO.Jupyter.Excel" />
     <InternalsVisibleTo Include="PSWriteOffice" />
   </ItemGroup>
 

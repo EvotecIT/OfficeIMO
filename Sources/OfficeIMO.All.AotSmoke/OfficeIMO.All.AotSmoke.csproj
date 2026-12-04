@@ -37,7 +37,7 @@
     <ProjectReference Include="..\OfficeIMO.DjVu\OfficeIMO.DjVu.csproj" />
     <ProjectReference Include="..\OfficeIMO.DjVu.Pdf\OfficeIMO.DjVu.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.DocBook\OfficeIMO.DocBook.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Drawing.CodeGlyphX\OfficeIMO.Drawing.CodeGlyphX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.CodeGlyphX\OfficeIMO.CodeGlyphX.csproj" />
     <ProjectReference Include="..\OfficeIMO.Word.CodeGlyphX\OfficeIMO.Word.CodeGlyphX.csproj" />
     <ProjectReference Include="..\OfficeIMO.Excel.CodeGlyphX\OfficeIMO.Excel.CodeGlyphX.csproj" />
     <ProjectReference Include="..\OfficeIMO.PowerPoint.CodeGlyphX\OfficeIMO.PowerPoint.CodeGlyphX.csproj" />
@@ -121,7 +121,7 @@
     <ProjectReference Include="..\OfficeIMO.Reader.Json\OfficeIMO.Reader.Json.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.Latex\OfficeIMO.Reader.Latex.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.Markdown\OfficeIMO.Reader.Markdown.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Reader.Notebook\OfficeIMO.Reader.Notebook.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Reader.Jupyter\OfficeIMO.Reader.Jupyter.csproj" />
     <ProjectReference Include="..\OfficeIMO.Reader.Ocr\OfficeIMO.Reader.Ocr.csproj" />
     <ProjectReference Include="..\OfficeIMO.Ocr.Process\OfficeIMO.Ocr.Process.csproj" />
     <ProjectReference Include="..\OfficeIMO.Ocr.Tesseract\OfficeIMO.Ocr.Tesseract.csproj" />
@@ -185,7 +185,7 @@
     <TrimmerRootAssembly Include="OfficeIMO.DjVu" />
     <TrimmerRootAssembly Include="OfficeIMO.DjVu.Pdf" />
     <TrimmerRootAssembly Include="OfficeIMO.DocBook" />
-    <TrimmerRootAssembly Include="OfficeIMO.Drawing.CodeGlyphX" />
+    <TrimmerRootAssembly Include="OfficeIMO.CodeGlyphX" />
     <TrimmerRootAssembly Include="OfficeIMO.Word.CodeGlyphX" />
     <TrimmerRootAssembly Include="OfficeIMO.Excel.CodeGlyphX" />
     <TrimmerRootAssembly Include="OfficeIMO.PowerPoint.CodeGlyphX" />
@@ -268,7 +268,7 @@
     <TrimmerRootAssembly Include="OfficeIMO.Reader.Json" />
     <TrimmerRootAssembly Include="OfficeIMO.Reader.Latex" />
     <TrimmerRootAssembly Include="OfficeIMO.Reader.Markdown" />
-    <TrimmerRootAssembly Include="OfficeIMO.Reader.Notebook" />
+    <TrimmerRootAssembly Include="OfficeIMO.Reader.Jupyter" />
     <TrimmerRootAssembly Include="OfficeIMO.Reader.Ocr" />
     <TrimmerRootAssembly Include="OfficeIMO.Ocr.Process" />
     <TrimmerRootAssembly Include="OfficeIMO.Ocr.Tesseract" />

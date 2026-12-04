@@ -76298,21 +76298,21 @@
       ]
     },
     {
-      "uid": "F:OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.DefaultMaxInputBytes",
-      "name": "OfficeDocumentReaderBuilderNotebookExtensions.DefaultMaxInputBytes",
+      "uid": "F:OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.DefaultMaxInputBytes",
+      "name": "OfficeDocumentReaderBuilderJupyterExtensions.DefaultMaxInputBytes",
       "href": "/api/reader-notebook/officeimo-reader-notebook-officedocumentreaderbuildernotebookextensions/#field-defaultmaxinputbytes",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.DefaultMaxInputBytes",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.DefaultMaxInputBytes"
+        "global::OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.DefaultMaxInputBytes",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.DefaultMaxInputBytes"
       ]
     },
     {
-      "uid": "F:OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.HandlerId",
-      "name": "OfficeDocumentReaderBuilderNotebookExtensions.HandlerId",
+      "uid": "F:OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.HandlerId",
+      "name": "OfficeDocumentReaderBuilderJupyterExtensions.HandlerId",
       "href": "/api/reader-notebook/officeimo-reader-notebook-officedocumentreaderbuildernotebookextensions/#field-handlerid",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.HandlerId",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.HandlerId"
+        "global::OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.HandlerId",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.HandlerId"
       ]
     },
     {
@@ -130920,100 +130920,100 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.Equals(System.Object)",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.Equals(System.Object)",
       "name": "CodeGlyphDrawingExtensions.Equals",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-equals-object",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.Equals",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.Equals",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.Equals(System.Object)"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.Equals",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.Equals",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.Equals(System.Object)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.GetHashCode",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.GetHashCode",
       "name": "CodeGlyphDrawingExtensions.GetHashCode",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-gethashcode",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.GetHashCode",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.GetHashCode"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.GetHashCode",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.GetHashCode"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.GetType",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.GetType",
       "name": "CodeGlyphDrawingExtensions.GetType",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-gettype",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.GetType",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.GetType"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.GetType",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.GetType"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.Barcode1D,CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions)",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.Barcode1D,CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions)",
       "name": "CodeGlyphDrawingExtensions.ToOfficeDrawing",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-toofficedrawing-codeglyphx-barcode1d-codeglyphx-rendering-svg-barcodesvgrenderoptions",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.Barcode1D,CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions)"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.Barcode1D,CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.Barcode1D,System.Int32,CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions)",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.Barcode1D,System.Int32,CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions)",
       "name": "CodeGlyphDrawingExtensions.ToOfficeDrawing",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-toofficedrawing-codeglyphx-barcode1d-int32-codeglyphx-rendering-svg-barcodesvgrenderoptions",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.Barcode1D,System.Int32,CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions)"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.Barcode1D,System.Int32,CodeGlyphX.Rendering.Svg.BarcodeSvgRenderOptions)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.BitMatrix,CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions)",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.BitMatrix,CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions)",
       "name": "CodeGlyphDrawingExtensions.ToOfficeDrawing",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-toofficedrawing-codeglyphx-bitmatrix-codeglyphx-rendering-svg-matrixsvgrenderoptions",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.BitMatrix,CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions)"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.BitMatrix,CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.BitMatrix,System.Int32,CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions)",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.BitMatrix,System.Int32,CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions)",
       "name": "CodeGlyphDrawingExtensions.ToOfficeDrawing",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-toofficedrawing-codeglyphx-bitmatrix-int32-codeglyphx-rendering-svg-matrixsvgrenderoptions",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.BitMatrix,System.Int32,CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions)"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.BitMatrix,System.Int32,CodeGlyphX.Rendering.Svg.MatrixSvgRenderOptions)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.QrCode,CodeGlyphX.Rendering.Svg.QrSvgRenderOptions)",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.QrCode,CodeGlyphX.Rendering.Svg.QrSvgRenderOptions)",
       "name": "CodeGlyphDrawingExtensions.ToOfficeDrawing",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-toofficedrawing-codeglyphx-qrcode-codeglyphx-rendering-svg-qrsvgrenderoptions",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.QrCode,CodeGlyphX.Rendering.Svg.QrSvgRenderOptions)"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.QrCode,CodeGlyphX.Rendering.Svg.QrSvgRenderOptions)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.QrCode,System.Int32,CodeGlyphX.Rendering.Svg.QrSvgRenderOptions)",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.QrCode,System.Int32,CodeGlyphX.Rendering.Svg.QrSvgRenderOptions)",
       "name": "CodeGlyphDrawingExtensions.ToOfficeDrawing",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-toofficedrawing-codeglyphx-qrcode-int32-codeglyphx-rendering-svg-qrsvgrenderoptions",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.QrCode,System.Int32,CodeGlyphX.Rendering.Svg.QrSvgRenderOptions)"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToOfficeDrawing(CodeGlyphX.QrCode,System.Int32,CodeGlyphX.Rendering.Svg.QrSvgRenderOptions)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToString",
+      "uid": "M:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToString",
       "name": "CodeGlyphDrawingExtensions.ToString",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/#method-tostring",
       "aliases": [
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToString",
-        "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions.ToString"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToString",
+        "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions.ToString"
       ]
     },
     {
@@ -440067,96 +440067,96 @@
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.AddNotebookHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Reader.Notebook.ReaderNotebookOptions,System.Boolean)",
-      "name": "OfficeDocumentReaderBuilderNotebookExtensions.AddNotebookHandler",
+      "uid": "M:OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.AddJupyterHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Reader.Jupyter.ReaderJupyterOptions,System.Boolean)",
+      "name": "OfficeDocumentReaderBuilderJupyterExtensions.AddJupyterHandler",
       "href": "/api/reader-notebook/officeimo-reader-notebook-officedocumentreaderbuildernotebookextensions/#method-addnotebookhandler-officeimo-reader-officedocumentreaderbuilder-officeimo-reader-notebook-readernotebookoptions-boolean",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.AddNotebookHandler",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.AddNotebookHandler",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.AddNotebookHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Reader.Notebook.ReaderNotebookOptions,System.Boolean)"
+        "global::OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.AddJupyterHandler",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.AddJupyterHandler",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.AddJupyterHandler(OfficeIMO.Reader.OfficeDocumentReaderBuilder,OfficeIMO.Reader.Jupyter.ReaderJupyterOptions,System.Boolean)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.Equals(System.Object)",
-      "name": "OfficeDocumentReaderBuilderNotebookExtensions.Equals",
+      "uid": "M:OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.Equals(System.Object)",
+      "name": "OfficeDocumentReaderBuilderJupyterExtensions.Equals",
       "href": "/api/reader-notebook/officeimo-reader-notebook-officedocumentreaderbuildernotebookextensions/#method-equals-object",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.Equals",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.Equals",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.Equals(System.Object)"
+        "global::OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.Equals",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.Equals",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.Equals(System.Object)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.GetHashCode",
-      "name": "OfficeDocumentReaderBuilderNotebookExtensions.GetHashCode",
+      "uid": "M:OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.GetHashCode",
+      "name": "OfficeDocumentReaderBuilderJupyterExtensions.GetHashCode",
       "href": "/api/reader-notebook/officeimo-reader-notebook-officedocumentreaderbuildernotebookextensions/#method-gethashcode",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.GetHashCode",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.GetHashCode"
+        "global::OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.GetHashCode",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.GetHashCode"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.GetType",
-      "name": "OfficeDocumentReaderBuilderNotebookExtensions.GetType",
+      "uid": "M:OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.GetType",
+      "name": "OfficeDocumentReaderBuilderJupyterExtensions.GetType",
       "href": "/api/reader-notebook/officeimo-reader-notebook-officedocumentreaderbuildernotebookextensions/#method-gettype",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.GetType",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.GetType"
+        "global::OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.GetType",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.GetType"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.ToString",
-      "name": "OfficeDocumentReaderBuilderNotebookExtensions.ToString",
+      "uid": "M:OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.ToString",
+      "name": "OfficeDocumentReaderBuilderJupyterExtensions.ToString",
       "href": "/api/reader-notebook/officeimo-reader-notebook-officedocumentreaderbuildernotebookextensions/#method-tostring",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.ToString",
-        "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions.ToString"
+        "global::OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.ToString",
+        "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions.ToString"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.#ctor",
-      "name": "ReaderNotebookOptions.ReaderNotebookOptions",
+      "uid": "M:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.#ctor",
+      "name": "ReaderJupyterOptions.ReaderJupyterOptions",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#constructor-ctor",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.#ctor",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.#ctor"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.#ctor",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.#ctor"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.Equals(System.Object)",
-      "name": "ReaderNotebookOptions.Equals",
+      "uid": "M:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.Equals(System.Object)",
+      "name": "ReaderJupyterOptions.Equals",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#method-equals-object",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.Equals",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.Equals",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.Equals(System.Object)"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.Equals",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.Equals",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.Equals(System.Object)"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.GetHashCode",
-      "name": "ReaderNotebookOptions.GetHashCode",
+      "uid": "M:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.GetHashCode",
+      "name": "ReaderJupyterOptions.GetHashCode",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#method-gethashcode",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.GetHashCode",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.GetHashCode"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.GetHashCode",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.GetHashCode"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.GetType",
-      "name": "ReaderNotebookOptions.GetType",
+      "uid": "M:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.GetType",
+      "name": "ReaderJupyterOptions.GetType",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#method-gettype",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.GetType",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.GetType"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.GetType",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.GetType"
       ]
     },
     {
-      "uid": "M:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.ToString",
-      "name": "ReaderNotebookOptions.ToString",
+      "uid": "M:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.ToString",
+      "name": "ReaderJupyterOptions.ToString",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#method-tostring",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.ToString",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.ToString"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.ToString",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.ToString"
       ]
     },
     {
@@ -562804,13 +562804,13 @@
       ]
     },
     {
-      "uid": "OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions",
+      "uid": "OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions",
       "name": "CodeGlyphDrawingExtensions",
       "href": "/api/drawing-code-glyph-x/officeimo-drawing-codeglyphx-codeglyphdrawingextensions/",
       "aliases": [
         "CodeGlyphDrawingExtensions",
-        "global::OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions",
-        "T:OfficeIMO.Drawing.CodeGlyphX.CodeGlyphDrawingExtensions"
+        "global::OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions",
+        "T:OfficeIMO.CodeGlyphX.CodeGlyphDrawingExtensions"
       ]
     },
     {
@@ -603774,23 +603774,23 @@
       ]
     },
     {
-      "uid": "OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions",
-      "name": "OfficeDocumentReaderBuilderNotebookExtensions",
+      "uid": "OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions",
+      "name": "OfficeDocumentReaderBuilderJupyterExtensions",
       "href": "/api/reader-notebook/officeimo-reader-notebook-officedocumentreaderbuildernotebookextensions/",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions",
-        "OfficeDocumentReaderBuilderNotebookExtensions",
-        "T:OfficeIMO.Reader.Notebook.OfficeDocumentReaderBuilderNotebookExtensions"
+        "global::OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions",
+        "OfficeDocumentReaderBuilderJupyterExtensions",
+        "T:OfficeIMO.Reader.Jupyter.OfficeDocumentReaderBuilderJupyterExtensions"
       ]
     },
     {
-      "uid": "OfficeIMO.Reader.Notebook.ReaderNotebookOptions",
-      "name": "ReaderNotebookOptions",
+      "uid": "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions",
+      "name": "ReaderJupyterOptions",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions",
-        "ReaderNotebookOptions",
-        "T:OfficeIMO.Reader.Notebook.ReaderNotebookOptions"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions",
+        "ReaderJupyterOptions",
+        "T:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions"
       ]
     },
     {
@@ -843099,57 +843099,57 @@
       ]
     },
     {
-      "uid": "P:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.IncludeCodeCells",
-      "name": "ReaderNotebookOptions.IncludeCodeCells",
+      "uid": "P:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeCodeCells",
+      "name": "ReaderJupyterOptions.IncludeCodeCells",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#property-includecodecells",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.IncludeCodeCells",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.IncludeCodeCells"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeCodeCells",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeCodeCells"
       ]
     },
     {
-      "uid": "P:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.IncludeOutputs",
-      "name": "ReaderNotebookOptions.IncludeOutputs",
+      "uid": "P:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeOutputs",
+      "name": "ReaderJupyterOptions.IncludeOutputs",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#property-includeoutputs",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.IncludeOutputs",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.IncludeOutputs"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeOutputs",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.IncludeOutputs"
       ]
     },
     {
-      "uid": "P:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxCellCharacters",
-      "name": "ReaderNotebookOptions.MaxCellCharacters",
+      "uid": "P:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCellCharacters",
+      "name": "ReaderJupyterOptions.MaxCellCharacters",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#property-maxcellcharacters",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxCellCharacters",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxCellCharacters"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCellCharacters",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCellCharacters"
       ]
     },
     {
-      "uid": "P:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxCells",
-      "name": "ReaderNotebookOptions.MaxCells",
+      "uid": "P:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCells",
+      "name": "ReaderJupyterOptions.MaxCells",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#property-maxcells",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxCells",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxCells"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCells",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxCells"
       ]
     },
     {
-      "uid": "P:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxOutputCharactersPerCell",
-      "name": "ReaderNotebookOptions.MaxOutputCharactersPerCell",
+      "uid": "P:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputCharactersPerCell",
+      "name": "ReaderJupyterOptions.MaxOutputCharactersPerCell",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#property-maxoutputcharacterspercell",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxOutputCharactersPerCell",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxOutputCharactersPerCell"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputCharactersPerCell",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputCharactersPerCell"
       ]
     },
     {
-      "uid": "P:OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxOutputsPerCell",
-      "name": "ReaderNotebookOptions.MaxOutputsPerCell",
+      "uid": "P:OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputsPerCell",
+      "name": "ReaderJupyterOptions.MaxOutputsPerCell",
       "href": "/api/reader-notebook/officeimo-reader-notebook-readernotebookoptions/#property-maxoutputspercell",
       "aliases": [
-        "global::OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxOutputsPerCell",
-        "OfficeIMO.Reader.Notebook.ReaderNotebookOptions.MaxOutputsPerCell"
+        "global::OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputsPerCell",
+        "OfficeIMO.Reader.Jupyter.ReaderJupyterOptions.MaxOutputsPerCell"
       ]
     },
     {

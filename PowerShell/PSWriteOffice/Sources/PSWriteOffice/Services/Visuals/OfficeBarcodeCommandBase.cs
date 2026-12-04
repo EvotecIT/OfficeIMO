@@ -1,7 +1,7 @@
 using System.Management.Automation;
 using CodeGlyphX;
 using OfficeIMO;
-using OfficeIMO.Drawing.CodeGlyphX;
+using OfficeIMO.CodeGlyphX;
 using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Services.Visuals;

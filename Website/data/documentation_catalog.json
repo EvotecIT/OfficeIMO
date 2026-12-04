@@ -2,21 +2,20 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 403,
-    "productionComponentCount": 180,
+    "projectCount": 404,
+    "productionComponentCount": 181,
     "testProjectCount": 74,
     "benchmarkProjectCount": 50,
     "validationProjectCount": 101,
     "apiReferenceCount": 126,
     "conceptualPageCount": 213,
-    "conceptualWordCount": 124188
+    "conceptualWordCount": 124202
   },
   "categories": [
     {
       "name": "Extraction and ingestion",
       "componentCount": 36,
       "componentIndexes": [
-        114,
         115,
         116,
         117,
@@ -51,7 +50,8 @@
         146,
         147,
         148,
-        149
+        149,
+        150
       ]
     },
     {
@@ -64,11 +64,11 @@
         14,
         15,
         16,
-        17,
-        20,
-        25,
+        18,
+        21,
         26,
         27,
+        28,
         31,
         32,
         33,
@@ -76,10 +76,9 @@
         35,
         44,
         57,
-        72,
-        73,
-        74,
-        86,
+        80,
+        81,
+        82,
         87,
         88,
         89,
@@ -89,40 +88,40 @@
         93,
         94,
         95,
-        110,
-        112,
+        96,
+        111,
         113,
-        157,
+        114,
         158,
         159,
-        161,
+        160,
         162,
-        174,
+        163,
         175,
         176,
         177,
-        178
+        178,
+        179
       ]
     },
     {
       "name": "Foundations and integrations",
-      "componentCount": 15,
+      "componentCount": 14,
       "componentIndexes": [
         2,
         6,
-        18,
-        28,
+        19,
         29,
         30,
-        68,
-        69,
-        70,
-        71,
-        82,
+        76,
+        77,
+        78,
+        79,
         83,
         84,
-        111,
-        153
+        85,
+        112,
+        154
       ]
     },
     {
@@ -145,14 +144,13 @@
         41,
         42,
         43,
-        103,
         104,
         105,
         106,
         107,
         108,
         109,
-        163,
+        110,
         164,
         165,
         166,
@@ -160,14 +158,15 @@
         168,
         169,
         170,
-        171
+        171,
+        172
       ]
     },
     {
       "name": "PowerShell automation",
       "componentCount": 1,
       "componentIndexes": [
-        179
+        180
       ]
     },
     {
@@ -187,36 +186,36 @@
         54,
         55,
         56,
-        59,
-        60,
-        61,
-        62,
-        63,
-        64,
-        96,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
         97,
         98,
         99,
         100,
         101,
         102,
-        150,
+        103,
         151,
-        152
+        152,
+        153
       ]
     },
     {
       "name": "Rendering surfaces",
       "componentCount": 3,
       "componentIndexes": [
-        65,
-        66,
-        67
+        73,
+        74,
+        75
       ]
     },
     {
       "name": "Specialized components",
-      "componentCount": 26,
+      "componentCount": 28,
       "componentIndexes": [
         0,
         3,
@@ -224,26 +223,28 @@
         5,
         11,
         12,
-        19,
-        21,
+        17,
+        20,
         22,
         23,
         24,
+        25,
         58,
-        75,
-        76,
-        77,
-        78,
-        79,
-        80,
-        81,
-        85,
-        154,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        86,
         155,
         156,
-        160,
-        172,
-        173
+        157,
+        161,
+        173,
+        174
       ]
     }
   ],
@@ -549,6 +550,24 @@
       ]
     },
     {
+      "name": "OfficeIMO.CodeGlyphX",
+      "packageId": "OfficeIMO.CodeGlyphX",
+      "category": "Specialized components",
+      "description": "Optional CodeGlyphX bridge: QR code and barcode rendering shared by the OfficeIMO Word, Excel, PowerPoint and PDF adapters, and typed conversion of CodeGlyphX symbols to OfficeIMO.Drawing scenes.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.CodeGlyphX/OfficeIMO.CodeGlyphX.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": "/api/drawing-code-glyph-x/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.CodeGlyphX",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
       "name": "OfficeIMO.Comic",
       "packageId": "OfficeIMO.Comic",
       "category": "Formats and interoperability",
@@ -736,24 +755,6 @@
       "docsUrl": "/docs/text-formats/",
       "apiUrl": "/api/doc-book/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.DocBook",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Drawing.CodeGlyphX",
-      "packageId": "OfficeIMO.Drawing.CodeGlyphX",
-      "category": "Foundations and integrations",
-      "description": "Optional CodeGlyphX bridge: QR code and barcode rendering shared by the OfficeIMO Word, Excel, PowerPoint and PDF adapters, and typed conversion of CodeGlyphX symbols to OfficeIMO.Drawing scenes.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Drawing.CodeGlyphX/OfficeIMO.Drawing.CodeGlyphX.csproj",
-      "sourceFileCount": 3,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": "/api/drawing-code-glyph-x/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Drawing.CodeGlyphX",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -1294,6 +1295,150 @@
       ]
     },
     {
+      "name": "OfficeIMO.Jupyter",
+      "packageId": "OfficeIMO.Jupyter",
+      "category": "Specialized components",
+      "description": "Managed Jupyter Notebook document model, reader, and writer.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter/OfficeIMO.Jupyter.csproj",
+      "sourceFileCount": 17,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Excel",
+      "packageId": "OfficeIMO.Jupyter.Excel",
+      "category": "Specialized components",
+      "description": "CSV and Excel export of structured Jupyter notebook output.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Excel/OfficeIMO.Jupyter.Excel.csproj",
+      "sourceFileCount": 2,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Excel",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Html",
+      "packageId": "OfficeIMO.Jupyter.Html",
+      "category": "Specialized components",
+      "description": "Offline HTML export for Jupyter notebooks.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Html/OfficeIMO.Jupyter.Html.csproj",
+      "sourceFileCount": 8,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Html",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Import",
+      "packageId": "OfficeIMO.Jupyter.Import",
+      "category": "Specialized components",
+      "description": "Bounded offline import of notebook scripts, publishing formats, Deepnote and Zeppelin into OfficeIMO.Jupyter.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Import/OfficeIMO.Jupyter.Import.csproj",
+      "sourceFileCount": 26,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Import",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Markdown",
+      "packageId": "OfficeIMO.Jupyter.Markdown",
+      "category": "Specialized components",
+      "description": "Projects Jupyter notebooks into typed OfficeIMO Markdown documents.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Markdown/OfficeIMO.Jupyter.Markdown.csproj",
+      "sourceFileCount": 26,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Markdown",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Pdf",
+      "packageId": "OfficeIMO.Jupyter.Pdf",
+      "category": "Specialized components",
+      "description": "Offline PDF export for Jupyter notebooks.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Pdf/OfficeIMO.Jupyter.Pdf.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Pdf",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.PowerShell",
+      "packageId": "OfficeIMO.Jupyter.PowerShell",
+      "category": "Specialized components",
+      "description": "Run PowerShell cells in an explicitly started Jupyter notebook session.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.PowerShell/OfficeIMO.Jupyter.PowerShell.csproj",
+      "sourceFileCount": 8,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.PowerShell",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Jupyter.Word",
+      "packageId": "OfficeIMO.Jupyter.Word",
+      "category": "Specialized components",
+      "description": "Editable Word reports from saved Jupyter notebooks.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Jupyter.Word/OfficeIMO.Jupyter.Word.csproj",
+      "sourceFileCount": 2,
+      "referencingTestProjectCount": 0,
+      "docsUrl": "/docs/capabilities/packages/",
+      "apiUrl": null,
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Jupyter.Word",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
       "name": "OfficeIMO.Latex",
       "packageId": "OfficeIMO.Latex",
       "category": "Publishing and conversion",
@@ -1575,132 +1720,6 @@
       "docsUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Mobi/README.md",
       "apiUrl": null,
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Mobi",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook",
-      "packageId": "OfficeIMO.Notebook",
-      "category": "Specialized components",
-      "description": "Managed Jupyter Notebook document model, reader, and writer.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook/OfficeIMO.Notebook.csproj",
-      "sourceFileCount": 17,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Excel",
-      "packageId": "OfficeIMO.Notebook.Excel",
-      "category": "Specialized components",
-      "description": "CSV and Excel export of structured Jupyter notebook output.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Excel/OfficeIMO.Notebook.Excel.csproj",
-      "sourceFileCount": 2,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Excel",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Import",
-      "packageId": "OfficeIMO.Notebook.Import",
-      "category": "Specialized components",
-      "description": "Bounded offline import of notebook scripts, publishing formats, Deepnote and Zeppelin into OfficeIMO.Notebook.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Import/OfficeIMO.Notebook.Import.csproj",
-      "sourceFileCount": 26,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Import",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Markdown",
-      "packageId": "OfficeIMO.Notebook.Markdown",
-      "category": "Specialized components",
-      "description": "Projects Jupyter notebooks into typed OfficeIMO Markdown documents and exports them as offline HTML.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Markdown/OfficeIMO.Notebook.Markdown.csproj",
-      "sourceFileCount": 34,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Markdown",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Pdf",
-      "packageId": "OfficeIMO.Notebook.Pdf",
-      "category": "Specialized components",
-      "description": "Offline PDF export for Jupyter notebooks.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Pdf/OfficeIMO.Notebook.Pdf.csproj",
-      "sourceFileCount": 3,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Pdf",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.PowerShell",
-      "packageId": "OfficeIMO.Notebook.PowerShell",
-      "category": "Specialized components",
-      "description": "Run PowerShell cells in an explicitly started Jupyter notebook session.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.PowerShell/OfficeIMO.Notebook.PowerShell.csproj",
-      "sourceFileCount": 8,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Notebook.PowerShell/README.md",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.PowerShell",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Notebook.Word",
-      "packageId": "OfficeIMO.Notebook.Word",
-      "category": "Specialized components",
-      "description": "Editable Word reports from saved Jupyter notebooks.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Notebook.Word/OfficeIMO.Notebook.Word.csproj",
-      "sourceFileCount": 2,
-      "referencingTestProjectCount": 0,
-      "docsUrl": "/docs/capabilities/packages/",
-      "apiUrl": null,
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Notebook.Word",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -2586,6 +2605,24 @@
       ]
     },
     {
+      "name": "OfficeIMO.Reader.Jupyter",
+      "packageId": "OfficeIMO.Reader.Jupyter",
+      "category": "Extraction and ingestion",
+      "description": "Bounded Jupyter Notebook adapter for OfficeIMO.Reader.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Reader.Jupyter/OfficeIMO.Reader.Jupyter.csproj",
+      "sourceFileCount": 3,
+      "referencingTestProjectCount": 1,
+      "docsUrl": "/docs/reader/",
+      "apiUrl": "/api/reader-notebook/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Jupyter",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
       "name": "OfficeIMO.Reader.Latex",
       "packageId": "OfficeIMO.Reader.Latex",
       "category": "Extraction and ingestion",
@@ -2615,24 +2652,6 @@
       "docsUrl": "/docs/reader/",
       "apiUrl": "/api/reader-markdown/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Markdown",
-      "targetFrameworks": [
-        "netstandard2.0",
-        "net10.0",
-        "net472"
-      ]
-    },
-    {
-      "name": "OfficeIMO.Reader.Notebook",
-      "packageId": "OfficeIMO.Reader.Notebook",
-      "category": "Extraction and ingestion",
-      "description": "Bounded Jupyter Notebook adapter for OfficeIMO.Reader.",
-      "kind": "package",
-      "projectPath": "Sources/OfficeIMO.Reader.Notebook/OfficeIMO.Reader.Notebook.csproj",
-      "sourceFileCount": 3,
-      "referencingTestProjectCount": 1,
-      "docsUrl": "/docs/reader/",
-      "apiUrl": "/api/reader-notebook/",
-      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Reader.Notebook",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",

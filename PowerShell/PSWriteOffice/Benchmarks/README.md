@@ -471,7 +471,7 @@ The warm and cold lanes can include PowerShellNotebook 3.0.0 by passing
 checks the version and MIT license. Both engines receive identical inputs
 and validate the same cell or export contract. PowerShellNotebook requires
 PowerShell 6.2 or later. The OfficeIMO SDK's Markdown and PDF performance has
-separate [notebook benchmarks](../../../Sources/OfficeIMO.Notebook.Benchmarks/README.md).
+separate [notebook benchmarks](../../../Sources/OfficeIMO.Jupyter.Benchmarks/README.md).
 
 ```powershell
 $peerRoot = Join-Path ([IO.Path]::GetTempPath()) 'pswriteoffice-benchmark-peer'

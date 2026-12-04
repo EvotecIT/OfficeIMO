@@ -1,13 +1,13 @@
 using System.Management.Automation;
 using OfficeIMO;
 using OfficeIMO.Core.Internal;
-using OfficeIMO.Notebook;
-using OfficeIMO.Notebook.Html;
-using OfficeIMO.Notebook.Import;
-using OfficeIMO.Notebook.Markdown;
-using OfficeIMO.Notebook.Pdf;
-using OfficeIMO.Notebook.Excel;
-using OfficeIMO.Notebook.Word;
+using OfficeIMO.Jupyter;
+using OfficeIMO.Jupyter.Html;
+using OfficeIMO.Jupyter.Import;
+using OfficeIMO.Jupyter.Markdown;
+using OfficeIMO.Jupyter.Pdf;
+using OfficeIMO.Jupyter.Excel;
+using OfficeIMO.Jupyter.Word;
 using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
@@ -46,11 +46,11 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
     /// <summary>Live notebook to export to a document or a PowerShell script.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
-    public NotebookDocument Document { get; set; } = null!;
+    public JupyterDocument Document { get; set; } = null!;
 
     /// <summary>Selected saved output containing an inline structured data resource.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "SavedTable"), ValidateNotNull]
-    public NotebookOutput Output { get; set; } = null!;
+    public JupyterOutput Output { get; set; } = null!;
 
     /// <summary>Output path. The extension selects the format.</summary>
     [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]
@@ -116,7 +116,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
     }
 
     private Func<Stream, CancellationToken, Task<OfficeConversionReport>> CaptureTableExport(string extension) {
-        NotebookOutput output = Output;
+        JupyterOutput output = Output;
         return extension switch {
             ".csv" => (stream, token) => Task.FromResult(output.SaveAsCsv(stream, cancellationToken: token)),
             ".xlsx" => (stream, token) => Task.FromResult(output.SaveAsExcel(stream, token)),
@@ -125,7 +125,7 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
     }
 
     private Func<Stream, CancellationToken, Task<OfficeConversionReport>> CaptureDocumentExport(string extension) {
-        NotebookDocument document = Document;
+        JupyterDocument document = Document;
         var parameters = MyInvocation.BoundParameters;
         if (parameters.ContainsKey(nameof(PreserveMarkdownSource)) && extension is not (".md" or ".markdown")) {
             throw new PSArgumentException("-PreserveMarkdownSource applies only to Markdown exports.");
@@ -147,10 +147,10 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
                 parameters.ContainsKey(nameof(Author))) {
                 throw new PSArgumentException("Document presentation options do not apply to PowerShell scripts.");
             }
-            return (stream, token) => NotebookPowerShellScript.SaveAsync(document, stream, failOnLoss, token);
+            return (stream, token) => JupyterPowerShellScript.SaveAsync(document, stream, failOnLoss, token);
         }
 
-        var projection = new NotebookMarkdownExportOptions {
+        var projection = new JupyterMarkdownExportOptions {
             IncludeCode = OfficeSwitch.Get(parameters, nameof(IncludeCode)) ?? true,
             IncludeOutputs = OfficeSwitch.Get(parameters, nameof(IncludeOutputs)) ?? true,
             IncludeExecutionCounts = OfficeSwitch.Get(parameters, nameof(IncludeExecutionCounts)) ?? true,
@@ -160,18 +160,18 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
         return extension switch {
             ".md" or ".markdown" => (stream, token) => document.SaveAsMarkdownAsync(stream, projection, token),
             ".html" or ".htm" => (stream, token) => document.SaveAsHtmlAsync(stream,
-                new NotebookHtmlExportOptions {
+                new JupyterHtmlExportOptions {
                     ProjectionOptions = projection,
                     FailOnLoss = failOnLoss,
                     IncludeInteractiveWidgets = includeInteractiveWidgets,
                     IncludeInteractiveCharts = includeInteractiveCharts
                 }, token),
-            ".pdf" => (stream, token) => document.SaveAsPdfAsync(stream, new NotebookPdfExportOptions {
+            ".pdf" => (stream, token) => document.SaveAsPdfAsync(stream, new JupyterPdfExportOptions {
                 IncludeCode = projection.IncludeCode, IncludeOutputs = projection.IncludeOutputs,
                 IncludeExecutionCounts = projection.IncludeExecutionCounts, Title = projection.Title,
                 Author = projection.Author, FailOnLoss = failOnLoss
             }, token),
-            ".docx" => (stream, token) => document.SaveAsWordAsync(stream, new NotebookWordExportOptions {
+            ".docx" => (stream, token) => document.SaveAsWordAsync(stream, new JupyterWordExportOptions {
                 IncludeCode = projection.IncludeCode, IncludeOutputs = projection.IncludeOutputs,
                 IncludeExecutionCounts = projection.IncludeExecutionCounts, Title = projection.Title,
                 Author = projection.Author, FailOnLoss = failOnLoss

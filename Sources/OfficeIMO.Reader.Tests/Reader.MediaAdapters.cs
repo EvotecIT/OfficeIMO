@@ -2,7 +2,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Reader;
 using OfficeIMO.Reader.All;
 using OfficeIMO.Reader.Image;
-using OfficeIMO.Reader.Notebook;
+using OfficeIMO.Reader.Jupyter;
 using OfficeIMO.Reader.Subtitles;
 using Xunit;
 
@@ -29,7 +29,7 @@ public sealed partial class ReaderMediaAdapterTests {
         OfficeDocumentReadResult[] results = {
             new OfficeDocumentReaderBuilder().AddImageHandler().Build()
                 .ReadDocument(CreatePng(1, 1), "token.png"),
-            new OfficeDocumentReaderBuilder().AddNotebookHandler().Build()
+            new OfficeDocumentReaderBuilder().AddJupyterHandler().Build()
                 .ReadDocument(
                     Encoding.UTF8.GetBytes(
                         "{\"cells\":[{\"cell_type\":\"markdown\",\"source\":\"Token estimate\"}]," +
@@ -471,7 +471,7 @@ public sealed partial class ReaderMediaAdapterTests {
               "nbformat_minor": 5
             }
             """;
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "analysis.ipynb");
 
@@ -482,7 +482,7 @@ public sealed partial class ReaderMediaAdapterTests {
         Assert.Contains("**done**", result.Markdown, StringComparison.Ordinal);
         Assert.Contains("first\nsecond", result.Markdown, StringComparison.Ordinal);
         Assert.Contains(result.Metadata, item => item.Name == "NbFormat" && item.Value == "4");
-        Assert.Contains(OfficeDocumentReaderBuilderNotebookExtensions.HandlerId, result.CapabilitiesUsed);
+        Assert.Contains(OfficeDocumentReaderBuilderJupyterExtensions.HandlerId, result.CapabilitiesUsed);
     }
 
     [Fact]
@@ -495,7 +495,7 @@ public sealed partial class ReaderMediaAdapterTests {
         bytes[1] = 0xBB;
         bytes[2] = 0xBF;
         Buffer.BlockCopy(content, 0, bytes, 3, content.Length);
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(bytes, "bom.ipynb");
 
@@ -510,7 +510,7 @@ public sealed partial class ReaderMediaAdapterTests {
             "\"metadata\":{\"polyglot_notebook\":{\"kernelName\":\"F#\"}}}," +
             "{\"cell_type\":\"code\",\"source\":\"two\"}],\"metadata\":{\"kernelspec\":{\"language\":\"" +
             oversizedLanguage + "\"}},\"nbformat\":4,\"nbformat_minor\":5}";
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "bounded-language.ipynb");
 
@@ -530,7 +530,7 @@ public sealed partial class ReaderMediaAdapterTests {
     [InlineData("""{"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[null,{"cell_type":"markdown","id":"readable","source":"retained","metadata":{}}]}""",
         "notebook-invalid-cell", "Omission", "cell[0]")]
     public void NotebookAdapter_ForwardsNativeReadDiagnostics(string notebook, string code, string lossKind, string? sourceLocation) {
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "read-findings.ipynb");
 
@@ -557,7 +557,7 @@ public sealed partial class ReaderMediaAdapterTests {
               ]
             }
             """;
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "extension.ipynb");
 
@@ -581,7 +581,7 @@ public sealed partial class ReaderMediaAdapterTests {
               "nbformat_minor": 5
             }
             """;
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "indented.ipynb");
 
@@ -604,7 +604,7 @@ public sealed partial class ReaderMediaAdapterTests {
             }
             """;
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddNotebookHandler(new ReaderNotebookOptions { MaxCells = 1 })
+            .AddJupyterHandler(new ReaderJupyterOptions { MaxCells = 1 })
             .Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "bounded.ipynb");
@@ -626,7 +626,7 @@ public sealed partial class ReaderMediaAdapterTests {
         string notebook = "{\"cells\":[" + projectedCell + string.Join(",", Enumerable.Repeat(output, 10_001)) + "]}," +
             string.Join(",", Enumerable.Repeat(tailCell, 100_000)) + metadata;
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddNotebookHandler(new ReaderNotebookOptions { MaxCells = 1, MaxOutputsPerCell = 0 })
+            .AddJupyterHandler(new ReaderJupyterOptions { MaxCells = 1, MaxOutputsPerCell = 0 })
             .Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "many-cells.ipynb");
@@ -660,7 +660,7 @@ public sealed partial class ReaderMediaAdapterTests {
             }
             """;
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddNotebookHandler(new ReaderNotebookOptions { MaxOutputCharactersPerCell = 4 })
+            .AddJupyterHandler(new ReaderJupyterOptions { MaxOutputCharactersPerCell = 4 })
             .Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "bounded.ipynb");
@@ -691,7 +691,7 @@ public sealed partial class ReaderMediaAdapterTests {
             }
             """;
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddNotebookHandler(new ReaderNotebookOptions {
+            .AddJupyterHandler(new ReaderJupyterOptions {
                 MaxCellCharacters = 1,
                 MaxOutputCharactersPerCell = 1
             })
@@ -732,7 +732,7 @@ public sealed partial class ReaderMediaAdapterTests {
               "nbformat_minor": 5
             }
             """;
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(Encoding.UTF8.GetBytes(notebook), "fallback.ipynb");
 
@@ -747,7 +747,7 @@ public sealed partial class ReaderMediaAdapterTests {
         string notebook = "{\"cells\":[{\"cell_type\":\"code\",\"source\":\"" + source +
             "\",\"outputs\":[]}],\"metadata\":{\"kernelspec\":{\"language\":\"python\"}}," +
             "\"nbformat\":4,\"nbformat_minor\":5}";
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
         byte[] bytes = Encoding.UTF8.GetBytes(notebook);
 
         OfficeDocumentReadResult unsplit = reader.ReadDocument(bytes, "split.ipynb");
@@ -776,7 +776,7 @@ public sealed partial class ReaderMediaAdapterTests {
         string notebook = "{\"cells\":[{\"cell_type\":\"markdown\",\"source\":\"" + source +
             "\"}],\"metadata\":{},\"nbformat\":4,\"nbformat_minor\":5}";
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddNotebookHandler()
+            .AddJupyterHandler()
             .AddProcessor(new DelegateOfficeDocumentProcessor("replace-split-chunks", (document, _) => {
                 document.Chunks = document.Chunks.Select(chunk => new ReaderChunk {
                     Id = chunk.Id,
@@ -803,7 +803,7 @@ public sealed partial class ReaderMediaAdapterTests {
         string notebook = "{\"cells\":[{\"cell_type\":\"markdown\",\"source\":\"" + source +
             "\"}],\"metadata\":{},\"nbformat\":4,\"nbformat_minor\":5}";
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-            .AddNotebookHandler(new ReaderNotebookOptions { MaxCellCharacters = 256 })
+            .AddJupyterHandler(new ReaderJupyterOptions { MaxCellCharacters = 256 })
             .Build();
 
         OfficeDocumentReadResult result = reader.ReadDocument(
@@ -1046,7 +1046,7 @@ public sealed partial class ReaderMediaAdapterTests {
         IReadOnlyList<ReaderHandlerCapability> capabilities = reader.GetCapabilities();
 
         Assert.Contains(capabilities, item => item.Id == OfficeDocumentReaderBuilderImageExtensions.HandlerId);
-        Assert.Contains(capabilities, item => item.Id == OfficeDocumentReaderBuilderNotebookExtensions.HandlerId);
+        Assert.Contains(capabilities, item => item.Id == OfficeDocumentReaderBuilderJupyterExtensions.HandlerId);
         Assert.Contains(capabilities, item => item.Id == OfficeDocumentReaderBuilderSubtitleExtensions.HandlerId);
     }
 
@@ -1061,13 +1061,13 @@ public sealed partial class ReaderMediaAdapterTests {
         Assert.Contains("ordinary text", text.Markdown, StringComparison.Ordinal);
         Assert.DoesNotContain(OfficeDocumentReaderBuilderSubtitleExtensions.HandlerId, text.CapabilitiesUsed);
         Assert.Contains("officeimo.reader.json", json.CapabilitiesUsed);
-        Assert.DoesNotContain(OfficeDocumentReaderBuilderNotebookExtensions.HandlerId, json.CapabilitiesUsed);
+        Assert.DoesNotContain(OfficeDocumentReaderBuilderJupyterExtensions.HandlerId, json.CapabilitiesUsed);
         Assert.DoesNotContain(OfficeDocumentReaderBuilderImageExtensions.HandlerId, unknown.CapabilitiesUsed);
     }
 
     [Fact]
     public void NotebookOnlyRegistration_DoesNotCaptureGenericJsonByDetectedKind() {
-        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddNotebookHandler().Build();
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddJupyterHandler().Build();
 
         Assert.Throws<NotSupportedException>(() =>
             reader.ReadDocument(Encoding.UTF8.GetBytes("{\"value\":42}"), "payload.bin"));

@@ -225,7 +225,7 @@ namespace PSWriteOffice.DevelopmentModuleLoadContext
 
                     $Mode = 'Assembly'
                     $RequestedTypes = @()
-                    $RequestedAssemblies = @('OfficeIMO.Core', 'OfficeIMO.Word', 'OfficeIMO.Excel', 'OfficeIMO.PowerPoint', 'OfficeIMO.Pdf', 'OfficeIMO.Notebook', 'OfficeIMO.Notebook.Import')
+                    $RequestedAssemblies = @('OfficeIMO.Core', 'OfficeIMO.Word', 'OfficeIMO.Excel', 'OfficeIMO.PowerPoint', 'OfficeIMO.Pdf', 'OfficeIMO.Jupyter', 'OfficeIMO.Jupyter.Import')
 
                     if ($null -eq $ModuleAssembly) {
                         Write-Warning -Message 'Module assembly was not available. ALC dependency type exposure is disabled.'
@@ -618,7 +618,7 @@ namespace PSWriteOffice.DevelopmentModuleLoadContext
 
                     $Mode = 'Assembly'
                     $RequestedTypes = @()
-                    $RequestedAssemblies = @('OfficeIMO.Core', 'OfficeIMO.Word', 'OfficeIMO.Excel', 'OfficeIMO.PowerPoint', 'OfficeIMO.Pdf', 'OfficeIMO.Notebook', 'OfficeIMO.Notebook.Import')
+                    $RequestedAssemblies = @('OfficeIMO.Core', 'OfficeIMO.Word', 'OfficeIMO.Excel', 'OfficeIMO.PowerPoint', 'OfficeIMO.Pdf', 'OfficeIMO.Jupyter', 'OfficeIMO.Jupyter.Import')
                     $IgnoredLibraryFileNames = @()
 
                     if ([string]::IsNullOrWhiteSpace($LibraryDirectory) -or -not (Test-Path -LiteralPath $LibraryDirectory)) {

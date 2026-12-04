@@ -180,8 +180,8 @@ public sealed partial class OfficeWorkflowRunnerTests {
             Assert.Contains("Reviewed observations", text, StringComparison.Ordinal);
             Assert.Contains("Visible source marker", text, StringComparison.Ordinal);
         } else {
-            using var notebook = Notebook.NotebookDocument.Load(output);
-            var code = Assert.Single(notebook.Cells, cell => cell.Kind == Notebook.NotebookCellKind.Code);
+            using var notebook = Jupyter.JupyterDocument.Load(output);
+            var code = Assert.Single(notebook.Cells, cell => cell.Kind == Jupyter.JupyterCellKind.Code);
             Assert.Contains("Visible source marker", code.Source, StringComparison.Ordinal);
             Assert.Equal("python", code.Language);
             Assert.Empty(code.Outputs);

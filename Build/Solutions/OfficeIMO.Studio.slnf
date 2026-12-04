@@ -78,7 +78,7 @@
       "Sources\\OfficeIMO.Reader.Json\\OfficeIMO.Reader.Json.csproj",
       "Sources\\OfficeIMO.Reader.Latex\\OfficeIMO.Reader.Latex.csproj",
       "Sources\\OfficeIMO.Reader.Markdown\\OfficeIMO.Reader.Markdown.csproj",
-      "Sources\\OfficeIMO.Reader.Notebook\\OfficeIMO.Reader.Notebook.csproj",
+      "Sources\\OfficeIMO.Reader.Jupyter\\OfficeIMO.Reader.Jupyter.csproj",
       "Sources\\OfficeIMO.Reader.Ocr\\OfficeIMO.Reader.Ocr.csproj",
       "Sources\\OfficeIMO.Reader.OneNote\\OfficeIMO.Reader.OneNote.csproj",
       "Sources\\OfficeIMO.Reader.OpenDocument\\OfficeIMO.Reader.OpenDocument.csproj",

@@ -340,7 +340,7 @@
         "../Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
         "../Sources/OfficeIMO.Data.Arrow/OfficeIMO.Data.Arrow.csproj",
         "../Sources/OfficeIMO.DocBook/OfficeIMO.DocBook.csproj",
-        "../Sources/OfficeIMO.Drawing.CodeGlyphX/OfficeIMO.Drawing.CodeGlyphX.csproj",
+        "../Sources/OfficeIMO.CodeGlyphX/OfficeIMO.CodeGlyphX.csproj",
         "../Sources/OfficeIMO.Drawing.HarfBuzz/OfficeIMO.Drawing.HarfBuzz.csproj",
         "../Sources/OfficeIMO.Email.Html/OfficeIMO.Email.Html.csproj",
         "../Sources/OfficeIMO.Epub/OfficeIMO.Epub.csproj",
@@ -396,7 +396,7 @@
         "../Sources/OfficeIMO.Reader.Json/OfficeIMO.Reader.Json.csproj",
         "../Sources/OfficeIMO.Reader.Latex/OfficeIMO.Reader.Latex.csproj",
         "../Sources/OfficeIMO.Reader.Markdown/OfficeIMO.Reader.Markdown.csproj",
-        "../Sources/OfficeIMO.Reader.Notebook/OfficeIMO.Reader.Notebook.csproj",
+        "../Sources/OfficeIMO.Reader.Jupyter/OfficeIMO.Reader.Jupyter.csproj",
         "../Sources/OfficeIMO.Reader.OpenDocument/OfficeIMO.Reader.OpenDocument.csproj",
         "../Sources/OfficeIMO.Reader.OneNote/OfficeIMO.Reader.OneNote.csproj",
         "../Sources/OfficeIMO.Reader.Opml/OfficeIMO.Reader.Opml.csproj",
@@ -1759,14 +1759,14 @@
         },
         {
           "id": "drawing-code-glyph-x",
-          "xml": "../Sources/OfficeIMO.Drawing.CodeGlyphX/bin/Release/net10.0/OfficeIMO.Drawing.CodeGlyphX.xml",
-          "assembly": "../Sources/OfficeIMO.Drawing.CodeGlyphX/bin/Release/net10.0/OfficeIMO.Drawing.CodeGlyphX.dll",
+          "xml": "../Sources/OfficeIMO.CodeGlyphX/bin/Release/net10.0/OfficeIMO.CodeGlyphX.xml",
+          "assembly": "../Sources/OfficeIMO.CodeGlyphX/bin/Release/net10.0/OfficeIMO.CodeGlyphX.dll",
           "out": "./_site/api/drawing-code-glyph-x",
-          "title": "OfficeIMO.Drawing.CodeGlyphX API Reference",
+          "title": "OfficeIMO.CodeGlyphX API Reference",
           "baseUrl": "/api/drawing-code-glyph-x",
           "docsHome": "/docs/capabilities/packages/",
           "includeNamespace": "OfficeIMO",
-          "packageId": "OfficeIMO.Drawing.CodeGlyphX"
+          "packageId": "OfficeIMO.CodeGlyphX"
         },
         {
           "id": "drawing-harf-buzz",
@@ -2387,14 +2387,14 @@
         },
         {
           "id": "reader-notebook",
-          "xml": "../Sources/OfficeIMO.Reader.Notebook/bin/Release/net10.0/OfficeIMO.Reader.Notebook.xml",
-          "assembly": "../Sources/OfficeIMO.Reader.Notebook/bin/Release/net10.0/OfficeIMO.Reader.Notebook.dll",
+          "xml": "../Sources/OfficeIMO.Reader.Jupyter/bin/Release/net10.0/OfficeIMO.Reader.Jupyter.xml",
+          "assembly": "../Sources/OfficeIMO.Reader.Jupyter/bin/Release/net10.0/OfficeIMO.Reader.Jupyter.dll",
           "out": "./_site/api/reader-notebook",
-          "title": "OfficeIMO.Reader.Notebook API Reference",
+          "title": "OfficeIMO.Reader.Jupyter API Reference",
           "baseUrl": "/api/reader-notebook",
           "docsHome": "/docs/reader/",
           "includeNamespace": "OfficeIMO",
-          "packageId": "OfficeIMO.Reader.Notebook"
+          "packageId": "OfficeIMO.Reader.Jupyter"
         },
         {
           "id": "reader-open-document",
@@ -3155,7 +3155,7 @@
         "../Sources/OfficeIMO.Confluence/OfficeIMO.Confluence.csproj",
         "../Sources/OfficeIMO.Csv/OfficeIMO.Csv.csproj",
         "../Sources/OfficeIMO.Core/OfficeIMO.Core.csproj",
-        "../Sources/OfficeIMO.Drawing.CodeGlyphX/OfficeIMO.Drawing.CodeGlyphX.csproj",
+        "../Sources/OfficeIMO.CodeGlyphX/OfficeIMO.CodeGlyphX.csproj",
         "../Sources/OfficeIMO.Drawing.HarfBuzz/OfficeIMO.Drawing.HarfBuzz.csproj",
         "../Sources/OfficeIMO.Email/OfficeIMO.Email.csproj",
         "../Sources/OfficeIMO.Email.Image/OfficeIMO.Email.Image.csproj",
@@ -3213,7 +3213,7 @@
         "../Sources/OfficeIMO.Reader.Json/OfficeIMO.Reader.Json.csproj",
         "../Sources/OfficeIMO.Reader.Latex/OfficeIMO.Reader.Latex.csproj",
         "../Sources/OfficeIMO.Reader.Markdown/OfficeIMO.Reader.Markdown.csproj",
-        "../Sources/OfficeIMO.Reader.Notebook/OfficeIMO.Reader.Notebook.csproj",
+        "../Sources/OfficeIMO.Reader.Jupyter/OfficeIMO.Reader.Jupyter.csproj",
         "../Sources/OfficeIMO.Reader.Ocr/OfficeIMO.Reader.Ocr.csproj",
         "../Sources/OfficeIMO.Reader.OneNote/OfficeIMO.Reader.OneNote.csproj",
         "../Sources/OfficeIMO.Reader.OpenDocument/OfficeIMO.Reader.OpenDocument.csproj",

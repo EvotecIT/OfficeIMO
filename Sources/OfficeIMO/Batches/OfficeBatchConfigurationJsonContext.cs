@@ -46,13 +46,13 @@ internal sealed record OfficeBatchRendererSettings {
     public OfficeIMO.Html.Pdf.HtmlPdfExportOptions? Html { get; init; }
     public OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions? Markdown { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public OfficeIMO.Notebook.Pdf.NotebookPdfExportOptions? NotebookPdf { get; init; }
+    public OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions? JupyterPdf { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public OfficeIMO.Notebook.Html.NotebookHtmlExportOptions? NotebookHtml { get; init; }
+    public OfficeIMO.Jupyter.Html.JupyterHtmlExportOptions? JupyterHtml { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public OfficeIMO.Notebook.Word.NotebookWordExportOptions? NotebookWord { get; init; }
+    public OfficeIMO.Jupyter.Word.JupyterWordExportOptions? JupyterWord { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public OfficeIMO.Notebook.Markdown.NotebookMarkdownExportOptions? NotebookMarkdown { get; init; }
+    public OfficeIMO.Jupyter.Markdown.JupyterMarkdownExportOptions? JupyterMarkdown { get; init; }
     public OfficeIMO.Pdf.Word.PdfWordExportOptions? PdfWord { get; init; }
     public OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions? PdfPowerPoint { get; init; }
     public PdfLoadOptions? PdfLoad { get; init; }
@@ -67,8 +67,8 @@ internal sealed record OfficeBatchRendererSettings {
         EmbedSourceWhenLossy = options.EmbedSourceWhenLossy,
         VisualFallbackMaxColumns = options.VisualFallbackMaxColumns, VisualFallbackMaxRows = options.VisualFallbackMaxRows,
         Word = options.Word, Excel = options.Excel, PowerPoint = options.PowerPoint, Html = options.Html,
-        Markdown = options.Markdown, NotebookPdf = options.NotebookPdf, PdfWord = options.PdfWord, PdfPowerPoint = options.PdfPowerPoint,
-        NotebookHtml = options.NotebookHtml, NotebookWord = options.NotebookWord, NotebookMarkdown = options.NotebookMarkdown,
+        Markdown = options.Markdown, JupyterPdf = options.JupyterPdf, PdfWord = options.PdfWord, PdfPowerPoint = options.PdfPowerPoint,
+        JupyterHtml = options.JupyterHtml, JupyterWord = options.JupyterWord, JupyterMarkdown = options.JupyterMarkdown,
         PdfLoad = options.PdfLoad, PdfHtml = options.PdfHtml, PlainText = options.PlainText
     };
 }

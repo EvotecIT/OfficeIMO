@@ -1,6 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO.Core.Internal;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
     /// <summary>Live notebook to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public NotebookDocument Document { get; set; } = null!;
+    public JupyterDocument Document { get; set; } = null!;
 
     /// <summary>.ipynb destination. Omission uses the path associated with a native notebook at creation or open time.</summary>
     [Parameter(Position = 0), ValidateNotNullOrEmpty]
@@ -47,7 +47,7 @@ public sealed class SaveOfficeNotebookCommand : AsyncPSCmdlet {
         if (!ShouldProcess(destination, "Save Jupyter notebook")) return;
         try {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
-            var options = new NotebookSaveOptions {
+            var options = new JupyterSaveOptions {
                 AllowLoss = AllowLoss.IsPresent,
                 PreserveMalformedSource = PreserveMalformedSource.IsPresent
             };

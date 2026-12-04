@@ -75,13 +75,13 @@ public sealed partial class OfficeConversionOptions {
     /// <summary>Markdown-to-PDF rendering settings.</summary>
     public MarkdownPdfExportOptions? Markdown { get; set; }
     /// <summary>Jupyter Notebook PDF presentation and saved-output settings.</summary>
-    public Notebook.Pdf.NotebookPdfExportOptions? NotebookPdf { get; set; }
+    public Jupyter.Pdf.JupyterPdfExportOptions? JupyterPdf { get; set; }
     /// <summary>Notebook content selection and presentation for standalone HTML.</summary>
-    public Notebook.Html.NotebookHtmlExportOptions? NotebookHtml { get; set; }
+    public Jupyter.Html.JupyterHtmlExportOptions? JupyterHtml { get; set; }
     /// <summary>Notebook content selection and presentation for editable Word reports.</summary>
-    public Notebook.Word.NotebookWordExportOptions? NotebookWord { get; set; }
+    public Jupyter.Word.JupyterWordExportOptions? JupyterWord { get; set; }
     /// <summary>Notebook content selection and media limits for standalone Markdown.</summary>
-    public Notebook.Markdown.NotebookMarkdownExportOptions? NotebookMarkdown { get; set; }
+    public Jupyter.Markdown.JupyterMarkdownExportOptions? JupyterMarkdown { get; set; }
     /// <summary>HTML source decoding, base URI and parsing limits.</summary>
     public HtmlConversionDocumentOptions? HtmlLoad { get; set; }
     /// <summary>Source-neutral Reader extraction limits and policies.</summary>
@@ -184,10 +184,10 @@ public sealed partial class OfficeConversionOptions {
         copy.EmailPdf = EmailPdf?.Clone();
         copy.Html = Html?.ClonePdf(); copy.PdfHtml = PdfHtml?.CloneForConversion(); copy.PlainText = PlainText?.Clone();
         copy.Markdown = Markdown?.Clone(); copy.PdfLoad = PdfLoad?.Clone();
-        copy.NotebookPdf = NotebookPdf?.Clone();
-        copy.NotebookHtml = NotebookHtml?.Clone();
-        copy.NotebookWord = NotebookWord?.Clone();
-        copy.NotebookMarkdown = NotebookMarkdown?.Clone();
+        copy.JupyterPdf = JupyterPdf?.Clone();
+        copy.JupyterHtml = JupyterHtml?.Clone();
+        copy.JupyterWord = JupyterWord?.Clone();
+        copy.JupyterMarkdown = JupyterMarkdown?.Clone();
         copy.PdfWord = PdfWord?.Clone(); copy.PdfExcel = PdfExcel?.Clone(); copy.PdfPowerPoint = PdfPowerPoint?.Snapshot();
         copy.CsvSave = CsvSave?.Clone();
         copy.Data = Data?.Clone();

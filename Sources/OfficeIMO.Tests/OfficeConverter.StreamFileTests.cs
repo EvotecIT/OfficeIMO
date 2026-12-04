@@ -37,7 +37,7 @@ public sealed class OfficeConverterStreamFileTests {
         string destination = Path.Combine(scope.Root, "answer.pdf");
 
         OfficeConversionReport report = await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Notebook,
-            destination, new OfficeConversionOptions { NotebookPdf = new() { IncludeCode = false } });
+            destination, new OfficeConversionOptions { JupyterPdf = new() { IncludeCode = false } });
 
         Assert.True(source.CanRead);
         Assert.Equal(destination, report.OutputPath);

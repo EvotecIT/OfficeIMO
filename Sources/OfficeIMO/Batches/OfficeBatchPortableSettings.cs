@@ -6,10 +6,10 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Word;
 using OfficeIMO.Pdf.PowerPoint;
-using OfficeIMO.Notebook.Html;
-using OfficeIMO.Notebook.Markdown;
-using OfficeIMO.Notebook.Pdf;
-using OfficeIMO.Notebook.Word;
+using OfficeIMO.Jupyter.Html;
+using OfficeIMO.Jupyter.Markdown;
+using OfficeIMO.Jupyter.Pdf;
+using OfficeIMO.Jupyter.Word;
 
 namespace OfficeIMO;
 
@@ -35,13 +35,13 @@ internal sealed class OfficeBatchPortableSettings {
     public string? TextEncoding { get; set; }
     public int TabSize { get; set; } = 8;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public PortableNotebookPdfSettings? NotebookPdf { get; set; }
+    public PortableJupyterPdfSettings? JupyterPdf { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public NotebookHtmlExportOptions? NotebookHtml { get; set; }
+    public JupyterHtmlExportOptions? JupyterHtml { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public NotebookWordExportOptions? NotebookWord { get; set; }
+    public JupyterWordExportOptions? JupyterWord { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public NotebookMarkdownExportOptions? NotebookMarkdown { get; set; }
+    public JupyterMarkdownExportOptions? JupyterMarkdown { get; set; }
 
     internal OfficeConversionOptions CreateOptions() => new OfficeConversionOptions {
         SourceFormat = SourceFormat, SourceExtension = SourceExtension,
@@ -53,8 +53,8 @@ internal sealed class OfficeBatchPortableSettings {
         Excel = WorksheetLayout == null ? null : new ExcelPdfExportOptions { WorksheetLayout = WorksheetLayout.Value },
         PdfHtml = HtmlProfile == null ? null : new PdfHtmlExportOptions { Profile = HtmlProfile.Value },
         PlainText = TextEncoding == null && TabSize == 8 ? null : new PdfTextImportOptions { EncodingName = TextEncoding, TabSize = TabSize },
-        NotebookPdf = NotebookPdf?.CreateOptions(), NotebookHtml = NotebookHtml?.Clone(),
-        NotebookWord = NotebookWord?.Clone(), NotebookMarkdown = NotebookMarkdown?.Clone()
+        JupyterPdf = JupyterPdf?.CreateOptions(), JupyterHtml = JupyterHtml?.Clone(),
+        JupyterWord = JupyterWord?.Clone(), JupyterMarkdown = JupyterMarkdown?.Clone()
     }.Clone();
 
     internal static OfficeBatchPortableSettings Capture(OfficeConversionOptions options) {
@@ -71,8 +71,8 @@ internal sealed class OfficeBatchPortableSettings {
             RasterDpi = options.PdfWord?.Dpi ?? options.PdfPowerPoint?.Dpi,
             WorksheetLayout = options.Excel?.WorksheetLayout, HtmlProfile = options.PdfHtml?.Profile,
             TextEncoding = options.PlainText?.EncodingName, TabSize = options.PlainText?.TabSize ?? 8,
-            NotebookPdf = CaptureNotebookPdf(options.NotebookPdf), NotebookHtml = options.NotebookHtml?.Clone(),
-            NotebookWord = options.NotebookWord?.Clone(), NotebookMarkdown = options.NotebookMarkdown?.Clone()
+            JupyterPdf = CaptureNotebookPdf(options.JupyterPdf), JupyterHtml = options.JupyterHtml?.Clone(),
+            JupyterWord = options.JupyterWord?.Clone(), JupyterMarkdown = options.JupyterMarkdown?.Clone()
         };
         if (result.TextEncoding?.Length > 128) throw new InvalidDataException("Text encoding names cannot exceed 128 characters.");
         OfficeConversionOptions baseline = result.CreateOptions();
@@ -103,23 +103,23 @@ internal sealed class OfficeBatchPortableSettings {
         return options.Clone();
     }
 
-    private static PortableNotebookPdfSettings? CaptureNotebookPdf(NotebookPdfExportOptions? options) {
+    private static PortableJupyterPdfSettings? CaptureNotebookPdf(JupyterPdfExportOptions? options) {
         if (options == null) return null;
         var layout = options.MarkdownOptions;
         if (layout.PdfOptions != null || layout.RemoteImageResolver != null ||
-            !Same(layout, new NotebookPdfExportOptions().MarkdownOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownPdfExportOptions)) {
+            !Same(layout, new JupyterPdfExportOptions().MarkdownOptions, OfficeBatchConfigurationJsonContext.Default.MarkdownPdfExportOptions)) {
             throw new NotSupportedException("Saved notebook PDF jobs retain content and title settings. Advanced PDF layout settings remain execution-only.");
         }
-        return new PortableNotebookPdfSettings(options.IncludeCode, options.IncludeOutputs, options.IncludeExecutionCounts,
+        return new PortableJupyterPdfSettings(options.IncludeCode, options.IncludeOutputs, options.IncludeExecutionCounts,
             options.Title, options.Author, options.FailOnLoss);
     }
     private static bool Same<T>(T? value, T? baseline, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> type) where T : class, new() =>
         JsonSerializer.Serialize(value ?? new T(), type) == JsonSerializer.Serialize(baseline ?? new T(), type);
 }
 
-internal sealed record PortableNotebookPdfSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
+internal sealed record PortableJupyterPdfSettings(bool IncludeCode, bool IncludeOutputs, bool IncludeExecutionCounts,
     string? Title, string? Author, bool FailOnLoss) {
-    internal NotebookPdfExportOptions CreateOptions() => new() {
+    internal JupyterPdfExportOptions CreateOptions() => new() {
         IncludeCode = IncludeCode, IncludeOutputs = IncludeOutputs, IncludeExecutionCounts = IncludeExecutionCounts,
         Title = Title, Author = Author, FailOnLoss = FailOnLoss
     };

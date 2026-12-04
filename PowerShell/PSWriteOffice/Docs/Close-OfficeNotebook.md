@@ -11,7 +11,7 @@ Closes a notebook and releases its source-backed values without writing a file.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Close-OfficeNotebook -Document <NotebookDocument> [<CommonParameters>]
+Close-OfficeNotebook -Document <JupyterDocument> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ $notebook | Close-OfficeNotebook
 Live notebook to close.
 
 ```yaml
-Type: NotebookDocument
+Type: JupyterDocument
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -48,7 +48,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## OUTPUTS
 

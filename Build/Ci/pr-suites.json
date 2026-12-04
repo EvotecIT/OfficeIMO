@@ -199,10 +199,11 @@
       "OfficeIMO.Markdown",
       "OfficeIMO.Markdown.Html",
       "OfficeIMO.Markdown.Pdf",
-      "OfficeIMO.Notebook",
-      "OfficeIMO.Notebook.Import",
-      "OfficeIMO.Notebook.Markdown",
-      "OfficeIMO.Notebook.Pdf",
+      "OfficeIMO.Jupyter",
+      "OfficeIMO.Jupyter.Html",
+      "OfficeIMO.Jupyter.Import",
+      "OfficeIMO.Jupyter.Markdown",
+      "OfficeIMO.Jupyter.Pdf",
       "OfficeIMO.NotebookOpml.PackageSmoke",
       "OfficeIMO.OneNote",
       "OfficeIMO.OneNote.Html",
@@ -212,7 +213,7 @@
       "OfficeIMO.Opml",
       "OfficeIMO.Pdf",
       "OfficeIMO.Reader.Core",
-      "OfficeIMO.Reader.Notebook",
+      "OfficeIMO.Reader.Jupyter",
       "OfficeIMO.Reader.OneNote",
       "OfficeIMO.Reader.Opml",
       "OfficeIMO.Toml",
@@ -316,7 +317,7 @@
       "OfficeIMO.Data.Conversions.Tests",
       "OfficeIMO.DjVu.Tests",
       "OfficeIMO.DocBook.Tests",
-      "OfficeIMO.Drawing.CodeGlyphX.Tests",
+      "OfficeIMO.CodeGlyphX.Tests",
       "OfficeIMO.Drawing.Tests",
       "OfficeIMO.GoogleWorkspace.Tests",
       "OfficeIMO.Html.Pdf.Browser.Tests",
@@ -325,7 +326,7 @@
       "OfficeIMO.Latex.Tests",
       "OfficeIMO.MarkdownRenderer.Wpf.Tests",
       "OfficeIMO.Markup.Tests",
-      "OfficeIMO.Notebook.Tests",
+      "OfficeIMO.Jupyter.Tests",
       "OfficeIMO.OneNote.Tests",
       "OfficeIMO.Opml.Tests",
       "OfficeIMO.OpenDocument.Converters.Tests",
@@ -409,8 +410,8 @@
       "project": "Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj"
     },
     {
-      "name": "Drawing-CodeGlyphX",
-      "project": "Sources/OfficeIMO.Drawing.CodeGlyphX.Tests/OfficeIMO.Drawing.CodeGlyphX.Tests.csproj"
+      "name": "CodeGlyphX",
+      "project": "Sources/OfficeIMO.CodeGlyphX.Tests/OfficeIMO.CodeGlyphX.Tests.csproj"
     },
     {
       "name": "Email",
@@ -470,7 +471,7 @@
     },
     {
       "name": "Notebook",
-      "project": "Sources/OfficeIMO.Notebook.Tests/OfficeIMO.Notebook.Tests.csproj"
+      "project": "Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj"
     },
     {
       "name": "OneNote",
@@ -536,7 +537,7 @@
     "DjVu": 84,
     "DocBook": 34,
     "Drawing": 337,
-    "Drawing-CodeGlyphX": 504,
+    "CodeGlyphX": 504,
     "Email": 125,
     "Excel": 445,
     "GoogleWorkspace": 125,

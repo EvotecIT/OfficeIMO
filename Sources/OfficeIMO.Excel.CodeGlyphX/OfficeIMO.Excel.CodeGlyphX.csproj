@@ -31,6 +31,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Excel\OfficeIMO.Excel.csproj" />
-    <ProjectReference Include="..\OfficeIMO.Drawing.CodeGlyphX\OfficeIMO.Drawing.CodeGlyphX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.CodeGlyphX\OfficeIMO.CodeGlyphX.csproj" />
   </ItemGroup>
 </Project>

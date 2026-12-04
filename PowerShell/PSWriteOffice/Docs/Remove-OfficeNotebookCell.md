@@ -11,7 +11,7 @@ Removes a cell from a live notebook.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Remove-OfficeNotebookCell [-Index] <int> -Document <NotebookDocument> [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Remove-OfficeNotebookCell [-Index] <int> -Document <JupyterDocument> [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -31,7 +31,7 @@ $notebook | Remove-OfficeNotebookCell -Index 0 -WhatIf
 Live notebook containing the cell.
 
 ```yaml
-Type: NotebookDocument
+Type: JupyterDocument
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
@@ -80,11 +80,11 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## INPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## OUTPUTS
 
-- `OfficeIMO.Notebook.NotebookDocument`
+- `OfficeIMO.Jupyter.JupyterDocument`
 
 ## RELATED LINKS
 

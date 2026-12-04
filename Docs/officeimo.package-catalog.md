@@ -137,7 +137,7 @@ _Dependency footprint:_ only `OfficeIMO.Core` and the installed Apple ImageIO, C
 
 _Dependency footprint:_ `OfficeIMO.Core`, HarfBuzzSharp, and its platform-native runtime assets.
 
-#### [OfficeIMO.Drawing.CodeGlyphX](../Sources/OfficeIMO.Drawing.CodeGlyphX/README.md)
+#### [OfficeIMO.CodeGlyphX](../Sources/OfficeIMO.CodeGlyphX/README.md)
 
 - [x] Optional typed bridge from CodeGlyphX QR, matrix, and linear barcode symbols to reusable `OfficeDrawing` scenes
 - [x] Neutral SVG handoff without making either core package depend on the other
@@ -154,7 +154,7 @@ _Dependency footprint:_ only `OfficeIMO.Core` and CodeGlyphX 3.1 or later; both 
 - [x] [`OfficeIMO.Pdf.CodeGlyphX`](../Sources/OfficeIMO.Pdf.CodeGlyphX/README.md): vector codes in the content flow or at page coordinates
 - [x] Every CodeGlyphX symbology through one `SymbolFormat` argument, with alternative text from the payload by default
 
-_Dependency footprint:_ each adapter adds only its format engine, `OfficeIMO.Drawing.CodeGlyphX` and CodeGlyphX.
+_Dependency footprint:_ each adapter adds only its format engine, `OfficeIMO.CodeGlyphX` and CodeGlyphX.
 
 #### [OfficeIMO.ChartForgeX](../Sources/OfficeIMO.ChartForgeX/README.md)
 
@@ -665,18 +665,18 @@ _Dependency footprint:_ `System.Text.Encoding.CodePages` plus first-party Office
 
 _Dependency footprint:_ only first-party `OfficeIMO.Core`; zero third-party runtime dependencies and no Microsoft Graph, GraphEssentialsX, COM, installed OneNote, or commercial SDK.
 
-#### [OfficeIMO.Notebook](../Sources/OfficeIMO.Notebook/README.md)
+#### [OfficeIMO.Jupyter](../Sources/OfficeIMO.Jupyter/README.md)
 
 - [x] Create, read, edit and save Jupyter `.ipynb` with a typed cell and saved-output model
 - [x] Preserve unknown v4 JSON structurally and open v3 notebooks with worksheet normalization diagnostics
-- [x] Read notebook text through [OfficeIMO.Reader.Notebook](../Sources/OfficeIMO.Reader.Notebook/README.md)
-- [x] Export with the focused [PDF](../Sources/OfficeIMO.Notebook.Pdf/README.md), [Word](../Sources/OfficeIMO.Notebook.Word/README.md), [HTML](../Sources/OfficeIMO.Notebook.Markdown/README.md#html-export), [Markdown](../Sources/OfficeIMO.Notebook.Markdown/README.md) and [Excel](../Sources/OfficeIMO.Notebook.Excel/README.md) packages
+- [x] Read notebook text through [OfficeIMO.Reader.Jupyter](../Sources/OfficeIMO.Reader.Jupyter/README.md)
+- [x] Export with the focused [PDF](../Sources/OfficeIMO.Jupyter.Pdf/README.md), [Word](../Sources/OfficeIMO.Jupyter.Word/README.md), [HTML](../Sources/OfficeIMO.Jupyter.Html/README.md), [Markdown](../Sources/OfficeIMO.Jupyter.Markdown/README.md) and [Excel](../Sources/OfficeIMO.Jupyter.Excel/README.md) packages
 
-The [notebook support matrix](../Sources/OfficeIMO.Notebook/SUPPORT.md) specifies the supported notebook versions and saved output types.
+The [notebook support matrix](../Sources/OfficeIMO.Jupyter/SUPPORT.md) specifies the supported notebook versions and saved output types.
 
-#### [OfficeIMO.Notebook.Import](../Sources/OfficeIMO.Notebook.Import/README.md)
+#### [OfficeIMO.Jupyter.Import](../Sources/OfficeIMO.Jupyter.Import/README.md)
 
-- [x] Import explicitly selected Polyglot, Jupytext, Quarto, MyST, R Markdown, R Notebook HTML, Deepnote, and Zeppelin profiles into `NotebookDocument`
+- [x] Import explicitly selected Polyglot, Jupytext, Quarto, MyST, R Markdown, R Notebook HTML, Deepnote, and Zeppelin profiles into `JupyterDocument`
 - [x] Pair saved Jupyter results with Jupytext cells after checking source, order, and available identity
 - [x] Retain supported saved results and report omissions and approximations with source locations
 
@@ -1191,7 +1191,7 @@ _Dependency footprint:_ `System.Text.Json` plus `OfficeIMO.Reader.Core`.
 
 _Dependency footprint:_ only `OfficeIMO.Reader.Core`, LaTeX, and LaTeX.Markdown.
 
-#### [OfficeIMO.Reader.Notebook](../Sources/OfficeIMO.Reader.Notebook/README.md)
+#### [OfficeIMO.Reader.Jupyter](../Sources/OfficeIMO.Reader.Jupyter/README.md)
 
 - [x] Bounded Jupyter `.ipynb` Markdown, raw, and code-cell projection
 - [x] Text, Markdown, stream, and error outputs with explicit count and character limits

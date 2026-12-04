@@ -1,5 +1,5 @@
 using System.Management.Automation;
-using OfficeIMO.Notebook;
+using OfficeIMO.Jupyter;
 
 namespace PSWriteOffice.Cmdlets.Notebook;
 
@@ -8,11 +8,11 @@ namespace PSWriteOffice.Cmdlets.Notebook;
 /// $notebook | Move-OfficeNotebookCell -Index 2 -DestinationIndex 0
 /// </code></example>
 [Cmdlet(VerbsCommon.Move, "OfficeNotebookCell")]
-[OutputType(typeof(NotebookDocument))]
+[OutputType(typeof(JupyterDocument))]
 public sealed class MoveOfficeNotebookCellCommand : PSCmdlet {
     /// <summary>Live notebook containing the cell.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public NotebookDocument Document { get; set; } = null!;
+    public JupyterDocument Document { get; set; } = null!;
 
     /// <summary>Original zero-based cell position.</summary>
     [Parameter(Mandatory = true, Position = 0), ValidateRange(0, int.MaxValue)]

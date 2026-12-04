@@ -106,12 +106,12 @@
         { "id": "title", "type": "text", "label": "Report title", "placeholder": "Optional", "maxLength": 200, "advanced": true },
         { "id": "author", "type": "text", "label": "Author", "placeholder": "Optional", "maxLength": 200, "advanced": true }
       ],
-      "engine": { "kind": "convert", "target": "notebook-pdf", "action": "convert", "assemblies": ["OfficeIMO.Notebook.wasm", "OfficeIMO.Notebook.Markdown.wasm", "OfficeIMO.Notebook.Pdf.wasm", "OfficeIMO.Markdown.wasm", "OfficeIMO.Markdown.Pdf.wasm", "OfficeIMO.Markdown.Html.wasm", "OfficeIMO.Html.wasm", "OfficeIMO.Html.Core.wasm", "OfficeIMO.Html.AngleSharp.wasm", "AngleSharp.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.Web.Fonts.Notebook.wasm"] },
+      "engine": { "kind": "convert", "target": "notebook-pdf", "action": "convert", "assemblies": ["OfficeIMO.Jupyter.wasm", "OfficeIMO.Jupyter.Markdown.wasm", "OfficeIMO.Jupyter.Pdf.wasm", "OfficeIMO.Markdown.wasm", "OfficeIMO.Markdown.Pdf.wasm", "OfficeIMO.Markdown.Html.wasm", "OfficeIMO.Html.wasm", "OfficeIMO.Html.Core.wasm", "OfficeIMO.Html.AngleSharp.wasm", "AngleSharp.wasm", "OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm", "OfficeIMO.Web.Fonts.Notebook.wasm"] },
       "run": { "label": "Convert to PDF", "busy": ["Reading notebook cells", "Laying out saved outputs", "Writing the PDF"] },
       "expect": "Saved images, supported Plotly and Vega-Lite chart previews, tables and equations appear in the PDF. Export uses the saved file. The report identifies outputs that need a fallback.",
       "next": ["inspect-pdf", "compress-pdf"],
       "legacy": ["route=notebook-pdf"],
-      "guide": "/convert/guides/", "package": "OfficeIMO.Notebook.Pdf"
+      "guide": "/convert/guides/", "package": "OfficeIMO.Jupyter.Pdf"
     },
     {
       "id": "html-to-pdf", "group": "convert", "from": "HTML", "to": "PDF",

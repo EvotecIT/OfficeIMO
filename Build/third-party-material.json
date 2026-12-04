@@ -178,9 +178,9 @@
       "kind": "data",
       "license": "LicenseRef-NaturalEarth-Public-Domain",
       "source": "https://github.com/nvkelso/natural-earth-vector/tree/f1890d9f152c896d250a77557a5751a93d494776",
-      "project": "OfficeIMO.Notebook.Markdown",
-      "files": ["Sources/OfficeIMO.Notebook.Markdown/MapData/NaturalEarth110m.json.gz"],
-      "licenseFiles": {"Sources/OfficeIMO.Notebook.Markdown/MapData/NaturalEarth-LICENSE.txt": "MapData/NaturalEarth-LICENSE.txt"}
+      "project": "OfficeIMO.Jupyter.Markdown",
+      "files": ["Sources/OfficeIMO.Jupyter.Markdown/MapData/NaturalEarth110m.json.gz"],
+      "licenseFiles": {"Sources/OfficeIMO.Jupyter.Markdown/MapData/NaturalEarth-LICENSE.txt": "MapData/NaturalEarth-LICENSE.txt"}
     },
     {
       "id": "ksef-schemas",
@@ -230,7 +230,7 @@
     "OfficeIMO.Pdf": {"path": "Sources/OfficeIMO.Pdf/THIRD-PARTY-NOTICES.md", "packagePath": "THIRD-PARTY-NOTICES.md"},
     "OfficeIMO.Adf": {"path": "Sources/OfficeIMO.Adf/THIRD-PARTY-NOTICES.md", "packagePath": "THIRD-PARTY-NOTICES.md"},
     "OfficeIMO.Bibliography": {"path": "Sources/OfficeIMO.Bibliography/THIRD-PARTY-NOTICES.md", "packagePath": "THIRD-PARTY-NOTICES.md"},
-    "OfficeIMO.Notebook.Markdown": {"path": "Sources/OfficeIMO.Notebook.Markdown/THIRD-PARTY-NOTICES.md", "packagePath": "THIRD-PARTY-NOTICES.md"},
+    "OfficeIMO.Jupyter.Markdown": {"path": "Sources/OfficeIMO.Jupyter.Markdown/THIRD-PARTY-NOTICES.md", "packagePath": "THIRD-PARTY-NOTICES.md"},
     "OfficeIMO.Invoicing.KSeF": {"path": "Sources/OfficeIMO.Invoicing.KSeF/ThirdPartyNotices.txt", "packagePath": "ThirdPartyNotices.txt"},
     "OfficeIMO.Invoicing": {"path": "Sources/OfficeIMO.Invoicing/ThirdPartyNotices.txt", "packagePath": "ThirdPartyNotices.txt"}
   }

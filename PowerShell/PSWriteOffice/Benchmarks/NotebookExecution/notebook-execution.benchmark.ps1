@@ -15,12 +15,12 @@ if ($officeimoWarmModuleLoaded) {
     # Keep the product assembly in the module context that owns its dependencies.
     $command = Get-Command PSWriteOffice\New-OfficeNotebook -ListImported
     $context = [System.Runtime.Loader.AssemblyLoadContext]::GetLoadContext($command.ImplementingType.Assembly)
-    $officeimoAssembly = $context.LoadFromAssemblyName([Reflection.AssemblyName]::new('OfficeIMO.Notebook.PowerShell'))
-    $officeimoSessionType = $officeimoAssembly.GetType('OfficeIMO.Notebook.PowerShell.PowerShellNotebookSession', $true)
-    $officeimoSettingsType = $officeimoAssembly.GetType('OfficeIMO.Notebook.PowerShell.PowerShellNotebookSessionOptions', $true)
-    $officeimoIsolationType = $officeimoAssembly.GetType('OfficeIMO.Notebook.PowerShell.PowerShellNotebookIsolation', $true)
-    $officeimoNotebookAssembly = $context.LoadFromAssemblyName([Reflection.AssemblyName]::new('OfficeIMO.Notebook'))
-    $officeimoNotebookType = $officeimoNotebookAssembly.GetType('OfficeIMO.Notebook.NotebookDocument', $true)
+    $officeimoAssembly = $context.LoadFromAssemblyName([Reflection.AssemblyName]::new('OfficeIMO.Jupyter.PowerShell'))
+    $officeimoSessionType = $officeimoAssembly.GetType('OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession', $true)
+    $officeimoSettingsType = $officeimoAssembly.GetType('OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSessionOptions', $true)
+    $officeimoIsolationType = $officeimoAssembly.GetType('OfficeIMO.Jupyter.PowerShell.PowerShellJupyterIsolation', $true)
+    $officeimoNotebookAssembly = $context.LoadFromAssemblyName([Reflection.AssemblyName]::new('OfficeIMO.Jupyter'))
+    $officeimoNotebookType = $officeimoNotebookAssembly.GetType('OfficeIMO.Jupyter.JupyterDocument', $true)
 }
 $fixtures = @{}
 Get-NotebookExecutionCases $scenarios $fixtureRoot | ForEach-Object { $fixtures[$_.Name] = $_ }
