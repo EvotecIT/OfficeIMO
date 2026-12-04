@@ -61,7 +61,7 @@ try {
         "--property:OfficeIMOPdfTestingPackageVersion=$Version"
     )
     $onWindows = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
-    $frameworks = if ($onWindows) { @('net10.0', 'net472') } else { @('net10.0') }
+    $frameworks = @(if ($onWindows) { 'net10.0', 'net472' } else { 'net10.0' })
 
     foreach ($consumer in $consumers) {
         $consumerPath = Join-Path $smokeRoot $consumer

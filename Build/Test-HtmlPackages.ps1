@@ -66,7 +66,7 @@ try {
         'Build/PackageSmoke/OfficeIMO.Html.Document/OfficeIMO.Html.Document.PackageSmoke.csproj',
         'Build/PackageSmoke/OfficeIMO.Html/OfficeIMO.Html.PackageSmoke.csproj'
     )
-    $frameworks = if ($IsWindows) { @('net472', 'net10.0') } else { @('net10.0') }
+    $frameworks = @(if ($IsWindows) { 'net472', 'net10.0' } else { 'net10.0' })
     foreach ($projectPath in $consumerProjects) {
         dotnet restore $projectPath @properties --artifacts-path $buildPath --configfile $configPath --packages $packagesPath --no-http-cache --force-evaluate
         if ($LASTEXITCODE -ne 0) { throw "Packed HTML consumer restore failed for $projectPath." }
