@@ -31,6 +31,8 @@ internal sealed class ReportCrossTabItem : ReportItem {
         }
     }
 
+    internal ReportCrossTab Definition => _definition;
+    internal ReportCrossTabLayout Layout => _layout;
     internal double HeaderHeight => _layout.HeaderHeight;
     internal double RowHeight => _layout.RowHeight;
     internal int RowCount(ReportCrossTabValues values) => values.Rows.Count + (_layout.ShowColumnTotals ? 1 : 0);

@@ -34,11 +34,15 @@ internal sealed partial class RdlWriter {
             }
         }
         var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate);
+        var matrix = section.Items.Count == 1 ? section.Items[0] as ReportCrossTabItem : null;
         var root = CreateRoot(definition);
         root.AddFirst(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)),
             new XElement(_ns + "DataSets", WritePositionedDataset(binding, source)));
         WritePositionedParameters(root, definition.Parameters, binding);
-        root.Add(new XElement(_ns + "ReportSections", WritePositionedSection(section, pageBands, binding)));
+        root.Add(new XElement(_ns + "ReportSections", WritePositionedSection(section, pageBands, binding, matrix)));
+        if (matrix is not null) {
+            root.Add(new XElement(_ns + "ConsumeContainerWhitespace", true));
+        }
         if (_positionedImages.Count != 0) root.Add(new XElement(_ns + "EmbeddedImages", _positionedImages.Values));
         if (_positionedFormatsNumbers) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT", OfficeDiagnosticSeverity.Information,
@@ -50,13 +54,19 @@ internal sealed partial class RdlWriter {
                 "Supply numeric data whose calculated values and totals remain finite and within the original Crystal types. The RDL renderer handles overflow and non-finite values using its own rules.",
                 location, lossKind: OfficeConversionLossKind.Omission));
         }
+        if (_positionedGroupsText) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_TEXT_ENCODING", OfficeDiagnosticSeverity.Information,
+                "Supply well-formed Unicode text in group and cross-tab axis fields. Unpaired UTF-16 surrogates can prevent rendering.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGINATION", OfficeDiagnosticSeverity.Information,
             "The RDL renderer uses its own text metrics and pagination. Text in fixed or overlapping boxes may wrap, clip, or collide differently.",
             location, lossKind: OfficeConversionLossKind.Approximation));
         return root;
     }
 
-    private XElement WritePositionedSection(ReportSection section, ReportPageBands pageBands, PositionedBinding binding) {
+    private XElement WritePositionedSection(ReportSection section, ReportPageBands pageBands, PositionedBinding binding,
+        ReportCrossTabItem? matrix) {
         const string location = "Crystal section";
         double width = section.Width - section.LeftMargin - section.RightMargin;
         if (!(width > 0) || section.TopMargin + section.BottomMargin + pageBands.Footer.Sum(BandHeight) >= section.Height) {
@@ -70,7 +80,9 @@ internal sealed partial class RdlWriter {
 
         var prologue = WriteBandStack(pageBands.FirstPageHeader.Take(headerCount), width, binding, PositionedScope.Report);
         double headerHeight = pageBands.FirstPageHeader.Take(headerCount).Sum(BandHeight);
-        var tablix = WritePositionedTablix(section.Items, pageBands.Header, width, headerHeight, binding);
+        var tablix = matrix is not null && pageBands.Header.Count == 0 && binding.GroupName is null
+            ? WritePositionedMatrix(matrix, width, section.BodyHeight, headerHeight, binding)
+            : WritePositionedTablix(section.Items, pageBands.Header, width, headerHeight, binding);
         var bodyItems = new XElement(_ns + "ReportItems", prologue, tablix.Element);
         var body = new XElement(_ns + "Body", bodyItems, Size("Height", headerHeight + tablix.Height, location));
         var page = new XElement(_ns + "Page", Size("PageWidth", section.Width, location, positive: true),

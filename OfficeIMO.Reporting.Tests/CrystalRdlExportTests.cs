@@ -57,6 +57,9 @@ public sealed class CrystalRdlExportTests {
             field => (string)field.Attribute("Name")!);
         Assert.Equal(4, fields.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         var groupElement = Assert.Single(table.Descendants(Rdl + "Group"), item => item.Element(Rdl + "GroupExpressions") is not null);
+        Assert.Contains("New System.Text.UnicodeEncoding(True, False, True)", groupElement.Element(Rdl + "GroupExpressions")!.Value);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TEXT_ENCODING"
+            && item.LossKind == OfficeConversionLossKind.Omission);
         string alias = fields["Order Amount"];
         string groupName = (string)groupElement.Attribute("Name")!;
         Assert.Contains(table.Descendants(Rdl + "Value"), item => item.Value == $"=Fields!{alias}.Value");
@@ -236,6 +239,65 @@ public sealed class CrystalRdlExportTests {
         } finally {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void RdlAuthoringKeepsDynamicCrystalMatrixAxesAndIndependentTotals(bool showRowTotals, bool showColumnTotals) {
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> {
+            ["Sales.Region"] = "Source Region", ["Sales.Channel"] = "Source Channel", ["Sales.Amount"] = "Source Amount"
+        }, new Dictionary<string, Type> {
+            ["Sales.Region"] = typeof(string), ["Sales.Channel"] = typeof(int), ["Sales.Amount"] = typeof(decimal)
+        }, new ReportRecordExecution((_, _, _) => throw new InvalidOperationException("Authoring must be inert."),
+            group: null, Array.Empty<ReportRecordSum>(), new ReportRecordSelection.NumberAtLeastParameter("Sales.Channel", "Minimum")));
+        var label = new ReportCrossTabCellStyle(9, ReportTextAlignment.Left, true, default);
+        var amount = new ReportCrossTabCellStyle(8, ReportTextAlignment.Right, false, default, "N2");
+        var matrix = new ReportCrossTabItem(new ReportRectangle(4, 6, 112, 48), "Summary",
+            new ReportCrossTab(dataset.Name, "Sales.Region", "Sales.Channel", "Sales.Amount", Floating: false),
+            new ReportCrossTabLayout(32, 40, 16, 16, label, label, amount, "All", RepeatRowLabels: true,
+                ShowRowTotals: showRowTotals, ShowColumnTotals: showColumnTotals, CellPadding: 3));
+        var section = new ReportSection(612, 792, 18, 18, 18, 18, 56, new[] { matrix },
+            new ReportPageBands(Array.Empty<ReportItem>(), Array.Empty<ReportItem>(), Array.Empty<ReportItem>()));
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { dataset }, new[] { section },
+            System.Globalization.CultureInfo.GetCultureInfo("en-US"),
+            parameters: new[] { new ReportParameter("Minimum", typeof(double)) });
+
+        using var output = new MemoryStream(Encoding.UTF8.GetBytes("Existing definition"));
+        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, output));
+        Assert.Equal("Existing definition", Encoding.UTF8.GetString(output.ToArray()));
+        Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION");
+
+        using var exported = new MemoryStream();
+        var conversion = RdlReport.Save(definition, exported, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION"
+            && item.LossKind == OfficeConversionLossKind.Approximation);
+        var xml = XDocument.Load(exported);
+        Assert.Equal("true", xml.Root!.Element(Rdl + "ConsumeContainerWhitespace")!.Value);
+        var fields = xml.Descendants(Rdl + "Field").ToDictionary(field => field.Element(Rdl + "DataField")!.Value,
+            field => (string)field.Attribute("Name")!);
+        var tablix = Assert.Single(xml.Descendants(Rdl + "Tablix"));
+        var rowGroup = Assert.Single(tablix.Element(Rdl + "TablixRowHierarchy")!.Descendants(Rdl + "GroupExpression"));
+        Assert.Contains($"(New System.Text.UnicodeEncoding(True, False, True)).GetBytes(CStr(Fields!{fields["Source Region"]}.Value))",
+            rowGroup.Value);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_TEXT_ENCODING"
+            && item.LossKind == OfficeConversionLossKind.Omission);
+        var columnGroup = Assert.Single(tablix.Element(Rdl + "TablixColumnHierarchy")!.Descendants(Rdl + "GroupExpression"));
+        Assert.Equal($"=Fields!{fields["Source Channel"]}.Value", columnGroup.Value);
+        var rows = tablix.Descendants(Rdl + "TablixRow").ToArray();
+        Assert.Equal(showColumnTotals ? 2 : 1, rows.Length);
+        Assert.All(rows, row => Assert.Equal(showRowTotals ? 2 : 1, row.Descendants(Rdl + "TablixCell").Count()));
+        string sum = $"Sum(CDec(Fields!{fields["Source Amount"]}.Value))";
+        Assert.All(tablix.Descendants(Rdl + "TablixCell"), cell => {
+            Assert.Equal($"=If(IsNothing({sum}), CDec(0), {sum})", Assert.Single(cell.Descendants(Rdl + "Value")).Value);
+            Assert.Equal("3pt", Assert.Single(cell.Descendants(Rdl + "PaddingLeft")).Value);
+        });
+        Assert.Equal("true", tablix.Element(Rdl + "RepeatRowHeaders")!.Value);
+        Assert.Equal("6pt", tablix.Element(Rdl + "Top")!.Value);
+        Assert.Equal("4pt", tablix.Element(Rdl + "Left")!.Value);
+        Assert.Contains($"CDbl(Fields!{fields["Source Channel"]}.Value) >= CDbl(Parameters!Minimum.Value)",
+            Assert.Single(xml.Descendants(Rdl + "FilterExpression")).Value);
     }
 
     private static ReportDefinition Definition(ReportDataset dataset, ReportPositionedBandItem title, ReportPositionedBandItem pageHeader,

@@ -5,6 +5,8 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
+    private bool _positionedGroupsText;
+
     private Dictionary<string, string> AllocateAliases(IEnumerable<string> names, string prefix) {
         var aliases = new Dictionary<string, string>(StringComparer.Ordinal);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -101,7 +103,7 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_GROUP", group.Field, "The Crystal group sort operation has no qualified RDL translation.");
         }
         string text = $"CStr({field})";
-        string ordinal = $"System.BitConverter.ToString(System.Text.Encoding.BigEndianUnicode.GetBytes({text}))";
+        string ordinal = PositionedOrdinalTextKey(field);
         string primary = group.IgnoresSortPunctuation ? $"Replace(Replace({text}, \"'\", \"\"), \"-\", \"\")" : text;
         var groupElement = new XElement(_ns + "Group", new XAttribute("Name", name),
             new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + ordinal)));
@@ -117,6 +119,12 @@ internal sealed partial class RdlWriter {
             new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + primary)),
             new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + ordinal))),
             new XElement(_ns + "TablixMembers", children));
+    }
+
+    private string PositionedOrdinalTextKey(string field) {
+        _positionedGroupsText = true;
+        // A big-endian ordinal key avoids collation-dependent equality and rejects malformed UTF-16.
+        return $"System.BitConverter.ToString((New System.Text.UnicodeEncoding(True, False, True)).GetBytes(CStr({field})))";
     }
 
     private static string FieldValue(PositionedBinding binding, string name) =>

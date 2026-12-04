@@ -1,0 +1,104 @@
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Rdl;
+
+internal sealed partial class RdlWriter {
+    private (XElement Element, double Height) WritePositionedMatrix(ReportCrossTabItem matrix, double availableWidth,
+        double bodyHeight, double headerHeight, PositionedBinding binding) {
+        const string location = "Crystal cross-tab";
+        var definition = matrix.Definition;
+        var layout = matrix.Layout;
+        if (definition.Dataset != binding.Dataset.Name ||
+            binding.Dataset.FieldTypes?.TryGetValue(definition.ValueField, out Type? valueType) != true ||
+            (definition.Floating ? valueType != typeof(double) : valueType != typeof(decimal) && valueType != typeof(int))) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_FIELDS", location,
+                "The cross-tab requires an axis pair and a correctly typed sum field in the exported dataset.");
+        }
+
+        int rows = layout.ShowColumnTotals ? 2 : 1;
+        int columns = layout.ShowRowTotals ? 2 : 1;
+        double width = layout.LabelWidth + columns * layout.ColumnWidth;
+        double height = layout.HeaderHeight + rows * layout.RowHeight;
+        if (matrix.Rectangle.Left + width > availableWidth + 0.001) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_SIZE", location,
+                "The cross-tab template exceeds the printable report width.");
+        }
+
+        var rowMembers = MatrixAxis(binding, definition.RowField, layout.RowLabel, layout.LabelWidth,
+            layout.ShowColumnTotals, layout.TotalLabel, layout.CellPadding);
+        var columnMembers = MatrixAxis(binding, definition.ColumnField, layout.ColumnLabel, layout.HeaderHeight,
+            layout.ShowRowTotals, layout.TotalLabel, layout.CellPadding);
+        string coerce = definition.Floating ? "CDbl" : "CDec";
+        // The intersecting row and column members scope each cell, including the static total members.
+        string sum = $"Sum({coerce}({FieldValue(binding, definition.ValueField)}))";
+        string value = $"=If(IsNothing({sum}), {coerce}(0), {sum})";
+        var body = new XElement(_ns + "TablixBody",
+            new XElement(_ns + "TablixColumns", Enumerable.Range(0, columns).Select(_ =>
+                new XElement(_ns + "TablixColumn", Size("Width", layout.ColumnWidth, location, positive: true)))),
+            new XElement(_ns + "TablixRows", Enumerable.Range(0, rows).Select(_ =>
+                new XElement(_ns + "TablixRow", Size("Height", layout.RowHeight, location, positive: true),
+                    new XElement(_ns + "TablixCells", Enumerable.Range(0, columns).Select(_ =>
+                        new XElement(_ns + "TablixCell", MatrixCell(layout.Value, layout.CellPadding, value, expression: true))))))));
+        var corner = new XElement(_ns + "TablixCorner", new XElement(_ns + "TablixCornerRows",
+            new XElement(_ns + "TablixCornerRow", new XElement(_ns + "TablixCornerCell",
+                MatrixCell(layout.ColumnLabel with { Appearance = default }, layout.CellPadding, string.Empty, expression: false)))));
+        _positionedCalculatesNumbers = true;
+        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CROSS_TAB_PAGINATION", OfficeDiagnosticSeverity.Information,
+            "The RDL matrix uses the destination renderer's page breaks, header repetition and text sort rules. The matrix can consume trailing body whitespace as it expands.",
+            location, lossKind: OfficeConversionLossKind.Approximation));
+        var rectangle = new ReportRectangle(matrix.Rectangle.Left, headerHeight + matrix.Rectangle.Top, width, height);
+        return (new XElement(_ns + "Tablix", new XAttribute("Name", AnonymousName("CrossTab")),
+            body, Hierarchy("TablixRowHierarchy", rowMembers), Hierarchy("TablixColumnHierarchy", columnMembers), corner,
+            new XElement(_ns + "DataSetName", definition.Dataset),
+            new XElement(_ns + "RepeatRowHeaders", layout.RepeatRowLabels),
+            new XElement(_ns + "RepeatColumnHeaders", true), WriteRectangle(rectangle, location)),
+            Math.Max(bodyHeight, matrix.Rectangle.Top + height));
+    }
+
+    private IReadOnlyList<XElement> MatrixAxis(PositionedBinding binding, string fieldName, ReportCrossTabCellStyle style,
+        double size, bool showTotal, string totalLabel, double padding) {
+        if (binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true ||
+            (type != typeof(string) && type != typeof(int))) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_FIELDS", fieldName,
+                "A cross-tab axis requires a typed string or signed integer.");
+        }
+        string field = FieldValue(binding, fieldName);
+        // An invariant key keeps distinct text values separate even when the renderer's collation treats them as equal.
+        string key = type == typeof(string)
+            ? $"If(IsNothing({field}), Nothing, {PositionedOrdinalTextKey(field)})"
+            : field;
+        var member = new XElement(_ns + "TablixMember",
+            new XElement(_ns + "Group", new XAttribute("Name", AnonymousName("CrossTabGroup")),
+                new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + key))),
+            new XElement(_ns + "SortExpressions", Sort(field), key == field ? null : Sort(key)),
+            Header("=" + field, expression: true));
+        return showTotal ? new[] { member, new XElement(_ns + "TablixMember", Header(totalLabel, expression: false)) }
+            : new[] { member };
+
+        XElement Header(string value, bool expression) => new(_ns + "TablixHeader",
+            Size("Size", size, fieldName, positive: true), MatrixCell(style, padding, value, expression));
+        XElement Sort(string value) => new(_ns + "SortExpression", new XElement(_ns + "Value", "=" + value));
+    }
+
+    private XElement MatrixCell(ReportCrossTabCellStyle style, double padding, string value, bool expression) {
+        _token.ThrowIfCancellationRequested();
+        string name = AnonymousName("Textbox");
+        if (!(style.FontSize >= 1 && style.FontSize <= 200) || style.Appearance.Shadow) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_CROSS_TAB_STYLE", name,
+                "The cross-tab cell appearance has no qualified RDL translation.");
+        }
+        _positionedFormatsNumbers |= style.NumberFormat is not null;
+        var run = new XElement(_ns + "TextRun",
+            new XElement(_ns + "Value", expression ? null : new XAttribute("EvaluationMode", "Constant"), value),
+            WritePositionedFont(style.FontSize, style.Bold, style.Appearance, false, style.NumberFormat, name,
+                style.Appearance.TextRgb is int ink ? Color(ink) : null));
+        var boxStyle = WritePositionedTextBoxStyle(style.Appearance, default,
+            style.Appearance.BackgroundRgb is int fill ? Color(fill) : null) ?? new XElement(_ns + "Style");
+        boxStyle.Add(Size("PaddingLeft", padding, name), Size("PaddingRight", padding, name),
+            Size("PaddingTop", padding, name), Size("PaddingBottom", padding, name));
+        return new XElement(_ns + "CellContents", new XElement(_ns + "Textbox", new XAttribute("Name", name),
+            new XElement(_ns + "Paragraphs", WritePositionedParagraph(new[] { run }, style.Alignment)),
+            new XElement(_ns + "CanGrow", false), boxStyle));
+    }
+}

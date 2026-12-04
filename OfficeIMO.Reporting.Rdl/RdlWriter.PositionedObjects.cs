@@ -49,35 +49,39 @@ internal sealed partial class RdlWriter {
         _positionedFormatsNumbers |= text.NumberFormat is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$';
         var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name)).ToArray();
         var (foreground, background) = PositionedColors(text, values, binding, name);
-        var runs = values.Select(value => new XElement(_ns + "TextRun", value, WritePositionedFont(text, name, foreground)));
-        var alignment = text.Alignment switch {
-            ReportTextAlignment.Left => "Left",
-            ReportTextAlignment.Center => "Center",
-            _ => "Right"
-        };
-        var paragraph = new XElement(_ns + "Paragraph", new XElement(_ns + "TextRuns", runs),
-            new XElement(_ns + "Style", new XElement(_ns + "TextAlign", alignment)));
+        var runs = values.Select(value => new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
+            text.Appearance, text.Decoration.Underline, text.NumberFormat, name, foreground)));
+        var paragraph = WritePositionedParagraph(runs, text.Alignment);
         return new XElement(_ns + "Textbox", new XAttribute("Name", name),
             new XElement(_ns + "Paragraphs", paragraph), new XElement(_ns + "CanGrow", false),
-            WritePositionedTextBoxStyle(text, background), WriteRectangle(rectangle, name));
+            WritePositionedTextBoxStyle(text.Appearance, text.Decoration, background), WriteRectangle(rectangle, name));
     }
 
-    private XElement WritePositionedFont(ReportTextItem text, string name, string? foreground) =>
-        new(_ns + "Style", Size("FontSize", text.FontSize, name, positive: true),
-            text.Appearance.FontFamily is { } family ? new XElement(_ns + "FontFamily", family) : null,
-            text.Bold ? new XElement(_ns + "FontWeight", "Bold") : null,
-            text.Appearance.Italic ? new XElement(_ns + "FontStyle", "Italic") : null,
-            text.Decoration.Underline ? new XElement(_ns + "TextDecoration", "Underline") : null,
-            foreground is not null ? new XElement(_ns + "Color", foreground) : null,
-            text.NumberFormat is { } format ? new XElement(_ns + "Format", format) : null);
+    private XElement WritePositionedParagraph(IEnumerable<XElement> runs, ReportTextAlignment alignment) =>
+        new(_ns + "Paragraph", new XElement(_ns + "TextRuns", runs),
+            new XElement(_ns + "Style", new XElement(_ns + "TextAlign", alignment switch {
+                ReportTextAlignment.Left => "Left",
+                ReportTextAlignment.Center => "Center",
+                _ => "Right"
+            })));
 
-    private XElement? WritePositionedTextBoxStyle(ReportTextItem text, string? background) {
+    private XElement WritePositionedFont(double fontSize, bool bold, ReportTextAppearance appearance, bool underline,
+        string? numberFormat, string name, string? foreground) =>
+        new(_ns + "Style", Size("FontSize", fontSize, name, positive: true),
+            appearance.FontFamily is { } family ? new XElement(_ns + "FontFamily", family) : null,
+            bold ? new XElement(_ns + "FontWeight", "Bold") : null,
+            appearance.Italic ? new XElement(_ns + "FontStyle", "Italic") : null,
+            underline ? new XElement(_ns + "TextDecoration", "Underline") : null,
+            foreground is not null ? new XElement(_ns + "Color", foreground) : null,
+            numberFormat is { } format ? new XElement(_ns + "Format", format) : null);
+
+    private XElement? WritePositionedTextBoxStyle(ReportTextAppearance appearance, ReportTextDecoration decoration, string? background) {
         var style = new XElement(_ns + "Style");
         if (background is not null) style.Add(new XElement(_ns + "BackgroundColor", background));
-        if (text.Appearance.Frame) style.Add(Border("Border", ReportLineStyle.Single, 1));
+        if (appearance.Frame) style.Add(Border("Border", ReportLineStyle.Single, 1));
         else {
-            if (text.Decoration.Top != ReportLineStyle.None) style.Add(Border("TopBorder", text.Decoration.Top, 1));
-            if (text.Decoration.Bottom != ReportLineStyle.None) style.Add(Border("BottomBorder", text.Decoration.Bottom, 1));
+            if (decoration.Top != ReportLineStyle.None) style.Add(Border("TopBorder", decoration.Top, 1));
+            if (decoration.Bottom != ReportLineStyle.None) style.Add(Border("BottomBorder", decoration.Bottom, 1));
         }
         return style.HasElements ? style : null;
     }
