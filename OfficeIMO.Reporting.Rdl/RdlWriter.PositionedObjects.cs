@@ -51,7 +51,7 @@ internal sealed partial class RdlWriter {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
         }
-        _positionedFormatsNumbers |= text.NumberFormat is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$';
+        _positionedFormatsNumbers |= text.NumberFormat is { Length: > 0 } format && format[0] is 'C' or 'F' or 'N' or '0' or '$' or '#';
         var values = text.Runs.Select(run => WritePositionedValue(run, binding, scope, name)).ToArray();
         var visibility = PositionedTextVisibility(text, values, binding, scope, name);
         string? numberFormat = text.NumberFormat;

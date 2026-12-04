@@ -110,14 +110,20 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static ReportDefinition ReadNativeZeroSuppression(CrystalSavedFieldType type, bool hiddenByDefault, bool formatZero = false) {
+        bool currency = type == CrystalSavedFieldType.Currency;
+        byte[] numberFormat = Record(0x00f9, Record(0x00f8, Word(formatZero ? 1 : 0),
+            [currency ? (byte)3 : (byte)1], Word(currency ? 1 : 0), Word(1), Word(2), [9, currency ? (byte)2 : (byte)0],
+            Word(0), [0], Name(","), Name("."), Name(currency ? "$" : string.Empty), new byte[6], Name("<Default Format>")),
+            UnsetTextReferences(14));
+        return ReadNativeNumericField(type, numberFormat, conditionalZeroVisibility: !formatZero, hiddenByDefault, frame: formatZero);
+    }
+
+    private static ReportDefinition ReadNativeNumericField(CrystalSavedFieldType type, byte[] numberFormat,
+        bool conditionalZeroVisibility = false, bool hiddenByDefault = false, bool frame = false) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] SectionFormat() => Record(0x00ff,
             Record(0x00fe, [4], Word(0), Word(0), Word(1), Word(1), new byte[14], Dword(-1),
                 new byte[8], Name(string.Empty), new byte[7], Dword(0)), UnsetTextReferences(14));
-        byte[] NumberFormat(bool currency) => Record(0x00f9, Record(0x00f8, Word(formatZero ? 1 : 0),
-            [currency ? (byte)3 : (byte)1], Word(currency ? 1 : 0), Word(1), Word(2), [9, currency ? (byte)2 : (byte)0],
-            Word(0), [0], Name(","), Name("."), Name(currency ? "$" : string.Empty), new byte[6], Name("<Default Format>")),
-            UnsetTextReferences(14));
         byte[] layout = [
             .. Record(0x0066, new byte[3], Dword(360), Dword(360), Dword(360), Dword(360)),
             .. Record(0x018e, Dword(9000), Dword(12000), UnsetTextReferences(4), Word(1)),
@@ -125,18 +131,18 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x008a, Dword(0), Word(1)), .. Record(0x009c), .. SectionFormat(),
             .. Record(0x0095, Record(0x008c, Dword(500), Word(0), Word(1))), .. Record(0x009d), .. SectionFormat(),
             .. Record(0x009f, NativeTextGeometry(2200, 250), Reference("Items.Amount", 0, 0), new byte[6], Word(0), [0]),
-            .. NativeTextProperties(!hiddenByDefault, formatZero ? unset : Reference("@Object_Visibility", 1, 0),
-                left: 80, top: 0, frame: formatZero), .. NativeTextFont(),
+            .. NativeTextProperties(!hiddenByDefault, conditionalZeroVisibility ? Reference("@Object_Visibility", 1, 0) : unset,
+                left: 80, top: 0, frame: frame), .. NativeTextFont(),
             .. Record(0x00ea), .. Record(0x00f1, Record(0x00f0, Word(0)), unset),
-            .. (type == CrystalSavedFieldType.Currency ? NumberFormat(true) : Record(0x00f9)),
-            .. (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32 ? NumberFormat(false) : Record(0x00f9)),
+            .. (type == CrystalSavedFieldType.Currency ? numberFormat : Record(0x00f9)),
+            .. (type is CrystalSavedFieldType.Number or CrystalSavedFieldType.Int32 ? numberFormat : Record(0x00f9)),
             .. Record(0x00ef), .. Record(0x00f3), .. Record(0x00f7), .. Record(0x00f5), .. Record(0x00fb), .. Record(0x00eb), .. Record(0x00a0),
             .. Record(0x0096), .. Record(0x008b), .. Record(0x008a, Dword(0), Word(0)), .. Record(0x009c), .. SectionFormat(),
             .. Record(0x008b), .. Record(0x0087)
         ];
         byte[] nativeDefinition = [
             .. Record(0x016d, new byte[32]), .. Field("Amount", type),
-            .. PrintCondition("Object_Visibility", 22, "CurrentFieldValue = 0", []),
+            .. (conditionalZeroVisibility ? PrintCondition("Object_Visibility", 22, "CurrentFieldValue = 0", []) : []),
             .. Formula("Record Selection", 1), .. Formula("Group Selection", 2), .. Formula("Saved Data Selection", 23),
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(0), Word(0),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0]),

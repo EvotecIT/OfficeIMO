@@ -239,13 +239,17 @@ internal sealed partial class CrystalLayoutReader {
         bool suppressZero = zeroStyle == 1 && type == CrystalSavedFieldType.Number && !isPageNumber;
         Require(zeroStyle == 0 || suppressZero, "Numeric zero layout");
         int negativeStyle = format.ReadNarrow();
+        bool digitsOnly = negativeStyle == 0 && !isPageNumber && !suppressZero;
         requiresNonNegativeInteger = negativeStyle == 3 && !isPageNumber && type == CrystalSavedFieldType.Int32;
-        Require(negativeStyle == 1 || requiresNonNegativeInteger, "Numeric negative-value layout");
+        Require(negativeStyle == 1 || requiresNonNegativeInteger || digitsOnly, "Numeric negative-value layout");
         int grouping = format.ReadUInt16();
-        Require(grouping is 0 or 1 && format.ReadUInt16() == 1, "Numeric grouping or leading zero");
+        int leadingZero = format.ReadUInt16();
         int decimals = format.ReadUInt16();
         int rounding = format.ReadNarrow();
         bool unit = decimals == 0 && rounding == 11;
+        Require(grouping is 0 or 1 && (leadingZero == 1 || (digitsOnly && unit && leadingZero == 0)),
+            "Numeric grouping or leading zero");
+        Require(!digitsOnly || unit, "Digits-only number formatting");
         Require(!requiresNonNegativeInteger || (unit && grouping == 0), "Integral field formatting");
         Require((unit || (!isPageNumber && decimals <= 8 && rounding == 9))
             && format.ReadNarrow() == 0 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0,
@@ -256,18 +260,22 @@ internal sealed partial class CrystalLayoutReader {
         Require(decimalComma || (groupSeparator == "," && decimalSeparator == "."), "Numeric separators");
         string inactiveSymbol = ReadString(format);
         Require(!isPageNumber || inactiveSymbol.Length == 0, "Page number currency symbol");
+        Require(!digitsOnly || inactiveSymbol.Length == 0, "Digits-only currency symbol");
         Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && ReadString(format) == "<Default Format>", "Clipped, signed, or custom zero values");
         ReadUnsetReferences(wrapper, 14);
         Require(!requiresNonNegativeInteger || inactiveSymbol == "$", "Integral field currency symbol");
-        Require(!(isPageNumber || requiresNonNegativeInteger) || (wrapper.Remaining == 0
+        Require(!(isPageNumber || requiresNonNegativeInteger || digitsOnly) || (wrapper.Remaining == 0
             && format.Matches([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0])), "Additional integral field formatting");
-        string pattern = (grouping == 1 ? "N" : "F") + decimals.ToString(CultureInfo.InvariantCulture);
+        // A separate negative format section controls display while the bound value remains signed.
+        string pattern = digitsOnly
+            ? grouping == 1 ? "#,##0;#,##0" : "0;0"
+            : (grouping == 1 ? "N" : "F") + decimals.ToString(CultureInfo.InvariantCulture);
         // Use the culture only for this field's display. The expression still runs in the report's culture.
         CultureInfo? numberCulture = null;
         if (grouping == 1 || decimals > 0) {
             if (decimalComma) numberCulture = CultureInfo.GetCultureInfo("de-DE");
-            else if (isPageNumber) numberCulture = CultureInfo.GetCultureInfo("en-US");
+            else if (isPageNumber || digitsOnly) numberCulture = CultureInfo.GetCultureInfo("en-US");
         }
         return (pattern, numberCulture, suppressZero);
     }
