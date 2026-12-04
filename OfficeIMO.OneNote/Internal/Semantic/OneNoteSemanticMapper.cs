@@ -228,7 +228,8 @@ internal static partial class OneNoteSemanticMapper {
                 foreach (OneNoteExtendedGuid titleId in GetReferences(pageNode, StructureElementChildNodes)) {
                     OneNoteRevisionStoreObject? title = space.GetObject(titleId);
                     if (title?.Jcid.Value != JcidTitleNode) continue;
-                    page.Title = string.Join(" ", GetReferences(title, ElementChildNodes)
+                    // The first title outline holds the title text; the outlines after it hold the page date and time.
+                    page.Title = string.Join(" ", GetReferences(title, ElementChildNodes).Take(1)
                         .Select(id => BuildElement(space, id, materializer, options, 0, new HashSet<OneNoteExtendedGuid>()))
                         .Where(element => element != null)
                         .SelectMany(EnumerateText)

@@ -83,7 +83,8 @@ public sealed class SectionReaderTests {
         Assert.NotNull(version.RevisionContextId);
         Assert.NotEmpty(version.Revisions);
         Assert.All(version.Revisions, revision => Assert.True(revision.IsVersionHistory));
-        Assert.Equal("Thursday, November 11, 2021 5:03 PM", version.Title);
+        // The version is untitled; the date and time under the title are not its title.
+        Assert.Equal(string.Empty, version.Title);
     }
 
     private static string ExtractText(OneNotePage page) {
