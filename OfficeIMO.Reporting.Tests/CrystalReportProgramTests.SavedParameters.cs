@@ -63,6 +63,54 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(nameof(OfficeLegacyImportLimits.MaxTextCharacters), failure.LimitName);
     }
 
+    [Fact]
+    public void SavedStringCommandBindsByDeclaredIdentifierAndRequiresFreshRowsToChange() {
+        var saved = Assert.Single(ReadSavedCommand(SavedCommand()));
+        var expression = new CrystalStaticExpression(saved.Name, scope => scope.Parameter<string>(saved.Name));
+        var item = new ReportTextItem(new ReportRectangle(0, 0, 72, 15), new[] { expression }, 10);
+        var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), new[] { item });
+        var section = new ReportSection(612, 792, 18, 18, 18, 18, 16, new[] { band }, UseStandardFontMetrics: true);
+        var definition = new ReportDefinition(ReportDefinition.CrystalPositionedProfile, Array.Empty<ReportDataset>(),
+            new[] { section }, CultureInfo.InvariantCulture, parameters: new[] { saved });
+        ReportPlan plan = definition.Compile(ReportOutputs.Pdf);
+
+        Assert.Equal("Account7", Assert.Single(PrintedValues(plan.Prepare(new ReportRunOptions()))));
+        var options = new ReportRunOptions();
+        options.Parameters.Set(saved.Name, "account7");
+        Assert.Equal("REPORT_SAVED_PARAMETER_REFRESH_REQUIRED", Assert.Throws<ReportException>(() => plan.Prepare(options)).Code);
+    }
+
+    [Theory]
+    [InlineData(0, 9, 0, true, true)]
+    [InlineData(6, 8, 0, true, true)]
+    [InlineData(6, 9, 1, true, true)]
+    [InlineData(6, 9, 0, false, true)]
+    [InlineData(6, 9, 0, true, false)]
+    public void SavedStringCommandRejectsUnassociatedOrUnqualifiedCaptures(int identifier, int size,
+        int promptingInfo, bool commandBinding, bool stringCommandProfile) {
+        var failure = Assert.Throws<ReportException>(() => ReadSavedCommand(SavedCommand(identifier, size, promptingInfo),
+            commandBinding, stringCommandProfile));
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+    }
+
+    [Fact]
+    public void ContradictoryStringLengthsAreRejectedBeforeConsumingTheTextBudget() {
+        var limits = new OfficeLegacyImportLimits { MaxTextCharacters = 4 };
+
+        var failure = Assert.Throws<ReportException>(() => ReadSavedCommand(SavedCommand(size: 2), limits: limits));
+
+        Assert.Equal("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", failure.Code);
+    }
+
+    private static IReadOnlyList<ReportParameter> ReadSavedCommand(byte[] source, bool commandBinding = true,
+        bool stringCommandProfile = true, OfficeLegacyImportLimits? limits = null) => CrystalSavedReportParameters.Read(source,
+            new[] { new ReportParameter("Account", typeof(string), maxLength: 12) },
+            new[] { new CrystalParameterBinding(6, commandBinding) }, limits ?? new OfficeLegacyImportLimits(), default, stringCommandProfile);
+
+    private static byte[] SavedCommand(int identifier = 6, int size = 9, int promptingInfo = 0) => SavedParameters(
+        ParameterRecord(0x0031, 2, [.. Dword(identifier), 11, .. Word(0), .. Word(1), .. Dword(size), .. Dword(9),
+            .. Encoding.ASCII.GetBytes("Account7"), 0, .. Word(0), .. Word(0), .. Word(1), .. Word(promptingInfo), .. Word(0)]));
+
     private static object?[] PrintedValues(PreparedReport prepared) => Assert.Single(prepared.Run().Pages).Items
         .OfType<PlacedReportText>().Select(item => item.ScalarValue).ToArray();
 

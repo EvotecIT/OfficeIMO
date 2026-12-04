@@ -175,10 +175,10 @@ public static partial class CrystalReportImport {
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
         OfficeLegacyImportLimits settings, int savedRowsId, int inspectedRecords, int decodedBytes, CancellationToken token) {
         try {
-            // This root capture profile uses one catalog with saved rows in the third subsequent stream slot.
-            string expectedCatalog = "DataSourceManager " + (savedRowsId - 3).ToString(CultureInfo.InvariantCulture) + "l";
             string? catalog = FindRootStreamPath(compound, "DataSourceManager", indexed: true);
-            if (savedRowsId < 3 || !string.Equals(catalog, expectedCatalog, StringComparison.OrdinalIgnoreCase)) {
+            // Numeric captures use a catalog three slots before the saved rows. The single text command uses two.
+            bool stringCommandProfile = MatchesSavedCatalogSlot(catalog, savedRowsId, 2);
+            if (!stringCommandProfile && !MatchesSavedCatalogSlot(catalog, savedRowsId, 3)) {
                 throw CrystalSavedReportParameters.Unsupported("The saved catalog and record stream do not use the qualified root profile.");
             }
             string? capture = FindRootStreamPath(compound, "ReportParametersStream", indexed: true);
@@ -188,12 +188,17 @@ public static partial class CrystalReportImport {
             using Stream source = compound.OpenStream(capture!);
             byte[] values = CrystalDefinitionPayload.Read(source, settings, formatKey, token, ref inspectedRecords,
                 remainingBytes: settings.MaxResourceBytes - decodedBytes);
-            var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token);
+            var parameters = CrystalSavedReportParameters.Read(values, compiled.Parameters, compiled.ParameterBindings, settings, token,
+                stringCommandProfile);
             return (parameters, values.Length);
         } catch (Exception ex) when (ex is NotSupportedException or InvalidDataException) {
             throw CrystalSavedReportParameters.Unsupported(ex.Message, ex);
         }
     }
+
+    private static bool MatchesSavedCatalogSlot(string? catalog, int savedRowsId, int offset) => savedRowsId >= offset &&
+        string.Equals(catalog, "DataSourceManager " + (savedRowsId - offset).ToString(CultureInfo.InvariantCulture) + "l",
+            StringComparison.OrdinalIgnoreCase);
 
     private static (byte[] Definition, CrystalSavedIndexCatalog Catalog, int DecodedBytes) ReadDefinitionAndCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] formatKey, OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {

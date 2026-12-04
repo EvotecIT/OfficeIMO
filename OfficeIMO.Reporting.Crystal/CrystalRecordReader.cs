@@ -121,8 +121,10 @@ internal sealed class CrystalRecordReader {
             && ReadUInt16() == field.Index && ReadNarrow() == field.Pool;
     }
 
-    internal string ReadName(int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false) {
-        int count = ReadInt32();
+    internal string ReadName(int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false) =>
+        ReadNameValue(ReadInt32(), characterLimit, ref remainingCharacters, allowFormulaWhitespace);
+
+    internal string ReadNameValue(int count, int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false) {
         if (count < 1) throw new InvalidDataException("A Crystal field name is missing its terminator.");
         EnsureAvailable(count);
         if (count - 1 > remainingCharacters) {
