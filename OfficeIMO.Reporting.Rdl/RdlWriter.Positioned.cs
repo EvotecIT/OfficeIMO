@@ -1,0 +1,179 @@
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Rdl;
+
+internal sealed partial class RdlWriter {
+    private enum PositionedScope { Report, Detail, Group, Page }
+
+    private sealed record PositionedBinding(ReportDataset Dataset, IReadOnlyDictionary<string, string> Fields,
+        IReadOnlyDictionary<string, string> Parameters, string? GroupName, string? PrintDateName);
+
+    private XElement WritePositionedReport(ReportDefinition definition) {
+        const string location = "Crystal report";
+        if (definition.Sections.Count != 1 || definition.Datasets.Count != 1 ||
+            definition.Sections[0] is not { PageBands: { } pageBands, Items.Count: > 0 } section ||
+            section.SpanningBoxes is { Count: > 0 }) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
+                "The Crystal report requires a single dataset and positioned section without cross-band drawings.");
+        }
+
+        var dataset = definition.Datasets[0];
+        RegisterName(dataset.Name, "Dataset");
+        string source = _names.Add(RdlLocalBinding.SourceName) ? RdlLocalBinding.SourceName : AnonymousName("DataSource");
+        var fields = AllocateAliases(dataset.Fields.Keys, "Field");
+        var parameters = AllocateAliases(definition.Parameters.Select(parameter => parameter.Name), "Parameter");
+        string? groupName = dataset.Execution?.HasGroups == true ? AnonymousName("Group") : null;
+        string? printDate = pageBands.RequiresPrintDate
+            ? parameters.Values.Contains("PrintDate", StringComparer.OrdinalIgnoreCase) ? "CrystalPrintDate" : "PrintDate"
+            : null;
+        if (printDate is not null) {
+            int suffix = 1;
+            while (parameters.Values.Contains(printDate, StringComparer.OrdinalIgnoreCase)) {
+                printDate = FormattableString.Invariant($"CrystalPrintDate{suffix++}");
+            }
+        }
+        var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate);
+        var root = CreateRoot(definition);
+        root.AddFirst(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)),
+            new XElement(_ns + "DataSets", WritePositionedDataset(binding, source)));
+        WritePositionedParameters(root, definition.Parameters, binding);
+        root.Add(new XElement(_ns + "ReportSections", WritePositionedSection(section, pageBands, binding)));
+        if (_positionedImages.Count != 0) root.Add(new XElement(_ns + "EmbeddedImages", _positionedImages.Values));
+        if (_positionedFormatsNumbers) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT", OfficeDiagnosticSeverity.Information,
+                "The RDL renderer applies the number and currency formats using its runtime's rounding rules.",
+                location, lossKind: OfficeConversionLossKind.Approximation));
+        }
+        if (_positionedCalculatesNumbers) {
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_NUMERIC_RANGE", OfficeDiagnosticSeverity.Warning,
+                "Supply numeric data whose calculated values and totals remain finite and within the original Crystal types. The RDL renderer handles overflow and non-finite values using its own rules.",
+                location, lossKind: OfficeConversionLossKind.Omission));
+        }
+        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PAGINATION", OfficeDiagnosticSeverity.Information,
+            "The RDL renderer measures text and paginates positioned Crystal bands using its own layout metrics.",
+            location, lossKind: OfficeConversionLossKind.Approximation));
+        return root;
+    }
+
+    private XElement WritePositionedSection(ReportSection section, ReportPageBands pageBands, PositionedBinding binding) {
+        const string location = "Crystal section";
+        double width = section.Width - section.LeftMargin - section.RightMargin;
+        if (!(width > 0) || section.TopMargin + section.BottomMargin + pageBands.Footer.Sum(BandHeight) >= section.Height) {
+            throw new ReportException("RDL_EXPORT_SIZE", location, "The Crystal paper, margins and page footer leave no body area.");
+        }
+        int headerCount = pageBands.FirstPageHeader.Count - pageBands.Header.Count;
+        if (headerCount < 0 || !pageBands.FirstPageHeader.Skip(headerCount).SequenceEqual(pageBands.Header)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
+                "The Crystal first page and repeating header bands cannot be separated for RDL pagination.");
+        }
+
+        var prologue = WriteBandStack(pageBands.FirstPageHeader.Take(headerCount), width, binding, PositionedScope.Report);
+        double headerHeight = pageBands.FirstPageHeader.Take(headerCount).Sum(BandHeight);
+        var tablix = WritePositionedTablix(section.Items, pageBands.Header, width, headerHeight, binding);
+        var bodyItems = new XElement(_ns + "ReportItems", prologue, tablix.Element);
+        var body = new XElement(_ns + "Body", bodyItems, Size("Height", headerHeight + tablix.Height, location));
+        var page = new XElement(_ns + "Page", Size("PageWidth", section.Width, location, positive: true),
+            Size("PageHeight", section.Height, location, positive: true), Size("LeftMargin", section.LeftMargin, location),
+            Size("RightMargin", section.RightMargin, location), Size("TopMargin", section.TopMargin, location),
+            Size("BottomMargin", section.BottomMargin, location));
+        if (pageBands.Footer.Count != 0) {
+            var items = WriteBandStack(pageBands.Footer, width, binding, PositionedScope.Page);
+            page.AddFirst(new XElement(_ns + "PageFooter", Size("Height", pageBands.Footer.Sum(BandHeight), location),
+                new XElement(_ns + "PrintOnFirstPage", true), new XElement(_ns + "PrintOnLastPage", true),
+                WriteOptionalReportItems(items)));
+        }
+        return new XElement(_ns + "ReportSection", body, Size("Width", width, location, positive: true), page);
+    }
+
+    private (XElement Element, double Height) WritePositionedTablix(IReadOnlyList<ReportItem> body,
+        IReadOnlyList<ReportItem> pageHeaders, double width, double top, PositionedBinding binding) {
+        const string location = "Crystal bands";
+        var rows = new List<XElement>();
+        var members = new List<XElement>();
+        double height = 0;
+        foreach (var header in pageHeaders) {
+            AddRow(header, PositionedScope.Report, StaticMember("After", repeat: true), members);
+        }
+
+        var details = new XElement(_ns + "TablixMember", new XElement(_ns + "Group", new XAttribute("Name", AnonymousName("Details"))));
+        if (body[0] is ReportPositionedGroupItem grouped && binding.GroupName is { } groupName &&
+            grouped.Dataset == binding.Dataset.Name && binding.Dataset.Execution?.Group is { } group) {
+            var children = new List<XElement>();
+            foreach (var header in grouped.Headers) AddRow(header, PositionedScope.Group, StaticMember("After"), children);
+            AddRow(grouped.Detail, PositionedScope.Detail, details, children);
+            foreach (var footer in grouped.Footers) AddRow(footer, PositionedScope.Group, StaticMember("Before"), children);
+            members.Add(WritePositionedGroup(grouped, group, groupName, children, binding));
+        } else if (body[0] is ReportPositionedBandItem detail && binding.GroupName is null &&
+                   detail.DetailDataset == binding.Dataset.Name) {
+            AddRow(detail, PositionedScope.Detail, details, members);
+        } else {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location, "The Crystal detail band and dataset scope cannot be resolved.");
+        }
+
+        for (int index = 1; index < body.Count; index++) {
+            AddRow(body[index], PositionedScope.Report, StaticMember("Before"), members);
+        }
+
+        string name = AnonymousName("CrystalBands");
+        var columns = new XElement(_ns + "TablixColumns", new XElement(_ns + "TablixColumn", Size("Width", width, name, positive: true)));
+        var model = new XElement(_ns + "TablixBody", columns, new XElement(_ns + "TablixRows", rows));
+        return (new XElement(_ns + "Tablix", new XAttribute("Name", name), model,
+            Hierarchy("TablixColumnHierarchy", new[] { new XElement(_ns + "TablixMember") }),
+            Hierarchy("TablixRowHierarchy", members), new XElement(_ns + "DataSetName", binding.Dataset.Name),
+            Size("Top", top, name), Size("Width", width, name, positive: true), Size("Height", height, name, positive: true)), height);
+
+        void AddRow(ReportItem item, PositionedScope scope, XElement member, List<XElement> hierarchy) {
+            _token.ThrowIfCancellationRequested();
+            var band = RequireBand(item, scope);
+            double bandHeight = BandHeight(band);
+            string bandName = AnonymousName("Band");
+            var items = WriteBandItems(band, 0, width, binding, scope);
+            var cell = new XElement(_ns + "Rectangle", new XAttribute("Name", bandName), new XElement(_ns + "KeepTogether", true),
+                WriteOptionalReportItems(items));
+            rows.Add(new XElement(_ns + "TablixRow", Size("Height", bandHeight, bandName, positive: true),
+                new XElement(_ns + "TablixCells", new XElement(_ns + "TablixCell", new XElement(_ns + "CellContents", cell)))));
+            hierarchy.Add(member);
+            height += bandHeight;
+        }
+    }
+
+    private XElement StaticMember(string keepWithGroup, bool repeat = false) =>
+        new(_ns + "TablixMember", new XElement(_ns + "KeepWithGroup", keepWithGroup),
+            repeat ? new XElement(_ns + "RepeatOnNewPage", true) : null);
+
+    private XElement Hierarchy(string name, IEnumerable<XElement> members) =>
+        new(_ns + name, new XElement(_ns + "TablixMembers", members));
+
+    private XElement? WriteOptionalReportItems(IReadOnlyList<XElement> items) =>
+        items.Count == 0 ? null : new XElement(_ns + "ReportItems", items);
+
+    private IReadOnlyList<XElement> WriteBandStack(IEnumerable<ReportItem> bands, double width,
+        PositionedBinding binding, PositionedScope scope) {
+        var items = new List<XElement>();
+        double top = 0;
+        foreach (var entry in bands) {
+            _token.ThrowIfCancellationRequested();
+            var band = RequireBand(entry, scope);
+            items.AddRange(WriteBandItems(band, top, width, binding, scope, items.Count));
+            top += BandHeight(band);
+        }
+        return items;
+    }
+
+    private static ReportPositionedBandItem RequireBand(ReportItem item, PositionedScope scope) {
+        if (item is not ReportPositionedBandItem band || band.SuppressesIfBlank ||
+            (scope != PositionedScope.Detail && band.DetailDataset is not null)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands",
+                "A Crystal band's repetition or suppression behavior has no qualified RDL translation.");
+        }
+        return band;
+    }
+
+    private static double BandHeight(ReportItem item) {
+        if (!(item.Rectangle.Height > 0)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", "Crystal bands", "A Crystal band requires a positive height.");
+        }
+        return item.Rectangle.Height;
+    }
+}

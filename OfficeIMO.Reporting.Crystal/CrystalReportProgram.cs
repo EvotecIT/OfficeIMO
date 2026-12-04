@@ -26,6 +26,7 @@ internal sealed class CrystalReportProgram {
     private int _formulaOrdinal;
     private ReportRecordGroup? _group;
     private Func<DataRow, ReportScope, CancellationToken, bool>? _include;
+    private ReportRecordSelection? _selection;
     private bool _recordSelectionUsesParameters;
     private int _remainingCharacters;
 
@@ -127,7 +128,7 @@ internal sealed class CrystalReportProgram {
             : _orderGuards.Count == 1 && _orderGuards[0] == _group.Field, "Conditional group order or unresolved summary scope");
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
-        var execution = new ReportRecordExecution(_include, _group, _sums);
+        var execution = new ReportRecordExecution(_include, _group, _sums, _selection);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, _runningSums);
     }
@@ -160,7 +161,9 @@ internal sealed class CrystalReportProgram {
             && record.ReadNarrow() == 0 && record.Remaining == 0, "Extended group options");
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
-        return new ReportRecordGroup(field.Name, GroupComparer, value => value.Replace("'", "").Replace("-", ""));
+        return new ReportRecordGroup(field.Name, GroupComparer, value => value.Replace("'", "").Replace("-", "")) {
+            IgnoresSortPunctuation = true
+        };
     }
 
     private void ReadFormula(CrystalRecordReader wrapper, int ordinal) {
@@ -227,6 +230,7 @@ internal sealed class CrystalReportProgram {
             && literal.IndexOf('"', 1) == literal.Length - 1 && literal.IndexOf('\\') < 0, "Selection string literal");
         string value = literal.Substring(1, literal.Length - 2);
         _include = (row, scope, _) => row[field.Name] is string text && SelectionTextEquals(text, value, scope);
+        _selection = new ReportRecordSelection.TextEquals(field.Name, value);
     }
 
     private void ReadPrintCondition(int ordinal, string name, string source, int references, CrystalRecordReader metadata,
@@ -257,10 +261,12 @@ internal sealed class CrystalReportProgram {
         if (field.Type == CrystalSavedFieldType.Number && parameter.ValueType == typeof(double)
             && SelectionMatches(source, fieldToken + @"\s*>=\s*" + parameterToken)) {
             _include = (row, scope, _) => row[field.Name] is double number && number >= scope.Parameter<double>(parameter.Name);
+            _selection = new ReportRecordSelection.NumberAtLeastParameter(field.Name, parameter.Name);
         } else if (field.Type == CrystalSavedFieldType.String && parameter.ValueType == typeof(string)
             && SelectionMatches(source, fieldToken + @"\s*=\s*" + parameterToken)) {
             _include = (row, scope, _) => row[field.Name] is string text
                 && SelectionTextEquals(text, scope.Parameter<string>(parameter.Name), scope);
+            _selection = new ReportRecordSelection.TextEqualsParameter(field.Name, parameter.Name);
         } else if (field.Type == CrystalSavedFieldType.String && parameter.ValueType == typeof(string)
             && SelectionMatches(source, $@"if\s+{parameterToken}\s*=\s*""""\s+then\s+true\s+else\s+"
                 + $@"{fieldToken}\s+like\s+""\*""\s*\+\s*{parameterToken}\s*\+\s*""\*""")) {
@@ -328,7 +334,7 @@ internal sealed class CrystalReportProgram {
                 throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The calculated report number must be finite.");
             }
             return result;
-        });
+        }, definition: new ReportExpressionDefinition.ScaledNumber(field.Name, multiplier, divisor));
         _computedFields.Add(new CrystalComputedField(name, CrystalSavedFieldType.Number, expression));
     }
 

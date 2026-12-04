@@ -21,6 +21,9 @@ internal sealed class ReportPositionedBandItem : ReportItem {
         new(Rectangle with { Top = top }, _items, _detailDataset, _suppressIfBlank, _anchorId);
 
     internal bool HasFixedHeight => _detailDataset is null && !_suppressIfBlank;
+    internal IReadOnlyList<ReportItem> Items => _items;
+    internal string? DetailDataset => _detailDataset;
+    internal bool SuppressesIfBlank => _suppressIfBlank;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {

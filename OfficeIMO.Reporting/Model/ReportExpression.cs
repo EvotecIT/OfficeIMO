@@ -7,6 +7,7 @@ internal abstract class ReportExpression {
     internal string Source { get; }
     internal virtual bool ForceLiteralSource => false;
     internal virtual bool DependsOnPage => false;
+    internal virtual ReportExpressionDefinition? Definition => null;
 
     internal abstract object? Evaluate(ReportScope scope, CancellationToken cancellationToken);
 }

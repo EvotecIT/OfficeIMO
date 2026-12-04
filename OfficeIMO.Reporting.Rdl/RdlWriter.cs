@@ -38,32 +38,41 @@ internal sealed partial class RdlWriter {
             "RDL-2008" => "2008",
             "RDL-2010" => "2010",
             "RDL-2016" => "2016",
+            ReportDefinition.CrystalPositionedProfile => "2016",
             _ => throw Failure(definition, "RDL_EXPORT_PROFILE", definition.Profile,
                 "The source profile has no qualified RDL translation.")
         };
+        bool isNative = definition.Profile == ReportDefinition.CrystalPositionedProfile;
+        string target = "RDL-" + version;
         var writer = new RdlWriter(version, cancellationToken);
-        writer.RecordSourceBinding(definition.SourceMetadata);
+        if (isNative) {
+            writer._diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_BINDING", OfficeDiagnosticSeverity.Warning,
+                "Crystal data connections and saved records are omitted. Supply rows to the application-bound RDL dataset.",
+                "Report", lossKind: OfficeConversionLossKind.Omission));
+        } else {
+            writer.RecordSourceBinding(definition.SourceMetadata);
+        }
         if (definition.PrintDiagnostic is { } issue) {
-            throw Failure(definition, issue.Code, issue.Location, issue.Message, issue, definition.Profile, writer._diagnostics);
+            throw Failure(definition, issue.Code, issue.Location, issue.Message, issue, target, writer._diagnostics);
         }
         try {
-            XElement report = writer.CreateReport(definition);
+            XElement report = isNative ? writer.WritePositionedReport(definition) : writer.CreateReport(definition);
             if (lossPolicy == OfficeConversionLossPolicy.Block &&
                 writer._diagnostics.Any(diagnostic => diagnostic.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Unassessed)) {
                 throw new OfficeConversionException("The selected RDL export policy blocks the reported conversion loss.",
-                    new OfficeConversionReport(definition.Profile, definition.Profile, null, 0, timer.Elapsed, writer._diagnostics));
+                    new OfficeConversionReport(definition.Profile, target, null, 0, timer.Elapsed, writer._diagnostics));
             }
             byte[] bytes = writer.Serialize(report);
-            return (bytes, new OfficeConversionReport(definition.Profile, definition.Profile, null, definition.Sections.Count,
+            return (bytes, new OfficeConversionReport(definition.Profile, target, null, definition.Sections.Count,
                 timer.Elapsed, writer._diagnostics));
         } catch (ReportException ex) {
-            throw Failure(definition, ex.Code, ex.Location, ex.Message, ex, definition.Profile, writer._diagnostics);
+            throw Failure(definition, ex.Code, ex.Location, ex.Message, ex, target, writer._diagnostics);
         } catch (Exception ex) when (OfficeOutputLimit.Is(ex)) {
             throw Failure(definition, "RDL_EXPORT_LIMIT", "Report", "The authored RDL exceeds the output size limit.", ex,
-                definition.Profile, writer._diagnostics);
+                target, writer._diagnostics);
         } catch (Exception ex) when (ex is XmlException or ArgumentException) {
             throw Failure(definition, "RDL_EXPORT_XML", "Report", "The authored RDL contains invalid XML content.", ex,
-                definition.Profile, writer._diagnostics);
+                target, writer._diagnostics);
         }
     }
 
@@ -77,19 +86,24 @@ internal sealed partial class RdlWriter {
             foreach (var item in section.Items) RegisterItemNames(item, depth: 0);
         }
         string source = _names.Add(RdlLocalBinding.SourceName) ? RdlLocalBinding.SourceName : AnonymousName("DataSource");
-        var root = new XElement(_ns + "Report");
+        var root = CreateRoot(definition);
         if (definition.Datasets.Count != 0) {
-            root.Add(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)));
-            root.Add(new XElement(_ns + "DataSets", definition.Datasets.Select(dataset => WriteDataset(dataset, source))));
+            root.AddFirst(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)),
+                new XElement(_ns + "DataSets", definition.Datasets.Select(dataset => WriteDataset(dataset, source))));
         }
+        if (_version == "2008") root.Add(WriteSection(definition.Sections[0], "Report"));
+        else root.Add(new XElement(_ns + "ReportSections", definition.Sections.Select((section, index) =>
+            new XElement(_ns + "ReportSection", WriteSection(section, "Section " + (index + 1).ToString(CultureInfo.InvariantCulture))))));
+        return root;
+    }
+
+    private XElement CreateRoot(ReportDefinition definition) {
+        var root = new XElement(_ns + "Report");
         if (definition.DefaultCulture.Name.Length != 0) root.Add(new XElement(_ns + "Language", definition.DefaultCulture.Name));
         if (definition.SourceMetadata is { } metadata) {
             if (metadata.Author is not null) root.Add(new XElement(_ns + "Author", metadata.Author));
             if (metadata.Description is not null) root.Add(new XElement(_ns + "Description", metadata.Description));
         }
-        if (_version == "2008") root.Add(WriteSection(definition.Sections[0], "Report"));
-        else root.Add(new XElement(_ns + "ReportSections", definition.Sections.Select((section, index) =>
-            new XElement(_ns + "ReportSection", WriteSection(section, "Section " + (index + 1).ToString(CultureInfo.InvariantCulture))))));
         return root;
     }
 

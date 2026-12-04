@@ -140,7 +140,7 @@ internal sealed partial class CrystalLayoutReader {
         var section = new ReportSection(width, height, Points(margins[0]), Points(margins[2]), Points(margins[1]),
             Points(margins[3]), bodyHeight, body, pageBands, UseStandardFontMetrics: true,
             SpanningBoxes: _spanningBoxes.Count == 0 ? null : _spanningBoxes.ToArray());
-        return new ReportDefinition("Crystal-Classic-PositionedBands", new[] { _dataset },
+        return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, new[] { _dataset },
             new[] { section }, CultureInfo.GetCultureInfo("en-US"), parameters: _parameters);
     }
 

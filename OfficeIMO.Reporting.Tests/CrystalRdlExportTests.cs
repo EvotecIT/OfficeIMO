@@ -1,0 +1,160 @@
+using System.Text;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Crystal;
+using OfficeIMO.Reporting.Model;
+using OfficeIMO.Reporting.Rdl;
+
+namespace OfficeIMO.Reporting.Tests;
+
+public sealed class CrystalRdlExportTests {
+    private static readonly XNamespace Rdl = "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+
+    [Fact]
+    public void RdlAuthoringKeepsScopedCrystalBandsAndSeparatesAliasesFromSourceColumns() {
+        var selection = new ReportRecordSelection.TextEquals("Sales.Region", "North");
+        var dataset = new ReportDataset("Records", new Dictionary<string, string>(StringComparer.Ordinal) {
+            ["Sales.Region"] = "Source Region",
+            ["Sales.Amount"] = "Order Amount",
+            ["Sales Amount"] = "Other Amount",
+            ["Sales.Id"] = "Order ID"
+        }, new Dictionary<string, Type>(StringComparer.Ordinal) {
+            ["Sales.Region"] = typeof(string), ["Sales.Amount"] = typeof(decimal), ["Sales Amount"] = typeof(decimal),
+            ["Sales.Id"] = typeof(int)
+        }, new ReportRecordExecution((_, _, _) => throw new InvalidOperationException("Authoring must be inert."),
+            new ReportRecordGroup("Sales.Region", StringComparer.Ordinal), new[] { new ReportRecordSum(0, "Sales.Amount", true) },
+            selection));
+        var title = Band(new CrystalStaticExpression("=Actual report title"));
+        var pageHeader = Band(new CrystalStaticExpression("Order amount"));
+        var footer = Band(Described("Page total", new ReportExpressionDefinition.PageNumber(IncludeTotal: true)));
+        var groupHeader = Band(Described("Group label", new ReportExpressionDefinition.GroupKey()));
+        var groupFooter = Band(Described("Group amount", new ReportExpressionDefinition.Sum("Sales.Amount", InGroup: true)), "N2");
+        var amount = new CrystalStaticExpression("Bound detail", "Sales.Amount");
+        var id = new CrystalNonNegativeIntegerExpression(new CrystalStaticExpression("Bound ID", "Sales.Id"));
+        var detail = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), new[] {
+            new ReportTextItem(new ReportRectangle(0, 0, 200, 15), new[] { amount }, 10, numberFormat: "N2"),
+            new ReportTextItem(new ReportRectangle(198, 0, 80, 15), new[] { id }, 10, numberFormat: "F0")
+        }, detailDataset: "Records");
+        var group = new ReportPositionedGroupItem("Records", new[] { groupHeader }, detail, new[] { groupFooter },
+            ReportPageBreak.BeforeBandAndRestartNumbering);
+        var definition = Definition(dataset, title, pageHeader, footer, group);
+        using var output = new MemoryStream(Encoding.UTF8.GetBytes("Existing definition"));
+        var blocked = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, output));
+        Assert.Equal("Existing definition", Encoding.UTF8.GetString(output.ToArray()));
+        Assert.Contains(blocked.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_BINDING"
+            && item.LossKind == OfficeConversionLossKind.Omission);
+
+        using var exported = new MemoryStream();
+        var conversion = RdlReport.Save(definition, exported, OfficeConversionLossPolicy.Allow);
+        Assert.Equal("RDL-2016", conversion.Target);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_PAGINATION");
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT"
+            && item.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_INTEGER_DOMAIN"
+            && item.LossKind == OfficeConversionLossKind.Omission);
+        var xml = XDocument.Load(exported);
+        XElement table = Assert.Single(xml.Descendants(Rdl + "Tablix"));
+        var fields = xml.Descendants(Rdl + "Field").ToDictionary(field => field.Element(Rdl + "DataField")!.Value,
+            field => (string)field.Attribute("Name")!);
+        Assert.Equal(4, fields.Values.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        var groupElement = Assert.Single(table.Descendants(Rdl + "Group"), item => item.Element(Rdl + "GroupExpressions") is not null);
+        string alias = fields["Order Amount"];
+        string groupName = (string)groupElement.Attribute("Name")!;
+        Assert.Contains(table.Descendants(Rdl + "Value"), item => item.Value == $"=Fields!{alias}.Value");
+        Assert.Contains(table.Descendants(Rdl + "Value"), item => item.Value == $"=Fields!{fields["Order ID"]}.Value");
+        var detailItems = Assert.Single(table.Descendants(Rdl + "ReportItems"), items => items.Elements(Rdl + "Textbox").Count() == 2);
+        Assert.Equal(new[] { "0", "1" }, detailItems.Elements(Rdl + "Textbox").Select(box => box.Element(Rdl + "ZIndex")!.Value));
+        Assert.Contains(table.Descendants(Rdl + "Value"), item => item.Value.Contains($"Sum(CDec(Fields!{alias}.Value), \"{groupName}\")"));
+        Assert.Equal("true", groupElement.Element(Rdl + "PageBreak")!.Element(Rdl + "ResetPageNumber")!.Value);
+        Assert.Equal("true", Assert.Single(table.Descendants(Rdl + "RepeatOnNewPage")).Value);
+        var constant = Assert.Single(xml.Descendants(Rdl + "Value"), item => item.Value == "=Actual report title");
+        Assert.Equal("Constant", (string?)constant.Attribute("EvaluationMode"));
+        var pageFooter = Assert.Single(xml.Descendants(Rdl + "PageFooter"));
+        Assert.Contains(pageFooter.Descendants(Rdl + "Value"), item => item.Value.Contains("Globals!TotalPages"));
+        Assert.Contains(xml.Descendants(Rdl + "FilterExpression"), item => item.Value.Contains("CompareOrdinal"));
+    }
+
+    [Theory]
+    [InlineData("F2")]
+    [InlineData("$#,##0.00;($#,##0.00)")]
+    public void CrystalDoubleLiteralsPreservePrecisionInFormulaAndParameterMarkup(string format) {
+        const double value = 0.84551240822557006;
+        const string literal = "0.84551240822557006";
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> { ["Value"] = "Source Value" },
+            new Dictionary<string, Type> { ["Value"] = typeof(double) });
+        var detail = Band(Described("Scale", new ReportExpressionDefinition.ScaledNumber("Value", value, 1)),
+            format, dataset.Name);
+        var positioned = Definition(dataset, Band(new CrystalStaticExpression("Title")),
+            Band(new CrystalStaticExpression("Heading")), Band(new CrystalStaticExpression("Footer")), detail);
+        var definition = new ReportDefinition(positioned.Profile, positioned.Datasets, positioned.Sections, positioned.DefaultCulture,
+            parameters: new[] { new ReportParameter("Scale", typeof(double), choices: new[] { new ReportParameterChoice(value, "Factor") }) });
+        using var output = new MemoryStream();
+        var conversion = RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_RANGE"
+            && item.LossKind == OfficeConversionLossKind.Omission);
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_NUMERIC_FORMAT"
+            && item.LossKind == OfficeConversionLossKind.Approximation);
+        var xml = XDocument.Load(output);
+        var expression = Assert.Single(xml.Descendants(Rdl + "TextRun").Select(run => run.Element(Rdl + "Value")!),
+            item => item.Value.StartsWith("=", StringComparison.Ordinal));
+        Assert.Contains(" * " + literal + " / ", expression.Value);
+        var choice = Assert.Single(xml.Descendants(Rdl + "ParameterValue"));
+        Assert.Equal(literal, choice.Element(Rdl + "Value")!.Value);
+    }
+
+    [Fact]
+    public void EmptyCrystalBandsRetainSpacingWithoutEmptyReportItems() {
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> { ["Value"] = "Value" },
+            new Dictionary<string, Type> { ["Value"] = typeof(string) });
+        var detail = Band(new CrystalStaticExpression("Bound detail", "Value"), dataset: "Records");
+        var blank = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 12), Array.Empty<ReportItem>());
+        var title = Band(new CrystalStaticExpression("Title"));
+        var pageHeader = Band(new CrystalStaticExpression("Header"));
+        var definition = Definition(dataset, title, pageHeader, blank, detail, blank);
+        using var output = new MemoryStream();
+        RdlReport.Save(definition, output, OfficeConversionLossPolicy.Allow);
+        var xml = XDocument.Load(output);
+        var pageFooter = Assert.Single(xml.Descendants(Rdl + "PageFooter"));
+        var lastRow = xml.Descendants(Rdl + "TablixRow").Last();
+        Assert.Equal("12pt", pageFooter.Element(Rdl + "Height")!.Value);
+        Assert.Equal("12pt", lastRow.Element(Rdl + "Height")!.Value);
+        Assert.Null(pageFooter.Element(Rdl + "ReportItems"));
+        Assert.Null(Assert.Single(lastRow.Descendants(Rdl + "Rectangle")).Element(Rdl + "ReportItems"));
+    }
+
+    [Fact]
+    public void UntranslatedCrystalExpressionsPreserveTheDestinationEvenWithAllow() {
+        var dataset = new ReportDataset("Records", new Dictionary<string, string> { ["Value"] = "Value" },
+            new Dictionary<string, Type> { ["Value"] = typeof(string) });
+        var title = Band(new CrystalStaticExpression("Title"));
+        var pageHeader = Band(new CrystalStaticExpression("Header"));
+        var footer = Band(new CrystalStaticExpression("Footer"));
+        var detail = Band(new CrystalStaticExpression("Unknown formula", _ => throw new InvalidOperationException()), dataset: dataset.Name);
+        var definition = Definition(dataset, title, pageHeader, footer, detail);
+        string folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
+        try {
+            string path = Path.Combine(folder, "report.rdlc");
+            File.WriteAllText(path, "Existing definition");
+            var failure = Assert.Throws<OfficeConversionException>(() => RdlReport.Save(definition, path, OfficeConversionLossPolicy.Allow));
+            Assert.Contains(failure.Report.Diagnostics, item => item.Code == "RDL_EXPORT_CRYSTAL_EXPRESSION");
+            Assert.Equal("Existing definition", File.ReadAllText(path));
+            Assert.Equal(path, Assert.Single(Directory.GetFiles(folder)));
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static ReportDefinition Definition(ReportDataset dataset, ReportPositionedBandItem title, ReportPositionedBandItem pageHeader,
+        ReportPositionedBandItem pageFooter, params ReportItem[] body) =>
+        new(ReportDefinition.CrystalPositionedProfile, new[] { dataset }, new[] {
+            new ReportSection(612, 792, 18, 18, 18, 18, body.Sum(item => item.Rectangle.Height), body,
+                new ReportPageBands(new ReportItem[] { title, pageHeader }, new[] { pageHeader }, new[] { pageFooter }),
+                UseStandardFontMetrics: true)
+        }, System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+
+    private static ReportPositionedBandItem Band(ReportExpression value, string? format = null, string? dataset = null) =>
+        new(new ReportRectangle(0, 0, 0, 16), new[] { new ReportTextItem(new ReportRectangle(0, 0, 200, 15),
+            new[] { value }, 10, numberFormat: format) }, detailDataset: dataset);
+
+    private static ReportExpression Described(string name, ReportExpressionDefinition description) =>
+        new CrystalStaticExpression(name, _ => throw new InvalidOperationException("Authoring must be inert."), definition: description);
+}

@@ -8,6 +8,12 @@ internal sealed class ReportPositionedGroupItem : ReportItem {
     private readonly IReadOnlyList<ReportPositionedBandItem> _footers;
     private readonly ReportPageBreak _betweenGroups;
 
+    internal string Dataset => _dataset;
+    internal IReadOnlyList<ReportPositionedBandItem> Headers => _headers;
+    internal ReportPositionedBandItem Detail => _detail;
+    internal IReadOnlyList<ReportPositionedBandItem> Footers => _footers;
+    internal ReportPageBreak BetweenGroups => _betweenGroups;
+
     internal ReportPositionedGroupItem(string dataset, IReadOnlyList<ReportPositionedBandItem> headers,
         ReportPositionedBandItem detail, IReadOnlyList<ReportPositionedBandItem> footers,
         ReportPageBreak betweenGroups = ReportPageBreak.None)

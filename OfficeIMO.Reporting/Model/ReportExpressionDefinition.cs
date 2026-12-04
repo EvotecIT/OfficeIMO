@@ -1,0 +1,13 @@
+namespace OfficeIMO.Reporting.Model;
+
+/// <summary>Producer-independent operations whose bound meaning is available without evaluating a report.</summary>
+internal abstract record ReportExpressionDefinition {
+    internal sealed record Literal(string Text) : ReportExpressionDefinition;
+    internal sealed record Field(string Name) : ReportExpressionDefinition;
+    internal sealed record NonNegativeIntegerField(string Name) : ReportExpressionDefinition;
+    internal sealed record Sum(string FieldName, bool InGroup) : ReportExpressionDefinition;
+    internal sealed record ScaledNumber(string FieldName, double Multiplier, double Divisor) : ReportExpressionDefinition;
+    internal sealed record GroupKey : ReportExpressionDefinition;
+    internal sealed record PageNumber(bool IncludeTotal) : ReportExpressionDefinition;
+    internal sealed record PrintDate(bool AsText) : ReportExpressionDefinition;
+}

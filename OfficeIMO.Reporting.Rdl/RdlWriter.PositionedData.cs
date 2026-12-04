@@ -1,0 +1,137 @@
+using System.Globalization;
+using System.Xml.Linq;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Rdl;
+
+internal sealed partial class RdlWriter {
+    private Dictionary<string, string> AllocateAliases(IEnumerable<string> names, string prefix) {
+        var aliases = new Dictionary<string, string>(StringComparer.Ordinal);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        int generated = 0;
+        foreach (string original in names) {
+            _token.ThrowIfCancellationRequested();
+            string alias = new(original.Take(240).Select(character =>
+                char.IsLetterOrDigit(character) ? character : '_').ToArray());
+            if (alias.Length == 0 || !char.IsLetter(alias[0])) alias = prefix + "_" + alias;
+            while (!used.Add(alias)) alias = prefix + (++generated).ToString(CultureInfo.InvariantCulture);
+            aliases.Add(original, alias);
+        }
+        return aliases;
+    }
+
+    private XElement WritePositionedDataset(PositionedBinding binding, string source) {
+        var dataset = binding.Dataset;
+        if (dataset.Fields.Count == 0 || dataset.FieldTypes is null || dataset.FieldTypes.Count != dataset.Fields.Count) {
+            throw new ReportException("RDL_EXPORT_FIELDS", dataset.Name, "Crystal RDL authoring requires the original typed dataset fields.");
+        }
+        var fields = new XElement(_ns + "Fields", dataset.Fields.Select(field => {
+            _token.ThrowIfCancellationRequested();
+            if (!dataset.FieldTypes.TryGetValue(field.Key, out Type? type) ||
+                (type != typeof(string) && type != typeof(int) && type != typeof(double) &&
+                 type != typeof(decimal) && type != typeof(DateTime) && type != typeof(bool))) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_FIELD", field.Key, "The Crystal field type has no qualified RDL binding.");
+            }
+            XNamespace designer = RdlReader.DesignerNamespace;
+            return new XElement(_ns + "Field", new XAttribute("Name", binding.Fields[field.Key]),
+                new XElement(_ns + "DataField", field.Value), new XElement(designer + "TypeName", type.FullName));
+        }));
+        return new XElement(_ns + "DataSet", new XAttribute("Name", dataset.Name), RdlLocalBinding.CreateQuery(_ns, source),
+            fields, WritePositionedFilter(binding));
+    }
+
+    private XElement? WritePositionedFilter(PositionedBinding binding) {
+        var execution = binding.Dataset.Execution;
+        if (execution?.HasSelection != true) return null;
+        if (execution.Selection is not { } selection) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", binding.Dataset.Name,
+                "The Crystal record selection has no qualified RDL translation.");
+        }
+        string field = FieldValue(binding, selection.Field);
+        string condition = selection switch {
+            ReportRecordSelection.TextEquals text => $"System.String.CompareOrdinal(CStr({field}), {VbString(text.Value)}) = 0",
+            ReportRecordSelection.TextEqualsParameter text =>
+                $"System.String.CompareOrdinal(CStr({field}), CStr({ParameterValue(binding, text.Parameter)})) = 0",
+            ReportRecordSelection.NumberAtLeastParameter numeric =>
+                $"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)})",
+            _ => throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", selection.Field, "The Crystal filter operation has no RDL translation.")
+        };
+        return new XElement(_ns + "Filters", new XElement(_ns + "Filter",
+            new XElement(_ns + "FilterExpression", $"=If(IsNothing({field}), False, {condition})"),
+            new XElement(_ns + "Operator", "Equal"),
+            new XElement(_ns + "FilterValues", new XElement(_ns + "FilterValue", new XAttribute("DataType", "Boolean"), "true"))));
+    }
+
+    private void WritePositionedParameters(XElement root, IReadOnlyList<ReportParameter> parameters, PositionedBinding binding) {
+        if (parameters.Count == 0 && binding.PrintDateName is null) return;
+        var declared = new XElement(_ns + "ReportParameters");
+        foreach (var parameter in parameters) {
+            _token.ThrowIfCancellationRequested();
+            string type = parameter.ValueType == typeof(double) ? "Float" : parameter.ValueType == typeof(string) ? "String" :
+                throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name, "The parameter type has no qualified RDL representation.");
+            var item = new XElement(_ns + "ReportParameter", new XAttribute("Name", binding.Parameters[parameter.Name]),
+                new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", parameter.Name));
+            if (type == "String") item.Add(new XElement(_ns + "AllowBlank", true));
+            if (parameter.Choices.Count > 0) {
+                item.Add(new XElement(_ns + "ValidValues", new XElement(_ns + "ParameterValues", parameter.Choices.Select(choice =>
+                    new XElement(_ns + "ParameterValue", new XElement(_ns + "Value", RdlNumber(choice.Value)),
+                        new XElement(_ns + "Label", choice.Label))))));
+            }
+            if (parameter.Minimum is not null || parameter.Maximum is not null || parameter.MaxLength is not null) {
+                _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PARAMETER_LIMITS", OfficeDiagnosticSeverity.Warning,
+                    "Supply a value within the original Crystal bounds. The RDL parameter omits those bounds.",
+                    parameter.Name, lossKind: OfficeConversionLossKind.Omission));
+            }
+            declared.Add(item);
+        }
+        if (binding.PrintDateName is { } printDate) {
+            declared.Add(new XElement(_ns + "ReportParameter", new XAttribute("Name", printDate),
+                new XElement(_ns + "DataType", "DateTime"), new XElement(_ns + "Prompt", "Crystal print date")));
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_PRINT_DATE", OfficeDiagnosticSeverity.Information,
+                "Supply the effective Crystal print date and time in the generated RDL parameter.",
+                printDate));
+        }
+        root.Add(declared);
+    }
+
+    private XElement WritePositionedGroup(ReportPositionedGroupItem layout, ReportRecordGroup group, string name,
+        IReadOnlyList<XElement> children, PositionedBinding binding) {
+        string field = FieldValue(binding, group.Field);
+        if (group.OrderKey is not null && !group.IgnoresSortPunctuation) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_GROUP", group.Field, "The Crystal group sort operation has no qualified RDL translation.");
+        }
+        string text = $"CStr({field})";
+        string ordinal = $"System.BitConverter.ToString(System.Text.Encoding.BigEndianUnicode.GetBytes({text}))";
+        string primary = group.IgnoresSortPunctuation ? $"Replace(Replace({text}, \"'\", \"\"), \"-\", \"\")" : text;
+        var groupElement = new XElement(_ns + "Group", new XAttribute("Name", name),
+            new XElement(_ns + "GroupExpressions", new XElement(_ns + "GroupExpression", "=" + ordinal)));
+        if (layout.BetweenGroups != ReportPageBreak.None) {
+            groupElement.Add(new XElement(_ns + "PageBreak", new XElement(_ns + "BreakLocation", "Between"),
+                layout.BetweenGroups == ReportPageBreak.BeforeBandAndRestartNumbering
+                    ? new XElement(_ns + "ResetPageNumber", true) : null));
+        }
+        _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_GROUP_ORDER", OfficeDiagnosticSeverity.Information,
+            "The RDL renderer applies its own culture-sensitive ordering before the ordinal group tie-breaker.",
+            group.Field, lossKind: OfficeConversionLossKind.Approximation));
+        return new XElement(_ns + "TablixMember", groupElement, new XElement(_ns + "SortExpressions",
+            new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + primary)),
+            new XElement(_ns + "SortExpression", new XElement(_ns + "Value", "=" + ordinal))),
+            new XElement(_ns + "TablixMembers", children));
+    }
+
+    private static string FieldValue(PositionedBinding binding, string name) =>
+        binding.Fields.TryGetValue(name, out string? alias) ? $"Fields!{alias}.Value" :
+        throw new ReportException("RDL_EXPORT_CRYSTAL_FIELD", name, "The Crystal field does not belong to the exported dataset.");
+
+    private static string ParameterValue(PositionedBinding binding, string name) =>
+        binding.Parameters.TryGetValue(name, out string? alias) ? $"Parameters!{alias}.Value" :
+        throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", name, "The Crystal expression references an undeclared parameter.");
+
+    private static string RdlNumber(double number) => !double.IsNaN(number) && !double.IsInfinity(number)
+        ? number.ToString("G17", CultureInfo.InvariantCulture)
+        : throw new ReportException("RDL_EXPORT_EXPRESSION", "Number", "An RDL numeric literal must be finite.");
+
+    private static string VbString(string text) => text.IndexOf('\r') < 0 && text.IndexOf('\n') < 0
+        ? "\"" + text.Replace("\"", "\"\"") + "\""
+        : throw new ReportException("RDL_EXPORT_EXPRESSION", "String", "A multiline expression operand has no qualified RDL translation.");
+}

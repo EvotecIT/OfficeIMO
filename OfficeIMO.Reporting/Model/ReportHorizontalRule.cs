@@ -5,6 +5,7 @@ internal sealed class ReportHorizontalRule : ReportItem {
     internal ReportHorizontalRule(ReportRectangle rectangle, double thickness) : base(rectangle) => _thickness = thickness;
 
     private readonly double _thickness;
+    internal double Thickness => _thickness;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth,
         double availableBandHeight, CancellationToken cancellationToken) {

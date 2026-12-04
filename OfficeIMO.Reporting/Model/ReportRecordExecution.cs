@@ -2,7 +2,14 @@ using System.Data;
 
 namespace OfficeIMO.Reporting.Model;
 
-internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, Func<string, string>? OrderKey = null);
+internal sealed record ReportRecordGroup(string Field, StringComparer Comparer, Func<string, string>? OrderKey = null) {
+    internal bool IgnoresSortPunctuation { get; init; }
+}
+internal abstract record ReportRecordSelection(string Field) {
+    internal sealed record TextEquals(string Name, string Value) : ReportRecordSelection(Name);
+    internal sealed record TextEqualsParameter(string Name, string Parameter) : ReportRecordSelection(Name);
+    internal sealed record NumberAtLeastParameter(string Name, string Parameter) : ReportRecordSelection(Name);
+}
 internal sealed record ReportRecordSum(int Index, string Field, bool InGroup);
 internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries);
 internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<ReportGroupResult> Groups,
@@ -20,14 +27,18 @@ internal sealed class ReportRecordExecution {
     private readonly ReportRecordSum[] _summaryDefinitions;
 
     internal bool HasGroups => _group is not null;
+    internal ReportRecordGroup? Group => _group;
+    internal bool HasSelection => _include is not null;
+    internal ReportRecordSelection? Selection { get; }
 
     internal ReportRecordExecution(Func<DataRow, ReportScope, CancellationToken, bool>? include,
-        ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums) {
+        ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums, ReportRecordSelection? selection = null) {
         _include = include;
         _group = group;
         _summaryDefinitions = sums.ToArray();
         _groupSums = _summaryDefinitions.Where(summary => summary.InGroup).ToArray();
         _reportSums = _summaryDefinitions.Where(summary => !summary.InGroup).ToArray();
+        Selection = selection;
     }
 
     internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token) {

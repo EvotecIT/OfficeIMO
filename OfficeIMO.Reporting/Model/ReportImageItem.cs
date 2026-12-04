@@ -4,6 +4,7 @@ internal sealed class ReportImageItem : ReportItem {
     private readonly byte[] _image;
 
     internal ReportImageItem(ReportRectangle rectangle, byte[] image) : base(rectangle) => _image = image;
+    internal byte[] Bytes => _image;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {

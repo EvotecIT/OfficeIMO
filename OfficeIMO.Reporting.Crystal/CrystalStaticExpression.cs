@@ -8,15 +8,22 @@ internal sealed class CrystalStaticExpression : ReportExpression {
     private readonly int? _sumIndex;
     private readonly Func<ReportScope, object?>? _value;
 
-    internal CrystalStaticExpression(string source, string? field = null, int? sumIndex = null) : base(source) =>
+    internal CrystalStaticExpression(string source, string? field = null, int? sumIndex = null) : base(source) {
         (_field, _sumIndex) = (field, sumIndex);
+        Definition = field is null ? new ReportExpressionDefinition.Literal(source) :
+            sumIndex is null ? new ReportExpressionDefinition.Field(field) :
+            new ReportExpressionDefinition.Sum(field, InGroup: false);
+    }
 
-    internal CrystalStaticExpression(string source, Func<ReportScope, object?> value, bool dependsOnPage = false) : base(source) {
+    internal CrystalStaticExpression(string source, Func<ReportScope, object?> value, bool dependsOnPage = false,
+        ReportExpressionDefinition? definition = null) : base(source) {
         _value = value;
         DependsOnPage = dependsOnPage;
+        Definition = definition;
     }
 
     internal override bool DependsOnPage { get; }
+    internal override ReportExpressionDefinition? Definition { get; }
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();

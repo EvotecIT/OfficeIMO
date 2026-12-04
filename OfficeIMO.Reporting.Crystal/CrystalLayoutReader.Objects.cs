@@ -123,14 +123,15 @@ internal sealed partial class CrystalLayoutReader {
 
     private void ReadPageTotalRuns(CrystalRecordReader records, PrintFont font, List<ReportExpression> expressions) {
         ReadEmbeddedRun(records, font, "Print Date", 0, CrystalSavedFieldType.DateTime, "d");
-        expressions.Add(new CrystalStaticExpression("Print Date", scope => PrintDate(scope).ToString("d", scope.Culture)));
+        expressions.Add(new CrystalStaticExpression("Print Date", scope => PrintDate(scope).ToString("d", scope.Culture),
+            definition: new ReportExpressionDefinition.PrintDate(AsText: true)));
         expressions.Add(ReadLiteralRun(records, out var separatorFont));
         Require(separatorFont == font, "Mixed embedded text styling");
         ReadEmbeddedRun(records, font, "Page N of M", 16, CrystalSavedFieldType.String, null);
         expressions.Add(new CrystalStaticExpression("Page N of M", scope => string.Format(scope.Culture,
             "Page {0} of {1}", scope.PageNumber,
             scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Footer", "The page count is not available.")),
-            dependsOnPage: true));
+            dependsOnPage: true, definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: true)));
         _requiresPrintDate = true;
         _footerRequiresPageCount = true;
     }
@@ -254,12 +255,14 @@ internal sealed partial class CrystalLayoutReader {
                 Require(field.Name == "Sum of " + summary.Name, "Conflicting summary field name");
                 if (sum.InGroup) {
                     Require(bandType is 0x0097 or 0x0099, "Unresolved group summary scope");
-                    return (new CrystalStaticExpression(field.Name, scope => scope.GroupSummary(field.Index)), summary.Type, null);
+                    return (new CrystalStaticExpression(field.Name, scope => scope.GroupSummary(field.Index),
+                        definition: new ReportExpressionDefinition.Sum(summary.Name, InGroup: true)), summary.Type, null);
                 }
                 return (new CrystalStaticExpression(field.Name, summary.Name, field.Index), summary.Type, null);
             case 3 when field is ("Print Date", 3, 0) && bandType is 0x008d or 0x0091 or 0x0093:
                 _requiresPrintDate = true;
-                return (new CrystalStaticExpression(field.Name, scope => PrintDate(scope)),
+                return (new CrystalStaticExpression(field.Name, scope => PrintDate(scope),
+                    definition: new ReportExpressionDefinition.PrintDate(AsText: false)),
                     CrystalSavedFieldType.DateTime, "d");
             case 3 when field is ("Report Title", 3, 6) && bandType == 0x008d:
                 string title = _resources.ReadTitle();
@@ -270,10 +273,11 @@ internal sealed partial class CrystalLayoutReader {
                 return (new CrystalStaticExpression(title), CrystalSavedFieldType.String, null);
             case 3 when field is ("Page Number", 3, 17) && bandType is 0x0091 or 0x0093:
                 _requiresPageScope = true;
-                return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true), CrystalSavedFieldType.Int32, "0");
+                return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true,
+                    definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, "0");
             case 4 when field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099:
                 return (new CrystalStaticExpression(field.Name, scope => scope.GroupKey
-                    ?? throw Unsupported("Missing group name")), CrystalSavedFieldType.String, null);
+                    ?? throw Unsupported("Missing group name"), definition: new ReportExpressionDefinition.GroupKey()), CrystalSavedFieldType.String, null);
             case 9:
                 Require(bandType == 0x0095 && field.Index < _runningSums.Count, "Unresolved running sum scope");
                 var runningSum = _runningSums[field.Index];

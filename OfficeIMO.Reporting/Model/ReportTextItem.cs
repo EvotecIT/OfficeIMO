@@ -43,6 +43,11 @@ internal sealed class ReportTextItem : ReportItem {
     internal IReadOnlyList<ReportExpression> Runs => _runs;
     internal double FontSize => _fontSize;
     internal ReportTextAlignment Alignment => _alignment;
+    internal bool Bold => _bold;
+    internal string? NumberFormat => _numberFormat;
+    internal ReportTextDecoration Decoration => _decoration;
+    internal ReportTextAppearance Appearance => _appearance;
+    internal bool HasConditionalAppearance => _applyAppearance is not null;
     internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _decoration != default
         || _isFieldHeading || _appearance != default || _applyAppearance is not null || _clipOverflow;
 
