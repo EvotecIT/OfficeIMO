@@ -34,9 +34,11 @@ section.Save();
 ## What it does
 
 - **Read and edit** sections, pages, outlines, paragraphs, lists, tables, images, note and task tags, authors and revisions.
+- **Attachments**: read and write attachments stored in the section or in its `_onefiles` folder, and extract them to files named by SHA-256 with `OneNoteFileExtractor`.
+- **Page history**: list a page's retained revisions with `GetPageRevisions` and read the page as of any of them with `LoadPageRevision`.
 - **Create** native sections and notebooks, reproducibly when you pass a fixed identity seed and timestamp.
 - **Ink and math**: author ink strokes and editable equations.
-- **Notebooks and packages**: read and write `.onetoc2` tables of contents and `.onepkg` Cabinet exports with bounded expansion.
+- **Notebooks and packages**: read and write `.onetoc2` tables of contents and `.onepkg` Cabinet exports, stored or MSZIP-compressed, with bounded expansion.
 - **Render** pages to images.
 - **Bounded input** and streaming reads for large notebooks.
 
@@ -52,7 +54,7 @@ The [OneNote guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/offic
 
 ## Limits
 
-Encrypted sections are detected but not decrypted, and some objects are written only within deliberate boundaries. The [OneNote current state](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.onenote.current-state.md) lists coverage and evidence.
+Password-protected sections and sections encrypted by a sensitivity label are detected but not decrypted; a label without encryption is opened. Some objects are written only within deliberate boundaries. The [OneNote current state](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.onenote.current-state.md) lists coverage and evidence.
 
 ## Learn more
 
