@@ -87,20 +87,27 @@ internal static partial class OneNoteSemanticMapper {
     private const uint TextExtendedAscii = 0x1C003498;
     private const uint MathFormatting = 0x08003401;
 
-    public static OneNoteSection MapSection(OneNoteRevisionStore store, OneNoteLoadOptions options) {
+    public static OneNoteSection MapSection(OneNoteRevisionStore store, OneNoteLoadOptions options) =>
+        MapSection(store, options, OneNoteExternalFiles.CreateResolver(options, null));
+
+    public static OneNoteSection MapSection(OneNoteRevisionStore store, OneNoteLoadOptions options, Func<string, OneNoteBinaryPayload?>? externalFiles) {
         // Property sets decoded while mapping are dropped after each page, so a large section doesn't keep every
         // decoded value alive while the rest is read. They are decoded again if saving needs them.
         OneNotePropertySetDecodeScope? propertySetScope = store.PropertySetScope;
         propertySetScope?.BeginTracking();
         try {
-            return MapSection(store, options, propertySetScope);
+            return MapSection(store, options, propertySetScope, externalFiles);
         } finally {
             propertySetScope?.EndTracking();
         }
     }
 
-    private static OneNoteSection MapSection(OneNoteRevisionStore store, OneNoteLoadOptions options, OneNotePropertySetDecodeScope? propertySetScope) {
-        var materializer = new OneNoteObjectSpaceMaterializer(store);
+    private static OneNoteSection MapSection(
+        OneNoteRevisionStore store,
+        OneNoteLoadOptions options,
+        OneNotePropertySetDecodeScope? propertySetScope,
+        Func<string, OneNoteBinaryPayload?>? externalFiles) {
+        var materializer = new OneNoteObjectSpaceMaterializer(store, externalFiles);
         var pageMapping = new PageMappingState(options);
         OneNoteMaterializedObjectSpace sectionSpace = materializer.FindCurrentSpaceByRootJcid(
             JcidSectionNode,
@@ -146,7 +153,27 @@ internal static partial class OneNoteSemanticMapper {
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });
         }
+        if (materializer.UnresolvedExternalFiles > 0) {
+            section.Diagnostics.Add(new OneNoteDiagnostic {
+                Code = "ONENOTE_EXTERNAL_FILE_UNAVAILABLE",
+                Message = materializer.UnresolvedExternalFiles.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " attachment(s) stored in the section's onefiles folder could not be read; set OneNoteLoadOptions.ExternalFileFolder when the folder is elsewhere.",
+                Severity = OneNoteDiagnosticSeverity.Warning,
+                LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
+            });
+        }
+        if (materializer.RefusedExternalFiles > 0) {
+            section.Diagnostics.Add(new OneNoteDiagnostic {
+                Code = "ONENOTE_EXTERNAL_FILE_REFUSED",
+                Message = materializer.RefusedExternalFiles.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + " attachment file(s) in the section's onefiles folder were not read because they resolve outside that folder"
+                    + " or OneNoteLoadOptions.ExternalFilePathFilter refused them.",
+                Severity = OneNoteDiagnosticSeverity.Warning,
+                LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
+            });
+        }
         PreserveUnknownObjects(section.UnknownObjects, sectionSpace);
+        section.History = new OneNoteSectionHistory(materializer, options);
         if (options.PreserveUnknownData) {
             section.PreservationState = OneNoteSectionPreservationState.Capture(materializer, sectionSpace, section.Pages);
         }
@@ -161,17 +188,29 @@ internal static partial class OneNoteSemanticMapper {
         return MapPage(materializer, objectSpaceId, null, false, options, pageMapping);
     }
 
+    /// <summary>Maps a page as of an earlier retained revision, without its conflict pages or version history.</summary>
+    internal static OneNotePage? MapPageRevision(
+        OneNoteObjectSpaceMaterializer materializer,
+        OneNoteRevisionManifest revision,
+        OneNoteExtendedGuid? contextId,
+        OneNoteLoadOptions options) {
+        return MapPage(materializer, revision.ObjectSpaceId!, contextId, false, options, new PageMappingState(options), revision);
+    }
+
     private static OneNotePage? MapPage(
         OneNoteObjectSpaceMaterializer materializer,
         OneNoteExtendedGuid objectSpaceId,
         OneNoteExtendedGuid? contextId,
         bool isVersionHistoryPage,
         OneNoteLoadOptions options,
-        PageMappingState pageMapping) {
+        PageMappingState pageMapping,
+        OneNoteRevisionManifest? selectedRevision = null) {
         string pageKey = OneNoteObjectSpaceMaterializer.GetSpaceKey(objectSpaceId, contextId);
         if (!pageMapping.TryEnter(pageKey)) return null;
         try {
-            OneNoteMaterializedObjectSpace? space = materializer.TryGetSpace(objectSpaceId, contextId);
+            OneNoteMaterializedObjectSpace? space = selectedRevision != null
+                ? materializer.MaterializeRevision(selectedRevision)
+                : materializer.TryGetSpace(objectSpaceId, contextId);
             OneNoteRevisionStoreObject? manifest = space?.GetRoot(1);
             if (space == null || manifest?.Jcid.Value != JcidPageManifestNode ||
                 GetReferences(manifest, ContentChildNodes).Select(space.GetObject)
@@ -237,6 +276,7 @@ internal static partial class OneNoteSemanticMapper {
                 }
             }
 
+            if (selectedRevision != null) return page;
             foreach (OneNoteExtendedGuid conflictSpaceId in GetReferences(manifest, ChildGraphSpaceElementNodes)) {
                 OneNotePage? conflict = MapPage(materializer, conflictSpaceId, options, pageMapping);
                 if (conflict != null) {
@@ -266,7 +306,8 @@ internal static partial class OneNoteSemanticMapper {
             switch (item.Jcid.Value) {
                 case JcidOutlineNode:
                 case JcidOutlineGroup: {
-                    var outline = new OneNoteOutline { Id = id, Layout = ReadLayout(item) };
+                    var outline = new OneNoteOutline { Id = id, Layout = ReadLayout(item), ListSpacing = ReadFloat(item, OneNoteSchema.ListSpacingMu) };
+                    ReadIndentDistances(item, outline.IndentDistances);
                     foreach (OneNoteExtendedGuid childId in GetReferences(item, ElementChildNodes)) {
                         OneNoteElement? child = BuildElement(space, childId, materializer, options, depth + 1, path);
                         if (child != null) outline.Children.Add(child);
@@ -372,6 +413,17 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteBinaryElement embedded = CreateEmbeddedElement(item);
         OneNoteRevisionStoreObject? binary = GetReferences(item, EmbeddedFileContainer).Select(space.GetObject).FirstOrDefault(value => value != null);
         PopulateBinaryPayload(embedded, binary, materializer);
+        if (embedded is OneNoteEmbeddedFile file) {
+            OneNoteRevisionStoreObject? picture = GetReferences(item, PictureContainer).Select(space.GetObject).FirstOrDefault(value => value != null);
+            if (picture != null) {
+                var icon = new OneNoteImage();
+                PopulateBinaryPayload(icon, picture, materializer);
+                if (icon.Payload != null) {
+                    icon.MediaType = ResolveMediaType("icon." + (icon.PayloadFileExtension ?? string.Empty).TrimStart('.'));
+                    file.Icon = icon;
+                }
+            }
+        }
         ApplyTags(embedded, item, space);
         return embedded;
     }
@@ -450,6 +502,7 @@ internal static partial class OneNoteSemanticMapper {
             int count = Math.Min(widths[0], (byte)((widths.Length - 1) / 4));
             for (int index = 0; index < count; index++) table.ColumnWidths.Add(BitConverter.ToSingle(widths, 1 + index * 4));
         }
+        ReadLockedColumns(item, table.LockedColumns);
         foreach (OneNoteExtendedGuid rowId in GetReferences(item, ElementChildNodes)) {
             OneNoteRevisionStoreObject? rowObject = space.GetObject(rowId);
             if (rowObject?.Jcid.Value != JcidTableRowNode) continue;
@@ -458,6 +511,7 @@ internal static partial class OneNoteSemanticMapper {
                 OneNoteRevisionStoreObject? cellObject = space.GetObject(cellId);
                 if (cellObject?.Jcid.Value != JcidTableCellNode) continue;
                 var cell = new OneNoteTableCell { ObjectId = cellObject.Id, ShadingColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(cellObject, CellShadingColor)) };
+                ReadIndentDistances(cellObject, cell.IndentDistances);
                 foreach (OneNoteExtendedGuid contentId in GetReferences(cellObject, ElementChildNodes)) {
                     OneNoteElement? content = BuildElement(space, contentId, materializer, options, depth + 1, path);
                     if (content != null) cell.Content.Add(content);
@@ -499,6 +553,7 @@ internal static partial class OneNoteSemanticMapper {
         target.Style.HighlightColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(style, Highlight));
         target.Style.LanguageId = ReadUInt32(style, OneNoteSchema.LanguageId);
         target.Style.IsMath = ReadBoolean(style, MathFormatting);
+        target.Style.Hidden = ReadBoolean(style, OneNoteSchema.Hidden);
         target.HyperlinkProtected = ReadBoolean(style, HyperlinkProtected) ?? false;
         if (ReadBoolean(style, Hyperlink) == true || target.HyperlinkProtected) {
             target.Hyperlink = ReadString(style, HyperlinkUrl);
@@ -519,7 +574,7 @@ internal static partial class OneNoteSemanticMapper {
         page.PreservationIds.TitleTextId = text?.Id;
     }
 
-    private static OneNoteRevision MapRevision(OneNoteRevisionManifest source, bool current) {
+    internal static OneNoteRevision MapRevision(OneNoteRevisionManifest source, bool current) {
         return new OneNoteRevision {
             Id = source.Id,
             BaseRevisionId = source.DependencyId,

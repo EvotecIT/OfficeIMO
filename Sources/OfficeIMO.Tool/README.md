@@ -121,6 +121,18 @@ Choose a new CSV or XLSX path for a local scalar table. CSV escapes formula-like
 
 Use `--max-rows` to limit selected table scans and `--max-attachment-bytes` to limit the total decoded attachment bytes. Each input defaults to a limit of 64 MiB and 16,384 physical pages. An explicit `--max-input-bytes` sets the byte limit and adjusts the page allowance. The JSON result goes to standard output. Run `officeimo access --help` for the available options.
 
+## OneNote attachments
+
+```shell
+officeimo onenote extract-files Notes.one --output attachments
+officeimo onenote extract-files "Notebook/Open Notebook.onetoc2" --output attachments --include all
+officeimo onenote extract-files Notebook.onepkg --output attachments --include attachments,images --max-file-bytes 104857600
+```
+
+The command reads a section (`.one`), a notebook table of contents (`.onetoc2`) with the sections in its folder, or a notebook package (`.onepkg`), and never changes it. Attachments are written by default; `--include` takes `attachments`, `images`, `media` or `all`. Each file is written as `<sha256><extension>`, so a file attached on several pages is stored once and files already in the folder are kept. Files over `--max-file-bytes` (512 MiB by default) and files whose content is not stored in the section are listed with a skip reason.
+
+The JSON result uses the `officeimo.onenote.extract-files.v1` schema. It lists each file's kind, recorded name, original path, media type, size, SHA-256, output name and path, section and page title, and totals for found, written, skipped and unique files. `--format text` prints one line per file. The `officeimo_extract_onenote_files` MCP tool takes the same choices.
+
 ## Invoice workflows
 
 Invoice commands return versioned JSON with separate model, mapping and standards
@@ -479,6 +491,7 @@ writes the error on stderr only.
 - `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
 - `officeimo tabular` lists workbook sheets, reports reader schemas, and converts CSV, TSV, XLSX, XLSB, or XLS tabular data.
 - `officeimo access` [inspects, exports and compares native Access databases](#access-databases).
+- `officeimo onenote extract-files` [writes the files embedded in OneNote sections and notebooks](#onenote-attachments) to a folder.
 - `officeimo query` selects values from YAML, JSON, or TOML files with wildcards, recursive descent, and filters, and prints each match's path and line and column as text or JSON.
 - `officeimo workflow` exports PDF pages, assembles mixed document sources, and creates deterministic print-sheet plans.
 - `officeimo pdf redact` plans, applies, verifies, and batch-runs source-bound PDF redaction recipes with privacy-safe JSON evidence. `batch --request` accepts the strict `officeimo.pdf.redaction.batch-request.v1` file-set contract, preserves deterministic relative-path ordering, and supports atomic-all or continue-per-item publication. Framework-dependent tool builds load optional provider assemblies only from explicit `--ocr-provider-assembly` paths and select one with `--ocr-provider`; NativeAOT hosts must register a statically linked provider through `OcrEngineCatalog`. The default tool still includes no OCR runtime or model. Use `--ocr-language`, `--ocr-min-confidence`, and repeated `--ocr-option key=value` values for non-secret configuration. Passwords are accepted only through named environment variables, and provider credentials should remain behind environment or secret-store references. Output, evidence, and manifests can never replace the PDF, recipe, decisions, or batch-request input, even with `--force`; zero-area verification of re-encrypted output accepts `--expected-output-sha256` from prior apply evidence. Signing a derivative remains an API-host responsibility because the CLI does not construct external signers.

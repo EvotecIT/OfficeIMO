@@ -181,6 +181,9 @@ public sealed class OneNoteEmbeddedFile : OneNoteBinaryElement {
     /// <inheritdoc />
     public override OneNoteElementKind Kind => OneNoteElementKind.EmbeddedFile;
 
+    /// <summary>Picture OneNote shows for the attachment on the page, when one is stored.</summary>
+    public OneNoteImage? Icon { get; set; }
+
     /// <summary>Original source path recorded by OneNote.</summary>
     public string? SourcePath { get; set; }
 }

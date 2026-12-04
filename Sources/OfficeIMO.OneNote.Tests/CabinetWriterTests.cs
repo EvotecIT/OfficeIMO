@@ -44,6 +44,43 @@ public sealed class CabinetWriterTests {
     }
 
     [Fact]
+    public void MsZipCabinetsReadBackAcrossCompressibleAndIncompressibleBlocks() {
+        var random = new Random(4099);
+        byte[] noise = new byte[70_000];
+        random.NextBytes(noise);
+        byte[] text = System.Text.Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("OneNote section text ", 5_000)));
+        var entries = new[] { new OneNoteCabinetEntry("Notes.one", text), new OneNoteCabinetEntry("Notes_onefiles/a.onebin", noise) };
+
+        byte[] stored = OneNoteCabinetArchiveWriter.Write(entries, 1024 * 1024);
+        byte[] compressed = OneNoteCabinetArchiveWriter.Write(entries, 1024 * 1024, OneNotePackageCompression.MsZip);
+
+        Assert.Equal(1, BitConverter.ToUInt16(compressed, 42));
+        Assert.True(compressed.Length < stored.Length - text.Length / 2);
+        IReadOnlyList<OneNoteCabinetEntry> read = OneNoteCabinetArchiveReader.Read(compressed, 1024 * 1024, 1024 * 1024, 10);
+        Assert.Equal(text, read[0].Data);
+        Assert.Equal(noise, read[1].Data);
+    }
+
+    [Fact]
+    public void PackagesCanBeWrittenWithMsZipAndReopen() {
+        var notebook = new OneNoteNotebook { Name = "Packed" };
+        var section = new OneNoteSection { Name = "Notes" };
+        var page = new OneNotePage { Title = "Compressed" };
+        var outline = new OneNoteOutline();
+        outline.Children.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = string.Concat(Enumerable.Repeat("repeated text ", 2_000)) } } });
+        page.Outlines.Add(outline);
+        section.Pages.Add(page);
+        notebook.Sections.Add(section);
+
+        byte[] stored = OneNotePackageWriter.Write(notebook);
+        byte[] compressed = OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions { PackageCompression = OneNotePackageCompression.MsZip });
+
+        Assert.True(compressed.Length < stored.Length);
+        OneNoteNotebook reopened = OneNotePackageReader.Read(new MemoryStream(compressed), "notebook.onepkg");
+        Assert.Equal("Compressed", Assert.Single(Assert.Single(reopened.Sections).Pages).Title);
+    }
+
+    [Fact]
     public void RejectsCabinetOutputBeyondInMemoryCapacityBeforeNarrowing() {
         long cabinetSize = (long)int.MaxValue + 1;
 

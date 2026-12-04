@@ -6,7 +6,8 @@ internal static class OneNoteGraphSerializer {
         OneNoteWriteGraph graph,
         OneNoteSaveOptions options,
         OneNoteStorageFormat sourceStorageFormat = OneNoteStorageFormat.Unknown,
-        long? maxOutputBytes = null) {
+        long? maxOutputBytes = null,
+        OneNoteExternalFileSink? externalFiles = null) {
         ArgumentNullException.ThrowIfNull(graph);
         ArgumentNullException.ThrowIfNull(options);
         long outputLimit = maxOutputBytes ?? options.MaxOutputBytes;
@@ -20,7 +21,7 @@ internal static class OneNoteGraphSerializer {
         byte[] data;
         switch (target) {
             case OneNoteStorageFormat.RevisionStore:
-                data = OneNoteRevisionStoreWriter.Write(graph, outputLimit);
+                data = OneNoteRevisionStoreWriter.Write(graph, outputLimit, externalFiles);
                 break;
             case OneNoteStorageFormat.FileSynchronizationPackage:
                 data = OneNotePackageStoreWriter.Write(graph, outputLimit);

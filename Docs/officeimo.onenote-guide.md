@@ -15,9 +15,19 @@ This guide covers the `OfficeIMO.OneNote` API beyond the [package README](../Sou
 
 Both desktop and FSSHTTP `.one` inputs project into the same typed model. File-format logic stays in this package; Reader and conversion packages are thin consumers.
 
-The `.onepkg` reader supports single Cabinet archives with uncompressed, MSZIP, or LZX folders through the shared `OfficeIMO.Core` Cabinet parser. It validates data-block checksums and bounds input, expanded folders, entry sizes, and entry counts. The shared reader also applies a 2 GiB decompression-work budget per package, with a minimum 32 KiB charge per data frame and larger charges for complete record bytes or MSZIP history replay. This processing bound is separate from expanded content; exceeding it reports `ONENOTE_CAB_WORK_LIMIT`. Quantum compression, cabinet sets, and split data blocks are unsupported. The package writer emits uncompressed Cabinet folders.
+The `.onepkg` reader supports single Cabinet archives with uncompressed, MSZIP, or LZX folders through the shared `OfficeIMO.Core` Cabinet parser. It validates data-block checksums and bounds input, expanded folders, entry sizes, and entry counts. The shared reader also applies a 2 GiB decompression-work budget per package, with a minimum 32 KiB charge per data frame and larger charges for complete record bytes or MSZIP history replay. This processing bound is separate from expanded content; exceeding it reports `ONENOTE_CAB_WORK_LIMIT`. Quantum compression, cabinet sets, and split data blocks are unsupported. The package writer emits uncompressed Cabinet folders by default; set `OneNoteSaveOptions.PackageCompression` to `OneNotePackageCompression.MsZip` to compress them.
 
-Encrypted current revisions are detected but not decrypted. Reading fails with `OneNoteFormatException` code `ONENOTE_ENCRYPTED_CURRENT_REVISION`; OfficeIMO never substitutes an older plaintext revision for the encrypted current state.
+Encrypted current revisions, which password-protected sections use, are detected but not decrypted: MS-ONESTORE leaves their encryption undocumented. Reading fails with `OneNoteFormatException` code `ONENOTE_ENCRYPTED_CURRENT_REVISION`; OfficeIMO never substitutes an older plaintext revision for the encrypted current state.
+
+A section protected by a sensitivity label that does not encrypt it is a compound file with the section in its `UnencryptedPackage` stream. The reader opens it and keeps the label metadata in `OneNoteSection.SensitivityLabelInfo`. The writer cannot apply the label, so saving such a section fails with `ONENOTE_WRITE_SENSITIVITY_LABEL` until you set `SensitivityLabelInfo` to null. A label that encrypts the section needs the rights-management service; reading fails with `ONENOTE_RIGHTS_PROTECTED`.
+
+## Attachments in the onefiles folder
+
+OneNote stores large attachments outside the section, in a `<section>_onefiles` folder next to the `.one` file, as `<id>.onebin` files. Loading a section by path reads them from that folder; set `OneNoteLoadOptions.ExternalFileFolder` when the folder is elsewhere. Notebook directories and `.onepkg` packages carry the folder with each section. An attachment whose file is missing keeps its name and metadata, has no payload, and adds the `ONENOTE_EXTERNAL_FILE_UNAVAILABLE` warning. An attachment file whose final target, links included, is outside the onefiles folder is not read, and neither is a onefiles folder that is itself a link elsewhere: the attachment keeps its metadata without a payload and the section reports `ONENOTE_EXTERNAL_FILE_REFUSED`. Set `OneNoteLoadOptions.ExternalFilePathFilter` to refuse further files the same way; the `officeimo_extract_onenote_files` MCP tool uses it to check every attachment file against the configured roots.
+
+Writing keeps every payload inside the section unless `OneNoteSaveOptions.ExternalFileMinimumBytes` is set. With it, a section saved to a path, a notebook directory or a package stores payloads at least that large in the onefiles folder, as OneNote does.
+
+`OneNoteFileExtractor.Extract` writes the attachments of a section or notebook, and optionally its pictures and recordings, to a folder. Each file is named by its SHA-256 and keeps its extension, so an attachment on several pages is written once, and the result lists each file's name, original path, size, hash, section and page. `OneNoteFileExtractor.CreateAssetResolver` gives `AssetUriResolver` the same files, so HTML and Markdown link to them; HTML links also carry a `download` attribute with the original file name. The `officeimo onenote extract-files` command and the `officeimo_extract_onenote_files` MCP tool do the same from the command line or an agent.
 
 ## Read, edit, and save a section
 
@@ -151,6 +161,7 @@ The typed model covers:
 - conflict copies and version-history pages;
 - editable ink strokes, pressure, pen style, transforms, language, and handwriting-recognition alternatives;
 - editable inline and block math backed by the shared structured expression tree;
+- hidden text runs, outline and table-cell indent distances, list spacing, locked table columns, and the icon OneNote shows for an attachment;
 - diagnostics plus unknown objects, properties, roots, and relationships for loss-aware preservation.
 
 Native picture dimensions are exposed as `WidthHalfInches` and `HeightHalfInches`. MS-ONE stores these properties as IEEE-754 floating-point counts of half-inch units; Reader converts them to pixels at 96 DPI when it emits asset metadata. Images can carry both the normal `PictureContainer` relationship and the newer `WebPictureContainer14` relationship. Reading prefers the normal payload and falls back to the web payload when necessary. A loaded image whose payload cannot be resolved still retains its native relationships and can survive an unrelated preservation write; explicitly canonicalizing such an image without a payload fails instead of inventing or silently dropping data.
@@ -160,6 +171,19 @@ Page width, height, paragraph spacing, exact line spacing, image dimensions, and
 When a loaded section is edited, unsupported source structures are preserved unless the typed edit replaces or deletes their owning relationship. Known typed properties win over stale opaque values. Native `PageSeriesNode` objects can own several current pages; preservation writes keep contiguous members in that shared series shape and align cached page metadata by reference order instead of collapsing the series to one page. An insertion or move that splits the source series starts a new native series run, so preservation never overrides the caller's requested page order.
 
 OneNote permits content directly below a page object. OfficeIMO reads that content through `OneNotePage.DirectContent`; on write it moves those elements into a canonical outline because that is the interoperable native shape. This is a structural normalization, not a content deletion.
+
+## Page history
+
+A section keeps the revisions of each page's content that the file still retains. `section.GetPageRevisions(page)` lists them in the order they were committed, with `IsCurrent` set on the one that produced the page's current content. `section.LoadPageRevision(page, revision)` reads the page as it was at that revision, as a separate copy without its conflict pages or version history. A revision that no longer holds the page fails with `ONENOTE_PAGE_REVISION_UNAVAILABLE`, and an encrypted revision fails closed. Sections created in code have no retained revisions.
+
+```csharp
+OneNoteSection section = OneNoteSection.Load("Notes.one");
+OneNotePage page = section.Pages[0];
+foreach (OneNoteRevision revision in section.GetPageRevisions(page)) {
+    OneNotePage earlier = section.LoadPageRevision(page, revision);
+    Console.WriteLine($"{revision.Id}: {earlier.Title}");
+}
+```
 
 New notebooks, groups, sections, pages, and content receive their native logical identities on first serialization. The assigned identities remain on the typed model and are reused by later saves; physical transaction and file-version identifiers still change for each artifact.
 
@@ -248,7 +272,7 @@ The canvas includes positioned outlines, styled text, lists and tags, tables, im
 - `OfficeIMO.OneNote.Pdf` offers semantic, selectable-text PDF and position-preserving visual PDF from the same Drawing canvas used by image export.
 - `OfficeIMO.Reader.OneNote` emits page-aware chunks, hierarchy, tables, links, assets, metadata, hashes, diagnostics, and Markdown/text projections.
 
-Semantic HTML embeds pictures as data URIs by default (`OneNoteHtmlExportOptions.EmbedImages`); Markdown does so when `OneNoteMarkdownExportOptions.EmbedImages` is set, and semantic PDF does by default. A caller's `AssetUriResolver` wins over embedding. Ink has no stored picture, so these outputs draw it: consecutive positioned ink objects, which OneNote stores one per stroke group, become one SVG drawing with the recognized text as its alt text. `OneNoteInk.ToSvg()` gives the same drawing directly. Links between notes (`onenote:` targets) stay links in semantic HTML and Markdown; visual outputs and PDF link annotations keep only web and mail targets.
+Semantic HTML embeds pictures as data URIs by default (`OneNoteHtmlExportOptions.EmbedImages`); Markdown does so when `OneNoteMarkdownExportOptions.EmbedImages` is set, and semantic PDF does by default. A caller's `AssetUriResolver` wins over embedding. Ink has no stored picture, so these outputs draw it: consecutive positioned ink objects, which OneNote stores one per stroke group, become one SVG drawing with the recognized text as its alt text. `OneNoteInk.ToSvg()` gives the same drawing directly. Links between notes (`onenote:` targets) stay links in semantic HTML and Markdown. When the linked page or section is part of the same export, the link points at an anchor within the output instead (`#onenote-page-1`), and the page or section heading gets that anchor. A link resolves by its page and section ids, or by its section file name and page title; set `LinkPagesWithinExport = false` to keep every `onenote:` address. Visual outputs and PDF link annotations keep only web and mail targets.
 
 Conflict copies and version-history snapshots are opt-in in direct conversions through `OneNoteMarkdownExportOptions`. Reader reports their counts in structured metadata while keeping current pages as the default chunk surface.
 

@@ -164,6 +164,7 @@ public sealed class McpProtocolTests {
                 "officeimo_capabilities",
                 "officeimo_check_accessibility",
                 "officeimo_convert",
+                "officeimo_extract_onenote_files",
                 "officeimo_fetch",
                 "officeimo_inspect",
                 "officeimo_inspect_email",

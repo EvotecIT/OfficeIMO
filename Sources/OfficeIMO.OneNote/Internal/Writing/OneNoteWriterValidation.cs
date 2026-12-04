@@ -10,6 +10,9 @@ internal static class OneNoteWriterValidation {
         if (options.MaxOutputBytes < 1) {
             throw new ArgumentOutOfRangeException(nameof(options.MaxOutputBytes), "MaxOutputBytes must be greater than zero.");
         }
+        if (options.ExternalFileMinimumBytes.HasValue && options.ExternalFileMinimumBytes.Value < 1) {
+            throw new ArgumentOutOfRangeException(nameof(options.ExternalFileMinimumBytes), "ExternalFileMinimumBytes must be greater than zero when specified.");
+        }
         if (options.MaxInkPathValues < 1) {
             throw new ArgumentOutOfRangeException(nameof(options.MaxInkPathValues), "MaxInkPathValues must be greater than zero.");
         }

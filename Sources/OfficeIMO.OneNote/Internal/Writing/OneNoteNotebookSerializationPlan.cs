@@ -88,7 +88,14 @@ internal sealed class OneNoteNotebookSerializationPlan {
                     _options.MaxPageRelationshipDepth,
                     _options.MaxContentDepth,
                     _options.MaxInkPathValues, _options.IdentitySeed, _options.GeneratedTimestampUtc).BuildSection(section, tocId, fileName, sectionId);
-                AddEntry(Combine(prefix, fileName), SerializeGraph(graph, _options, false, section.StorageFormat, entryLimit, section));
+                OneNoteExternalFileSink? externalFiles = _options.ExternalFileMinimumBytes.HasValue
+                    ? new OneNoteExternalFileSink(_options.ExternalFileMinimumBytes.Value)
+                    : null;
+                AddEntry(Combine(prefix, fileName), SerializeGraph(graph, _options, false, section.StorageFormat, entryLimit, section, externalFiles));
+                if (externalFiles != null) {
+                    string onefiles = Combine(prefix, Path.GetFileNameWithoutExtension(fileName) + "_onefiles");
+                    foreach (KeyValuePair<string, byte[]> file in externalFiles.Files) AddEntry(Combine(onefiles, file.Key), file.Value);
+                }
                 tocEntries.Add(new OneNoteTocWriteEntry(sectionId, fileName, order++, section.ColorArgb));
             } else {
                 OneNoteSectionGroup group = item.Group!;
@@ -152,8 +159,9 @@ internal sealed class OneNoteNotebookSerializationPlan {
         bool toc,
         OneNoteStorageFormat sourceStorageFormat,
         long maxOutputBytes,
-        OneNoteSection? expectedSection = null) {
-        byte[] data = OneNoteGraphSerializer.Write(graph, options, sourceStorageFormat, maxOutputBytes);
+        OneNoteSection? expectedSection = null,
+        OneNoteExternalFileSink? externalFiles = null) {
+        byte[] data = OneNoteGraphSerializer.Write(graph, options, sourceStorageFormat, maxOutputBytes, externalFiles);
         if (options.ValidateRoundTrip) {
             using (var stream = new MemoryStream(data, false)) {
                 if (toc) {
@@ -165,9 +173,9 @@ internal sealed class OneNoteNotebookSerializationPlan {
                         OneNoteOptions = OneNoteWriterValidation.CreateReaderOptions(options, maxOutputBytes)
                     });
                 } else {
-                    OneNoteSection roundTrip = OneNoteSectionReader.Read(
-                        stream,
-                        OneNoteWriterValidation.CreateReaderOptions(options, maxOutputBytes));
+                    OneNoteLoadOptions readerOptions = OneNoteWriterValidation.CreateReaderOptions(options, maxOutputBytes);
+                    readerOptions.ExternalFileResolver = externalFiles?.CreateResolver();
+                    OneNoteSection roundTrip = OneNoteSectionReader.Read(stream, readerOptions);
                     if (expectedSection != null) OneNoteWriteRoundTripValidator.ValidateSection(expectedSection, roundTrip);
                 }
             }

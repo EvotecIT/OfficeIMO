@@ -12,10 +12,12 @@ internal sealed class OneNoteDesktopWritePlan {
     private readonly List<OneNoteDesktopDataChunk> _data = new List<OneNoteDesktopDataChunk>();
     private readonly OneNoteDesktopFileNodeList _root;
     private OneNoteDesktopFileNodeList? _fileDataList;
+    private readonly OneNoteExternalFileSink? _externalFiles;
     private uint _nextListId = 0x10;
 
-    private OneNoteDesktopWritePlan(OneNoteWriteGraph graph) {
+    private OneNoteDesktopWritePlan(OneNoteWriteGraph graph, OneNoteExternalFileSink? externalFiles) {
         _graph = graph;
+        _externalFiles = externalFiles;
         _ids = new OneNoteWriteIdFactory(graph.IdentitySeed, "desktop:" + graph.FileId.ToString("N"));
         _root = NewList();
     }
@@ -26,7 +28,7 @@ internal sealed class OneNoteDesktopWritePlan {
     internal IReadOnlyList<OneNoteDesktopDataChunk> Data => _data;
     internal OneNoteDesktopFileNodeList Root => _root;
 
-    internal static OneNoteDesktopWritePlan Create(OneNoteWriteGraph graph) {
+    internal static OneNoteDesktopWritePlan Create(OneNoteWriteGraph graph, OneNoteExternalFileSink? externalFiles = null) {
         ArgumentNullException.ThrowIfNull(graph);
         if (graph.FileKind != OneNoteFileKind.Section && graph.FileKind != OneNoteFileKind.TableOfContents) {
             throw new OneNoteFormatException("ONENOTE_WRITE_FILE_KIND", "A desktop revision store can only represent a .one section or .onetoc2 table of contents.");
@@ -36,7 +38,7 @@ internal sealed class OneNoteDesktopWritePlan {
             throw new OneNoteFormatException("ONENOTE_WRITE_TOC_OBJECT_SPACE", "A .onetoc2 write graph must contain exactly one object space.");
         }
 
-        var plan = new OneNoteDesktopWritePlan(graph);
+        var plan = new OneNoteDesktopWritePlan(graph, externalFiles);
         OneNoteWriteObjectSpace[][] objectSpaceGroups = graph.ObjectSpaces
             .GroupBy(space => space.Id)
             .Select(group => group.ToArray())
@@ -243,7 +245,10 @@ internal sealed class OneNoteDesktopWritePlan {
             throw new OneNoteFormatException("ONENOTE_WRITE_FILE_DATA_ID", "A desktop OneNote file-data object has no storage identity.");
         }
         string extension = item.FileExtension ?? string.Empty;
-        string reference = "<ifndf>{" + item.FileDataId.Value.ToString("D").ToUpperInvariant() + "}";
+        string? externalName = _externalFiles?.TryAdd(item.FileDataId.Value, item.Blob!);
+        string reference = externalName != null
+            ? OneNoteExternalFiles.ReferencePrefix + externalName
+            : "<ifndf>{" + item.FileDataId.Value.ToString("D").ToUpperInvariant() + "}";
         byte[] body = OneNoteDesktopBinary.Data(stream => {
             FssHttpStreamObjectWriter.WriteUInt32(stream, OneNoteDesktopBinary.CompactId(item.Id, globalIds));
             FssHttpStreamObjectWriter.WriteUInt32(stream, item.Jcid);
@@ -255,6 +260,7 @@ internal sealed class OneNoteDesktopWritePlan {
         group.Nodes.Add(OneNoteDesktopFileNode.Inline(
             referenceCount <= byte.MaxValue ? OneNoteFileNodeId.ObjectDeclarationFileData3RefCount : OneNoteFileNodeId.ObjectDeclarationFileData3LargeRefCount,
             body));
+        if (externalName != null) return;
 
         OneNoteDesktopDataChunk frame = AddData(CreateFileDataFrame(item.Blob!));
         if (_fileDataList == null) _fileDataList = NewList();

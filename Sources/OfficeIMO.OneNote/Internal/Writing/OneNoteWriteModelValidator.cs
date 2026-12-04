@@ -102,6 +102,10 @@ internal static class OneNoteWriteModelValidator {
             if (!_visitedSections.Add(section)) {
                 throw new OneNoteFormatException("ONENOTE_WRITE_SHARED_SECTION", "A OneNote section instance can appear in only one notebook location.");
             }
+            if (section.SensitivityLabelInfo != null) {
+                throw new OneNoteFormatException("ONENOTE_WRITE_SENSITIVITY_LABEL",
+                    "The section was protected by a sensitivity label, which the writer cannot apply. Set SensitivityLabelInfo to null to save it without the label.");
+            }
             if (_validateSectionContent) {
                 if (!section.IsContentComplete) {
                     throw new OneNoteFormatException("ONENOTE_WRITE_INCOMPLETE_SECTION",
@@ -224,6 +228,8 @@ internal static class OneNoteWriteModelValidator {
                     ValidateMedia(media);
                 } else if (element is OneNoteOutline outline) {
                     ValidateList(outline.WrapperList);
+                    ValidateListSpacing(outline.ListSpacing);
+                    ValidateIndents(outline.IndentDistances);
                     foreach (OneNoteElement child in outline.Children) ValidateElement(child, depth + 1);
                 } else if (element is OneNoteTable table) {
                     foreach (OneNoteTableRow row in table.Rows) {
@@ -244,6 +250,7 @@ internal static class OneNoteWriteModelValidator {
                                     "ONENOTE_WRITE_SHARED_TABLE_CELL",
                                     "A OneNote table cell instance can appear in only one location.");
                             }
+                            ValidateIndents(cell.IndentDistances);
                             foreach (OneNoteElement child in cell.Content) ValidateElement(child, depth + 1);
                         }
                     }
@@ -254,7 +261,22 @@ internal static class OneNoteWriteModelValidator {
             }
         }
 
+        private static void ValidateListSpacing(double? spacing) {
+            if (spacing.HasValue && !(spacing.Value >= 0.2 && spacing.Value <= 20)) {
+                throw new OneNoteFormatException("ONENOTE_WRITE_LIST_SPACING", "OneNote list spacing must be from 0.2 through 20 half-inch units.");
+            }
+        }
+
+        private static void ValidateIndents(IList<double> indents) {
+            if (indents.Count > byte.MaxValue || indents.Any(value => double.IsNaN(value) || double.IsInfinity(value) || value < 0)) {
+                throw new OneNoteFormatException(
+                    "ONENOTE_WRITE_INDENT_DISTANCES",
+                    "OneNote indent distances must be at most 255 finite, non-negative values.");
+            }
+        }
+
         private static void ValidateList(OneNoteListInfo? list) {
+            ValidateListSpacing(list?.Spacing);
             if (list != null && (list.Level < 0 || list.Level > OneNoteListInfo.MaxLevel)) {
                 throw new OneNoteFormatException(
                     "ONENOTE_WRITE_LIST_LEVEL",

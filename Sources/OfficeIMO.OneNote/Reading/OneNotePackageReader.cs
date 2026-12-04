@@ -142,7 +142,10 @@ public static class OneNotePackageReader {
         OneNoteSection? section = null;
         if (state.Options.LoadSectionContent && state.Entries.TryGetValue(path, out OneNoteCabinetEntry? source)) {
             try {
-                using (var stream = new MemoryStream(source.Data, false)) section = OneNoteSectionReader.Read(stream, state.Options.OneNoteOptions);
+                string onefiles = path.Substring(0, path.Length - Path.GetExtension(path).Length) + "_onefiles/";
+                Func<string, OneNoteBinaryPayload?> externalFiles = name =>
+                    state.Entries.TryGetValue(onefiles + name, out OneNoteCabinetEntry? file) ? OneNoteBinaryPayload.FromBytes(file.Data) : null;
+                using (var stream = new MemoryStream(source.Data, false)) section = OneNoteSectionReader.Read(stream, state.Options.OneNoteOptions, externalFiles);
             } catch (Exception exception) when (state.Options.ContinueOnSectionError && IsRecoverableSectionError(exception)) {
                 AddDiagnostic(
                     notebook,

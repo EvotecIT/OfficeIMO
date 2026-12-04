@@ -27,7 +27,7 @@ var options = new OneNoteMarkdownExportOptions {
 string markdownWithHistory = section.ToMarkdown(options);
 ```
 
-To Do tags become GitHub task-list items (`- [ ] Call back`, `- [x] Sent`), other tags show their symbol (`⭐ Important`), and highlight tags use `<mark>`. Each tagged line in a table cell stays on its own line. Pictures and ink are placeholders such as `\[Ink: Hello World\]` unless `AssetUriResolver` places them or `EmbedImages` embeds them as data URIs; ink is drawn as SVG.
+To Do tags become GitHub task-list items (`- [ ] Call back`, `- [x] Sent`), other tags show their symbol (`⭐ Important`), and highlight tags use `<mark>`. Each tagged line in a table cell stays on its own line. Pictures and ink are placeholders such as `\[Ink: Hello World\]` unless `AssetUriResolver` places them or `EmbedImages` embeds them as data URIs; ink is drawn as SVG. `OneNoteFileExtractor.CreateAssetResolver` writes attachments and pictures to a folder, named by SHA-256, and links to them. Links to pages and sections in the same export point at anchors placed before their headings (`<a id="onenote-page-1"></a>`); set `LinkPagesWithinExport = false` to keep the `onenote:` addresses.
 
 ```csharp
 var embedded = section.ToMarkdown(new OneNoteMarkdownExportOptions { EmbedImages = true });

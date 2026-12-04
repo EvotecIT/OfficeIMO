@@ -8,7 +8,7 @@ public static class OneNotePackageWriter {
     public static byte[] Write(OneNoteNotebook notebook, OneNoteSaveOptions? options = null) {
         OneNoteSaveOptions effective = options ?? new OneNoteSaveOptions();
         OneNoteNotebookSerializationPlan plan = OneNoteNotebookSerializationPlan.Create(notebook, effective);
-        byte[] data = OneNoteCabinetArchiveWriter.Write(plan.Entries, effective.MaxOutputBytes);
+        byte[] data = OneNoteCabinetArchiveWriter.Write(plan.Entries, effective.MaxOutputBytes, effective.PackageCompression);
         if (effective.ValidateRoundTrip) {
             using (var stream = new MemoryStream(data, false)) {
                 OneNoteNotebook reopened = OneNotePackageReader.Read(stream, "notebook.onepkg", new OneNoteNotebookReaderOptions {

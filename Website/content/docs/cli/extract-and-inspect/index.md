@@ -128,6 +128,17 @@ Each command writes JSON to standard output. With `--table`, comparison includes
 
 Use a new destination for an export. CSV escapes formula-like fields, and XLSX stores text as literal cells. Attachment filenames in the export directory are generated. Use the JSON result to match each file to its source row, original name and SHA-256 hash. `--max-rows` bounds selected table scans, and `--max-attachment-bytes` bounds the total decoded attachment bytes. `--max-input-bytes` sets the byte limit and adjusts the page allowance for each input database.
 
+## OneNote attachments
+
+`officeimo onenote extract-files` writes the files attached to OneNote pages to a folder. It reads a section (`.one`), a notebook (`.onetoc2` with the sections beside it) or a notebook package (`.onepkg`) and never changes it.
+
+```shell
+officeimo onenote extract-files Notes.one --output attachments
+officeimo onenote extract-files Notebook.onepkg --output files --include all
+```
+
+Each file is named by its SHA-256 and keeps its extension, so a file attached on several pages is written once. `--include` takes `attachments` (the default), `images`, `media` or `all`. The JSON result lists each file's recorded name, original path, size, hash, section and page, and gives a reason for any file that was skipped.
+
 ## Workbook sheets and schemas
 
 ```shell

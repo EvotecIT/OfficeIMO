@@ -9,8 +9,10 @@ internal sealed class OneNoteObjectSpaceMaterializer {
     private readonly Dictionary<string, OneNoteMaterializedObjectSpace> _cache = new Dictionary<string, OneNoteMaterializedObjectSpace>(StringComparer.Ordinal);
     private readonly Dictionary<Guid, OneNoteFileDataStoreObject> _fileData;
     private readonly HashSet<OneNoteExtendedGuid> _mappedObjectIds = new HashSet<OneNoteExtendedGuid>();
+    private readonly Func<string, OneNoteBinaryPayload?>? _externalFiles;
 
-    public OneNoteObjectSpaceMaterializer(OneNoteRevisionStore store) {
+    public OneNoteObjectSpaceMaterializer(OneNoteRevisionStore store, Func<string, OneNoteBinaryPayload?>? externalFiles = null) {
+        _externalFiles = externalFiles;
         _revisions = store.Revisions.ToDictionary(revision => revision.Id, revision => revision);
         _spaces = store.Revisions.Where(revision => revision.ObjectSpaceId != null)
             .GroupBy(revision => revision.ObjectSpaceId!)
@@ -34,6 +36,12 @@ internal sealed class OneNoteObjectSpaceMaterializer {
 
     internal IReadOnlyCollection<OneNoteExtendedGuid> MappedObjectIds => _mappedObjectIds;
 
+    /// <summary>External file-data references whose <c>.onebin</c> file could not be found or was too large.</summary>
+    internal int UnresolvedExternalFiles { get; private set; }
+
+    /// <summary>Attachment files left unread because they resolve outside the onefiles folder or the path filter refused them.</summary>
+    internal int RefusedExternalFiles { get; private set; }
+
     public OneNoteMaterializedObjectSpace? TryGetSpace(OneNoteExtendedGuid id, OneNoteExtendedGuid? contextId) {
         string key = GetSpaceKey(id, contextId);
         if (_cache.TryGetValue(key, out OneNoteMaterializedObjectSpace? cached)) return cached;
@@ -45,31 +53,43 @@ internal sealed class OneNoteObjectSpaceMaterializer {
             .Select(item => item.Revision)
             .LastOrDefault();
         if (current == null) return null;
-        if (current.IsEncrypted) {
+        OneNoteMaterializedObjectSpace result = Materialize(id, current, "current");
+        _cache[key] = result;
+        return result;
+    }
+
+    /// <summary>Revisions of an object space in file order, which is the order they were committed.</summary>
+    public IReadOnlyList<OneNoteRevisionManifest> GetRevisions(OneNoteExtendedGuid id) =>
+        _spaces.TryGetValue(id, out List<OneNoteRevisionManifest>? revisions) ? revisions.AsReadOnly() : Array.Empty<OneNoteRevisionManifest>();
+
+    /// <summary>Materializes an object space as of <paramref name="revision"/> by applying its dependency chain.</summary>
+    public OneNoteMaterializedObjectSpace MaterializeRevision(OneNoteRevisionManifest revision) =>
+        Materialize(revision.ObjectSpaceId!, revision, "selected");
+
+    private OneNoteMaterializedObjectSpace Materialize(OneNoteExtendedGuid id, OneNoteRevisionManifest revision, string label) {
+        if (revision.IsEncrypted) {
             throw new OneNoteFormatException(
                 "ONENOTE_ENCRYPTED_CURRENT_REVISION",
-                $"The current OneNote revision for object space '{id}' is encrypted and cannot be materialized. An older plaintext revision will not be substituted.");
+                $"The {label} OneNote revision for object space '{id}' is encrypted and cannot be materialized. An older plaintext revision will not be substituted.");
         }
 
-        IReadOnlyList<OneNoteRevisionManifest> revisionChain = GetRevisionChain(current);
-        OneNoteRevisionManifest? encryptedDependency = revisionChain.FirstOrDefault(revision => revision.IsEncrypted);
+        IReadOnlyList<OneNoteRevisionManifest> revisionChain = GetRevisionChain(revision);
+        OneNoteRevisionManifest? encryptedDependency = revisionChain.FirstOrDefault(item => item.IsEncrypted);
         if (encryptedDependency != null) {
             throw new OneNoteFormatException(
                 "ONENOTE_ENCRYPTED_REVISION_DEPENDENCY",
-                $"The current OneNote revision for object space '{id}' depends on encrypted revision '{encryptedDependency.Id}' and cannot be materialized safely.");
+                $"The {label} OneNote revision for object space '{id}' depends on encrypted revision '{encryptedDependency.Id}' and cannot be materialized safely.");
         }
 
         var objects = new Dictionary<OneNoteExtendedGuid, OneNoteRevisionStoreObject>();
         var roots = new Dictionary<uint, OneNoteExtendedGuid>();
-        foreach (OneNoteRevisionManifest revision in revisionChain) {
-            if (_objectsByRevision.TryGetValue(revision.Id, out List<OneNoteRevisionStoreObject>? declarations)) {
+        foreach (OneNoteRevisionManifest item in revisionChain) {
+            if (_objectsByRevision.TryGetValue(item.Id, out List<OneNoteRevisionStoreObject>? declarations)) {
                 foreach (OneNoteRevisionStoreObject declaration in declarations) objects[declaration.Id] = declaration;
             }
-            foreach (OneNoteRootObjectReference root in revision.RootObjects) roots[root.Role] = root.ObjectId;
+            foreach (OneNoteRootObjectReference root in item.RootObjects) roots[root.Role] = root.ObjectId;
         }
-        var result = new OneNoteMaterializedObjectSpace(current, objects, roots, id => _mappedObjectIds.Add(id));
-        _cache[key] = result;
-        return result;
+        return new OneNoteMaterializedObjectSpace(revision, objects, roots, objectId => _mappedObjectIds.Add(objectId));
     }
 
     public static string GetSpaceKey(OneNoteExtendedGuid id, OneNoteExtendedGuid? contextId) {
@@ -98,6 +118,18 @@ internal sealed class OneNoteObjectSpaceMaterializer {
         id = Guid.Empty;
         payload = null;
         string? reference = item.FileDataReference;
+        if (reference != null && reference.StartsWith(OneNoteExternalFiles.ReferencePrefix, StringComparison.OrdinalIgnoreCase)) {
+            string name = reference.Substring(OneNoteExternalFiles.ReferencePrefix.Length).Trim().TrimEnd('\0');
+            if (!OneNoteExternalFiles.TryParseName(name, out id)) return false;
+            payload = _externalFiles?.Invoke(name);
+            if (ReferenceEquals(payload, OneNoteExternalFiles.Refused)) {
+                payload = null;
+                RefusedExternalFiles++;
+                return false;
+            }
+            UnresolvedExternalFiles += payload == null ? 1 : 0;
+            return payload != null;
+        }
         if (reference == null || !reference.StartsWith("<ifndf>", StringComparison.OrdinalIgnoreCase)) return false;
         string value = reference.Substring(7).Trim().TrimEnd('\0');
         if (!Guid.TryParse(value, out id) || !_fileData.TryGetValue(id, out OneNoteFileDataStoreObject? fileData)) return false;

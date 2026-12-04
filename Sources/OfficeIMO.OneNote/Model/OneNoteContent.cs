@@ -95,6 +95,14 @@ public sealed class OneNoteOutline : OneNoteElement {
     /// <summary>Outline children in source order.</summary>
     public IList<OneNoteElement> Children { get; } = new List<OneNoteElement>();
 
+    /// <summary>
+    /// Indentation of each outline level in half-inch units, first level first. Empty leaves OneNote's defaults.
+    /// </summary>
+    public IList<double> IndentDistances { get; } = new List<double>();
+
+    /// <summary>Distance between list bullets or numbers and their text in half-inch units (0.2 to 20).</summary>
+    public double? ListSpacing { get; set; }
+
     /// <summary>Marks a semantic container that must be emitted as an MS-ONE outline-element wrapper.</summary>
     internal bool IsOutlineElementWrapper { get; set; }
 
@@ -242,6 +250,9 @@ public sealed class OneNoteTextStyle {
 
     /// <summary>Whether OneNote marks this run as mathematical content.</summary>
     public bool? IsMath { get; set; }
+
+    /// <summary>Whether the run is hidden text.</summary>
+    public bool? Hidden { get; set; }
 }
 
 /// <summary>
@@ -306,6 +317,9 @@ public sealed class OneNoteListInfo {
 
     /// <summary>Bullet or number font.</summary>
     public string? FontFamily { get; set; }
+
+    /// <summary>Distance between the bullet or number and the item's text in half-inch units (0.2 to 20).</summary>
+    public double? Spacing { get; set; }
 }
 
 /// <summary>
@@ -320,6 +334,11 @@ public sealed class OneNoteTable : OneNoteElement {
 
     /// <summary>Column widths in OneNote layout units.</summary>
     public IList<double> ColumnWidths { get; } = new List<double>();
+
+    /// <summary>
+    /// Columns whose widths are locked and do not resize to fit content, by column index. Empty means no column is locked.
+    /// </summary>
+    public IList<bool> LockedColumns { get; } = new List<bool>();
 
     /// <summary>Table rows in source order.</summary>
     public IList<OneNoteTableRow> Rows { get; } = new List<OneNoteTableRow>();
@@ -346,6 +365,9 @@ public sealed class OneNoteTableCell {
 
     /// <summary>Cell content in source order.</summary>
     public IList<OneNoteElement> Content { get; } = new List<OneNoteElement>();
+
+    /// <summary>Indentation of each outline level inside the cell in half-inch units. Empty leaves OneNote's defaults.</summary>
+    public IList<double> IndentDistances { get; } = new List<double>();
 
     /// <summary>Unknown cell properties preserved in encoded source order.</summary>
     public IList<OneNoteOpaqueProperty> UnknownProperties { get; } = new List<OneNoteOpaqueProperty>();

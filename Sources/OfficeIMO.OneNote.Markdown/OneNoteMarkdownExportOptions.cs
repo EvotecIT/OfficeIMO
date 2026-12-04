@@ -41,6 +41,13 @@ public sealed class OneNoteMarkdownExportOptions {
     /// </summary>
     public bool EmbedImages { get; set; }
 
+    /// <summary>
+    /// Turns <c>onenote:</c> links to pages and sections included in the same export into links within the output, and
+    /// gives those pages and sections anchors. Links to anything outside the export keep their <c>onenote:</c> address.
+    /// Default: true.
+    /// </summary>
+    public bool LinkPagesWithinExport { get; set; } = true;
+
     /// <summary>Throws <see cref="OfficeConversionException"/> when the conversion reports loss.</summary>
     public bool FailOnLoss { get; set; }
 
@@ -61,6 +68,7 @@ public sealed class OneNoteMarkdownExportOptions {
             MaxContentDepth = MaxContentDepth,
             AssetUriResolver = AssetUriResolver,
             EmbedImages = EmbedImages,
+            LinkPagesWithinExport = LinkPagesWithinExport,
             FailOnLoss = FailOnLoss,
             TextMarkerTagSymbols = TextMarkerTagSymbols,
             WrittenTagSymbols = WrittenTagSymbols
@@ -75,6 +83,9 @@ public sealed class OneNoteMarkdownExportOptions {
 
     /// <summary>Collects the tag symbols the projection writes, when set.</summary>
     internal ISet<string>? WrittenTagSymbols { get; set; }
+
+    /// <summary>Link targets of the export in progress; set on the per-operation copy only.</summary>
+    internal OneNoteLinkTargets? LinkTargets { get; set; }
 
     private static void ValidateDepth(int value, string parameterName) {
         if (value < 1 || value > OneNoteSaveOptions.MaximumTraversalDepth) {

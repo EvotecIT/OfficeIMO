@@ -68,4 +68,26 @@ public sealed class OneNoteSaveOptions {
     /// This is enabled by default for sections loaded by OfficeIMO.
     /// </summary>
     public bool PreserveUnknownData { get; set; } = true;
+
+    /// <summary>
+    /// Stores attachments and pictures of at least this many bytes in the section's <c>&lt;name&gt;_onefiles</c> folder,
+    /// as OneNote does for large files, instead of inside the section. Applies only when a desktop section is saved
+    /// to a file path; <see langword="null"/> (the default) keeps every payload inside the section.
+    /// </summary>
+    public long? ExternalFileMinimumBytes { get; set; }
+
+    /// <summary>
+    /// Compression used for <c>.onepkg</c> packages. <see cref="OneNotePackageCompression.None"/> (the default) stores the
+    /// files as they are; <see cref="OneNotePackageCompression.MsZip"/> compresses them as OneNote does.
+    /// </summary>
+    public OneNotePackageCompression PackageCompression { get; set; }
+}
+
+/// <summary>Compression of the Cabinet data in a <c>.onepkg</c> package.</summary>
+public enum OneNotePackageCompression {
+    /// <summary>Files are stored without compression.</summary>
+    None,
+
+    /// <summary>Files are compressed with MSZIP (Deflate in 32 KiB blocks).</summary>
+    MsZip
 }

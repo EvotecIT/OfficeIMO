@@ -45,6 +45,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         var properties = LayoutProperties(outline.Layout);
         properties.Insert(0, Scalar(OneNoteSchema.LastModifiedTime, lastModifiedTime));
         if (childIds.Count > 0) properties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, childIds));
+        if (outline.IndentDistances.Count > 0) properties.Add(Data(OneNoteSchema.OutlineIndentDistances, OutlineIndentDistances(outline.IndentDistances)));
+        if (outline.ListSpacing.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, outline.ListSpacing.Value));
         space.Objects.Add(new OneNoteWriteObject(id, OneNoteSchema.JcidOutlineNode, properties));
         return id;
     }
@@ -72,6 +74,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
             properties.Add(Scalar(
                 OneNoteSchema.OutlineElementChildLevel,
                 (ulong)Math.Min(byte.MaxValue, Math.Max(1, wrapper.WrapperList.Level + 1))));
+            if (wrapper.WrapperList.Spacing.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, wrapper.WrapperList.Spacing.Value));
         }
         if (!string.IsNullOrWhiteSpace(wrapper.Author?.Name)) {
             properties.Add(ObjectReferences(OneNoteSchema.AuthorMostRecent, BuildAuthor(space, wrapper.Author!)));
@@ -150,6 +153,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         if (paragraph.List != null) {
             properties.Add(ObjectReferences(OneNoteSchema.ListNodes, BuildList(space, paragraph.List, lastModifiedTime)));
             properties.Add(Scalar(OneNoteSchema.OutlineElementChildLevel, (ulong)Math.Min(byte.MaxValue, Math.Max(1, paragraph.List.Level + 1))));
+            if (paragraph.List.Spacing.HasValue) properties.Add(Float(OneNoteSchema.ListSpacingMu, paragraph.List.Spacing.Value));
         }
         if (!string.IsNullOrWhiteSpace(paragraph.Author?.Name)) {
             properties.Add(ObjectReferences(OneNoteSchema.AuthorMostRecent, BuildAuthor(space, paragraph.Author!)));
@@ -167,6 +171,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
                 foreach (OneNoteElement content in cell.Content) contentIds.Add(BuildOutlineChild(space, content, lastModifiedTime));
                 var cellProperties = new List<OneNoteWriteProperty> { Scalar(OneNoteSchema.LastModifiedTime, lastModifiedTime) };
                 if (contentIds.Count > 0) cellProperties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, contentIds));
+                if (cell.IndentDistances.Count > 0) cellProperties.Add(Data(OneNoteSchema.OutlineIndentDistances, OutlineIndentDistances(cell.IndentDistances)));
                 if (cell.ShadingColorArgb.HasValue) cellProperties.Add(Scalar(OneNoteSchema.CellShadingColor, OneNoteColorRef.FromArgb(cell.ShadingColorArgb.Value)));
                 OneNoteExtendedGuid cellId = IdOrNew(cell.ObjectId);
                 cell.ObjectId = cellId;
@@ -184,6 +189,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         properties.Insert(0, Scalar(OneNoteSchema.LastModifiedTime, lastModifiedTime));
         properties.Add(Boolean(OneNoteSchema.TableBordersVisible, table.BordersVisible));
         properties.Add(Data(OneNoteSchema.TableColumnWidths, TableWidths(table.ColumnWidths)));
+        if (table.LockedColumns.Any(locked => locked)) properties.Add(Data(OneNoteSchema.TableColumnsLocked, LockedColumns(table)));
         if (rowIds.Count > 0) properties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, rowIds));
         AddTags(space, properties, table.Tags);
         OneNoteExtendedGuid id = IdOrNew(table.Id);
@@ -250,6 +256,9 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         AddString(properties, OneNoteSchema.EmbeddedFileName, element.FileName);
         string? sourcePath = element is OneNoteMedia media ? media.SourcePath : ((OneNoteEmbeddedFile)element).SourcePath;
         AddString(properties, OneNoteSchema.SourceFilePath, sourcePath);
+        if (element is OneNoteEmbeddedFile { Icon.Payload: not null } file) {
+            properties.Add(ObjectReferences(OneNoteSchema.PictureContainer, BuildFileData(space, file.Icon!, true)));
+        }
         if (element is OneNoteMedia recording) {
             OneNoteMediaKind kind = ResolveRecordingKind(recording);
             if (kind != OneNoteMediaKind.Unknown) {
@@ -484,7 +493,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         AddBoolean(properties, OneNoteSchema.Strikethrough, run.Style.Strikethrough);
         AddBoolean(properties, OneNoteSchema.Superscript, run.Style.Superscript);
         AddBoolean(properties, OneNoteSchema.Subscript, run.Style.Subscript);
-        properties.Add(Boolean(OneNoteSchema.Hidden, false));
+        properties.Add(Boolean(OneNoteSchema.Hidden, run.Style.Hidden ?? false));
         properties.Add(Boolean(OneNoteSchema.MathFormatting, run.Style.IsMath ?? false));
         if (!string.IsNullOrWhiteSpace(run.Style.FontFamily)) properties.Add(Data(OneNoteSchema.Font, Unicode(run.Style.FontFamily!)));
         if (run.Style.FontSize.HasValue) properties.Add(Scalar(OneNoteSchema.FontSize, FontSizeHalfPoints(run.Style.FontSize.Value)));
@@ -676,7 +685,29 @@ internal sealed partial class OneNoteWriteGraphBuilder {
     }
     private static byte[] Unicode(string value) => Encoding.Unicode.GetBytes((value ?? string.Empty) + "\0");
     private static byte[] UInt32Array(IEnumerable<uint> values) { using (var stream = new MemoryStream()) { foreach (uint value in values) FssHttpStreamObjectWriter.WriteUInt32(stream, value); return stream.ToArray(); } }
-    private static byte[] OutlineIndentDistances() { using (var stream = new MemoryStream()) { FssHttpStreamObjectWriter.WriteUInt32(stream, 4); foreach (float value in new[] { 0.5F, 0F, 0.75F, 0.75F }) { byte[] data = BitConverter.GetBytes(value); stream.Write(data, 0, data.Length); } return stream.ToArray(); } }
+    private static readonly double[] DefaultTitleIndentDistances = { 0.5, 0, 0.75, 0.75 };
+
+    private static byte[] OutlineIndentDistances() => OutlineIndentDistances(DefaultTitleIndentDistances);
+
+    private static byte[] OutlineIndentDistances(IList<double> indents) {
+        int count = Math.Min(byte.MaxValue, indents.Count);
+        var data = new byte[4 + count * 4];
+        data[0] = (byte)count;
+        for (int index = 0; index < count; index++) BitConverter.GetBytes((float)indents[index]).CopyTo(data, 4 + index * 4);
+        return data;
+    }
+
+    private static byte[] LockedColumns(OneNoteTable table) {
+        IList<bool> locked = table.LockedColumns;
+        int columns = Math.Max(table.ColumnWidths.Count, table.Rows.Select(row => row.Cells.Count).DefaultIfEmpty(0).Max());
+        int count = Math.Min(byte.MaxValue, Math.Max(columns, locked.Count));
+        var data = new byte[1 + (count + 7) / 8];
+        data[0] = (byte)count;
+        for (int column = 0; column < Math.Min(count, locked.Count); column++) {
+            if (locked[column]) data[1 + column / 8] |= (byte)(1 << (column % 8));
+        }
+        return data;
+    }
     private static byte[] TableWidths(IList<double> values) { using (var stream = new MemoryStream()) { stream.WriteByte((byte)values.Count); foreach (double value in values) { byte[] data = BitConverter.GetBytes((float)value); stream.Write(data, 0, data.Length); } return stream.ToArray(); } }
     private static uint ToUInt32(double value) => (uint)Math.Max(0, Math.Min(uint.MaxValue, Math.Round(value)));
     private static ushort FontSizeHalfPoints(double value) {
@@ -694,6 +725,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         run.Style.Superscript.HasValue ||
         run.Style.Subscript.HasValue ||
         run.Style.IsMath.HasValue ||
+        run.Style.Hidden.HasValue ||
         run.Style.LanguageId.HasValue ||
         run.Style.FontSize.HasValue ||
         run.Style.ColorArgb.HasValue ||

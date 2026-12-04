@@ -62,9 +62,11 @@ public static class OneNoteMarkdownProjection {
     public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(section);
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
-        using TagMarkerScope markers = new TagMarkerScope(operation.TextMarkerTagSymbols, operation.WrittenTagSymbols);
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
+        if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(new OneNoteLinkTargets(new[] { section }));
+        using ProjectionScope scope = new ProjectionScope(operation);
         var builder = new StringBuilder();
+        AppendAnchor(builder, section, operation);
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(section.Name) ? "OneNote section" : section.Name);
         foreach (OneNotePage page in section.Pages) {
             AppendPageWithRelated(builder, page, Math.Min(6, operation.HeadingLevel + 1), operation);
@@ -76,13 +78,25 @@ public static class OneNoteMarkdownProjection {
     public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(notebook);
         OneNoteMarkdownExportOptions operation = WithEmbedding((options ?? new OneNoteMarkdownExportOptions()).CloneValidated());
-        using TagMarkerScope markers = new TagMarkerScope(operation.TextMarkerTagSymbols, operation.WrittenTagSymbols);
         OneNoteMarkdownModelValidator.ValidateNotebook(notebook, operation);
+        if (operation.LinkPagesWithinExport) operation.LinkTargets = CreateLinkTargets(OneNoteLinkTargets.ForNotebook(notebook, operation.MaxSectionGroupDepth));
+        using ProjectionScope scope = new ProjectionScope(operation);
         var builder = new StringBuilder();
         AppendHeading(builder, operation.HeadingLevel, string.IsNullOrWhiteSpace(notebook.Name) ? "OneNote notebook" : notebook.Name);
         AppendHierarchy(builder, notebook.Sections, notebook.SectionGroups, Math.Min(6, operation.HeadingLevel + 1), operation);
         return builder.ToString().TrimEnd();
     }
+
+    private static OneNoteLinkTargets CreateLinkTargets(OneNoteLinkTargets targets) => targets.ResolveAll(targets.Hyperlinks().ToList());
+
+    private static void AppendAnchor(StringBuilder builder, object target, OneNoteMarkdownExportOptions options) {
+        string? anchor = options.LinkTargets?.AnchorFor(target);
+        if (anchor != null) builder.Append("<a id=\"").Append(anchor).AppendLine("\"></a>").AppendLine();
+    }
+
+    /// <summary>Writes a hyperlink destination, pointing links to pages and sections in this export at their anchors.</summary>
+    private static string LinkDestination(string href) =>
+        t_linkRewrites != null && t_linkRewrites.TryGetValue(href, out string? anchor) ? anchor : EscapeDestination(href);
 
     private static OneNoteMarkdownExportOptions WithEmbedding(OneNoteMarkdownExportOptions operation) {
         operation.AssetUriResolver = OneNoteEmbeddedAssets.Compose(operation.AssetUriResolver, operation.EmbedImages);
@@ -111,11 +125,13 @@ public static class OneNoteMarkdownProjection {
     }
 
     private static void AppendSection(StringBuilder builder, OneNoteSection section, int headingLevel, OneNoteMarkdownExportOptions options) {
+        AppendAnchor(builder, section, options);
         AppendHeading(builder, headingLevel, string.IsNullOrWhiteSpace(section.Name) ? "OneNote section" : section.Name);
         foreach (OneNotePage page in section.Pages) AppendPageWithRelated(builder, page, Math.Min(6, headingLevel + 1), options);
     }
 
     private static void AppendPageWithRelated(StringBuilder builder, OneNotePage page, int headingLevel, OneNoteMarkdownExportOptions options) {
+        AppendAnchor(builder, page, options);
         AppendPageWithRelated(builder, page, headingLevel, null, options);
     }
 
@@ -211,7 +227,7 @@ public static class OneNoteMarkdownProjection {
             string label = Escape(image.AltText ?? image.FileName ?? "image");
             string? uri = ResolveAssetUri(image, assetUriResolver);
             string value = uri == null ? "[Image: " + label + "]" : "![" + label + "](" + EscapeDestination(uri) + ")";
-            if (!string.IsNullOrWhiteSpace(image.Hyperlink)) value = "[" + value + "](" + EscapeDestination(image.Hyperlink!) + ")";
+            if (!string.IsNullOrWhiteSpace(image.Hyperlink)) value = "[" + value + "](" + LinkDestination(image.Hyperlink!) + ")";
             builder.AppendLine(value);
             builder.AppendLine();
         } else if (element is OneNoteEmbeddedFile file) {
@@ -297,7 +313,7 @@ public static class OneNoteMarkdownProjection {
             string label = Escape(image.AltText ?? image.FileName ?? "image");
             string? uri = ResolveAssetUri(image, resolver);
             string value = uri == null ? "[Image: " + label + "]" : "![" + label + "](" + EscapeDestination(uri) + ")";
-            return string.IsNullOrWhiteSpace(image.Hyperlink) ? value : "[" + value + "](" + EscapeDestination(image.Hyperlink!) + ")";
+            return string.IsNullOrWhiteSpace(image.Hyperlink) ? value : "[" + value + "](" + LinkDestination(image.Hyperlink!) + ")";
         }
         if (element is OneNoteInk ink) {
             string label = Escape(InkLabel(ink));
@@ -325,7 +341,7 @@ public static class OneNoteMarkdownProjection {
         if (run.Style.Italic == true) value = "*" + value + "*";
         if (run.Style.Strikethrough == true) value = "~~" + value + "~~";
         if (run.Style.IsMath == true) value = "$" + value + "$";
-        if (!string.IsNullOrWhiteSpace(run.Hyperlink)) value = "[" + value + "](" + EscapeDestination(run.Hyperlink!) + ")";
+        if (!string.IsNullOrWhiteSpace(run.Hyperlink)) value = "[" + value + "](" + LinkDestination(run.Hyperlink!) + ")";
         return value;
     }
 
@@ -337,19 +353,25 @@ public static class OneNoteMarkdownProjection {
     // through every helper that formats a paragraph.
     [ThreadStatic] private static ISet<string>? t_textMarkerSymbols;
     [ThreadStatic] private static ISet<string>? t_writtenSymbols;
+    [ThreadStatic] private static IReadOnlyDictionary<string, string>? t_linkRewrites;
 
-    private readonly struct TagMarkerScope : IDisposable {
+    /// <summary>Makes the operation's tag markers and link anchors available to the static formatting helpers.</summary>
+    private readonly struct ProjectionScope : IDisposable {
         private readonly ISet<string>? _previousMarkers;
         private readonly ISet<string>? _previousWritten;
-        internal TagMarkerScope(ISet<string>? textMarkerSymbols, ISet<string>? writtenSymbols) {
+        private readonly IReadOnlyDictionary<string, string>? _previousLinks;
+        internal ProjectionScope(OneNoteMarkdownExportOptions operation) {
             _previousMarkers = t_textMarkerSymbols;
             _previousWritten = t_writtenSymbols;
-            t_textMarkerSymbols = textMarkerSymbols;
-            t_writtenSymbols = writtenSymbols;
+            _previousLinks = t_linkRewrites;
+            t_textMarkerSymbols = operation.TextMarkerTagSymbols;
+            t_writtenSymbols = operation.WrittenTagSymbols;
+            t_linkRewrites = operation.LinkTargets?.Rewrites;
         }
         public void Dispose() {
             t_textMarkerSymbols = _previousMarkers;
             t_writtenSymbols = _previousWritten;
+            t_linkRewrites = _previousLinks;
         }
     }
 
