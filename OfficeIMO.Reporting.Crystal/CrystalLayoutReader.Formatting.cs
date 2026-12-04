@@ -124,16 +124,20 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportCurrencyHighlights(highlights);
     }
 
-    private (string? Format, CultureInfo? NumberCulture) ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
-        out bool requiresNonNegativeInteger, bool embeddedTotalFooter = false, bool isPageNumber = false) {
+    private (string? Format, CultureInfo? NumberCulture, bool GregorianDate) ReadFieldFormats(CrystalRecordReader records, CrystalSavedFieldType type, string? explicitFormat,
+        out bool requiresNonNegativeInteger, bool embeddedTotalFooter = false, bool isPageNumber = false, bool embeddedDatabase = false) {
         requiresNonNegativeInteger = false;
         var start = records.ReadRecord(0x00ea, Schema);
         var common = records.ReadRecord(0x00f1, Schema);
         var defaultFormat = common.ReadRecord(0x00f0, Schema);
         Require(defaultFormat.ReadUInt16() == 0, "Duplicate-value suppression");
         ReadUnsetReferences(common, 1);
-        Require(!embeddedTotalFooter || (start.Remaining == 0 && common.Remaining == 0 && defaultFormat.Matches([0, 1])),
-            "Embedded footer field defaults");
+        bool strictEmbedded = embeddedTotalFooter || embeddedDatabase;
+        if (strictEmbedded) {
+            byte defaults = embeddedDatabase && type == CrystalSavedFieldType.DateTime ? (byte)0 : (byte)1;
+            Require(start.Remaining == 0 && common.Remaining == 0 && defaultFormat.Matches([0, defaults]),
+                "Embedded field defaults");
+        }
         var currency = records.ReadRecord(0x00f9, Schema);
         var numeric = records.ReadRecord(0x00f9, Schema);
         string? numberFormat = null;
@@ -157,23 +161,14 @@ internal sealed partial class CrystalLayoutReader {
         records.ReadRecord(0x00ef, Schema);
         var date = records.ReadRecord(0x00f3, Schema);
         bool shortPrintDate = false;
+        bool gregorianDate = false;
         if (type is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime) {
-            var format = date.ReadRecord(0x00f2, Schema);
-            Require(format.Remaining == 37, "Unqualified date style width");
-            int style = format.ReadNarrow();
-            bool shortStyle = style == 1 && explicitFormat is null or "d";
+            var (dateFormat, shortStyle, authoredCalendar) = ReadDateFieldFormat(date, type, explicitFormat, embeddedDatabase);
+            gregorianDate = authoredCalendar;
             shortPrintDate = shortStyle && explicitFormat == "d";
-            Require(shortStyle
-                ? format.Matches([1, 1, 1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
-                    0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
-                : style == 2 && type == CrystalSavedFieldType.DateTime && (explicitFormat == "d"
-                    ? format.Matches([1, 0, 0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                        0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
-                    : format.Matches([1, 1, 1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
-                        0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])), "Unqualified date style");
             ReadUnsetReferences(date, 15);
-            Require(!(embeddedTotalFooter || shortStyle) || date.Remaining == 0, "Additional date options");
-            if (explicitFormat is null) numberFormat = shortStyle ? "d" : "MM'/'dd'/'yyyy";
+            Require(!(strictEmbedded || shortStyle) || date.Remaining == 0, "Additional date options");
+            if (explicitFormat is null) numberFormat = dateFormat;
         }
         records.ReadRecord(0x00f7, Schema);
         var dateTime = records.ReadRecord(0x00f5, Schema);
@@ -191,12 +186,42 @@ internal sealed partial class CrystalLayoutReader {
                 && format.ReadUInt16() == 0 && format.ReadNarrow() == 0 && format.ReadNarrow() == 0
                 && format.ReadInt32() == 65536 && format.ReadInt32() == 0 && format.ReadNarrow() == 0, "Styled string fields");
             ReadUnsetReferences(stringWrapper, 7);
-            Require(!embeddedTotalFooter || (format.Remaining == 0 && stringWrapper.Remaining == 0),
-                "Additional embedded footer text options");
+            Require(!strictEmbedded || (format.Remaining == 0 && stringWrapper.Remaining == 0),
+                "Additional embedded text options");
         }
         var end = records.ReadRecord(0x00eb, Schema);
-        Require(!embeddedTotalFooter || end.Remaining == 0, "Embedded footer field format boundary");
-        return (explicitFormat ?? numberFormat, numberCulture);
+        Require(!strictEmbedded || end.Remaining == 0, "Embedded field format boundary");
+        return (explicitFormat ?? numberFormat, numberCulture, gregorianDate);
+    }
+
+    private (string Format, bool ShortStyle, bool GregorianDate) ReadDateFieldFormat(CrystalRecordReader date,
+        CrystalSavedFieldType type, string? explicitFormat, bool embeddedDatabase) {
+        var format = date.ReadRecord(0x00f2, Schema);
+        int width = format.Remaining;
+        int order = format.ReadNarrow();
+        int year = format.ReadNarrow();
+        int month = format.ReadNarrow();
+        if (embeddedDatabase && order == 1 && year == 1 && month == 3 && type == CrystalSavedFieldType.DateTime && explicitFormat is null) {
+            // Day-month-year order, with day and weekday suppressed, leaves the month-to-year separator.
+            Require(format.Consume([2, 2, 2, 2, 1]) && ReadString(format).Length == 0, "Month and year date style");
+            ReadString(format); // The day-to-month separator is unused.
+            string separator = ReadString(format);
+            Require(ReadString(format).Length == 0 && ReadString(format).Length == 0 && format.Matches([0, 0]),
+                "Month and year date style");
+            return ("MMMM'" + separator.Replace("\\", "\\\\").Replace("'", "\\'") + "'yyyy", false, true);
+        }
+
+        Require(width == 37, "Unqualified date style width");
+        bool shortStyle = order == 1 && explicitFormat is null or "d";
+        Require(year == 1 && (shortStyle
+            ? month == 1 && format.Matches([1, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 45, 0,
+                0, 0, 0, 2, 45, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
+            : order == 2 && type == CrystalSavedFieldType.DateTime && (explicitFormat == "d"
+                ? month == 0 && format.Matches([0, 2, 1, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0])
+                : month == 1 && format.Matches([1, 2, 2, 2, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 47, 0,
+                    0, 0, 0, 2, 47, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0]))), "Unqualified date style");
+        return (shortStyle ? "d" : "MM'/'dd'/'yyyy", shortStyle, false);
     }
 
     private (string Format, CultureInfo? NumberCulture) ReadNumberFormat(CrystalRecordReader wrapper, CrystalSavedFieldType type, bool isPageNumber,

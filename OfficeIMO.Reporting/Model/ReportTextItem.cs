@@ -52,13 +52,14 @@ internal sealed class ReportTextItem : ReportItem {
     internal bool Bold => _bold;
     internal string? NumberFormat => _numberFormat;
     internal CultureInfo? NumberCulture { get; init; }
+    internal bool GregorianDate { get; init; }
     internal ReportTextDecoration Decoration => _decoration;
     internal ReportTextAppearance Appearance => _appearance;
     internal bool HasOpaqueConditionalAppearance => _applyAppearance is not null;
     internal bool HasTextConditions => _conditions is not null;
     internal ReportTextConditions? TextConditions => _conditions;
     internal ReportCurrencyHighlights? CurrencyHighlights { get; }
-    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || _decoration != default
+    internal bool HasExtendedFormatting => _bold || _numberFormat is not null || GregorianDate || _decoration != default
         || _isFieldHeading || _appearance != default || HasOpaqueConditionalAppearance || HasTextConditions
         || CurrencyHighlights is not null || _clipOverflow;
 
@@ -93,7 +94,7 @@ internal sealed class ReportTextItem : ReportItem {
                 if (_conditions?.TextColor?.Evaluate(scope, cancellationToken) is int color) appearance = appearance with { TextRgb = color };
             }
             string piece = item is IFormattable formatted && _numberFormat is not null
-                ? formatted.ToString(_numberFormat, NumberCulture ?? scope.Culture)
+                ? formatted.ToString(_numberFormat, GregorianDate ? scope.GregorianCulture : NumberCulture ?? scope.Culture)
                 : Convert.ToString(item, scope.Culture) ?? string.Empty;
             scope.SpendWork(piece.Length);
             pieces[i] = piece;

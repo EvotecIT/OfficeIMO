@@ -31,6 +31,7 @@ internal sealed class ReportScope {
             Array.Empty<DataRow>(), null, null);
 
     internal CultureInfo Culture => _state.Culture;
+    internal CultureInfo GregorianCulture => _state.GregorianCulture ??= CreateGregorianCulture();
     internal bool CaptureFlow => _state.CaptureFlow;
     internal bool OmitPageFields => _state.OmitPageFields;
     internal DateTime? PrintDate => _state.PrintDate;
@@ -39,6 +40,17 @@ internal sealed class ReportScope {
     internal int HorizontalPageNumber { get; }
     internal bool IsPageFooter { get; }
     internal string? GroupKey => _recordGroup?.Key;
+
+    private CultureInfo CreateGregorianCulture() {
+        if (Culture.DateTimeFormat.Calendar is GregorianCalendar) return Culture;
+        var calendar = Culture.OptionalCalendars.OfType<GregorianCalendar>().FirstOrDefault();
+        if (calendar is null) {
+            throw new ReportException("REPORT_DATE_CALENDAR", Culture.Name, "The report culture does not provide a Gregorian calendar.");
+        }
+        var culture = (CultureInfo)Culture.Clone();
+        culture.DateTimeFormat.Calendar = calendar;
+        return culture;
+    }
 
     internal IReadOnlyList<DataRow> Rows { get; }
     internal int RemainingWork => _state.RemainingWork;
@@ -182,6 +194,7 @@ internal sealed class ReportScope {
 
         internal IReadOnlyDictionary<string, IReadOnlyList<DataRow>> Datasets { get; }
         internal CultureInfo Culture { get; }
+        internal CultureInfo? GregorianCulture { get; set; }
         internal DateTime? PrintDate { get; }
         internal IReadOnlyDictionary<string, object>? Parameters { get; }
         internal bool CaptureFlow { get; }

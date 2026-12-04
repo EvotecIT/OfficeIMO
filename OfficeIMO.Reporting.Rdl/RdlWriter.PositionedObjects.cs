@@ -52,8 +52,12 @@ internal sealed partial class RdlWriter {
         var visibility = PositionedTextVisibility(text, values, binding, scope, name);
         var (foreground, background) = PositionedColors(text, values, binding, scope, name);
         foreground = PositionedConditionalColor(text, foreground, binding, scope, name);
-        var runs = values.Select(value => new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
-            text.Appearance, text.Decoration.Underline, text.NumberFormat, name, foreground, text.NumberCulture)));
+        var runs = values.Select((value, index) => {
+            bool isLiteralRun = values.Length > 1 && text.Runs[index].Definition is ReportExpressionDefinition.Literal;
+            return new XElement(_ns + "TextRun", value, WritePositionedFont(text.FontSize, text.Bold,
+                text.Appearance, text.Decoration.Underline, isLiteralRun ? null : text.NumberFormat, name, foreground,
+                isLiteralRun ? null : text.NumberCulture, !isLiteralRun && text.GregorianDate));
+        });
         var paragraph = WritePositionedParagraph(runs, text.Alignment);
         var localBounds = visibility is null ? rectangle : rectangle with { Top = 0, Left = 0 };
         var textbox = new XElement(_ns + "Textbox", new XAttribute("Name", name),
@@ -82,7 +86,7 @@ internal sealed partial class RdlWriter {
             })));
 
     private XElement WritePositionedFont(double fontSize, bool bold, ReportTextAppearance appearance, bool underline,
-        string? numberFormat, string name, string? foreground, CultureInfo? numberCulture = null) =>
+        string? numberFormat, string name, string? foreground, CultureInfo? numberCulture = null, bool gregorianDate = false) =>
         new(_ns + "Style", Size("FontSize", fontSize, name, positive: true),
             appearance.FontFamily is { } family ? new XElement(_ns + "FontFamily", family) : null,
             bold ? new XElement(_ns + "FontWeight", "Bold") : null,
@@ -90,6 +94,7 @@ internal sealed partial class RdlWriter {
             underline ? new XElement(_ns + "TextDecoration", "Underline") : null,
             foreground is not null ? new XElement(_ns + "Color", foreground) : null,
             numberFormat is { } format ? new XElement(_ns + "Format", format) : null,
+            gregorianDate ? new XElement(_ns + "Calendar", "Gregorian") : null,
             numberCulture is not null ? new XElement(_ns + "Language", numberCulture.Name) : null);
 
     private XElement? WritePositionedTextBoxStyle(ReportTextAppearance appearance, ReportTextDecoration decoration, string? background) {

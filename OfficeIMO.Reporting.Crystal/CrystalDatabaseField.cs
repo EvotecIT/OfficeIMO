@@ -92,6 +92,7 @@ internal class CrystalDatabaseField {
                     break;
             }
         }
+        if (names.Any(name => name is null)) ReadEmbeddedBindings();
         if (names.Length == 0 || names.Any(name => name is null)
             || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
         return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type, field.FixedStringWidth)).ToArray();
@@ -99,6 +100,31 @@ internal class CrystalDatabaseField {
         void ReadBinding(CrystalRecordReader record) {
             string name = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
             Bind(name, record.ReadNarrow(), record.ReadUInt16());
+        }
+
+        void ReadEmbeddedBindings() {
+            // Embedded print runs can fill missing names but cannot replace a binding established by another record.
+            var established = names.Select(name => name is not null).ToArray();
+            var embeddedRecords = new CrystalRecordReader(definition);
+            while (embeddedRecords.Remaining != 0) {
+                token.ThrowIfCancellationRequested();
+                var record = embeddedRecords.ReadRecord(out ushort tag, out ushort? schema);
+                if (tag != 0x00c4 || schema != 0x0700) continue;
+
+                int candidateBudget = remainingCharacters;
+                string name;
+                int pool, index;
+                try {
+                    if (!record.TryReadEmbeddedFieldMetadata(out pool, out index)
+                        || pool != 0 || (uint)index >= (uint)declared.Count || established[index]) continue;
+                    name = record.ReadName(limits.MaxTextCharacters, ref candidateBudget);
+                } catch (Exception exception) when (exception is InvalidDataException or NotSupportedException) {
+                    continue;
+                }
+
+                Bind(name, pool, index);
+                remainingCharacters = candidateBudget;
+            }
         }
 
         void Bind(string name, int pool, int index) {

@@ -57,10 +57,11 @@ internal sealed partial class CrystalLayoutReader {
                 double height = Points(section.ReadInt32());
                 section.Skip(2);
                 int count = section.ReadUInt16();
-                Require(height > 0 && band.Remaining == 0, "Invalid band height");
+                bool emptyFurniture = height == 0 && count == 0 && tag is 0x008d or 0x008f or 0x0091 or 0x0093;
+                Require((height > 0 || emptyFurniture) && band.Remaining == 0, "Invalid band height");
                 records.ReadRecord(0x009d, Schema);
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
-                if (areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null)) {
+                if (emptyFurniture || areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null)) {
                     for (int j = 0; j < count; j++) ReadSuppressedObject(records);
                     ReadBandEnd(records, (ushort)(tag + 1));
                     continue;

@@ -87,6 +87,32 @@ internal sealed class CrystalRecordReader {
         return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | (int)ReadUnsigned(1);
     }
 
+    internal bool TryReadEmbeddedFieldReference(int characterLimit, ref int remainingCharacters,
+        out (string Name, int Pool, int Index) field) {
+        field = default;
+        if (!TryReadEmbeddedFieldMetadata(out int pool, out int index)) return false;
+        field = (ReadName(characterLimit, ref remainingCharacters), pool, index);
+        Skip(Remaining);
+        return true;
+    }
+
+    internal bool TryReadEmbeddedFieldMetadata(out int pool, out int index) {
+        int start = _position;
+        pool = index = 0;
+        try {
+            int nameLength = ReadInt32();
+            if (nameLength < 1) return false;
+            Skip(nameLength - 1);
+            if (ReadUnsigned(1) != 0) return false;
+            pool = ReadNarrow();
+            index = ReadUInt16();
+            return Remaining == 13 && Consume([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+                && ReadUInt16() == index && ReadNarrow() == pool && Remaining == 0;
+        } finally {
+            _position = start;
+        }
+    }
+
     internal bool TryReadFieldObjectReference(int characterLimit, ref int remainingCharacters,
         out (string Name, int Pool, int Index) field, out int highlightCount) {
         field = (ReadName(characterLimit, ref remainingCharacters), ReadNarrow(), ReadUInt16());

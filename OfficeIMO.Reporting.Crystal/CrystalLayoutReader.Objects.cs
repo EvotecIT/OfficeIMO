@@ -26,6 +26,7 @@ internal sealed partial class CrystalLayoutReader {
         var expressions = new List<ReportExpression>();
         string? numberFormat = null;
         CultureInfo? numberCulture = null;
+        bool gregorianDate = false;
         PrintFont font;
         bool isFieldHeading = false;
         bool clipOverflow = false;
@@ -45,15 +46,27 @@ internal sealed partial class CrystalLayoutReader {
             int paragraphAlignment = paragraph.ReadNarrow();
             Require(paragraphAlignment is 1 or 2 or 3 && paragraph.ReadUInt16() == 0, "Styled text paragraph");
             int runCount = paragraph.ReadUInt16();
-            Require(runCount is 1 or 2 or 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
+            Require(runCount is >= 1 and <= 4 && paragraph.ReadNarrow() == 0 && paragraph.ReadInt32() == 65536
                 && (runCount == 1 || paragraph.Matches([0]))
                 && (runCount != 4 || (bandType == 0x0093 && !canGrow)), "Styled text paragraph runs");
             if (alignmentCode == 0) alignment = TextAlignment(paragraphAlignment);
             expressions.Add(ReadLiteralRun(records, out font));
-            if (runCount == 2) {
-                Require(bandType == 0x0093, "Embedded page number outside the footer");
-                (numberFormat, numberCulture) = ReadEmbeddedRun(records, font, "Page Number", 17, CrystalSavedFieldType.Int32, null);
-                expressions.Add(ResolvePrintField(("Page Number", 3, 17), bandType).Item1);
+            if (runCount is 2 or 3) {
+                var reference = ReadEmbeddedFieldReference(records);
+                bool pageNumber = reference is ("Page Number", 3, 17);
+                Require(pageNumber ? runCount == 2 && bandType == 0x0093 : reference.Pool == 0 && !canGrow,
+                    "Embedded text field or layout");
+                var (expression, fieldType, format) = ResolvePrintField(reference, bandType);
+                Require(pageNumber || fieldType is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime,
+                    "Embedded database field type");
+                (numberFormat, numberCulture, gregorianDate) = ReadEmbeddedFieldFormat(records, font, fieldType, format,
+                    isPageNumber: pageNumber, embeddedDatabase: !pageNumber);
+                clipOverflow = fieldType == CrystalSavedFieldType.String && height < 2 * font.Size;
+                expressions.Add(expression);
+                if (runCount == 3) {
+                    expressions.Add(ReadLiteralRun(records, out var lastFont));
+                    Require(lastFont == font, "Mixed embedded text styling");
+                }
             } else if (runCount == 4) {
                 ReadPageTotalRuns(records, font, expressions);
                 flowRunCount = 2;
@@ -77,7 +90,7 @@ internal sealed partial class CrystalLayoutReader {
             font = ReadFont(records, conditionalField: true);
             conditions = BindTextConditions(visibility, font.ColorCondition, fieldType, bandType);
             Require(conditions?.SuppressIfZero != true || !expression.DependsOnPage, "Current-field suppression on a page counter");
-            (numberFormat, numberCulture) = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger,
+            (numberFormat, numberCulture, gregorianDate) = ReadFieldFormats(records, fieldType, explicitFormat, out bool requiresNonNegativeInteger,
                 isPageNumber: field is ("Page Number", 3, 17));
             expressions.Add(requiresNonNegativeInteger ? new CrystalNonNegativeIntegerExpression(expression) : expression);
             clipOverflow = field.Pool is 0 or 1 && fieldType == CrystalSavedFieldType.String
@@ -99,7 +112,7 @@ internal sealed partial class CrystalLayoutReader {
             isFieldHeading, new ReportTextAppearance(font.Italic, font.Color, border.Fill, border.Frame, border.Shadow) {
                 FontFamily = font.Name
             }, clipOverflow: clipOverflow, flowRunCount: flowRunCount, flowLabel: flowLabel, currencyHighlights: highlights,
-            conditions: conditions) { NumberCulture = numberCulture };
+            conditions: conditions) { NumberCulture = numberCulture, GregorianDate = gregorianDate };
     }
 
     private ReportTextConditions? BindTextConditions(ObjectVisibility visibility, CrystalPrintCondition? color,
@@ -129,31 +142,42 @@ internal sealed partial class CrystalLayoutReader {
         return expression;
     }
 
-    private (string? Format, CultureInfo? NumberCulture) ReadEmbeddedRun(CrystalRecordReader records, PrintFont expectedFont, string name, byte fieldIndex,
-        CrystalSavedFieldType type, string? format) {
+    private (string Name, int Pool, int Index) ReadEmbeddedFieldReference(CrystalRecordReader records) {
         var field = records.ReadRecord(0x00c4, Schema);
-        Require(ReadFieldReference(field) == (name, 3, (int)fieldIndex)
-            && field.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, fieldIndex, 3]), "Embedded text field metadata");
+        Require(field.TryReadEmbeddedFieldReference(_limits.MaxTextCharacters, ref _remainingCharacters, out var reference),
+            "Embedded text field metadata");
+        return reference;
+    }
+
+    private (string? Format, CultureInfo? NumberCulture, bool GregorianDate) ReadEmbeddedFieldFormat(CrystalRecordReader records, PrintFont expectedFont,
+        CrystalSavedFieldType type, string? format, bool embeddedTotalFooter = false, bool isPageNumber = false, bool embeddedDatabase = false) {
         Require(ReadFont(records) == expectedFont, "Mixed embedded text styling");
-        var formatting = ReadFieldFormats(records, type, format, out _, embeddedTotalFooter: fieldIndex is 0 or 16,
-            isPageNumber: fieldIndex == 17);
+        var formatting = ReadFieldFormats(records, type, format, out _, embeddedTotalFooter, isPageNumber, embeddedDatabase);
         Require(records.ReadRecord(0x00c5, Schema).Remaining == 0, "Embedded text field boundary");
         return formatting;
     }
 
     private void ReadPageTotalRuns(CrystalRecordReader records, PrintFont font, List<ReportExpression> expressions) {
-        ReadEmbeddedRun(records, font, "Print Date", 0, CrystalSavedFieldType.DateTime, "d");
+        Require(ReadEmbeddedFieldReference(records) == ("Print Date", 3, 0), "Embedded text field metadata");
+        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.DateTime, "d", embeddedTotalFooter: true);
         expressions.Add(new CrystalStaticExpression("Print Date", scope => PrintDate(scope).ToString("d", scope.Culture),
             definition: new ReportExpressionDefinition.PrintDate(AsText: true)));
         expressions.Add(ReadLiteralRun(records, out var separatorFont));
         Require(separatorFont == font, "Mixed embedded text styling");
-        ReadEmbeddedRun(records, font, "Page N of M", 16, CrystalSavedFieldType.String, null);
-        expressions.Add(new CrystalStaticExpression("Page N of M", scope => string.Format(scope.Culture,
-            "Page {0} of {1}", scope.PageNumber,
-            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Footer", "The page count is not available.")),
-            dependsOnPage: true, definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: true)));
+        Require(ReadEmbeddedFieldReference(records) == ("Page N of M", 3, 16), "Embedded text field metadata");
+        ReadEmbeddedFieldFormat(records, font, CrystalSavedFieldType.String, null, embeddedTotalFooter: true);
+        expressions.Add(BindPageTotal(0x0093));
         _requiresPrintDate = true;
-        _footerRequiresPageCount = true;
+    }
+
+    private CrystalStaticExpression BindPageTotal(ushort bandType) {
+        _reportHeaderRequiresPageCount |= bandType == 0x008d;
+        _headerRequiresPageCount |= bandType == 0x0091;
+        _footerRequiresPageCount |= bandType == 0x0093;
+        return new CrystalStaticExpression("Page N of M", scope => string.Format(scope.Culture,
+            "Page {0} of {1}", scope.PageNumber,
+            scope.PageCount ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", "Page N of M", "The page count is not available.")),
+            dependsOnPage: true, definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: true));
     }
 
     private ReportImageItem ReadPicture(CrystalRecordReader records, CrystalRecordReader source) {
@@ -291,6 +315,8 @@ internal sealed partial class CrystalLayoutReader {
                 _requiresPageScope = true;
                 return (new CrystalStaticExpression(field.Name, scope => scope.PageNumber, dependsOnPage: true,
                     definition: new ReportExpressionDefinition.PageNumber(IncludeTotal: false)), CrystalSavedFieldType.Int32, null);
+            case 3 when field is ("Page N of M", 3, 16) && bandType is 0x008d or 0x0091 or 0x0093:
+                return (BindPageTotal(bandType), CrystalSavedFieldType.String, null);
             case 4 when field is ("Group #1 Name", 4, 0) && bandType is 0x0097 or 0x0099:
                 return (GroupKeyExpression(field.Name), CrystalSavedFieldType.String, null);
             case 9:
