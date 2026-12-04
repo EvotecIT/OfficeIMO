@@ -15,7 +15,7 @@ internal sealed partial class CrystalReportProgram {
     private bool ReadDeclarativeFormula(int ordinal, string name, string originalSource,
         (string Name, int Pool, int Index)[] references, CrystalRecordReader metadata, CrystalRecordReader formula,
         CrystalFormulaTokens tokens, Token first) {
-        bool textValue = false;
+        bool declarativeValue = false;
         if (first.Kind == TokenKind.String && references.Length == 0) {
             var next = tokens.Read();
             if (next.Kind == TokenKind.End) {
@@ -32,13 +32,14 @@ internal sealed partial class CrystalReportProgram {
         if (first.Kind == TokenKind.Field) {
             var following = tokens.Read();
             alias = following.Kind == TokenKind.End;
-            textValue = following is { Kind: TokenKind.Symbol, Text: "+" };
+            declarativeValue = following is { Kind: TokenKind.Symbol, Text: "+" };
         }
-        textValue |= first.Kind == TokenKind.String || first is { Kind: TokenKind.Symbol, Text: "(" }
+        declarativeValue |= first.Kind is TokenKind.String or TokenKind.Integer or TokenKind.Decimal
+            || first is { Kind: TokenKind.Symbol, Text: "(" or "+" or "-" }
             || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText");
-        if (alias || textValue) {
+        if (alias || declarativeValue) {
             var type = ReadDeclarativeType(metadata);
-            Require(alias || type == CrystalSavedFieldType.String, "Declarative text formula value type");
+            Require(alias || type is CrystalSavedFieldType.String or CrystalSavedFieldType.Number, "Declarative formula result type");
             Require(ReadDeclarativeAttributes(formula, alias, out bool usesPrintPhase), "Declarative formula attributes");
             string? unlistedAlias = alias && references.Length == 0 &&
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)

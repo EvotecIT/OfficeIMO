@@ -223,6 +223,96 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void NumericConditionalsKeepFractionalValuesAndCrystalNullSemantics() {
+        byte[] formulas = [
+            .. Calculated("Line amount", "If ({Items.Label} = 'A') Then 0.0 Else (If {Items.Code} <> 0 Then ({Items.Code}) Else (-1.25))",
+                CrystalSavedFieldType.Number, false, true, [Reference("Items.Label", 0, 1), Reference("Items.Code", 0, 0)]),
+            .. Calculated("Eligible amount", "If {Items.Code} >= .25 Then {Items.Code}", CrystalSavedFieldType.Number, false, true,
+                [Reference("Items.Code", 0, 0)]),
+            .. Calculated("First numeric choice", "Switch({Items.Label} = 'A', 1.5, True, {@Price})", CrystalSavedFieldType.Number,
+                true, true, [Reference("Items.Label", 0, 1), Reference("@Price", 1, 2)]),
+            .. Calculated("Optional text", "If {Items.Label} = 'A' Then 'Optional'", CrystalSavedFieldType.String,
+                false, true, [Reference("Items.Label", 0, 1)])
+        ];
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formulas, codeType: CrystalSavedFieldType.Number), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        rows.Columns.Add("Items.Label", typeof(string));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.GetCultureInfo("de-DE"), 1000);
+
+        Assert.Equal(0d, Evaluate(7, double.NaN, "A"));
+        Assert.Equal(-1.25d, Evaluate(7, 0d, "Other"));
+        Assert.Equal(-12.125d, Evaluate(7, -12.125d, "Other"));
+        Assert.Null(Evaluate(7, DBNull.Value, "Other"));
+        Assert.Equal(0.25d, Evaluate(8, 0.25d, "Other"));
+        Assert.Equal(0d, Evaluate(8, 0.249d, "Other"));
+        Assert.Null(Evaluate(8, DBNull.Value, "Other"));
+        Assert.Equal(1.5d, Evaluate(9, -9d, "A"));
+        Assert.Equal(-9d, Evaluate(9, -9d, "Other"));
+        Assert.Null(Evaluate(9, DBNull.Value, "A"));
+        Assert.Equal(string.Empty, Evaluate(10, 0d, "Other"));
+        Assert.Null(Evaluate(10, 0d, DBNull.Value));
+
+        object? Evaluate(int slot, object code, object label) => compiled.ComputedFields[slot].Expression!
+            .Evaluate(scope.Child(null, [rows.Rows.Add(code, label)]), default);
+    }
+
+    [Theory]
+    [InlineData("<", 0.125, 0.25, 1)]
+    [InlineData("<", 0.25, 0.25, 0)]
+    [InlineData("<=", 0.25, 0.25, 1)]
+    [InlineData(">", -0.5, -0.75, 1)]
+    [InlineData(">", -0.5, -0.5, 0)]
+    [InlineData(">=", -0.5, -0.5, 1)]
+    public void NumericComparisonsUseTheDeclaredOperator(string comparison, double value, double boundary, int expected) {
+        string literal = boundary.ToString(CultureInfo.InvariantCulture);
+        var formula = Calculated("Numeric boundary", $"If {{Items.Code}} {comparison} {literal} Then 1", CrystalSavedFieldType.Number,
+            false, true, [Reference("Items.Code", 0, 0)]);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula, codeType: CrystalSavedFieldType.Number), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(double));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+
+        Assert.Equal((double)expected, compiled.ComputedFields[7].Expression!.Evaluate(scope.Child(null, [rows.Rows.Add(value)]), default));
+    }
+
+    [Fact]
+    public void NumericConditionalsRequireCompatibleBranchesAndRepresentableLiterals() {
+        byte[][] references = [Reference("Items.Label", 0, 1)];
+        var mixed = Calculated("Mixed result", "If {Items.Label} = 'A' Then 0.0 Else 'Other'", CrystalSavedFieldType.Number,
+            false, true, references);
+        var overflow = Calculated("Overflow", new string('9', 400), CrystalSavedFieldType.Number, false, false, []);
+        var badBranches = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(extraFormulas: mixed), promptLength: 16));
+        var badLiteral = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(extraFormulas: overflow), promptLength: 16));
+
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", badBranches.Code);
+        Assert.Contains("different types", badBranches.Message);
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", badLiteral.Code);
+        Assert.Contains("finite Number range", badLiteral.Message);
+    }
+
+    [Fact]
+    public void NativeDateAliasDoesNotQualifyDateValuedConditionals() {
+        byte[] date = Record(0x0073, Record(0x0072, Record(0x0071, Name("Date"), [(byte)CrystalSavedFieldType.DateTime])));
+        byte[] alias = Calculated("As of", "{Items.Date}", CrystalSavedFieldType.DateTime, false, true,
+            [Reference("Items.Date", 0, 2)]);
+        var supported = Compile(DeclarativeDefinition(extraFormulas: alias, extraFields: date), promptLength: 16);
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Date", typeof(DateTime));
+        var dateValue = new DateTime(2026, 12, 4, 9, 15, 0);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal(dateValue, supported.ComputedFields[7].Expression!.Evaluate(scope.Child(null, [rows.Rows.Add(dateValue)]), default));
+        byte[] conditional = Calculated("Conditional date", "If {Items.Label} = 'A' Then {Items.Date} Else {Items.Date}",
+            CrystalSavedFieldType.DateTime, false, true, [Reference("Items.Label", 0, 1), Reference("Items.Date", 0, 2)]);
+
+        var error = Assert.Throws<ReportException>(() => Compile(
+            DeclarativeDefinition(extraFormulas: conditional, extraFields: date), promptLength: 16));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Equal("Conditional date", error.Location);
+        Assert.Contains("result type", error.Message);
+    }
+
+    [Fact]
     public void CrystalPageTextResolvesNativePageCountersAndKeepsTheLocalizedLabel() {
         var compiled = Compile(DeclarativeDefinition(extraFormulas: PageText()), promptLength: 16);
         var formula = Assert.IsType<CrystalDeclarativeFormula>(compiled.ComputedFields[7].Expression);
@@ -272,7 +362,8 @@ public sealed partial class CrystalReportProgramTests {
 
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
         bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
-        byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16) {
+        byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16,
+        byte[]? extraFields = null) {
         string languageReference = cycle ? "@Caption" : "@Language";
         string language = "{" + languageReference + "}";
         string caption = $"Switch({language} = 'dk', 'Lower case', {language} = 'DK', 'Mængde', {language} = 'DK', 'Duplicate', True, 'Fallback')";
@@ -280,6 +371,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x016d, Dword(0), Dword(8), Dword(8), Dword(8), new byte[8], Dword(16), Dword(0)),
             .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Code"), [(byte)codeType]))),
             .. Record(0x0073, Record(0x0072, Record(0x0071, Name("Label"), [(byte)(memoLabel ? CrystalSavedFieldType.Memo : CrystalSavedFieldType.String)]))),
+            .. extraFields ?? [],
             .. Calculated("Caption", caption, CrystalSavedFieldType.String, hasFormula: true, hasField: false,
                 includeDependencies ? [Reference(languageReference, 1, languageOrdinal)] : []),
             .. Calculated("Language", "Switch({?LanguageCode} = 11, 'DK', {?LanguageCode} = 9, 'DE', True, 'EN')",

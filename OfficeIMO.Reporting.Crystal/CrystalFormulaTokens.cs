@@ -4,7 +4,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Tokenizes the supported Crystal syntax while keeping comments and field delimiters out of execution.</summary>
 internal sealed class CrystalFormulaTokens(string source, string name) {
-    internal enum TokenKind { End, Word, Integer, Field, String, Symbol }
+    internal enum TokenKind { End, Word, Integer, Decimal, Field, String, Symbol }
     internal readonly record struct Token(TokenKind Kind, string Text, int Offset);
 
     private const int MaxTokens = 2048;
@@ -26,10 +26,7 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             if (_position - start > MaxIdentifierCharacters) throw Unsupported(start, "The identifier exceeds the Crystal length limit.");
             return FromSource(TokenKind.Word, start);
         }
-        if (ch is >= '0' and <= '9') {
-            while (_position < source.Length && source[_position] is >= '0' and <= '9') _position++;
-            return FromSource(TokenKind.Integer, start);
-        }
+        if (IsDigit(ch) || (ch == '.' && AtDigit())) return ReadNumber(ch, start);
         if (ch is '"' or '\'') return ReadStringLiteral(ch, start);
         if (ch == '{') {
             int finish = source.IndexOf('}', _position);
@@ -43,11 +40,12 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
-        if (ch == '<' && _position < source.Length && source[_position] == '>') {
+        if (_position < source.Length && ((ch == '<' && source[_position] is ('>' or '='))
+            || (ch == '>' && source[_position] == '='))) {
             _position++;
             return FromSource(TokenKind.Symbol, start);
         }
-        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '=') {
+        if (ch is '(' or ')' or '[' or ']' or ';' or ',' or '+' or '-' or '*' or '=' or '<' or '>') {
             return FromSource(TokenKind.Symbol, start);
         }
         throw Unsupported(start, "The formula contains an unsupported token.");
@@ -55,6 +53,21 @@ internal sealed class CrystalFormulaTokens(string source, string name) {
 
     internal ReportException Unsupported(int offset, string message) =>
         new("CRYSTAL_DATA_UNSUPPORTED", $"{name} at character {offset + 1}", message);
+
+    private Token ReadNumber(char first, int start) {
+        while (AtDigit()) _position++;
+        if (first == '.') return FromSource(TokenKind.Decimal, start);
+        if (_position < source.Length && source[_position] == '.') {
+            _position++;
+            while (AtDigit()) _position++;
+            return FromSource(TokenKind.Decimal, start);
+        }
+        return FromSource(TokenKind.Integer, start);
+    }
+
+    private bool AtDigit() => _position < source.Length && IsDigit(source[_position]);
+
+    private static bool IsDigit(char value) => value is >= '0' and <= '9';
 
     private Token ReadStringLiteral(char delimiter, int start) {
         StringBuilder? value = null;
