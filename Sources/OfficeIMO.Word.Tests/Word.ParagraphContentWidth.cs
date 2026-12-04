@@ -110,7 +110,7 @@ public sealed class WordParagraphContentWidthTests {
         WordChart chart = paragraph.AddChart(OfficeChartType.Line,            new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Values", new[] { 2D, 4D })
             }));
-        chart.SetWidthToPageContent(0.5,height: OfficeIMO.OfficeLength.Pixels(160));
+        chart.WidthToPageContent(0.5,height: OfficeIMO.OfficeLength.Pixels(160));
         using var stream = new System.IO.MemoryStream();
         document.Save(stream);
         stream.Position = 0;

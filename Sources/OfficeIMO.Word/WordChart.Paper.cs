@@ -9,7 +9,8 @@ public partial class WordChart {
     /// <param name="percentageLabels">True for percentage-only pie labels; false for numeric count labels.</param>
     /// <param name="titleColor">Text color for the chart title.</param>
     /// <returns>The chart.</returns>
-    public WordChart SetPaperStyle(bool percentageLabels = false, OfficeColor? titleColor = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal WordChart SetPaperStyle(bool percentageLabels = false, OfficeColor? titleColor = null) {
         OfficeXmlNode root = ChartSpaceNode;
         if (root.IsNone) return this;
         OfficeXmlNode frame = root.Child(NsC, "spPr");
@@ -65,7 +66,8 @@ public partial class WordChart {
     /// <summary>Sets count axes to start at zero, use whole-number labels and a positive integral tick interval.</summary>
     /// <param name="majorUnit">Optional distance between ticks in whole counts. When omitted, a readable integral interval is selected from the cached values.</param>
     /// <returns>The chart.</returns>
-    public WordChart SetCountAxis(uint? majorUnit = null) {
+    [PowerForge.Fluent.FluentMutator]
+    internal WordChart SetCountAxis(uint? majorUnit = null) {
         if (majorUnit == 0) throw new ArgumentOutOfRangeException(nameof(majorUnit));
         OfficeXmlNode root = ChartSpaceNode;
         if (root.IsNone) return this;

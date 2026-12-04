@@ -505,8 +505,8 @@ namespace OfficeIMO.Tests {
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
-                    document.AddParagraph("Heading One").SetStyle(WordParagraphStyles.Heading1);
-                    document.AddParagraph("Heading Two").SetStyle(WordParagraphStyles.Heading2);
+                    document.AddParagraph("Heading One").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Heading Two").Style(WordParagraphStyles.Heading2);
                     document.AddParagraph("Body");
 
                     document.Save(docPath);
@@ -554,7 +554,7 @@ namespace OfficeIMO.Tests {
                         styles.Append(targetStyle);
                     });
 
-                    document.AddParagraph("Native next style source").SetStyleId(sourceStyleId);
+                    document.AddParagraph("Native next style source").StyleId(sourceStyleId);
 
                     document.Save(docPath);
                 }
@@ -604,7 +604,7 @@ namespace OfficeIMO.Tests {
                         styles.Append(childStyle);
                     });
 
-                    document.AddParagraph("Native custom child").SetStyleId(childStyleId);
+                    document.AddParagraph("Native custom child").StyleId(childStyleId);
 
                     document.Save(docPath);
                 }
@@ -660,7 +660,7 @@ namespace OfficeIMO.Tests {
                             new NumberingLevelReference { Val = 2 },
                             new NumberingId { Val = 9 })));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled numbered paragraph").SetStyleId(styleId);
+                    document.AddParagraph("Styled numbered paragraph").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -720,7 +720,7 @@ namespace OfficeIMO.Tests {
                         styles.Append(childStyle);
                     });
 
-                    document.AddParagraph("Native custom explicit off child").SetStyleId(childStyleId);
+                    document.AddParagraph("Native custom explicit off child").StyleId(childStyleId);
 
                     document.Save(docPath);
                 }
@@ -777,7 +777,7 @@ namespace OfficeIMO.Tests {
                         headingStyle.Append(new NextParagraphStyle { Val = heading2StyleId });
                     });
 
-                    document.AddParagraph("Native built-in next style source").SetStyle(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Native built-in next style source").Style(WordParagraphStyles.Heading1);
 
                     document.Save(docPath);
                 }
@@ -819,7 +819,7 @@ namespace OfficeIMO.Tests {
                                 new NumberingId { Val = 7 }));
                     });
 
-                    document.AddParagraph("Styled built-in numbered paragraph").SetStyle(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in numbered paragraph").Style(WordParagraphStyles.Heading1);
 
                     document.Save(docPath);
                 }

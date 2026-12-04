@@ -921,7 +921,7 @@ namespace OfficeIMO.Tests {
             });
 
             WordTable table = document.AddTable(1, 1);
-            table.Rows[0].Cells[0].Paragraphs[0].SetText(label + " table formatting target");
+            table.Rows[0].Cells[0].Paragraphs[0].Text(label + " table formatting target");
             table.CheckTableProperties();
             table.Edit(markup => {
                 markup.TableProperties!.TableWidth = new TableWidth { Width = "5000", Type = TableWidthUnitValues.Pct };

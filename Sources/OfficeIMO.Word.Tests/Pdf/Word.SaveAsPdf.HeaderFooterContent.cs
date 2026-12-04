@@ -480,12 +480,12 @@ public partial class Word {
             WordRepeatingSection headerRepeating = RequireSectionHeader(document, 0, HeaderFooterValues.Default)
                 .AddParagraph("Native header repeating section: ")
                 .AddRepeatingSection("HeaderTasks", "HeaderTasks", "HeaderTasksTag");
-            headerRepeating.SetTextItems(new[] { "Header item one", "Header item two" });
+            headerRepeating.TextItems(new[] { "Header item one", "Header item two" });
 
             WordTable footerTable = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddTable(1, 3, WordTableStyle.TableNormal);
             WordRepeatingSection footerRepeating = footerTable.Rows[0].Cells[2].Paragraphs[0]
                 .AddRepeatingSection("FooterTasks", "FooterTasks", "FooterTasksTag");
-            footerRepeating.SetTextItems(new[] { "Footer item one", "Footer item two" });
+            footerRepeating.TextItems(new[] { "Footer item one", "Footer item two" });
 
             document.AddParagraph("Native header/footer repeating-section body");
             document.Save();

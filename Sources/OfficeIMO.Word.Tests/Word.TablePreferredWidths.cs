@@ -289,17 +289,17 @@ public partial class Word {
     public void PreferredWidths_ConvenienceHelpersKeepClampingRatioValidationAndFixedLayout() {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(1, 3);
-        table.SetWidthPercentage(-1);
+        table.WidthPercentage(-1);
         Assert.Equal(WordTableWidth.Percent(0), table.Width);
-        table.SetWidthPercentage(101);
+        table.WidthPercentage(101);
         Assert.Equal(WordTableWidth.Percent(100), table.Width);
-        table.SetColumnWidthsPercentage(1, 3, 6);
+        table.ColumnWidthsPercentage(1, 3, 6);
         Assert.Equal(WordTableLayoutMode.Fixed, table.LayoutMode);
         Assert.Equal(new WordTableWidth?[] { WordTableWidth.Percent(10), WordTableWidth.Percent(30), WordTableWidth.Percent(60) }, table.ColumnWidth);
         int fullWidth = table.EstimateTableWidthInDxa();
         Assert.Equal(fullWidth, table.GridColumnWidth.Sum(width => width.ToTwips()));
         Assert.InRange(table.GridColumnWidth[1].ToTwips() / (double)table.GridColumnWidth[0].ToTwips(), 2.99, 3.01);
-        table.SetFixedWidth(50);
+        table.FixedWidth(50);
         Assert.InRange(table.GridColumnWidth.Sum(width => width.ToTwips()), fullWidth / 2 - 1, fullWidth / 2 + 1);
         table.AutoFitToWindow();
         Assert.Equal(fullWidth, table.GridColumnWidth.Sum(width => width.ToTwips()));
@@ -307,9 +307,9 @@ public partial class Word {
         using (WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()))) {
             Assert.Equal(table.GridColumnWidth, reopened.Tables[0].GridColumnWidth);
         }
-        Assert.Throws<ArgumentException>(() => table.SetColumnWidthsPercentage(1, 2));
-        Assert.Throws<ArgumentException>(() => table.SetColumnWidthsPercentage(0, 0, 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => table.SetColumnWidthsPercentage(-1, 2, 3));
+        Assert.Throws<ArgumentException>(() => table.ColumnWidthsPercentage(1, 2));
+        Assert.Throws<ArgumentException>(() => table.ColumnWidthsPercentage(0, 0, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => table.ColumnWidthsPercentage(-1, 2, 3));
         Assert.Throws<ArgumentOutOfRangeException>(() => WordTableWidth.Percent(double.NaN));
         Assert.Throws<ArgumentOutOfRangeException>(() => WordTableWidth.Percent(double.PositiveInfinity));
         Assert.Throws<ArgumentOutOfRangeException>(() => WordTableWidth.Percent(-1));

@@ -30,7 +30,7 @@ public sealed class WordMathOperatorSpacingMutationTests {
         WordEquation equation = Assert.Single(document.Equations);
         string? before = equation.Omml;
 
-        Assert.Throws<NotSupportedException>(() => equation.SetExpression(UnsupportedExpression()));
+        Assert.Throws<NotSupportedException>(() => equation.Expression(UnsupportedExpression()));
 
         Assert.Equal(before, equation.Omml);
         Assert.Equal(original, Assert.Single(document.Equations).ToExpression());

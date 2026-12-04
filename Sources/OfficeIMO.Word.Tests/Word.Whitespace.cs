@@ -76,7 +76,7 @@ public partial class Word {
         } else if (story == "table") paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         else paragraph = document.AddParagraph();
         WordRepeatingSection section = paragraph.AddRepeatingSection("Seed", "Whitespace");
-        section.SetTextItems(new[] { "Seed" });
+        section.TextItems(new[] { "Seed" });
         WordNodeXml.Edit<W.SdtRun>(document, section.Node, sdt => {
             W.Run run = sdt.Descendants<W.Run>().Single();
             run.RemoveAllChildren();
@@ -114,7 +114,7 @@ public partial class Word {
             item.InnerXml = item.InnerXml.Replace("<w:t>", "<w:t xml:space=\"preserve\">");
         });
         Assert.Equal(" First  Second ", Assert.Single(section.TextItems));
-        section.SetTextItems(new[] { " Preserved " });
+        section.TextItems(new[] { " Preserved " });
         Assert.Equal(" Preserved ", Assert.Single(section.TextItems));
     }
 

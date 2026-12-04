@@ -22,19 +22,19 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Before native baseline formatting");
                 WordParagraph superscript = document.AddParagraph("Native paragraph superscript");
                 superscript.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-                superscript.SetSuperscript();
+                superscript.Superscript();
                 WordParagraph subscript = document.AddParagraph("Native paragraph subscript");
                 subscript.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-                subscript.SetSubscript();
+                subscript.Subscript();
                 WordParagraph mixed = document.AddParagraph();
                 mixed.AddText("Native mixed baseline ");
                 WordParagraph runSuperscript = mixed.AddText("run superscript");
                 runSuperscript.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-                runSuperscript.SetSuperscript();
+                runSuperscript.Superscript();
                 mixed.AddText(" ");
                 WordParagraph runSubscript = mixed.AddText("run subscript");
                 runSubscript.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-                runSubscript.SetSubscript();
+                runSubscript.Subscript();
                 document.AddParagraph("After native baseline formatting");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
 
                 WordParagraph intro = document.AddParagraph("IntroMarker");
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(70D);
-                document.AddParagraph("InheritedKeepLabel").SetStyleId(styleId);
+                document.AddParagraph("InheritedKeepLabel").StyleId(styleId);
                 document.AddParagraph("FollowingBody");
 
                 document.Save();
@@ -167,8 +167,8 @@ namespace OfficeIMO.Tests {
 
                 WordParagraph intro = document.AddParagraph("ChainIntro");
                 intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
-                document.AddParagraph("ChainLead").SetStyleId(styleId);
-                document.AddParagraph("ChainBridge").SetStyleId(styleId);
+                document.AddParagraph("ChainLead").StyleId(styleId);
+                document.AddParagraph("ChainBridge").StyleId(styleId);
                 document.AddParagraph("ChainTarget");
 
                 document.Save();
@@ -210,7 +210,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 document.AddParagraph("BeforeInheritedPageBreak");
-                document.AddParagraph("StyledPageBreakTarget").SetStyleId(styleId);
+                document.AddParagraph("StyledPageBreakTarget").StyleId(styleId);
                 document.AddParagraph("AfterStyledPageBreak");
 
                 document.Save();
@@ -413,7 +413,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph paragraph = document.AddParagraph("Native styled panel paragraph");
-                paragraph.SetStyleId(styleId);
+                paragraph.StyleId(styleId);
                 document.AddParagraph("After styled panel");
 
                 document.Save();
@@ -798,7 +798,7 @@ namespace OfficeIMO.Tests {
             }));
 
             WordParagraph paragraph = document.AddParagraph("Native style tab stops");
-            paragraph.SetStyleId(styleId);
+            paragraph.StyleId(styleId);
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle style = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { paragraph }));
@@ -834,7 +834,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph paragraph = document.AddParagraph("StyleRevenue\t42");
-                paragraph.SetStyleId(styleId);
+                paragraph.StyleId(styleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -872,7 +872,7 @@ namespace OfficeIMO.Tests {
             }));
 
             WordParagraph paragraph = document.AddParagraph("Native style indentation");
-            paragraph.SetStyleId(styleId);
+            paragraph.StyleId(styleId);
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle style = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { paragraph }));
@@ -899,9 +899,9 @@ namespace OfficeIMO.Tests {
             }));
 
             WordParagraph styled = document.AddParagraph("Native centered style alignment");
-            styled.SetStyleId(styleId);
+            styled.StyleId(styleId);
             WordParagraph directOverride = document.AddParagraph("Native direct alignment override");
-            directOverride.SetStyleId(styleId);
+            directOverride.StyleId(styleId);
             directOverride.ParagraphAlignment = WordParagraphAlignment.Right;
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("ResolveNativeParagraphAlign", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph), typeof(bool) }, modifiers: null)!;
@@ -930,7 +930,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph styled = document.AddParagraph("StyledCenterMarker");
-                styled.SetStyleId(styleId);
+                styled.StyleId(styleId);
                 document.AddParagraph("LeftMarker");
 
                 document.Save();
@@ -1081,9 +1081,9 @@ namespace OfficeIMO.Tests {
             }));
 
             WordParagraph paragraph = document.AddParagraph("Native style run formatting");
-            paragraph.SetStyleId(styleId);
+            paragraph.StyleId(styleId);
             WordParagraph directOverride = document.AddParagraph("Native direct run override");
-            directOverride.SetStyleId(styleId);
+            directOverride.StyleId(styleId);
             directOverride.EditRun(runXml => {
                 runXml.RunProperties ??= new RunProperties();
                 runXml.RunProperties.Bold = new Bold { Val = false };
@@ -1137,7 +1137,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph styled = document.AddParagraph("StyledRunFormatMarker");
-                styled.SetStyleId(styleId);
+                styled.StyleId(styleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1189,7 +1189,7 @@ namespace OfficeIMO.Tests {
                 });
 
                 WordParagraph hiddenByStyle = document.AddParagraph("HiddenByStyle");
-                hiddenByStyle.SetStyleId(hiddenStyleId);
+                hiddenByStyle.StyleId(hiddenStyleId);
 
                 document.AddParagraph("VisibleAfterHiddenText");
                 document.Save();
@@ -1235,7 +1235,7 @@ namespace OfficeIMO.Tests {
                 direct.AddText(" afterCaps");
 
                 WordParagraph styled = document.AddParagraph("capsStyleRun");
-                styled.SetStyleId(capsStyleId);
+                styled.StyleId(capsStyleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1314,7 +1314,7 @@ namespace OfficeIMO.Tests {
             });
 
             WordParagraph paragraph = document.AddParagraph("Native document default font");
-            paragraph.SetStyleId(styleId);
+            paragraph.StyleId(styleId);
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeCellParagraphRuns", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph), typeof(WordPdfConverterExtensions).GetNestedType("NativeNoteNumbering", BindingFlags.NonPublic)! }, modifiers: null)!;
             var runs = Assert.IsAssignableFrom<IReadOnlyList<PdfTextRun>>(method.Invoke(null, new object?[] { paragraph, null }));
@@ -1367,7 +1367,7 @@ namespace OfficeIMO.Tests {
                 };
             });
             document.AddParagraph("AB");
-            document.AddParagraph("CD").SetFontFamily("Arial");
+            document.AddParagraph("CD").FontFamily("Arial");
 
             var configured = new PdfCreateOptions();
             configured
@@ -1457,7 +1457,7 @@ namespace OfficeIMO.Tests {
             const string sourceFallback = "Calibri";
             const string substitutedFamily = "OfficeIMO Portable Calibri";
             using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeOrderedFamilyFallbacks.docx"));
-            document.AddParagraph("AB").SetFontFamily(primaryFamily + ", " + sourceFallback);
+            document.AddParagraph("AB").FontFamily(primaryFamily + ", " + sourceFallback);
 
             var configured = new PdfCreateOptions();
             configured
@@ -1793,7 +1793,7 @@ namespace OfficeIMO.Tests {
             }));
 
             WordParagraph styledParagraph = document.AddParagraph("Native style at least line spacing");
-            styledParagraph.SetStyleId(styleId);
+            styledParagraph.StyleId(styleId);
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle directStyle = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { directParagraph }));
@@ -1861,9 +1861,9 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph paragraph = document.AddParagraph();
-                paragraph.AddText("CharExactFirst").SetCharacterStyleId(styleId);
+                paragraph.AddText("CharExactFirst").CharacterStyleId(styleId);
                 paragraph.AddBreak();
-                paragraph.AddText("CharExactSecond").SetCharacterStyleId(styleId);
+                paragraph.AddText("CharExactSecond").CharacterStyleId(styleId);
                 paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18));
 
@@ -1901,7 +1901,7 @@ namespace OfficeIMO.Tests {
 
             WordParagraph paragraph = document.AddParagraph("Native style exact line spacing");
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.SetStyleId(styleId);
+            paragraph.StyleId(styleId);
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle style = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { paragraph }));
@@ -1933,7 +1933,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph before = document.AddParagraph("LineUnitBefore");
                 before.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 WordParagraph styled = document.AddParagraph("LineUnitStyled");
-                styled.SetStyleId(styleId);
+                styled.StyleId(styleId);
                 WordParagraph after = document.AddParagraph("LineUnitAfter");
                 after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
@@ -2005,7 +2005,7 @@ namespace OfficeIMO.Tests {
 
             WordParagraph paragraph = document.AddParagraph("Native derived style auto line spacing");
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.SetStyleId(derivedStyleId);
+            paragraph.StyleId(derivedStyleId);
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle style = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { paragraph }));
@@ -2219,9 +2219,9 @@ namespace OfficeIMO.Tests {
                     }));
 
                 WordParagraph first = document.AddParagraph(firstMarker);
-                first.SetStyleId(contextualStyleId);
+                first.StyleId(contextualStyleId);
                 WordParagraph second = document.AddParagraph(secondMarker);
-                second.SetStyleId(sameStyle ? contextualStyleId : otherStyleId);
+                second.StyleId(sameStyle ? contextualStyleId : otherStyleId);
                 second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
                 document.Save();

@@ -58,7 +58,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Sets document protection using an OfficeIMO-owned value.</summary>
-        public WordSettings SetProtectionType(WordDocumentProtectionType protectionType) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordSettings SetProtectionType(WordDocumentProtectionType protectionType) {
             ProtectionType = protectionType;
             return this;
         }
@@ -136,7 +137,8 @@ namespace OfficeIMO.Word {
         /// <summary>Sets the document's background color.</summary>
         /// <param name="backgroundColor">Color value.</param>
         /// <returns>The current <see cref="WordSettings"/> instance.</returns>
-        public WordSettings SetBackgroundColor(OfficeColor backgroundColor) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordSettings SetBackgroundColor(OfficeColor backgroundColor) {
             BackgroundColor = backgroundColor;
             return this;
         }

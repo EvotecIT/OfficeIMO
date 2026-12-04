@@ -19,8 +19,8 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 new[] { "09:48", "Service verified", "Delivery checks", "Normal operation resumes" }
             };
             var table = document.AddTable(rows.Length, 4, WordTableStyle.TableGrid);
-            table.SetWidthPercentage(100);
-            table.SetColumnWidthsPercentage(25, 20, 30, 25);
+            table.WidthPercentage(100);
+            table.ColumnWidthsPercentage(25, 20, 30, 25);
             for (int row = 0; row < rows.Length; row++) {
                 for (int column = 0; column < 4; column++) {
                     var cell = table.Rows[row].Cells[column];

@@ -6,6 +6,7 @@ using Color = OfficeIMO.OfficeColor;
 
 namespace OfficeIMO.Word {
     /// <summary>Represents a simple line shape inside a paragraph.</summary>
+    [PowerForge.Fluent.Fluent]
     public class WordLine : WordElement {
         private readonly WordParagraph _paragraph;
         private readonly OfficeXmlNode _line;

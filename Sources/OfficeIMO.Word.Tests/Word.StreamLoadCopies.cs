@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
             byte[] largePart = PackageEntries.ReadBytes(original, StreamLoadLargePart);
             using var source = new MemoryStream(original, writable: false);
             using WordDocument document = WordDocument.Load(source);
-            Assert.Single(document.Paragraphs).SetText("After");
+            Assert.Single(document.Paragraphs).Text("After");
 
             using var saved = new MemoryStream();
             document.Save(saved);

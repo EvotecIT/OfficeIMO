@@ -40,7 +40,7 @@ namespace OfficeIMO.Examples.Word {
 
                 wordTable.Rows[8].Cells[1].Paragraphs[0].Text = "This should be in row 8th";
                 wordTable.Rows[1].Cells[2].Paragraphs[2].Text = "Change me";
-                wordTable.Rows[1].Cells[2].Paragraphs[2].SetColor(OfficeIMO.OfficeColor.Green);
+                wordTable.Rows[1].Cells[2].Paragraphs[2].Color(OfficeIMO.OfficeColor.Green);
                 // lets overwrite style
                 wordTable.Style = WordTableStyle.GridTable6ColorfulAccent1;
 

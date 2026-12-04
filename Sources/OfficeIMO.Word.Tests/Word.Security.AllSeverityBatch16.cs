@@ -146,8 +146,8 @@ public sealed class WordAllSeverityBatch16SecurityTests {
     public void PdfRenderDoesNotReuseRowsRemovedAfterEarlierRender() {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 1);
-        table.Rows[0].Cells[0].Paragraphs[0].SetText("visible");
-        table.Rows[1].Cells[0].Paragraphs[0].SetText("removed-secret");
+        table.Rows[0].Cells[0].Paragraphs[0].Text("visible");
+        table.Rows[1].Cells[0].Paragraphs[0].Text("removed-secret");
         _ = document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true });
 
         table.Rows[1].Remove();

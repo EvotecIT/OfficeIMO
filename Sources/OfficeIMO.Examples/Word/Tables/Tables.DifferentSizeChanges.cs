@@ -65,14 +65,14 @@ internal static partial class Tables {
             // --- Using SetFixedWidth Method ---
             document.AddParagraph("Table 7: Set Fixed Width 50% (Method)").Style = WordParagraphStyles.Heading1;
             WordTable wordTable6 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
-            wordTable6.SetFixedWidth(50);
+            wordTable6.FixedWidth(50);
             wordTable6.Rows[0].Cells[0].Paragraphs[0].Text = "Fixed 50%";
             Console.WriteLine($"Table 7 - SetFixedWidth(50): {wordTable6.LayoutMode}");
             document.AddParagraph();
 
             document.AddParagraph("Table 8: Set Fixed Width 75% (Method)").Style = WordParagraphStyles.Heading1;
             WordTable wordTable7 = document.AddTable(3, 4, WordTableStyle.PlainTable1);
-            wordTable7.SetFixedWidth(75);
+            wordTable7.FixedWidth(75);
             wordTable7.Rows[0].Cells[0].Paragraphs[0].Text = "Fixed 75%";
             Console.WriteLine($"Table 8 - SetFixedWidth(75): {wordTable7.LayoutMode}");
             document.AddParagraph();
@@ -149,13 +149,13 @@ internal static partial class Tables {
             wordTable14.Rows[0].Cells[0].Paragraphs[0].Text = "Fixed Content";
             Console.WriteLine($"Table 15 - Initial: {wordTable14.LayoutMode}");
             // Set Fixed Width via method
-            wordTable14.SetFixedWidth(50);
+            wordTable14.FixedWidth(50);
             Console.WriteLine($"Table 15 - After SetFixedWidth(50): {wordTable14.LayoutMode}");
             // Set via new property (defaults to 100%)
             wordTable14.LayoutMode = WordTableLayoutMode.Fixed;
             Console.WriteLine($"Table 15 - After LayoutMode=FixedWidth: {wordTable14.LayoutMode}");
             // Set back to 50%
-            wordTable14.SetFixedWidth(50);
+            wordTable14.FixedWidth(50);
             Console.WriteLine($"Table 15 - After SetFixedWidth(50) again: {wordTable14.LayoutMode}");
             document.AddParagraph();
 
@@ -190,7 +190,7 @@ internal static partial class Tables {
 
             document.AddParagraph("Table 18: Column Percentages Helper").Style = WordParagraphStyles.Heading1;
             WordTable wordTable17 = document.AddTable(2, 3, WordTableStyle.PlainTable1);
-            wordTable17.SetColumnWidthsPercentage(10, 30, 60);
+            wordTable17.ColumnWidthsPercentage(10, 30, 60);
             wordTable17.Rows[0].Cells[0].Paragraphs[0].Text = "10%";
             wordTable17.Rows[0].Cells[1].Paragraphs[0].Text = "30%";
             wordTable17.Rows[0].Cells[2].Paragraphs[0].Text = "60%";

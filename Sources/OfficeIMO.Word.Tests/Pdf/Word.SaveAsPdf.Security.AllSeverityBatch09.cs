@@ -28,8 +28,8 @@ public partial class Word {
                     "application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml", "/word/numbering", new Numbering().OuterXml);
             }
 
-            document.AddParagraph("Duplicate paragraph style survives").SetStyleId("DuplicateParagraphStyle");
-            document.AddParagraph().AddText("Duplicate character style survives").SetCharacterStyleId("DuplicateCharacterStyle");
+            document.AddParagraph("Duplicate paragraph style survives").StyleId("DuplicateParagraphStyle");
+            document.AddParagraph().AddText("Duplicate character style survives").CharacterStyleId("DuplicateCharacterStyle");
             WordTable table = document.AddTable(1, 1);
             table.Edit(tableXml => tableXml.TableProperties!.TableStyle = new TableStyle { Val = "DuplicateTableStyle" });
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Duplicate table style survives";
@@ -132,7 +132,7 @@ public partial class Word {
             }
 
             WordPartXml.EditStyles(document, styles => styles.Append(style));
-            document.AddParagraph("Bounded style " + index.ToString(System.Globalization.CultureInfo.InvariantCulture)).SetStyleId(styleId);
+            document.AddParagraph("Bounded style " + index.ToString(System.Globalization.CultureInfo.InvariantCulture)).StyleId(styleId);
             parentStyleId = styleId;
         }
 

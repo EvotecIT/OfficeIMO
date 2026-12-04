@@ -63,9 +63,9 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeContent.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddParagraph("Native heading").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Native heading").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("First native paragraph");
-                document.AddParagraph("Second native paragraph").SetBold().SetItalic();
+                document.AddParagraph("Second native paragraph").Bold().Italic();
                 WordTable table = document.AddTable(2, 2);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "N-A1";
                 table.Rows[0].Cells[1].Paragraphs[0].Text = "N-B1";

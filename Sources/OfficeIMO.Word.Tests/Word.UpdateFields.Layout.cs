@@ -271,7 +271,7 @@ namespace OfficeIMO.Tests {
         public void Test_UpdateFieldsClearsTableOfContentsUpdateOnOpenAfterSetLevels() {
             using WordDocument document = WordDocument.Create();
             WordTableOfContent toc = document.AddTableOfContent();
-            toc.SetLevels(1, 2);
+            toc.Levels(1, 2);
             document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
 
             document.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true });

@@ -43,7 +43,7 @@ public partial class Word {
             definition.OutlineLevel = 2;
             foreach (OnOffType property in CreateAdditionalParagraphFlags(true)) definition.Node.WChild("pPr").InsertOrdered(WordNodeXml.Node(property), WPPrView.Order);
             document.AddParagraph("Before styled override");
-            WordParagraph paragraph = document.AddParagraph("Styled direct off").SetStyle(definition);
+            WordParagraph paragraph = document.AddParagraph("Styled direct off").Style(definition);
             SetParagraphOverrides(paragraph, false);
             paragraph.OutlineLevel = 9;
             paragraph.Edit(paragraphXml => {
@@ -104,7 +104,7 @@ public partial class Word {
                 }
                 foreach (OnOffType property in CreateAdditionalParagraphFlags(false)) style.StyleParagraphProperties.AddChild(property, true);
             });
-            document.AddParagraph("Paragraph using off controls").SetStyleId(styleId);
+            document.AddParagraph("Paragraph using off controls").StyleId(styleId);
             document.Save(path);
         }
         using WordDocument reopened = WordDocument.Load(path);
@@ -130,7 +130,7 @@ public partial class Word {
             definition.FontFamily = "Arial";
             definition.LineSpacingAfter = global::OfficeIMO.OfficeLength.Emus(200L * 635);
             Assert.Empty(new OpenXmlValidator().Validate(ReadNativeStyle(definition)));
-            document.AddParagraph("Uses controlled style").SetStyle(definition);
+            document.AddParagraph("Uses controlled style").Style(definition);
             document.Save();
         }
 
@@ -172,7 +172,7 @@ public partial class Word {
             WordStyle definition = document.Styles[styleId];
             definition.PageBreakBefore = definition.KeepWithNext = definition.KeepLinesTogether = definition.AvoidWidowAndOrphan = null;
             definition.ContextualSpacing = definition.SuppressLineNumbers = definition.SuppressAutoHyphens = definition.MirrorIndents = null;
-            document.AddParagraph("Heading with inherited controls").SetStyleId(styleId);
+            document.AddParagraph("Heading with inherited controls").StyleId(styleId);
             document.Save(path);
         }
         using WordDocument reopened = WordDocument.Load(path);

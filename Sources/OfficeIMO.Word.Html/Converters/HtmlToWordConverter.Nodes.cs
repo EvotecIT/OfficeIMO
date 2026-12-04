@@ -274,7 +274,7 @@ namespace OfficeIMO.Word.Html {
                             if (ApplyClassStyle(element, paragraph, options)) {
                                 HtmlSemanticMetadata.MarkDefinitionListItem(paragraph, description: false);
                             } else {
-                                paragraph.SetStyleId(HtmlSemanticStyleIds.DefinitionTerm);
+                                paragraph.StyleId(HtmlSemanticStyleIds.DefinitionTerm);
                             }
                             ApplyBidiIfPresent(element, paragraph);
                             AddBookmarkIfPresent(element, paragraph);
@@ -298,7 +298,7 @@ namespace OfficeIMO.Word.Html {
                             if (classStyled) {
                                 HtmlSemanticMetadata.MarkDefinitionListItem(paragraph, description: true);
                             } else {
-                                paragraph.SetStyleId(HtmlSemanticStyleIds.DefinitionDescription);
+                                paragraph.StyleId(HtmlSemanticStyleIds.DefinitionDescription);
                             }
                             ApplyBidiIfPresent(element, paragraph);
                             AddBookmarkIfPresent(element, paragraph);
@@ -336,7 +336,7 @@ namespace OfficeIMO.Word.Html {
                             foreach (var para in generatedBlockquoteParagraphs) {
                                 bool styled = options.PreferDocumentStyles && HasOwnStyle(para);
                                 if (!styled && quoteStyleId != null) {
-                                    para.SetStyleId(quoteStyleId);
+                                    para.StyleId(quoteStyleId);
                                     styled = true;
                                 }
                                 // A quote style owns the indent. Any other style the paragraph keeps, from a class
@@ -355,7 +355,7 @@ namespace OfficeIMO.Word.Html {
                                     applyVerticalBoxSpacing: false);
                                 // The class style outranks a style the CSS heuristics infer.
                                 if (classStyleId != null && !string.Equals(para.StyleId, classStyleId, StringComparison.Ordinal)) {
-                                    para.SetStyleId(classStyleId);
+                                    para.StyleId(classStyleId);
                                 }
                                 ApplyBidiIfPresent(element, para);
                                 if (para == firstPara) {
@@ -373,7 +373,7 @@ namespace OfficeIMO.Word.Html {
                             if (!string.IsNullOrEmpty(cite)) {
                                 HtmlSemanticMetadata.SetBlockquoteCite(firstPara!, cite);
                                 var noteRef = AddNoteReference(firstPara!, cite ?? string.Empty, options);
-                                noteRef.SetCharacterStyleId(HtmlSemanticStyleIds.BlockquoteCite);
+                                noteRef.CharacterStyleId(HtmlSemanticStyleIds.BlockquoteCite);
                                 TryLinkNoteReference(noteRef, cite ?? string.Empty, options);
                             }
                             break;
@@ -509,7 +509,7 @@ namespace OfficeIMO.Word.Html {
                             if (string.Equals(element.TagName, "del", StringComparison.OrdinalIgnoreCase)) {
                                 var runs = currentParagraph.GetRuns().ToList();
                                 for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
-                                    runs[i].SetCharacterStyleId(HtmlSemanticStyleIds.DeletedText);
+                                    runs[i].CharacterStyleId(HtmlSemanticStyleIds.DeletedText);
                                 }
                             }
                             break;
@@ -526,7 +526,7 @@ namespace OfficeIMO.Word.Html {
                             }
                             var runs = currentParagraph.GetRuns().ToList();
                             for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
-                                runs[i].SetCharacterStyleId(HtmlSemanticStyleIds.InsertedText);
+                                runs[i].CharacterStyleId(HtmlSemanticStyleIds.InsertedText);
                             }
                             break;
                         }
@@ -542,7 +542,7 @@ namespace OfficeIMO.Word.Html {
                             }
                             var runs = currentParagraph.GetRuns().ToList();
                             for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
-                                runs[i].SetCharacterStyleId(HtmlSemanticStyleIds.MarkedText);
+                                runs[i].CharacterStyleId(HtmlSemanticStyleIds.MarkedText);
                             }
                             break;
                         }
@@ -552,13 +552,13 @@ namespace OfficeIMO.Word.Html {
                             ApplySpanStyles(element, ref fmt);
                             var open = currentParagraph.AddFormattedText(options.QuotePrefix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt));
                             ApplyFormatting(open, fmt, options);
-                            open.SetCharacterStyleId("HtmlQuote");
+                            open.CharacterStyleId("HtmlQuote");
                             foreach (var child in element.ChildNodes) {
                                 ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
                             }
                             var close = currentParagraph.AddFormattedText(options.QuoteSuffix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt));
                             ApplyFormatting(close, fmt, options);
-                            close.SetCharacterStyleId("HtmlQuote");
+                            close.CharacterStyleId("HtmlQuote");
                             break;
                         }
                     case "cite": {
@@ -572,7 +572,7 @@ namespace OfficeIMO.Word.Html {
                             }
                             var runs = currentParagraph.GetRuns().ToList();
                             for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
-                                runs[i].SetCharacterStyleId("HtmlCite");
+                                runs[i].CharacterStyleId("HtmlCite");
                             }
                             break;
                         }
@@ -587,7 +587,7 @@ namespace OfficeIMO.Word.Html {
                             }
                             var runs = currentParagraph.GetRuns().ToList();
                             for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
-                                runs[i].SetCharacterStyleId("HtmlDfn");
+                                runs[i].CharacterStyleId("HtmlDfn");
                             }
                             break;
                         }
@@ -602,7 +602,7 @@ namespace OfficeIMO.Word.Html {
                             }
                             var runs = currentParagraph.GetRuns().ToList();
                             for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
-                                runs[i].SetCharacterStyleId("HtmlTime");
+                                runs[i].CharacterStyleId("HtmlTime");
                                 HtmlSemanticMetadata.SetTimeDateTime(runs[i], dateTime);
                             }
                             break;
@@ -728,7 +728,7 @@ namespace OfficeIMO.Word.Html {
                             if (!string.IsNullOrEmpty(title)) {
                                 currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
                                 var fnRun = AddNoteReference(currentParagraph, title ?? string.Empty, options);
-                                fnRun.SetCharacterStyleId("HtmlAbbr");
+                                fnRun.CharacterStyleId("HtmlAbbr");
                                 TryLinkNoteReference(fnRun, title ?? string.Empty, options);
                             }
                             break;
@@ -804,7 +804,7 @@ namespace OfficeIMO.Word.Html {
                                 }
 
                                 if (GetRunFontFamilyOption(options) is { } anchorFont) {
-                                    linkParaAnchor.SetFontFamily(anchorFont);
+                                    linkParaAnchor.FontFamily(anchorFont);
                                 }
                                 var linkAnchor = linkParaAnchor.Hyperlink;
                                 if (linkAnchor != null) {
@@ -852,7 +852,7 @@ namespace OfficeIMO.Word.Html {
                                 }
 
                                 if (GetRunFontFamilyOption(options) is { } linkFont) {
-                                    linkPara.SetFontFamily(linkFont);
+                                    linkPara.FontFamily(linkFont);
                                 }
                                 var link = linkPara.Hyperlink;
                                 if (link != null) {

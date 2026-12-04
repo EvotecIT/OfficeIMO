@@ -28,11 +28,11 @@ namespace OfficeIMO.Word.Markdown {
             string monoFont = WordFontResolver.Resolve("monospace") ?? "Consolas";
             string styleId = CodeStylePrefix + SanitizeCodeLanguage(language);
             EnsureCodeParagraphStyle(paragraph._document, styleId, language, monoFont);
-            paragraph.SetStyleId(styleId);
+            paragraph.StyleId(styleId);
             WordParagraph run = AddContextText(paragraph, string.Empty, options);
             run.Text = code;
             foreach (WordParagraph codeRun in paragraph.GetRuns()) {
-                codeRun.SetFontFamily(monoFont);
+                codeRun.FontFamily(monoFont);
             }
         }
 
@@ -134,7 +134,7 @@ namespace OfficeIMO.Word.Markdown {
             string? styleId = quoteLevels > 0 && options.ResolvedQuoteStyleId != null
                 ? options.ResolvedQuoteStyleId
                 : options.ResolvedDefaultParagraphStyleId;
-            if (styleId != null) paragraph.SetStyleId(styleId);
+            if (styleId != null) paragraph.StyleId(styleId);
         }
 
         private static Omd.MarkdownVisualTheme? ResolveTheme(MarkdownWordExportOptions options) {
@@ -156,7 +156,7 @@ namespace OfficeIMO.Word.Markdown {
                     continue;
                 }
 
-                run.SetColor(palette.Heading);
+                run.Color(palette.Heading);
             }
         }
 
@@ -179,7 +179,7 @@ namespace OfficeIMO.Word.Markdown {
             paragraph.LineSpacingBefore ??= OfficeLength.Points(6);
             paragraph.LineSpacingAfter ??= OfficeLength.Points(6);
             foreach (var run in paragraph.GetRuns()) {
-                run.SetColor(palette.Text);
+                run.Color(palette.Text);
             }
         }
 
@@ -192,7 +192,7 @@ namespace OfficeIMO.Word.Markdown {
 
             string textHex = theme.PaletteSnapshot.Text.ToRgbHex();
             foreach (var run in paragraph.GetRuns()) {
-                run.SetColor(OfficeIMO.OfficeColor.Parse(textHex));
+                run.Color(OfficeIMO.OfficeColor.Parse(textHex));
             }
         }
 
@@ -211,8 +211,8 @@ namespace OfficeIMO.Word.Markdown {
             paragraph.Borders.LeftColorValue = palette.Accent.ToRgbHex();
             paragraph.Borders.LeftSize = OfficeLength.Points(1);
             foreach (var run in paragraph.GetRuns()) {
-                if (theme.SourceTheme == null || !run.IsHyperLink) run.SetColor(palette.Accent);
-                run.SetBold();
+                if (theme.SourceTheme == null || !run.IsHyperLink) run.Color(palette.Accent);
+                run.Bold();
             }
         }
 
@@ -224,7 +224,7 @@ namespace OfficeIMO.Word.Markdown {
 
             if (theme.EffectiveSourceTheme is { } source) {
                 // Native creation owns the complete table style, including border mode, header rule and number alignment.
-                table.SetStyleId(WordThemeDefaults.TableStyleId);
+                table.StyleId(WordThemeDefaults.TableStyleId);
                 // Markdown's independent horizontal padding is more specific than the native edge-padding token.
                 if (theme.TableSnapshot.CellPaddingX != OfficeLength.Points(source.TableStyle.CellPadding.ToPoints() * 1.4D)) {
                     foreach (var cell in table.Rows.SelectMany(row => row.Cells)) {
@@ -307,8 +307,8 @@ namespace OfficeIMO.Word.Markdown {
         private static void ApplyHeaderCellTextStyle(WordTableCell cell, OfficeColor color) {
             foreach (var paragraph in cell.Paragraphs) {
                 foreach (var run in paragraph.GetRuns()) {
-                    if (color.A > 0) run.SetColor(color);
-                    run.SetBold();
+                    if (color.A > 0) run.Color(color);
+                    run.Bold();
                 }
             }
         }

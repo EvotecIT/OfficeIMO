@@ -50,7 +50,7 @@ public sealed class HtmlAllSeverityBatch16SecurityTests {
                 new Style { Type = StyleValues.Paragraph, StyleId = "collision" },
                 new Style { Type = StyleValues.Paragraph });
         });
-        document.AddParagraph("styled").SetStyleId("Collision");
+        document.AddParagraph("styled").StyleId("Collision");
 
         Exception? exception = Record.Exception(() =>
             document.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true }));

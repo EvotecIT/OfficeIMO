@@ -36,7 +36,7 @@ public partial class Word {
         WordTable table = document.AddTable(2, 1);
         table.ConditionalFormattingFirstRow = false;
         table.RepeatHeaderRowAtTheTopOfEachPage = false;
-        table.StyleDetails!.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(0.5), OfficeIMO.OfficeColor.Black);
+        table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(0.5), OfficeIMO.OfficeColor.Black);
         for (int row = 0; row < 2; row++) {
             WordTableCell cell = table.Rows[row].Cells[0];
             cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
@@ -64,7 +64,7 @@ public partial class Word {
         WordTable table = document.AddTable(1, 1);
         table.ConditionalFormattingFirstRow = false;
         table.RepeatHeaderRowAtTheTopOfEachPage = false;
-        table.StyleDetails!.SetBordersForAllSides(border, global::OfficeIMO.OfficeLength.Points((size) / 8D), OfficeIMO.OfficeColor.Black);
+        table.StyleDetails!.BordersForAllSides(border, global::OfficeIMO.OfficeLength.Points((size) / 8D), OfficeIMO.OfficeColor.Black);
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph first = cell.Paragraphs[0];

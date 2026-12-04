@@ -99,7 +99,7 @@ namespace OfficeIMO.Examples.Word {
 
                 // Set borders with different units
                 var styleDetails4 = Guard.NotNull(wordTable4.StyleDetails, "Table style details should be available.");
-                styleDetails4.SetBordersOutsideInside(
+                styleDetails4.BordersOutsideInside(
                     WordBorderStyle.Double, global::OfficeIMO.OfficeLength.Points(3), Color.Red,  // Outside borders
                     WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(1.5), Color.Blue  // Inside borders
                 );

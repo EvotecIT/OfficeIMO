@@ -550,7 +550,7 @@ namespace OfficeIMO.Pdf.Word {
             WordParagraph paragraph = linkedText == null
                 ? AddStyledParagraph(document, heading.Lines, options, typographyScale)
                 : AddLinkedParagraph(document, linkedText, heading.FontSize, options, navigation, typographyScale);
-            paragraph.SetStyle(MapHeadingStyle(heading.Level));
+            paragraph.Style(MapHeadingStyle(heading.Level));
             paragraph.KeepWithNext = true;
             if (heading.FontSize > 0) {
                 paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(heading.FontSize, typographyScale));
@@ -611,8 +611,8 @@ namespace OfficeIMO.Pdf.Word {
                     ? paragraph.AddHyperLink(segment.Text, target.Uri!, addStyle: true, tooltip: "Imported PDF link from page " + page).Paragraph
                     : paragraph.AddHyperLink(segment.Text, target.Anchor!, addStyle: true, tooltip: "Imported PDF internal link from page " + page).Paragraph;
                 if (fontSize > 0D) hyperlink.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
-                if (segment.IsBold) hyperlink.SetBold();
-                if (segment.IsItalic) hyperlink.SetItalic();
+                if (segment.IsBold) hyperlink.Bold();
+                if (segment.IsItalic) hyperlink.Italic();
                 if ((reported ??= new HashSet<PdfCore.PdfLogicalLinkAnnotation>()).Add(link)) {
                     ReportReconstructedLink(link, target, segment.Text, options);
                 }
@@ -666,9 +666,9 @@ namespace OfficeIMO.Pdf.Word {
             WordParagraph value = paragraph.AddText(match.Groups["value"].Value);
             foreach (WordParagraph run in new[] { label, value }) {
                 if (fontSize > 0D) run.FontSize = OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
-                if (firstRun?.IsBold == true) run.SetBold();
+                if (firstRun?.IsBold == true) run.Bold();
                 string? family = PdfCore.PdfFontFamilyNames.ToFamilyName(firstRun?.BaseFont);
-                if (!string.IsNullOrWhiteSpace(family)) run.SetFontFamily(family!);
+                if (!string.IsNullOrWhiteSpace(family)) run.FontFamily(family!);
             }
             ApplySourceParagraphSpacing(paragraph, options);
             return true;
@@ -712,8 +712,8 @@ namespace OfficeIMO.Pdf.Word {
             for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
                 PdfCore.PdfLogicalTextRun source = runs[runIndex];
                 WordParagraph run = paragraph.AddText(source.Text);
-                if (source.IsBold) run.SetBold();
-                if (source.IsItalic) run.SetItalic();
+                if (source.IsBold) run.Bold();
+                if (source.IsItalic) run.Italic();
                 double fontSize = source.FontSize > 0D ? source.FontSize : fallbackFontSize;
                 if (fontSize > 0D) {
                     run.FontSize = global::OfficeIMO.OfficeLength.Points(ScaleEditableFontSize(fontSize, typographyScale));
@@ -721,11 +721,11 @@ namespace OfficeIMO.Pdf.Word {
                 // Light text was drawn on a coloured panel that a reflowed paragraph does not keep; on the white
                 // page it would be invisible, so it keeps the document text colour.
                 if (source.Color.HasValue && source.Color.Value.A > 0 && !IsNearWhite(source.Color.Value)) {
-                    run.SetColor(source.Color.Value);
+                    run.Color(source.Color.Value);
                 }
                 string? fontFamily = PdfCore.PdfFontFamilyNames.ToFamilyName(source.BaseFont);
                 if (!string.IsNullOrWhiteSpace(fontFamily)) {
-                    run.SetFontFamily(fontFamily!);
+                    run.FontFamily(fontFamily!);
                 }
             }
         }
@@ -907,7 +907,7 @@ namespace OfficeIMO.Pdf.Word {
         private static void ApplyLightRules(WordTable table) {
             WordTableStyleDetails? details = table.StyleDetails;
             if (details == null) return;
-            details.SetBordersForAllSides(WordBorderStyle.Single, OfficeLength.Points(0.5D), LightRuleColor);
+            details.BordersForAllSides(WordBorderStyle.Single, OfficeLength.Points(0.5D), LightRuleColor);
             details.MarginDefaultTop = OfficeLength.Points(29D / 20D);
             details.MarginDefaultBottom = OfficeLength.Points(29D / 20D);
             details.MarginDefaultLeft = OfficeLength.Points(86D / 20D);
@@ -955,7 +955,7 @@ namespace OfficeIMO.Pdf.Word {
                 int[] columnWeights = BuildColumnWeights(sourceTable.Columns);
                 if (columnWeights.Length == data.Columns.Count) {
                     columnWeights = ApplyMinimumColumnWeights(columnWeights, data);
-                    table.SetColumnWidthsPercentage(columnWeights);
+                    table.ColumnWidthsPercentage(columnWeights);
                 } else {
                     table.Width = WordTableWidth.Percent(100);
                     table.DistributeColumnsEvenly();
@@ -1093,13 +1093,13 @@ namespace OfficeIMO.Pdf.Word {
                 cell.ShadingFillValue = style.FillColor.Value.ToRgbHex();
             }
             if (paragraph.Text.Length == 0) return;
-            if (style.IsBold) paragraph.SetBold();
-            if (style.IsItalic) paragraph.SetItalic();
+            if (style.IsBold) paragraph.Bold();
+            if (style.IsItalic) paragraph.Italic();
             if (style.TextColor.HasValue && style.TextColor.Value.A > 0 && !IsBlack(style.TextColor.Value)) {
-                paragraph.SetColor(style.TextColor.Value);
+                paragraph.Color(style.TextColor.Value);
             }
             string? fontFamily = PdfCore.PdfFontFamilyNames.ToFamilyName(style.FontName);
-            if (!string.IsNullOrWhiteSpace(fontFamily)) paragraph.SetFontFamily(fontFamily!);
+            if (!string.IsNullOrWhiteSpace(fontFamily)) paragraph.FontFamily(fontFamily!);
         }
 
         private static bool IsBlack(OfficeIMO.OfficeColor color) => color.R == 0 && color.G == 0 && color.B == 0;

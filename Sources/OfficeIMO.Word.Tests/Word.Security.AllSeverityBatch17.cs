@@ -177,7 +177,7 @@ public partial class Word {
         WordTable table = document.AddTable(1, 1);
         table.Rows[0].Cells[0].Remove();
 
-        Exception? exception = Record.Exception(() => table.SetFixedWidth(50));
+        Exception? exception = Record.Exception(() => table.FixedWidth(50));
 
         Assert.Null(exception);
     }

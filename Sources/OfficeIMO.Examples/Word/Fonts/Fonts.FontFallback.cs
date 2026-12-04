@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "DocumentFontFallback.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 string resolved = WordFontResolver.Resolve("MissingFont")!;
-                document.AddParagraph($"Paragraph using {resolved} font").SetFontFamily(resolved);
+                document.AddParagraph($"Paragraph using {resolved} font").FontFamily(resolved);
                 document.Save();
             }
         }

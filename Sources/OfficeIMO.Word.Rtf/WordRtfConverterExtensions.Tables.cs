@@ -196,7 +196,7 @@ public static partial class WordRtfConverterExtensions {
 
     private static void ApplyTable(RtfTable source, WordTable destination, RtfDocument rtfDocument, RtfWordNumberingPlan numbering) {
         destination.Style = WordTableStyle.TableNormal;
-        destination.StyleDetails!.SetCustomBorders(topStyle: WordBorderStyle.Nil, bottomStyle: WordBorderStyle.Nil,
+        destination.StyleDetails!.CustomBorders(topStyle: WordBorderStyle.Nil, bottomStyle: WordBorderStyle.Nil,
             leftStyle: WordBorderStyle.Nil, rightStyle: WordBorderStyle.Nil,
             insideHStyle: WordBorderStyle.Nil, insideVStyle: WordBorderStyle.Nil);
         int? cellGap = GetUniformTableCellGap(source);

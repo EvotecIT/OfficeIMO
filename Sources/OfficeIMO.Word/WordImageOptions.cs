@@ -1,6 +1,7 @@
 namespace OfficeIMO.Word;
 
 /// <summary>Controls image placement and metadata when adding an image to a Word document.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordImageOptions {
     /// <summary>Gets or sets the source name used for an image stream.</summary>
     public string FileName { get; set; } = "image.png";

@@ -2,6 +2,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
+[PowerForge.Fluent.Fluent]
 public partial class WordSettings {
     /// <summary>Gets or sets whether the document gutter is placed at the top of each page.</summary>
     public bool GutterAtTop {

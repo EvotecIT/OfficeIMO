@@ -16,7 +16,7 @@ public sealed class WordImageAuthoringTests {
         var image = paragraph.AddImage(source, "sample.gif", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
         paragraph.AddText("After");
         image.Hyperlink = new Uri("https://example.com/image");
-        image.SetMaximumWidth(OfficeLength.Pixels(16));
+        image.MaximumWidth(OfficeLength.Pixels(16));
 
         using var stream = new MemoryStream(document.ToBytes());
         using var package = WordprocessingDocument.Open(stream, false);

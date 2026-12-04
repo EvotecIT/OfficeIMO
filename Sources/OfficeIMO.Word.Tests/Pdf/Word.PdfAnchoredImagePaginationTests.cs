@@ -42,7 +42,7 @@ public sealed class PdfAnchoredImagePaginationTests {
                 anchor.Borders.BottomSize = OfficeLength.Points(2);
             }
             if (decoration == "panel") anchor.ShadingFillColor = OfficeColor.Parse("E6F2FF");
-            if (decoration == "heading") anchor.SetStyle(WordParagraphStyles.Heading1);
+            if (decoration == "heading") anchor.Style(WordParagraphStyles.Heading1);
             var pdf = PdfCore.PdfDocument.Load(word.ToPdf().ToBytes());
             var placement = Assert.Single(pdf.Images.Placements());
             Assert.Equal(10, placement.X, 3);
@@ -88,7 +88,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         anchor.Edit(p => p.ParagraphProperties ??= new ParagraphProperties());
         if (kind != "split") anchor.Edit(p => p.ParagraphProperties.KeepLines = new KeepLines());
         if (kind == "keepnext") anchor.Edit(p => p.ParagraphProperties.KeepNext = new KeepNext());
-        if (kind == "heading") anchor.SetStyle(WordParagraphStyles.Heading1);
+        if (kind == "heading") anchor.Style(WordParagraphStyles.Heading1);
         if (kind == "panel") anchor.ShadingFillColor = OfficeColor.Parse("E6F2FF");
         byte[] bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
             new OfficeIMO.Drawing.OfficeRasterImage(20, 20, OfficeIMO.OfficeColor.Black), OfficeIMO.Drawing.OfficeImageExportFormat.Png);

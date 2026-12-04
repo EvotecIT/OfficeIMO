@@ -23,7 +23,7 @@ namespace OfficeIMO.Examples.Word {
                 wordList2.AddItem("Text 2", 1);
                 wordList2.AddItem("Text 3", 2);
 
-                paragraph = document.AddParagraph("This is 3rd list - UpperLetterWithDot").SetColor(Color.DeepPink).SetUnderline(WordUnderlineStyle.Double);
+                paragraph = document.AddParagraph("This is 3rd list - UpperLetterWithDot").Color(Color.DeepPink).Underline(WordUnderlineStyle.Double);
                 paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
 
                 WordList wordList3 = document.AddList(WordListStyle.UpperLetterWithDot);
@@ -35,7 +35,7 @@ namespace OfficeIMO.Examples.Word {
                 wordList3.AddItem("Text 3.6", 1);
                 wordList3.AddItem("Text 3");
 
-                paragraph = document.AddParagraph("This is 4th list - UpperLetterWithBracket").SetColor(Color.Aqua).SetUnderline(WordUnderlineStyle.Double);
+                paragraph = document.AddParagraph("This is 4th list - UpperLetterWithBracket").Color(Color.Aqua).Underline(WordUnderlineStyle.Double);
                 paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
 
                 WordList wordList4 = document.AddList(WordListStyle.UpperLetterWithBracket);

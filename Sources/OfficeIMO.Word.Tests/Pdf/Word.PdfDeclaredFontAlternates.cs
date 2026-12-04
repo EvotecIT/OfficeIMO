@@ -377,7 +377,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
                 Type = character ? W.StyleValues.Character : W.StyleValues.Paragraph, StyleId = "DeclaredFont"
             }));
             if (character) paragraph.EditRun(run => (run.RunProperties ??= new W.RunProperties()).RunStyle = new W.RunStyle { Val = "DeclaredFont" });
-            else paragraph.SetStyleId("DeclaredFont");
+            else paragraph.StyleId("DeclaredFont");
         } else paragraph.EditRun(run => (run.RunProperties ??= new W.RunProperties()).RunFonts = Fonts(sourceFamily));
     }
 

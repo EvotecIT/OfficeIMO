@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Word.Converters {
             paragraph.AddText("strikethrough").Strikethrough = true;
             paragraph.AddText(", and inline ");
             var codeFont = WordFontResolver.Resolve("monospace") ?? "Consolas";
-            paragraph.AddText("code").SetFontFamily(codeFont);
+            paragraph.AddText("code").FontFamily(codeFont);
             paragraph.AddText(" plus a ");
             paragraph.AddHyperLink("link", new Uri("https://example.com"));
             paragraph.AddText(".");

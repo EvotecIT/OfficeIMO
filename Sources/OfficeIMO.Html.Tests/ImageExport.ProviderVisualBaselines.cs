@@ -45,12 +45,12 @@ public sealed class ImageExportProviderVisualBaselineTests {
         document.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(216D);
         document.PageSetup.Margins.Type = WordMargin.Narrow;
         document.AddParagraph("Quarterly delivery brief")
-            .SetFontSize(global::OfficeIMO.OfficeLength.Points(22))
-            .SetBold()
-            .SetFontFamily(PortableFontFamily)
-            .SetColor(OfficeColor.FromRgb(30, 64, 175));
+            .FontSize(global::OfficeIMO.OfficeLength.Points(22))
+            .Bold()
+            .FontFamily(PortableFontFamily)
+            .Color(OfficeColor.FromRgb(30, 64, 175));
         document.AddParagraph("Polished previews with predictable output.")
-            .SetFontFamily(PortableFontFamily);
+            .FontFamily(PortableFontFamily);
         using (var image = new MemoryStream(CreateVisualBadge())) {
             document.AddParagraph().AddImage(image, "delivery-status.png", OfficeIMO.OfficeLength.Pixels(120), OfficeIMO.OfficeLength.Pixels(40), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "Delivery status visualization" });
         }

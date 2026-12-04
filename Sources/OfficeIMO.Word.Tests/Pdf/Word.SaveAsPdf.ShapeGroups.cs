@@ -156,7 +156,7 @@ public sealed class PdfShapeGroupTests {
             anchor.VerticalPosition!.RelativeFrom = DW.VerticalRelativePositionValues.Paragraph;
         });
         paragraph.AddText("ANCHOR");
-        if (heading) paragraph.SetStyle(WordParagraphStyles.Heading1);
+        if (heading) paragraph.Style(WordParagraphStyles.Heading1);
         paragraph.Edit(p => {
             p.ParagraphProperties ??= new W.ParagraphProperties();
             p.ParagraphProperties.KeepLines = new W.KeepLines();

@@ -5,6 +5,7 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Represents a structured document tag (content control) in a Word document.</summary>
+    [PowerForge.Fluent.Fluent]
     public class WordStructuredDocumentTag : WordElement {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         internal WordDocument Document { get; }
@@ -115,7 +116,8 @@ namespace OfficeIMO.Word {
         /// Sets the content control text to bold and returns the instance for chaining.
         /// </summary>
         /// <param name="isBold">Whether the text should be bold.</param>
-        public WordStructuredDocumentTag SetBold(bool isBold = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetBold(bool isBold = true) {
             Bold = isBold;
             return this;
         }
@@ -124,7 +126,8 @@ namespace OfficeIMO.Word {
         /// Sets the content control text to italic and returns the instance for chaining.
         /// </summary>
         /// <param name="isItalic">Whether the text should be italic.</param>
-        public WordStructuredDocumentTag SetItalic(bool isItalic = true) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetItalic(bool isItalic = true) {
             Italic = isItalic;
             return this;
         }
@@ -133,7 +136,8 @@ namespace OfficeIMO.Word {
         /// Sets the underline style and returns the instance for chaining.
         /// </summary>
         /// <param name="underline">Underline style, or <c>null</c> to clear.</param>
-        public WordStructuredDocumentTag SetUnderline(WordUnderlineStyle? underline) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetUnderline(WordUnderlineStyle? underline) {
             Underline = underline;
             return this;
         }
@@ -142,7 +146,8 @@ namespace OfficeIMO.Word {
         /// Sets the font size in points and returns the instance for chaining.
         /// </summary>
         /// <param name="fontSize">Font size in points.</param>
-        public WordStructuredDocumentTag SetFontSize(global::OfficeIMO.OfficeLength fontSize) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetFontSize(global::OfficeIMO.OfficeLength fontSize) {
             FontSize = fontSize;
             return this;
         }
@@ -151,7 +156,8 @@ namespace OfficeIMO.Word {
         /// Sets the font family and returns the instance for chaining.
         /// </summary>
         /// <param name="fontFamily">Name of the font family.</param>
-        public WordStructuredDocumentTag SetFontFamily(string fontFamily) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetFontFamily(string fontFamily) {
             FontFamily = fontFamily;
             return this;
         }
@@ -160,7 +166,8 @@ namespace OfficeIMO.Word {
         /// Sets the text color and returns the instance for chaining.
         /// </summary>
         /// <param name="color">Text color, or <c>null</c> to clear.</param>
-        public WordStructuredDocumentTag SetColor(OfficeColor? color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetColor(OfficeColor? color) {
             Color = color;
             return this;
         }
@@ -169,7 +176,8 @@ namespace OfficeIMO.Word {
         /// Sets the highlight color and returns the instance for chaining.
         /// </summary>
         /// <param name="highlight">Highlight color, or <c>null</c> to clear.</param>
-        public WordStructuredDocumentTag SetHighlight(WordHighlightColor? highlight) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordStructuredDocumentTag SetHighlight(WordHighlightColor? highlight) {
             Highlight = highlight;
             return this;
         }

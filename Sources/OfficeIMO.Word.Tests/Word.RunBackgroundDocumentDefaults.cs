@@ -33,7 +33,7 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
                     Type = StyleValues.Paragraph, StyleId = "BackgroundParagraph"
                 });
             });
-            run.SetStyleId("BackgroundParagraph");
+            run.StyleId("BackgroundParagraph");
         }
         if (depth >= 2) WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(style => style.StyleId == "BackgroundParagraph")
             .StyleRunProperties = new StyleRunProperties(Shade("0000FF"), new Highlight { Val = HighlightColorValues.Blue }));
@@ -46,7 +46,7 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
                     Type = StyleValues.Character, StyleId = "BackgroundCharacter"
                 });
             });
-            run.SetCharacterStyleId("BackgroundCharacter");
+            run.CharacterStyleId("BackgroundCharacter");
         }
         if (depth >= 4) WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(style => style.StyleId == "BackgroundCharacter")
             .StyleRunProperties = new StyleRunProperties(Shade("FF00FF"), new Highlight { Val = HighlightColorValues.Magenta }));
@@ -141,7 +141,7 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleRunProperties(new Highlight { Val = HighlightColorValues.None })) {
                 StyleId = "NoHighlight", Type = StyleValues.Paragraph
             }));
-            run.SetStyleId("NoHighlight");
+            run.StyleId("NoHighlight");
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions {
@@ -170,8 +170,8 @@ public sealed class WordRunBackgroundDocumentDefaultsTests {
             });
         });
         WordParagraph paragraph = document.AddParagraph("Reset");
-        if (characterStyle) paragraph.SetCharacterStyleId("ResetBackground");
-        else paragraph.SetStyleId("ResetBackground");
+        if (characterStyle) paragraph.CharacterStyleId("ResetBackground");
+        else paragraph.StyleId("ResetBackground");
 
         Assert.Null(WordRunFormatting.ResolveRunShadingFillColorHex(paragraph));
         Assert.Equal("none", WordRunFormatting.ResolveRunHighlight(paragraph));

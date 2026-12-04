@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests
             using var document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Due ");
             paragraph.Edit(p => p.Append(new SimpleField(new Run(new Text("2020-01-02"))) { Instruction = " DATE \\@ \"yyyy-MM-dd\" " }));
-            paragraph.AddText(" confirmed").SetItalic();
+            paragraph.AddText(" confirmed").Italic();
             string markdown = ((document.ToMarkdown().ToMarkdown()));
             Assert.Contains("Due 2020-01-02", markdown);
             Assert.Contains("*confirmed*", markdown);
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests
         {
             using var doc = WordDocument.Create();
             {
-                doc.AddParagraph("Title").SetStyle(WordParagraphStyles.Heading1);
+                doc.AddParagraph("Title").Style(WordParagraphStyles.Heading1);
                 doc.AddParagraph("Hello world");
                 var list1 = doc.AddList(WordListStyle.Bulleted);
                 int level2 = 0;
@@ -153,9 +153,9 @@ namespace OfficeIMO.Tests
                 paragraph5 = paragraph5.AddText(" ");
                 paragraph5.AddFormattedText("U", underline: WordUnderlineStyle.Single);
                 paragraph5 = paragraph5.AddText(" ");
-                paragraph5.AddText("S").SetStrikethrough();
+                paragraph5.AddText("S").Strikethrough();
                 paragraph5 = paragraph5.AddText(" ");
-                paragraph5.AddText("C").SetFontFamily("Consolas");
+                paragraph5.AddText("C").FontFamily("Consolas");
                 var table6 = doc.AddTable(1, 2);
                 var row7 = table6.Rows[0];
                 row7.Cells[0].Paragraphs[0].Text = System.Convert.ToString("Name") ?? string.Empty;

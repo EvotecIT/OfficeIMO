@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "FieldBuilderSimple.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var builder = new WordFieldBuilder(WordFieldType.Author)
-                    .SetFormat(WordFieldFormat.Caps);
+                    .Format(WordFieldFormat.Caps);
                 document.AddParagraph("Author: ").AddField(builder);
                 document.Save();
                 if (openWord) document.OpenInApplication();
@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "FieldBuilderNested.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var dateField = new WordFieldBuilder(WordFieldType.Date)
-                    .SetCustomFormat("yyyy-MM-dd");
+                    .CustomFormat("yyyy-MM-dd");
                 var setField = new WordFieldBuilder(WordFieldType.Set)
                     .AddInstruction("currentDate")
                     .AddInstruction(dateField);

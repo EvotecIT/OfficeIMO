@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
         public void Test_ContentControlFormLocksProtectLockedRepeatingChildrenAfterReload(string lockValue) {
             using var stream = new MemoryStream();
             using (WordDocument document = WordDocument.Create(stream)) {
-                document.AddParagraph().AddRepeatingSection("Items", "Items", "Items").SetTextItems(new[] { "ORIGINAL" });
+                document.AddParagraph().AddRepeatingSection("Items", "Items", "Items").TextItems(new[] { "ORIGINAL" });
                 WordPartXml.EditDocument(document, root => {
                     SdtRun child = root.Descendants<SdtRun>().First().Descendants<SdtRun>().First();
                     child.SdtProperties = new SdtProperties(new Tag { Val = "Child" },

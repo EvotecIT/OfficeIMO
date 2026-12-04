@@ -13,7 +13,7 @@ public sealed class WordChartAttachmentTests {
     public void AddedLineSnapshotRetainsItsExistingSecondaryAxis() {
         using var document = WordDocument.Create();
         var chart = document.AddChart("Secondary series");
-        chart.SetData(OfficeChartType.ColumnClustered,
+        chart.Data(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Primary", new[] { 100d, 200d }),
                 new OfficeSeries("Secondary", new[] { 1d, 2d }, null, null, null, true,

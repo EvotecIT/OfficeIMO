@@ -15,8 +15,8 @@ internal static class Styles {
         using (WordDocument template = WordDocument.Create(templatePath)) {
             // The theme drives every style below that selects a theme colour or theme font.
             template.Theme.Name = "Contoso";
-            template.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("#0B5394"));
-            template.Theme.SetColor(WordThemeColor.Accent2, OfficeColor.Parse("#E69138"));
+            template.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#0B5394"));
+            template.Theme.Color(WordThemeColor.Accent2, OfficeColor.Parse("#E69138"));
             template.Theme.MajorFont = "Georgia";
             template.Theme.MinorFont = "Verdana";
 
@@ -46,7 +46,7 @@ internal static class Styles {
             keyTerm.ThemeColor = WordThemeColor.Accent2;
 
             WordStyle grid = template.Styles.AddTableStyle("ContosoGrid", "Contoso Grid");
-            grid.SetTableBorders(WordBorderStyle.Single, OfficeLength.Points(0.5), OfficeColor.Parse("#9FC5E8"));
+            grid.TableBorders(WordBorderStyle.Single, OfficeLength.Points(0.5), OfficeColor.Parse("#9FC5E8"));
             WordTableStyleRegionFormat header = grid.GetTableRegion(WordTableStyleRegion.FirstRow);
             header.Bold = true;
             header.Color = OfficeColor.Parse("#FFFFFF");
@@ -62,14 +62,14 @@ internal static class Styles {
             WordStyleImportReport imported = report.Styles.Import(template, WordStyleConflictMode.Overwrite);
             Console.WriteLine($"    Styles added: {imported.Added.Count}, replaced: {imported.Replaced.Count}");
 
-            report.AddParagraph("Quarterly review").SetStyle(report.Styles["Heading1"]);
+            report.AddParagraph("Quarterly review").Style(report.Styles["Heading1"]);
             WordParagraph intro = report.AddParagraph("Revenue grew because of ");
-            intro.AddText("recurring contracts").SetCharacterStyle(report.Styles["KeyTerm"]);
+            intro.AddText("recurring contracts").CharacterStyle(report.Styles["KeyTerm"]);
             intro.AddText(" in every region.");
-            report.AddParagraph("Figures are unaudited.").SetStyle(report.Styles["CalloutNote"]);
+            report.AddParagraph("Figures are unaudited.").Style(report.Styles["CalloutNote"]);
 
             WordTable table = report.AddTable(3, 2);
-            table.SetStyle(report.Styles["ContosoGrid"]);
+            table.Style(report.Styles["ContosoGrid"]);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Region";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Revenue";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "North";

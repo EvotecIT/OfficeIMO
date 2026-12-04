@@ -3,6 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
+    [PowerForge.Fluent.Fluent]
     public partial class WordShape {
         private OfficeLength? ReadVmlLength(string name) {
             string? text = GetStyleValue(name);

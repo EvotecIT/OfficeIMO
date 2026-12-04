@@ -66,8 +66,8 @@ paragraph.Color = OfficeIMO.OfficeColor.DarkBlue;
 
 // Add body text
 document.AddParagraph("This report summarizes key metrics for Q4 2025.")
-    .SetBold(false)
-    .SetFontSize(12);
+    .Bold(false)
+    .FontSize(12);
 
 // Add a table
 var table = document.AddTable(4, 3);

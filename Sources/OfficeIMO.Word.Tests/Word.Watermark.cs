@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
                 var secondHeader = GetHeader(document, 1, HeaderFooterValues.Default);
                 secondHeader.AddWatermark(WordWatermarkStyle.Text, "Draft");
 
-                document.Settings.SetBackgroundColor(Color.Azure);
+                document.Settings.BackgroundColor(Color.Azure);
 
                 Assert.Equal(2, document.Watermarks.Count);
 
@@ -174,7 +174,7 @@ namespace OfficeIMO.Tests {
                 _ = secondSection.PageSetup.Header;
                 var secondHeader = GetHeader(document, 1, HeaderFooterValues.Default);
                 secondHeader.AddWatermark(WordWatermarkStyle.Text, "Draft");
-                document.Settings.SetBackgroundColor(Color.Azure);
+                document.Settings.BackgroundColor(Color.Azure);
                 document.AddSection();
 
                 Assert.Equal(2, document.Watermarks.Count);

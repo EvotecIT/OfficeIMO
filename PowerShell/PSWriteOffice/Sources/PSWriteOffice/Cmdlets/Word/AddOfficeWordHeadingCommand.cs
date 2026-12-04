@@ -71,7 +71,7 @@ public sealed class AddOfficeWordHeadingCommand : PSWriteOffice.Cmdlets.OfficeMu
             ? Document.AddParagraph(Text)
             : WordDslContext.Require(this).RequireParagraphHost().AddParagraph(Text);
         if (Level is WordHeadingLevel.Title or WordHeadingLevel.Subtitle)
-            paragraph.SetStyleId(Level.ToString());
+            paragraph.StyleId(Level.ToString());
         else
             paragraph.Style = WordHeadingStyleMapper.GetHeadingStyleForLevel((int)Level);
         if (Alignment.HasValue) {

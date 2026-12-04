@@ -37,11 +37,11 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordChart imported = Assert.Single(document.Charts);
 
-                imported.SetTitle("Imported mutation");
+                imported.Title("Imported mutation");
                 Assert.True(imported.TrySetCategories(new[] { "North", "South", "West" }));
                 Assert.True(imported.TrySetSeriesName(0, "After"));
                 Assert.True(imported.TrySetSeriesValues(0, new[] { 10.5, 20.25, 30.75 }));
-                imported.SetSize(OfficeIMO.OfficeLength.Pixels(320),OfficeIMO.OfficeLength.Pixels(180));
+                imported.Size(OfficeIMO.OfficeLength.Pixels(320),OfficeIMO.OfficeLength.Pixels(180));
 
                 Assert.True(imported.TryGetSnapshot(out WordChartInfo snapshot));
                 Assert.Equal("Imported mutation", snapshot.Title);
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(36D, layout.HorizontalOffsetPoints!.Value, 6);
                 Assert.Equal(72D, layout.VerticalOffsetPoints!.Value, 6);
                 Assert.Equal(WordDrawingWrapKind.Square, layout.Wrap);
-                chart.SetSize(OfficeIMO.OfficeLength.Pixels(400),OfficeIMO.OfficeLength.Pixels(200));
+                chart.Size(OfficeIMO.OfficeLength.Pixels(400),OfficeIMO.OfficeLength.Pixels(200));
                 DW.Anchor resized = ReadChartDrawing(chart).Anchor!;
                 Assert.Null(resized.GetFirstChild<WP14.RelativeWidth>());
                 Assert.Null(resized.GetFirstChild<WP14.RelativeHeight>());

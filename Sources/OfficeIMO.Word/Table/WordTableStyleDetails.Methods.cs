@@ -5,6 +5,7 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 // Manages table style settings and borders.
+[PowerForge.Fluent.Fluent]
 public partial class WordTableStyleDetails {
     // Element names and matching cell edges, in the order of WordTableBorderSide.
     private static readonly string[] SideNames = { "top", "bottom", "left", "right", "insideH", "insideV" };
@@ -27,7 +28,8 @@ public partial class WordTableStyleDetails {
     /// <param name="style">Border style for all sides</param>
     /// <param name="size">Nonnegative thickness, rounded to eighths of a point within the native unsigned 32-bit range.</param>
     /// <param name="color">Border color for all sides</param>
-    public void SetBordersForAllSides(WordBorderStyle style, global::OfficeIMO.OfficeLength size, OfficeIMO.OfficeColor color) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetBordersForAllSides(WordBorderStyle style, global::OfficeIMO.OfficeLength size, OfficeIMO.OfficeColor color) {
         SetBordersOutsideInside(style, size, color, style, size, color);
     }
 
@@ -40,7 +42,8 @@ public partial class WordTableStyleDetails {
     /// <param name="insideStyle">Style for inside borders</param>
     /// <param name="insideSize">Nonnegative inside thickness, rounded to eighths of a point.</param>
     /// <param name="insideColor">Color for inside borders</param>
-    public void SetBordersOutsideInside(
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetBordersOutsideInside(
         WordBorderStyle outsideStyle, global::OfficeIMO.OfficeLength outsideSize, OfficeIMO.OfficeColor outsideColor,
         WordBorderStyle insideStyle, global::OfficeIMO.OfficeLength insideSize, OfficeIMO.OfficeColor insideColor) {
         uint nativeOutsideSize = ToBorderSize(outsideSize, nameof(outsideSize));
@@ -84,7 +87,8 @@ public partial class WordTableStyleDetails {
     /// <param name="insideVStyle">Optional border style.</param>
     /// <param name="insideVSize">Optional physical thickness; zero remains explicit.</param>
     /// <param name="insideVColor">Optional border color.</param>
-    public void SetCustomBorders(
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetCustomBorders(
         WordBorderStyle? topStyle = null, global::OfficeIMO.OfficeLength? topSize = null, OfficeIMO.OfficeColor? topColor = null,
         WordBorderStyle? bottomStyle = null, global::OfficeIMO.OfficeLength? bottomSize = null, OfficeIMO.OfficeColor? bottomColor = null,
         WordBorderStyle? leftStyle = null, global::OfficeIMO.OfficeLength? leftSize = null, OfficeIMO.OfficeColor? leftColor = null,

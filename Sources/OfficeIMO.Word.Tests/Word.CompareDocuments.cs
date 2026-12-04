@@ -76,15 +76,15 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_row_insert.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Row1");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Row1");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_row_insert.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(2, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Row1");
-                table.Rows[1].Cells[0].Paragraphs[0].SetText("Row2");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Row1");
+                table.Rows[1].Cells[0].Paragraphs[0].Text("Row2");
                 doc.Save();
             }
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_table_insert.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 doc.AddParagraph("Intro");
-                doc.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].SetText("Added cell");
+                doc.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("Added cell");
                 doc.Save();
             }
 
@@ -123,15 +123,15 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_row_delete.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(2, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Row1");
-                table.Rows[1].Cells[0].Paragraphs[0].SetText("Row2");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Row1");
+                table.Rows[1].Cells[0].Paragraphs[0].Text("Row2");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_row_delete.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Row1");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Row1");
                 doc.Save();
             }
 
@@ -170,15 +170,15 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_cell_insert.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Left");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Left");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_cell_insert.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 2);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Left");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Right");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Left");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Right");
                 doc.Save();
             }
 
@@ -252,18 +252,18 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_table.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 2);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Control");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Open");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Control");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Open");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_table.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(2, 2);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Control");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Closed");
-                table.Rows[1].Cells[0].Paragraphs[0].SetText("Evidence");
-                table.Rows[1].Cells[1].Paragraphs[0].SetText("Added");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Control");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Closed");
+                table.Rows[1].Cells[0].Paragraphs[0].Text("Evidence");
+                table.Rows[1].Cells[1].Paragraphs[0].Text("Added");
                 doc.Save();
             }
 
@@ -350,26 +350,26 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_table_alignment.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(3, 2);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Control");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Owner");
-                table.Rows[1].Cells[0].Paragraphs[0].SetText("MFA");
-                table.Rows[1].Cells[1].Paragraphs[0].SetText("Security");
-                table.Rows[2].Cells[0].Paragraphs[0].SetText("Logging");
-                table.Rows[2].Cells[1].Paragraphs[0].SetText("Platform");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Control");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Owner");
+                table.Rows[1].Cells[0].Paragraphs[0].Text("MFA");
+                table.Rows[1].Cells[1].Paragraphs[0].Text("Security");
+                table.Rows[2].Cells[0].Paragraphs[0].Text("Logging");
+                table.Rows[2].Cells[1].Paragraphs[0].Text("Platform");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_table_alignment.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(4, 2);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Control");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Owner");
-                table.Rows[1].Cells[0].Paragraphs[0].SetText("MFA");
-                table.Rows[1].Cells[1].Paragraphs[0].SetText("Identity");
-                table.Rows[2].Cells[0].Paragraphs[0].SetText("Review");
-                table.Rows[2].Cells[1].Paragraphs[0].SetText("Compliance");
-                table.Rows[3].Cells[0].Paragraphs[0].SetText("Logging");
-                table.Rows[3].Cells[1].Paragraphs[0].SetText("Platform");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Control");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Owner");
+                table.Rows[1].Cells[0].Paragraphs[0].Text("MFA");
+                table.Rows[1].Cells[1].Paragraphs[0].Text("Identity");
+                table.Rows[2].Cells[0].Paragraphs[0].Text("Review");
+                table.Rows[2].Cells[1].Paragraphs[0].Text("Compliance");
+                table.Rows[3].Cells[0].Paragraphs[0].Text("Logging");
+                table.Rows[3].Cells[1].Paragraphs[0].Text("Platform");
                 doc.Save();
             }
 
@@ -448,19 +448,19 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_cell_alignment.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 3);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Control");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Owner");
-                table.Rows[0].Cells[2].Paragraphs[0].SetText("Status");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Control");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Owner");
+                table.Rows[0].Cells[2].Paragraphs[0].Text("Status");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_cell_alignment.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 4);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Control");
-                table.Rows[0].Cells[1].Paragraphs[0].SetText("Evidence");
-                table.Rows[0].Cells[2].Paragraphs[0].SetText("Owner");
-                table.Rows[0].Cells[3].Paragraphs[0].SetText("Status");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Control");
+                table.Rows[0].Cells[1].Paragraphs[0].Text("Evidence");
+                table.Rows[0].Cells[2].Paragraphs[0].Text("Owner");
+                table.Rows[0].Cells[3].Paragraphs[0].Text("Status");
                 doc.Save();
             }
 
@@ -479,7 +479,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 1);
                 WordTable nested = table.Rows[0].Cells[0].AddTable(1, 1);
-                nested.Rows[0].Cells[0].Paragraphs[0].SetText("Evidence pending");
+                nested.Rows[0].Cells[0].Paragraphs[0].Text("Evidence pending");
                 doc.Save();
             }
 
@@ -487,7 +487,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 1);
                 WordTable nested = table.Rows[0].Cells[0].AddTable(1, 1);
-                nested.Rows[0].Cells[0].Paragraphs[0].SetText("Evidence approved");
+                nested.Rows[0].Cells[0].Paragraphs[0].Text("Evidence approved");
                 doc.Save();
             }
 
@@ -506,16 +506,16 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_table_insert_alignment.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Existing terms");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Existing terms");
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_table_insert_alignment.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable inserted = doc.AddTable(1, 1);
-                inserted.Rows[0].Cells[0].Paragraphs[0].SetText("New summary");
+                inserted.Rows[0].Cells[0].Paragraphs[0].Text("New summary");
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Existing terms");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Existing terms");
                 doc.Save();
             }
 
@@ -569,7 +569,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_cell_formatted_runs.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordTable table = doc.AddTable(1, 1);
-                table.Rows[0].Cells[0].Paragraphs[0].SetText("Project Alpha approved");
+                table.Rows[0].Cells[0].Paragraphs[0].Text("Project Alpha approved");
                 doc.Save();
             }
 
@@ -577,7 +577,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordTable table = doc.AddTable(1, 1);
                 WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
-                paragraph.SetText("Project ");
+                paragraph.Text("Project ");
                 paragraph.AddText("Alpha").Bold = true;
                 paragraph.AddText(" approved");
                 doc.Save();
@@ -594,8 +594,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 doc.PageSetup.Header.AddParagraph("Classification: Internal");
                 WordTable footerTable = doc.PageSetup.Footer.AddTable(1, 2);
-                footerTable.Rows[0].Cells[0].Paragraphs[0].SetText("Owner");
-                footerTable.Rows[0].Cells[1].Paragraphs[0].SetText("Platform");
+                footerTable.Rows[0].Cells[0].Paragraphs[0].Text("Owner");
+                footerTable.Rows[0].Cells[1].Paragraphs[0].Text("Platform");
                 doc.Save();
             }
 
@@ -603,8 +603,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 doc.PageSetup.Header.AddParagraph("Classification: Confidential");
                 WordTable footerTable = doc.PageSetup.Footer.AddTable(1, 2);
-                footerTable.Rows[0].Cells[0].Paragraphs[0].SetText("Owner");
-                footerTable.Rows[0].Cells[1].Paragraphs[0].SetText("Security");
+                footerTable.Rows[0].Cells[0].Paragraphs[0].Text("Owner");
+                footerTable.Rows[0].Cells[1].Paragraphs[0].Text("Security");
                 doc.Save();
             }
 

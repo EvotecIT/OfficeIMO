@@ -6,6 +6,7 @@ namespace OfficeIMO.Word {
     /// Describes one bounded DrawingML shape inside a Word shape group.
     /// Coordinates are relative to the group's top-left corner and use physical lengths.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordShapeGroupItem {
         /// <summary>Creates a shape-group item.</summary>
         public WordShapeGroupItem(WordShapeType shapeType, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height) {

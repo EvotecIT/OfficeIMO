@@ -252,6 +252,7 @@ public sealed class LegacyWordDetection {
 }
 
 /// <summary>Options for safe read-only legacy-word import.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class LegacyWordImportOptions {
     /// <summary>Gets or sets hard resource limits.</summary>
     public OfficeLegacyImportLimits Limits { get; set; } = new();

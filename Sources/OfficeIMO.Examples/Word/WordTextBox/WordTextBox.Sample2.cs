@@ -44,7 +44,7 @@ namespace OfficeIMO.Examples.Word {
                 textBox3.Paragraphs[0].Borders.LeftStyle = WordBorderStyle.BasicWideOutline;
                 textBox3.Paragraphs[0].Borders.RightStyle = WordBorderStyle.BasicWideOutline;
 
-                textBox3.Paragraphs[0].Borders.SetBorder(WordParagraphBorderType.Left, WordBorderStyle.BasicWideOutline, Color.Red, OfficeLength.Points(1.25), false);
+                textBox3.Paragraphs[0].Borders.Border(WordParagraphBorderType.Left, WordBorderStyle.BasicWideOutline, Color.Red, OfficeLength.Points(1.25), false);
 
                 // remove the textbox
                 textBox2.Remove();

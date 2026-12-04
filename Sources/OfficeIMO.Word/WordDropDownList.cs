@@ -6,6 +6,7 @@ namespace OfficeIMO.Word;
 
 
 /// <summary>Represents a dropdown list content control within a paragraph.</summary>
+[PowerForge.Fluent.Fluent]
 public class WordDropDownList : WordElement {
     private readonly WordDocument _document;
     private readonly OfficeXmlNode _node;

@@ -431,7 +431,7 @@ namespace OfficeIMO.Tests {
             using WordDocument doc = WordDocument.Create(path);
             WordTable table = doc.AddTable(rows.Length, 1);
             for (int row = 0; row < rows.Length; row++) {
-                table.Rows[row].Cells[0].Paragraphs[0].SetText(rows[row]);
+                table.Rows[row].Cells[0].Paragraphs[0].Text(rows[row]);
             }
 
             doc.Save();
@@ -447,7 +447,7 @@ namespace OfficeIMO.Tests {
         private static void CreateDocumentWithOneCellTableForReviewWave(string path, string text) {
             using WordDocument doc = WordDocument.Create(path);
             WordTable table = doc.AddTable(1, 1);
-            table.Rows[0].Cells[0].Paragraphs[0].SetText(text);
+            table.Rows[0].Cells[0].Paragraphs[0].Text(text);
             doc.Save();
         }
 
@@ -546,7 +546,7 @@ namespace OfficeIMO.Tests {
         private static void CreateDocumentWithCellParagraphAndNestedTable(string path, bool nestedTableFirst) {
             using WordDocument doc = WordDocument.Create(path);
             WordTable table = doc.AddTable(1, 1);
-            table.Rows[0].Cells[0].Paragraphs[0].SetText("Cell paragraph");
+            table.Rows[0].Cells[0].Paragraphs[0].Text("Cell paragraph");
             doc.Save();
 
             using WordprocessingDocument document = WordprocessingDocument.Open(path, true);

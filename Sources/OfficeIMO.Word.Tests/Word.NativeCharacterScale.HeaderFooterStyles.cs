@@ -16,7 +16,7 @@ public partial class Word {
         WordParagraph paragraph = footer ? source.PageSetup.Footer.AddParagraph("Story width")
             : source.PageSetup.Header.AddParagraph("Story width");
         string styleId = footer ? "Footer" : "Header";
-        paragraph.SetStyleId(styleId);
+        paragraph.StyleId(styleId);
         WordPartXml.EditStyles(source, styles => {
             Style style = styles.Elements<Style>().Single(item => item.StyleId == styleId);
             style.StyleRunProperties ??= new StyleRunProperties();

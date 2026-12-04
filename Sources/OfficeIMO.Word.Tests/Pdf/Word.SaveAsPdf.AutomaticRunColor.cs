@@ -56,7 +56,7 @@ public partial class Word {
                 run.RunProperties ??= new RunProperties();
                 run.RunProperties.RunStyle = new RunStyle { Val = "AutomaticForeground" };
             });
-        } else paragraph.SetStyleId("AutomaticForeground");
+        } else paragraph.StyleId("AutomaticForeground");
         AssertAutomaticRunColorPdf(source, format, "StyledColorMarker", true, "010203");
     }
 

@@ -73,11 +73,11 @@ namespace OfficeIMO.Tests {
         public void Merge_PreservesFallbackStyleAndBodyAnnotations() {
             const string styleId = "CompatibilityBody";
             using WordDocument destination = WordDocument.Create();
-            destination.AddParagraph("Destination").SetStyleId(styleId);
+            destination.AddParagraph("Destination").StyleId(styleId);
             WordPartXml.EditStyles(destination, styles => styles.Append(CreateStyle("AA0000")));
             using WordDocument source = WordDocument.Create();
             WordParagraph imported = source.AddParagraph("Imported");
-            imported.SetStyleId(styleId);
+            imported.StyleId(styleId);
             WordPartXml.EditStyles(source, styles => styles.Append(CreateStyle("0000AA")));
             source.AddParagraph("Final");
             WordPartXml.EditBody(source, body => body.Elements<Paragraph>().Single(node => node.InnerText == "Imported")
@@ -125,8 +125,8 @@ namespace OfficeIMO.Tests {
             });
 
             using WordDocument source = WordDocument.Create();
-            source.AddParagraph("Source paragraph").SetStyleId("UsedBody");
-            source.AddTable(1, 1).SetStyleId("UsedTable");
+            source.AddParagraph("Source paragraph").StyleId("UsedBody");
+            source.AddTable(1, 1).StyleId("UsedTable");
             var sourceStyles = new Styles(
                 new Style(new StyleName { Val = "Normal" }) {
                     Type = StyleValues.Paragraph, StyleId = "Normal", Default = true

@@ -13,18 +13,18 @@ namespace OfficeIMO.Examples.Word
                 {
                     var paragraph1 = document.AddParagraph();
                     paragraph1 = paragraph1.AddText("Outline ");
-                    paragraph1.SetOutline();
+                    paragraph1.Outline();
                     paragraph1 = paragraph1.AddText("Shadow ");
-                    paragraph1.SetShadow();
+                    paragraph1.Shadow();
                     paragraph1 = paragraph1.AddText("Emboss ");
-                    paragraph1.SetEmboss();
+                    paragraph1.Emboss();
                     paragraph1 = paragraph1.AddText("SmallCaps ");
-                    paragraph1.SetSmallCaps();
+                    paragraph1.SmallCaps();
                     paragraph1 = paragraph1.AddText("Combined");
-                    paragraph1.SetOutline();
-                    paragraph1.SetShadow();
-                    paragraph1.SetEmboss();
-                    paragraph1.SetSmallCaps();
+                    paragraph1.Outline();
+                    paragraph1.Shadow();
+                    paragraph1.Emboss();
+                    paragraph1.SmallCaps();
                     document.Save();
                 }
             }

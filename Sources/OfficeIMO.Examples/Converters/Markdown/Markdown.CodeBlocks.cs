@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Markdown {
             string filePath = Path.Combine(folderPath, "WordToMarkdownCodeBlock.docx");
             using var doc = WordDocument.Create();
             string mono = WordFontResolver.Resolve("monospace") ?? "Consolas";
-            doc.AddParagraph("Console.WriteLine(\"Hello\");").SetFontFamily(mono).SetStyleId("CodeLang_csharp");
+            doc.AddParagraph("Console.WriteLine(\"Hello\");").FontFamily(mono).StyleId("CodeLang_csharp");
 
             string markdown = (doc.ToMarkdown(new WordMarkdownExportOptions())).ToMarkdown();
             Console.WriteLine(markdown);
@@ -38,7 +38,7 @@ namespace OfficeIMO.Examples.Markdown {
             string filePath = Path.Combine(folderPath, "WordToMarkdownCodeBlockCustomFont.docx");
             using var doc = WordDocument.Create();
             const string codeFont = "Courier New";
-            doc.AddParagraph("System.out.println(\"Hello\");").SetFontFamily(codeFont).SetStyleId("CodeLang_java");
+            doc.AddParagraph("System.out.println(\"Hello\");").FontFamily(codeFont).StyleId("CodeLang_java");
 
             var options = new WordMarkdownExportOptions { FontFamily = codeFont };
             string markdown = (doc.ToMarkdown(options)).ToMarkdown();

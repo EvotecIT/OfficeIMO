@@ -44,16 +44,16 @@ public class AdvancedDocumentTests {
         ;
         table.Rows[3].Cells[3].Paragraphs[0].Text = "Different cell";
 
-        document.AddParagraph("As you can see adding a table with some style, and adding content to it ").SetBold()
-            .SetUnderline(WordUnderlineStyle.Dotted).AddText("is not really complicated").SetColor(Color.OrangeRed);
+        document.AddParagraph("As you can see adding a table with some style, and adding content to it ").Bold()
+            .Underline(WordUnderlineStyle.Dotted).AddText("is not really complicated").Color(Color.OrangeRed);
 
         wordListToc.AddItem("How to add a list to document?");
 
         var paragraph = document
             .AddParagraph("Adding lists is similar to adding a table. Just define a list and add list items to it. ")
-            .SetText("Remember that you can add anything between list items! ");
-        paragraph.SetColor(Color.Blue)
-            .SetText("For example TOC List is just another list, but defining a specific style.");
+            .Text("Remember that you can add anything between list items! ");
+        paragraph.Color(Color.Blue)
+            .Text("For example TOC List is just another list, but defining a specific style.");
 
         var list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("First element of list", 0);

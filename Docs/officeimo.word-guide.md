@@ -95,10 +95,10 @@ document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
 
 WordRange amount = document.Find("1,000 EUR").Ranges[0];
 amount.AddBookmark("Amount");                   // spans exactly "1,000 EUR"; REF fields show it
-amount.AddComment("Przemysław", "PK", c => c.AddText("Confirm with ").AddText("finance").SetBold());
+amount.AddComment("Przemysław", "PK", c => c.AddText("Confirm with ").AddText("finance").Bold());
 document.Bookmarks.First(b => b.Name == "Amount").Text = "2,500 EUR";
 
-foreach (WordRange hit in document.Find("OfficeIMO").Ranges) hit.Format(run => run.SetBold());
+foreach (WordRange hit in document.Find("OfficeIMO").Ranges) hit.Format(run => run.Bold());
 document.Find("officeimo.com").Ranges[0].AddHyperLink(new Uri("https://officeimo.com"));
 document.Save();
 ```
@@ -140,7 +140,7 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 using var document = WordDocument.Create("Report.docx");
-document.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("#0B5394"));
+document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#0B5394"));
 document.Theme.MajorFont = "Georgia";
 
 WordStyle heading = document.Styles.GetOrAdd(WordParagraphStyles.Heading1);
@@ -153,8 +153,8 @@ note.ShadingFillColor = OfficeColor.Parse("#FFF2CC");
 WordStyle term = document.Styles.AddCharacterStyle("Term", "Key Term");
 term.Bold = true;
 
-document.AddParagraph("Results").SetStyle(heading);
-document.AddParagraph("Unaudited. ").SetStyle(note).AddText("Draft").SetCharacterStyle(term);
+document.AddParagraph("Results").Style(heading);
+document.AddParagraph("Unaudited. ").Style(note).AddText("Draft").CharacterStyle(term);
 document.Save();
 ```
 
@@ -385,7 +385,7 @@ paper.ApplyTypography(document);
 document.Save();
 ```
 
-`WordPaperText.WithIdentifierBreaks(value)` adds invisible breaks at Latin case/digit boundaries; the separator overload above keeps hostname labels intact. Use `RemoveOptionalBreaks` when exporting plain text. For count charts, `chart.SetPaperStyle().SetCountAxis()` applies paper typography and a whole-number value axis.
+`WordPaperText.WithIdentifierBreaks(value)` adds invisible breaks at Latin case/digit boundaries; the separator overload above keeps hostname labels intact. Use `RemoveOptionalBreaks` when exporting plain text. For count charts, `chart.PaperStyle().CountAxis()` applies paper typography and a whole-number value axis.
 
 Run width and tracking are readable and writable on `WordParagraph`:
 
@@ -449,7 +449,7 @@ using OfficeIMO.Word;
 
 using var document = WordDocument.Create("report.docx");
 
-document.AddParagraph("Quarterly report").SetStyle(WordParagraphStyles.Heading1);
+document.AddParagraph("Quarterly report").Style(WordParagraphStyles.Heading1);
 document.AddParagraph("Created with OfficeIMO.Word.");
 document.AddCallout(OfficeCalloutKind.Info, "Review", "Check the quarterly totals.");
 document.AddCodeBlock("return total;", "csharp");
@@ -904,7 +904,7 @@ merge.AddField(new WordFieldBuilder(WordFieldType.MergeField)
 
 var totalField = new WordFieldBuilder(WordFieldType.MergeField)
     .AddInstruction("OrderTotal")
-    .SetFormat(WordFieldFormat.Arabic);
+    .Format(WordFieldFormat.Arabic);
 merge.AddField(totalField);
 ```
 
@@ -1019,7 +1019,7 @@ using var document = WordDocument.Load("automation.docm");
 OfficeVbaProject project = document.ReadVbaProject()!;
 project.SetModuleSource("Helpers",
     "Public Function Value() As Long\r\nValue = 73\r\nEnd Function\r\n");
-document.SetVbaProject(project);
+document.VbaProject(project);
 document.Save("updated.docm");
 ```
 
@@ -1263,7 +1263,7 @@ updates retain existing marker formatting.
 
 Use `WordDocument.AddChart(OfficeChartType, OfficeChartData, ...)` or the corresponding
 `WordParagraph.AddChart(...)` overload to create a native chart
-with an embedded Excel worksheet. `WordChart.SetData(kind, data)` updates its caches and
+with an embedded Excel worksheet. `WordChart.Data(kind, data)` updates its caches and
 worksheet together, preserving the drawing dimensions, title, name, and alternative text.
 Existing embedded packages must be XLSX; updates reject other package formats before changing
 native data or package bytes.
@@ -1302,7 +1302,7 @@ WordChart chart = document.AddChart(OfficeChartType.Doughnut, data, new OfficeCh
     Height = OfficeLength.Pixels(240)
 });
 chart.Name = "Status distribution";
-chart.SetRadialLayout(new OfficeChartRadialLayout(firstSliceAngleDegrees: 90, doughnutHolePercent: 70));
+chart.RadialLayout(new OfficeChartRadialLayout(firstSliceAngleDegrees: 90, doughnutHolePercent: 70));
 chart.AltText = "Eight passed, two could not be evaluated, and one failed.";
 document.Save("status.docx");
 ```
@@ -1315,7 +1315,7 @@ category combinations, secondary-axis assignments, native plotting order, and po
 Word page images and Markdown SVG fallbacks use this projection. PDF uses it for bubble and
 combination charts; its existing single-family route retains its separate cached-data limits.
 Secondary value axes retain their own linear bounds, major/minor tick units and appearance, numeric label format, and title.
-Use `chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 1,
+Use `chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 1,
 majorUnit: 0.2, numberFormat: "0%").WithTitle("Completion rate"))` on a chart with a secondary series.
 Independent secondary colours, line styles and gridlines, and logarithmic or reversed scales still reject this snapshot.
 

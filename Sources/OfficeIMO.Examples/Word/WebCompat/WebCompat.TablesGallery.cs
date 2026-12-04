@@ -136,7 +136,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddParagraph().AddText("Narrow layout: preferred width 60% (centered)");
             var tNarrowPct = doc.AddTable(2, 2, WordTableStyle.TableGrid);
             // Use fixed layout at 60% to make Word Online honor the percentage strictly
-            tNarrowPct.SetFixedWidth(60);
+            tNarrowPct.FixedWidth(60);
             tNarrowPct.Alignment = WordTableAlignment.Center;
             tNarrowPct.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             tNarrowPct.Rows[0].Cells[0].AddParagraph("L", true);
@@ -147,11 +147,11 @@ namespace OfficeIMO.Examples.Word {
             // 7b) Container table (1x1) that constrains inner table like a narrow block
             doc.AddParagraph().AddText("Narrow layout: 1×1 container table (centered) with inner table");
             var container = doc.AddTable(1, 1, WordTableStyle.TableGrid);
-            container.SetFixedWidth(60); // 60%
+            container.FixedWidth(60); // 60%
             container.Alignment = WordTableAlignment.Center;
             // Build the inner table inside the single cell
             var inner = container.Rows[0].Cells[0].AddTable(2, 2, WordTableStyle.TableGrid);
-            inner.SetFixedWidth(100); // inner 100% of container cell
+            inner.FixedWidth(100); // inner 100% of container cell
             inner.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             inner.Rows[0].Cells[0].AddParagraph("Inner L", true);
             inner.Rows[0].Cells[1].AddParagraph("Inner R", true);
@@ -161,7 +161,7 @@ namespace OfficeIMO.Examples.Word {
             // 7c) Narrow preferred width 60% but left-aligned
             doc.AddParagraph().AddText("Narrow layout: preferred width 60% (left-aligned)");
             var tNarrowPctLeft = doc.AddTable(2, 2, WordTableStyle.TableGrid);
-            tNarrowPctLeft.SetFixedWidth(60); // 60%
+            tNarrowPctLeft.FixedWidth(60); // 60%
             tNarrowPctLeft.Alignment = WordTableAlignment.Left;
             tNarrowPctLeft.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             tNarrowPctLeft.Rows[0].Cells[0].AddParagraph("L", true);
@@ -176,7 +176,7 @@ namespace OfficeIMO.Examples.Word {
             containerFixed.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(360)); // 5 inches * 1440 twips
             containerFixed.Alignment = WordTableAlignment.Center;
             var innerFixed = containerFixed.Rows[0].Cells[0].AddTable(2, 2, WordTableStyle.TableGrid);
-            innerFixed.SetFixedWidth(100); // inner 100% of container cell
+            innerFixed.FixedWidth(100); // inner 100% of container cell
             innerFixed.Width = WordTableWidth.Percent(100);
             innerFixed.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(50), WordTableWidth.Percent(50) };
             innerFixed.Rows[0].Cells[0].AddParagraph("Inner L", true);

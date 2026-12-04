@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests
             using WordDocument document = WordDocument.Create(filePath);
             WordParagraph paragraph = document.AddParagraph("Formatted");
             paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
-            paragraph.SetUnderline(WordUnderlineStyle.Double);
+            paragraph.Underline(WordUnderlineStyle.Double);
             paragraph.AddBreak(WordBreakType.Page);
             WordSection section = document.Sections[0];
             Assert.NotNull(section.PageSetup.FirstPageHeader);
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests
             cell.VerticalAlignment = WordTableVerticalAlignment.Bottom;
             cell.TextDirection = WordTextDirection.TopToBottomRightToLeft;
             document.Settings.ProtectionPassword = "TemporaryTestOnly";
-            document.Settings.SetProtectionType(WordDocumentProtectionType.ReadOnly);
+            document.Settings.ProtectionType(WordDocumentProtectionType.ReadOnly);
             WordTextBox textBox = document.AddTextBox("Positioned");
             textBox.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
             textBox.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests
             {
                 var paragraph1 = document.AddParagraph();
                 paragraph1 = paragraph1.AddText("Underlined");
-                paragraph1.SetUnderline(WordUnderlineStyle.WavyDouble);
+                paragraph1.Underline(WordUnderlineStyle.WavyDouble);
                 paragraph1.AddBreak(WordBreakType.Column);
             }
 

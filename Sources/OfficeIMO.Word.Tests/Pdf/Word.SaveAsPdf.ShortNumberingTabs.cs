@@ -118,7 +118,7 @@ public sealed class PdfShortNumberingTabTests {
         WordList list = scope == "header" ? document.PageSetup.Header.AddList(WordListStyle.Custom) : document.AddCustomList();
         ConfigureShortNumbering(document, list, false);
         WordListLevel level = list.Numbering.Levels[0];
-        level.SetStartNumberingValue(9); level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D); level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.StartNumberingValue(9); level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D); level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment; level.LevelSuffix = suffix;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties!.FontSize = new FontSize { Val = "36" });
         WordTableCell? cell = scope == "table" ? document.AddTable(1, 1).Rows[0].Cells[0] : null;

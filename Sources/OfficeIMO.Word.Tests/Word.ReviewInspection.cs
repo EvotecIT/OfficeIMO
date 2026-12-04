@@ -932,7 +932,7 @@ namespace OfficeIMO.Tests {
             });
 
             WordTable table = document.AddTable(1, 1);
-            table.Rows[0].Cells[0].Paragraphs[0].SetText(label + " cell formatting target");
+            table.Rows[0].Cells[0].Paragraphs[0].Text(label + " cell formatting target");
             table.CheckTableProperties();
             table.Edit(t => t.TableProperties!.TablePropertiesChange = new TablePropertiesChange(
                 new PreviousTableProperties(new TableWidth { Width = "2500", Type = TableWidthUnitValues.Pct })) {

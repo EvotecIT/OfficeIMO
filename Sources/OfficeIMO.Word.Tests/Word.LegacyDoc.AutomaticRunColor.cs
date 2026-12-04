@@ -31,7 +31,7 @@ public partial class Word {
             new BasedOn { Val = "Normal" }, new StyleRunProperties(new Color { Val = "auto" })) {
             StyleId = "AutomaticColorStyle", Type = StyleValues.Paragraph, CustomStyle = true
         }));
-        document.AddParagraph("Styled").SetStyleId("AutomaticColorStyle");
+        document.AddParagraph("Styled").StyleId("AutomaticColorStyle");
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Style actual = WordPartXml.Styles(loaded)

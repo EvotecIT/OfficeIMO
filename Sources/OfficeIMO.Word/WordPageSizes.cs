@@ -93,6 +93,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Provides helpers for manipulating Word page size and orientation.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public partial class WordPageSizes {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private static readonly WordPageSize[] Presets = global::OfficeIMO.Internal.EnumCompat.GetValues<WordPageSize>();

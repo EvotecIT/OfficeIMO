@@ -9,6 +9,7 @@ namespace OfficeIMO.Word {
     /// lists within a document. Levels can be added or removed and the
     /// numbering updated to match the Open XML specification.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordListNumbering {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 

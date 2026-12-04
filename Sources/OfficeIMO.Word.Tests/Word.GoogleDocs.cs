@@ -3724,7 +3724,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Highlights";
 
             var paragraph = document.AddParagraph("Plain ");
-            paragraph.AddText("Highlighted").SetHighlight(WordHighlightColor.Yellow);
+            paragraph.AddText("Highlighted").Highlight(WordHighlightColor.Yellow);
             paragraph.AddText(" tail");
 
             return document;
@@ -3735,9 +3735,9 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Baseline";
 
             var paragraph = document.AddParagraph("Base ");
-            paragraph.AddText("Super").SetVerticalTextAlignment(WordVerticalTextPosition.Superscript);
+            paragraph.AddText("Super").VerticalTextAlignment(WordVerticalTextPosition.Superscript);
             paragraph.AddText(" and ");
-            paragraph.AddText("Sub").SetVerticalTextAlignment(WordVerticalTextPosition.Subscript);
+            paragraph.AddText("Sub").VerticalTextAlignment(WordVerticalTextPosition.Subscript);
 
             return document;
         }
@@ -3747,9 +3747,9 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs SmallCaps";
 
             var paragraph = document.AddParagraph("Base ");
-            paragraph.AddText("Small").SetSmallCaps();
+            paragraph.AddText("Small").SmallCaps();
             paragraph.AddText(" and ");
-            paragraph.AddText("Caps").SetCapsStyle(WordCapsStyle.Caps);
+            paragraph.AddText("Caps").CapsStyle(WordCapsStyle.Caps);
 
             return document;
         }
@@ -3759,7 +3759,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Font Family";
 
             var paragraph = document.AddParagraph();
-            paragraph.AddText("Mono").SetFontFamily("Consolas");
+            paragraph.AddText("Mono").FontFamily("Consolas");
             paragraph.AddText(" plain");
 
             return document;

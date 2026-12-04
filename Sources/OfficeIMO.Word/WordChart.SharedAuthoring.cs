@@ -34,7 +34,8 @@ public partial class WordChart {
     /// <param name="chartKind">The default chart family for series without their own render kind.</param>
     /// <param name="data">Categories and series, including supported point and marker styles.</param>
     /// <returns>The current chart.</returns>
-    public WordChart SetData(OfficeChartType chartKind, OfficeChartData data) =>
+    [PowerForge.Fluent.FluentMutator]
+    internal WordChart SetData(OfficeChartType chartKind, OfficeChartData data) =>
         ConfigureSharedData(chartKind, data, OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind));
 
     internal WordChart ConfigureSharedData(OfficeChartType chartKind, OfficeChartData data, byte[] workbook) {

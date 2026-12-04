@@ -1402,7 +1402,7 @@ Describe 'Word DSL surface' {
             for ($index = 0; $index -lt $notes.Count; $index++) {
                 $initialText = $initialTexts[$index]
                 $textRun = @($notes[$index].Paragraphs | Where-Object Text -eq $initialText)[0]
-                $textRun.SetText("`t" + $initialText) | Out-Null
+                $textRun.Text = "`t" + $initialText
                 $emphasis = $textRun.AddText(' emphasis')
                 $emphasis.Bold = $true
                 $tail = $emphasis.AddText(' tail')

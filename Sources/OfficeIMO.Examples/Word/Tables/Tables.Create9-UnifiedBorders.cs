@@ -33,7 +33,7 @@ namespace OfficeIMO.Examples.Word {
 
                 // Use the helper method to set uniform borders
                 var table1Style = Guard.NotNull(table1.StyleDetails, "Table style details should be available.");
-                table1Style.SetBordersForAllSides(
+                table1Style.BordersForAllSides(
                     WordBorderStyle.Single,
                     global::OfficeIMO.OfficeLength.Points(1.5),
                     Color.Blue
@@ -60,7 +60,7 @@ namespace OfficeIMO.Examples.Word {
 
                 // Using the helper method to set different border styles for outside vs inside
                 var table2Style = Guard.NotNull(table2.StyleDetails, "Table style details should be available.");
-                table2Style.SetBordersOutsideInside(
+                table2Style.BordersOutsideInside(
                     WordBorderStyle.Double, global::OfficeIMO.OfficeLength.Points(2), Color.Red,  // Outside borders
                     WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(1), Color.Blue   // Inside borders
                 );
@@ -86,7 +86,7 @@ namespace OfficeIMO.Examples.Word {
 
                 // Using the custom border method to set different styles for each side
                 var table3Style = Guard.NotNull(table3.StyleDetails, "Table style details should be available.");
-                table3Style.SetCustomBorders(
+                table3Style.CustomBorders(
                     topStyle: WordBorderStyle.DotDash, topSize: global::OfficeIMO.OfficeLength.Points(2), topColor: Color.Green,
                     bottomStyle: WordBorderStyle.Triple, bottomSize: global::OfficeIMO.OfficeLength.Points(2), bottomColor: Color.Purple,
                     leftStyle: WordBorderStyle.Thick, leftSize: global::OfficeIMO.OfficeLength.Points(1.5), leftColor: Color.Orange,
@@ -116,7 +116,7 @@ namespace OfficeIMO.Examples.Word {
 
                 // Set table borders first
                 var table4Style = Guard.NotNull(table4.StyleDetails, "Table style details should be available.");
-                table4Style.SetBordersOutsideInside(
+                table4Style.BordersOutsideInside(
                     WordBorderStyle.Double, global::OfficeIMO.OfficeLength.Points(3), Color.DarkBlue,   // Outside borders
                     WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(1.5), Color.DarkGreen   // Inside borders
                 );
@@ -136,7 +136,7 @@ namespace OfficeIMO.Examples.Word {
 
                 // Set some border styles first
                 var table5Style = Guard.NotNull(table5.StyleDetails, "Table style details should be available.");
-                table5Style.SetCustomBorders(
+                table5Style.CustomBorders(
                     topStyle: WordBorderStyle.Thick, topSize: global::OfficeIMO.OfficeLength.Points(2), topColor: Color.DarkRed,
                     bottomStyle: WordBorderStyle.Thick, bottomSize: global::OfficeIMO.OfficeLength.Points(2), bottomColor: Color.DarkRed,
                     leftStyle: WordBorderStyle.Single, leftSize: global::OfficeIMO.OfficeLength.Points(1), leftColor: Color.DarkBlue,

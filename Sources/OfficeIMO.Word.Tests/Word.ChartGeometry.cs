@@ -16,7 +16,7 @@ public sealed class WordChartLengthTests {
         chart.AddCategories(new[] { "A", "B" });
         chart.AddBar("Values", new[] { 1, 2 }, OfficeColor.Blue);
         Assert.Equal(1234567, WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(chart.DrawingElement).Descendants<DW.Extent>().Single().Cx!.Value);
-        chart.SetSize(OfficeLength.Emus(3456789));
+        chart.Size(OfficeLength.Emus(3456789));
         byte[] bytes = document.ToBytes();
         using var package = WordprocessingDocument.Open(new MemoryStream(bytes), false);
         var extent = package.MainDocumentPart!.Document.Descendants<DW.Extent>().Single();
@@ -25,7 +25,7 @@ public sealed class WordChartLengthTests {
         var errors = new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(package).ToArray();
         Assert.True(errors.Length == 0, string.Join(System.Environment.NewLine, errors.Select(error => error.Description)));
         using var loaded = WordDocument.Load(new MemoryStream(bytes));
-        Assert.Single(loaded.Charts).SetSize(OfficeLength.Centimeters(2), OfficeLength.Points(30));
+        Assert.Single(loaded.Charts).Size(OfficeLength.Centimeters(2), OfficeLength.Points(30));
         var loadedExtent = WordNodeXml.Read<DocumentFormat.OpenXml.Wordprocessing.Drawing>(Assert.Single(loaded.Charts).DrawingElement).Descendants<DW.Extent>().Single();
         Assert.Equal(720000, loadedExtent.Cx!.Value);
         Assert.Equal(381000, loadedExtent.Cy!.Value);

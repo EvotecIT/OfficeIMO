@@ -23,7 +23,7 @@ public sealed class WordSharedChartAppearanceTests {
                 new C.ErrorBarValueType { Val = C.ErrorValues.FixedValue }, new C.ErrorBarValue { Val = 1 }), true);
         });
         Assert.Empty(document.ValidateDocument());
-        chart.SetData(kind, Data(kind, color: OfficeColor.Parse("#168A56")));
+        chart.Data(kind, Data(kind, color: OfficeColor.Parse("#168A56")));
         Assert.Single(Series(chart).Elements<C.Trendline>());
         Assert.Single(Series(chart).Elements<C.ErrorBars>());
         Assert.Empty(document.ValidateDocument());
@@ -38,7 +38,7 @@ public sealed class WordSharedChartAppearanceTests {
             new[] { new OfficeSeries("Status", new[] { 1d, 2d, 3d }, null, null, null, true,
                 showInLegend: false, renderKind: renderKind) }));
         Assert.Equal(new uint[] { 0, 1, 2 }, WordChartXml.Read(chart).Descendants<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
-        chart.SetData(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" },
+        chart.Data(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" },
             new[] { new OfficeSeries("Updated", new[] { 3d, 2d, 1d }, null, null, null, true,
                 showInLegend: false, renderKind: renderKind) }));
         Assert.Equal(new uint[] { 0, 1, 2 }, WordChartXml.Read(chart).Descendants<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
@@ -53,7 +53,7 @@ public sealed class WordSharedChartAppearanceTests {
         using WordDocument document = WordDocument.Create();
         var chart = document.AddChart(kind,Data(kind, connect: false));
         Assert.NotNull(Series(chart).GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>());
-        chart.SetData(kind, Data(kind, connect: true));
+        chart.Data(kind, Data(kind, connect: true));
         Assert.Null(Series(chart).GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!.GetFirstChild<A.NoFill>());
         Assert.Empty(document.ValidateDocument());
     }
@@ -69,7 +69,7 @@ public sealed class WordSharedChartAppearanceTests {
             .AddChild(new C.ChartShapeProperties(new A.Transform2D(), new A.NoFill(), new A.Outline(new A.NoFill(),
                 new A.PresetDash { Val = A.PresetLineDashValues.Dash })), true));
         Assert.Empty(document.ValidateDocument());
-        chart.SetData(kind, Data(kind, color: OfficeColor.Parse("#168A56")));
+        chart.Data(kind, Data(kind, color: OfficeColor.Parse("#168A56")));
         var marker = Series(chart).GetFirstChild<C.Marker>()!;
         var props = marker.ChartShapeProperties!;
         Assert.Null(props.GetFirstChild<A.NoFill>());
@@ -98,7 +98,7 @@ public sealed class WordSharedChartAppearanceTests {
             marker.ChartShapeProperties.AddChild(new A.SolidFill(new A.RgbColorModelHex { Val = "FFFFFF" }), true);
         });
 
-        chart.SetData(kind, Data(kind));
+        chart.Data(kind, Data(kind));
 
         var updated = Series(chart).GetFirstChild<C.Marker>()!.ChartShapeProperties!;
         Assert.Equal("FFFFFF", updated.GetFirstChild<A.SolidFill>()!.RgbColorModelHex!.Val!.Value);
@@ -113,9 +113,9 @@ public sealed class WordSharedChartAppearanceTests {
         var chart = document.AddChart(kind,Data(kind, legend: false));
         var legend = WordChartXml.Read(chart).Descendants<C.Legend>().Single();
         Assert.Equal(new uint[] { 0, 1, 2 }, legend.Elements<C.LegendEntry>().Select(e => e.Index!.Val!.Value));
-        chart.SetData(kind, Data(kind, legend: true));
+        chart.Data(kind, Data(kind, legend: true));
         Assert.Empty(WordChartXml.Read(chart).Descendants<C.LegendEntry>());
-        chart.SetData(kind, Data(kind, legend: false));
+        chart.Data(kind, Data(kind, legend: false));
         Assert.Equal(3, WordChartXml.Read(chart).Descendants<C.LegendEntry>().Count());
         Assert.Empty(document.ValidateDocument());
     }

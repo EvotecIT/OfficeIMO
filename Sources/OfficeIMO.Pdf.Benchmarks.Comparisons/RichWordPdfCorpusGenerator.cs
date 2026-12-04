@@ -30,7 +30,7 @@ internal static class RichWordPdfCorpusGenerator {
 
             for (int page = 1; page <= PageCount; page++) {
                 document.AddParagraph($"RICH WORD CORPUS PAGE {page:D3}")
-                    .SetStyle(WordParagraphStyles.Heading1);
+                    .Style(WordParagraphStyles.Heading1);
                 document.AddParagraph(
                     "Deterministic operational evidence with Unicode: Zażółć gęślą jaźń.");
 

@@ -48,10 +48,10 @@ namespace OfficeIMO.Examples.Word {
                 document.AddChart("Test1")
                     .AddPie("Poland", 16)
                     .AddPie("USA", 30)
-                    .AddPie("Brazil", 20.2).SetTitle("new title");
+                    .AddPie("Brazil", 20.2).Title("new title");
 
                 var paragraphForChart = document.AddParagraph("This is a pie chart - but assigned to paragraph");
-                var pieChart1 = paragraphForChart.AddChart().SetTitle("My super title");
+                var pieChart1 = paragraphForChart.AddChart().Title("My super title");
                 pieChart1.AddPie("Poland", 1);
                 pieChart1.AddPie("Poland", 10);
                 pieChart1.AddPie("Poland", 20);

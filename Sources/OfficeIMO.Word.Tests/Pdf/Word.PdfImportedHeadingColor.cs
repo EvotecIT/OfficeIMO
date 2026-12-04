@@ -62,7 +62,7 @@ public sealed class WordPdfImportedHeadingColorTests {
         using WordDocument document = CreateDocument();
         AddImportedHeadingStyle(document, "Heading1");
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.SetStyleId("Heading1");
+        paragraph.StyleId("Heading1");
         paragraph.Edit(paragraphXml => {
             paragraphXml.RemoveAllChildren<W.Run>();
             paragraphXml.Append(
@@ -86,7 +86,7 @@ public sealed class WordPdfImportedHeadingColorTests {
     [Fact]
     public void SaveAsPdf_AuthoredHeadingOneRetainsItsDeclaredDefaultColor() {
         using WordDocument document = CreateDocument();
-        WordParagraph heading = document.AddParagraph("AUTHORED").SetStyle(WordParagraphStyles.Heading1);
+        WordParagraph heading = document.AddParagraph("AUTHORED").Style(WordParagraphStyles.Heading1);
         heading.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         W.Style sourceStyle = Assert.Single(WordPartXml.Styles(document).Elements<W.Style>(), style => style.StyleId?.Value == "Heading1");
@@ -138,7 +138,7 @@ public sealed class WordPdfImportedHeadingColorTests {
     }
 
     private static void SetImportedHeading(WordParagraph paragraph, string id, string text) {
-        paragraph.SetStyleId(id);
+        paragraph.StyleId(id);
         paragraph.Edit(paragraphXml => {
             paragraphXml.RemoveAllChildren<W.Run>();
             paragraphXml.Append(new W.Run(DirectRunProperties(), new W.Text(text)));

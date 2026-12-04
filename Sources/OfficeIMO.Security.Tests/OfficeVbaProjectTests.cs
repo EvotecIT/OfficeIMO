@@ -66,7 +66,7 @@ public sealed class OfficeVbaProjectTests {
         var excelProject = OfficeVbaProject.Create();
         excelProject.AddDocumentModule("ThisWorkbook", "", new Guid("00020819-0000-0000-C000-000000000046"));
         using var word = WordDocument.Create();
-        Assert.Throws<ArgumentException>(() => word.SetVbaProject(excelProject));
+        Assert.Throws<ArgumentException>(() => word.VbaProject(excelProject));
         Assert.Null(word.ReadVbaProject());
     }
 
@@ -108,7 +108,7 @@ public sealed class OfficeVbaProjectTests {
         Assert.Throws<InvalidDataException>(() => loaded.Write(new OfficeVbaWriteOptions { MaximumExpandedBytes = 1000 }));
         Assert.Equal(bytes, loaded.Write().GetBytes());
         using var document = WordDocument.Create();
-        Assert.Throws<InvalidDataException>(() => document.SetVbaProject(loaded, new OfficeVbaWriteOptions { MaximumExpandedBytes = 1000 }));
+        Assert.Throws<InvalidDataException>(() => document.VbaProject(loaded, new OfficeVbaWriteOptions { MaximumExpandedBytes = 1000 }));
         Assert.Null(document.ReadVbaProject());
     }
 
@@ -314,7 +314,7 @@ public sealed class OfficeVbaProjectTests {
                     using (ExcelDocument loaded = ExcelDocument.Load(path)) Assert.Contains("Value = 42", loaded.ReadVbaProject()!.GetModule("Helpers").Source);
                     break;
                 case "docm":
-                    using (WordDocument document = WordDocument.Create(path)) { document.AddParagraph("VBA source preservation sentinel"); document.SetVbaProject(project); document.Save(); }
+                    using (WordDocument document = WordDocument.Create(path)) { document.AddParagraph("VBA source preservation sentinel"); document.VbaProject(project); document.Save(); }
                     using (WordDocument loaded = WordDocument.Load(path)) Assert.Contains("Value = 42", loaded.ReadVbaProject()!.GetModule("Helpers").Source);
                     break;
                 case "pptm":

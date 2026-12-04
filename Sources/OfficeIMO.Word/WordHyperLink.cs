@@ -31,6 +31,7 @@ namespace OfficeIMO.Word {
     /// Provides helper methods for modifying hyperlink text,
     /// formatting, and target information.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public partial class WordHyperLink : WordElement {
         private WordParagraph? _authoringParagraph;
         private readonly WordDocument _document;

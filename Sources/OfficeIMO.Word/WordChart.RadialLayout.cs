@@ -8,7 +8,8 @@ public partial class WordChart {
     public OfficeChartRadialLayout RadialLayout => OfficeOpenXmlChartRadialLayout.Read(CurrentChart);
 
     /// <summary>Sets geometry for an existing native two-dimensional pie or doughnut chart.</summary>
-    public WordChart SetRadialLayout(OfficeChartRadialLayout layout) {
+    [PowerForge.Fluent.FluentMutator]
+    internal WordChart SetRadialLayout(OfficeChartRadialLayout layout) {
         OfficeOpenXmlChartRadialLayout.Apply(CurrentChart, layout);
         SaveChartSpace();
         return this;

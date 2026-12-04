@@ -34,7 +34,7 @@ public sealed class WordFontPhysicalLengthsTests {
         Assert.Equal("-21", native.WChild("pPr").WChild("ind").WAttr("left"));
         Assert.Equal("41", native.WChild("pPr").WChild("spacing").WAttr("before"));
         Assert.Equal("0", native.WChild("pPr").WChild("spacing").WAttr("after"));
-        document.AddParagraph("Styled text").SetStyle(style);
+        document.AddParagraph("Styled text").Style(style);
         using var stream = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(stream);
         WordStyle readback = reopened.Styles["PhysicalStyle"];

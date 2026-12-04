@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Word;
 
+[PowerForge.Fluent.Fluent]
 public partial class WordChart {
     /// <summary>Renders this chart on its own, without the page around it.</summary>
     /// <remarks>Scheme colors and series without explicit colors resolve against the document theme.</remarks>

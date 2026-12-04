@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             string assetPath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
             using var doc = WordDocument.Create();
             doc.AddParagraph().AddImage(assetPath);
-            doc.AddParagraph("Logo caption").SetStyleId("Caption");
+            doc.AddParagraph("Logo caption").StyleId("Caption");
 
             string html = doc.ToHtml();
             Assert.Contains("<figure>", html, StringComparison.OrdinalIgnoreCase);
@@ -60,7 +60,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_UserBookmarkThatOnlySharesLegacyFigurePrefixDoesNotCreateFigure() {
             using var document = WordDocument.Create();
             document.AddParagraph("Ordinary content");
-            WordParagraph caption = document.AddParagraph("Ordinary caption").SetStyleId("Caption");
+            WordParagraph caption = document.AddParagraph("Ordinary caption").StyleId("Caption");
             WordBookmark.AddBookmark(caption, "officeimoFigureAfterNotes");
 
             var parsed = HtmlDocumentParser.ParseDocument(document.ToHtml());

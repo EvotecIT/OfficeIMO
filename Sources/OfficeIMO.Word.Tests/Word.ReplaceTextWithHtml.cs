@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
                 case "style":
                     document.Styles.AddParagraphStyle("FragmentBreakBase").PageBreakBefore = true;
                     document.Styles.AddParagraphStyle("FragmentBreakChild").BasedOnStyleId = "FragmentBreakBase";
-                    target.SetStyleId("FragmentBreakChild");
+                    target.StyleId("FragmentBreakChild");
                     break;
                 case "defaults":
                     WordPartXml.EditStyles(document, styles => {

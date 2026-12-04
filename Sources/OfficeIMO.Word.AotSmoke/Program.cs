@@ -15,7 +15,7 @@ try {
         };
         WordTemplate.Apply(document, values).EnsureComplete();
         WordParagraph order = document.AddParagraph("Order ");
-        order.AddText("12-3").SetBold();
+        order.AddText("12-3").Bold();
         order.AddText("4 ships");
         document.ReplaceAll(new Regex(@"(\d+)-(\d+)"), "$2/$1");
         document.Find("34/12").Ranges.Single().AddBookmark("Order");

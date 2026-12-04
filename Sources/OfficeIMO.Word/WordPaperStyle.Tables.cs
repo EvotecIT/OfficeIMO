@@ -4,6 +4,7 @@ using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class WordPaperStyle {
     /// <summary>Applies horizontal hairlines, a muted header, and matched header/value alignment for numeric columns. Cell fills are retained.</summary>
     /// <param name="table">The table to style.</param>

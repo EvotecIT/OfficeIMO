@@ -23,6 +23,7 @@ namespace OfficeIMO.Word {
     /// part of a content control, and joining paragraphs across a table or a section break.
     /// </para>
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed partial class WordRange {
         private const string ParagraphSeparator = "\n";
         private const int W = WordXml.W;

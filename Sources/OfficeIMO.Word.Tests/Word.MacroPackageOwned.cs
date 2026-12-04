@@ -118,12 +118,12 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         OfficeVbaProject edited = document.ReadVbaProject()!;
         edited.SetModuleSource("Library", "'updated\r\n");
         document.AddParagraph("Pending VBA document edit");
-        Assert.Throws<InvalidOperationException>(() => document.SetVbaProject(edited));
+        Assert.Throws<InvalidOperationException>(() => document.VbaProject(edited));
         Assert.Equal(original, document.ExtractMacros());
-        Assert.Throws<InvalidDataException>(() => document.SetVbaProject(edited,
+        Assert.Throws<InvalidDataException>(() => document.VbaProject(edited,
             new OfficeVbaWriteOptions { AllowSignatureRemoval = true, MaximumRecoveryBytes = 1 }));
         Assert.True(document.InspectVbaProjectMetadata()?.HasSignature);
-        document.SetVbaProject(edited, new OfficeVbaWriteOptions { AllowSignatureRemoval = true });
+        document.VbaProject(edited, new OfficeVbaWriteOptions { AllowSignatureRemoval = true });
         byte[] bytes = document.ToBytes();
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.False(reopened.InspectVbaProjectMetadata()?.HasSignature);

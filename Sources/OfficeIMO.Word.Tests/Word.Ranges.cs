@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "RangeRegexReplace.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordParagraph body = document.AddParagraph("Order 1");
-                body.AddText("2-3").SetBold();
+                body.AddText("2-3").Bold();
                 body.AddText("4 shipped");
                 body.AddFootNote("Note 11-22");
                 WordTable table = document.AddTable(1, 1);
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "RangeBookmarks.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordParagraph value = document.AddParagraph("The contract value is ");
-                value.AddText("1,000").SetBold();
+                value.AddText("1,000").Bold();
                 value.AddText(" EUR today.");
                 document.Find("1,000 EUR").Ranges.Single().AddBookmark("Amount");
                 document.AddParagraph("Total: ").AddCrossReference("Amount", WordCrossReferenceType.Bookmark);
@@ -127,7 +127,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("beta\ngamma", range.Text);
                 range.AddComment("Przemysław Kłys", "PK", body => {
                     body.AddText("Check ");
-                    body.AddText("this").SetBold();
+                    body.AddText("this").Bold();
                     body.AddHyperLink(" spec", new Uri("https://evotec.xyz/spec"));
                 });
                 document.Save();
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "RangeHyperlink.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordParagraph paragraph = document.AddParagraph("Visit ");
-                paragraph.AddText("Office").SetBold();
+                paragraph.AddText("Office").Bold();
                 paragraph.AddText("IMO docs now");
                 document.Find("OfficeIMO docs").Ranges.Single().AddHyperLink(new Uri("https://officeimo.com"));
                 // Replacing all of an existing link's text replaces the link instead of nesting a new one inside it.
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
 
                 range.Format(run => {
                     Assert.Equal("ne\ntwo\nthr", range.Text);
-                    run.SetBold();
+                    run.Bold();
                 });
                 document.Save();
             }

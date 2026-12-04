@@ -28,7 +28,7 @@ public partial class Word {
                 new StyleParagraphProperties(new Shading { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "auto" })) {
                 StyleId = "ClearParagraphShading", Type = StyleValues.Paragraph, CustomStyle = true
             }));
-            clear.SetStyleId("ClearParagraphShading");
+            clear.StyleId("ClearParagraphShading");
         } else clear.ShadingFillValue = "auto";
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = format })));

@@ -9,6 +9,7 @@ namespace OfficeIMO.Word;
 /// Represents a collection of paragraphs formatted as a list and
 /// exposes methods to manipulate the list's numbering and style.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public partial class WordList : WordElement {
     private readonly WordDocument _document;
     // private readonly WordSection _section;

@@ -4951,13 +4951,13 @@ namespace OfficeIMO.Tests {
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph();
                     header.AddText("plain ");
-                    header.AddText("bold ").SetBold();
-                    header.AddText("italic").SetItalic();
+                    header.AddText("bold ").Bold();
+                    header.AddText("italic").Italic();
 
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph();
                     footer.AddText("plain ");
-                    footer.AddText("bold ").SetBold();
-                    footer.AddText("italic").SetItalic();
+                    footer.AddText("bold ").Bold();
+                    footer.AddText("italic").Italic();
 
                     document.Save(docPath);
                 }
@@ -5147,8 +5147,8 @@ namespace OfficeIMO.Tests {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
                     WordParagraph reference = paragraph.AddFootNote("plain ").Paragraph;
                     WordParagraph noteBody = reference.FootNote!.Paragraphs![1];
-                    noteBody.AddText("bold ").SetBold();
-                    noteBody.AddText("italic").SetItalic();
+                    noteBody.AddText("bold ").Bold();
+                    noteBody.AddText("italic").Italic();
 
                     document.Save(docPath);
                 }
@@ -5307,8 +5307,8 @@ namespace OfficeIMO.Tests {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
                     WordParagraph reference = paragraph.AddEndNote("plain ").Paragraph;
                     WordParagraph noteBody = reference.EndNote!.Paragraphs![1];
-                    noteBody.AddText("bold ").SetBold();
-                    noteBody.AddText("italic").SetItalic();
+                    noteBody.AddText("bold ").Bold();
+                    noteBody.AddText("italic").Italic();
 
                     document.Save(docPath);
                 }
@@ -5798,8 +5798,8 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph();
                     paragraph.AddText("plain ");
-                    paragraph.AddText("bold ").SetBold();
-                    paragraph.AddText("italic").SetItalic();
+                    paragraph.AddText("bold ").Bold();
+                    paragraph.AddText("italic").Italic();
 
                     document.Save(docPath);
                 }
@@ -5831,13 +5831,13 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph();
                     paragraph.AddText("plain ");
-                    paragraph.AddText("under ").SetUnderline(WordUnderlineStyle.Single);
-                    paragraph.AddText("sized ").SetFontSize(global::OfficeIMO.OfficeLength.Points(14));
-                    paragraph.AddText("strike ").SetStrikethrough();
-                    paragraph.AddText("double ").SetDoubleStrikethrough();
-                    paragraph.AddText("outline ").SetOutline();
-                    paragraph.AddText("shadow ").SetShadow();
-                    paragraph.AddText("emboss ").SetEmboss();
+                    paragraph.AddText("under ").Underline(WordUnderlineStyle.Single);
+                    paragraph.AddText("sized ").FontSize(global::OfficeIMO.OfficeLength.Points(14));
+                    paragraph.AddText("strike ").Strikethrough();
+                    paragraph.AddText("double ").DoubleStrikethrough();
+                    paragraph.AddText("outline ").Outline();
+                    paragraph.AddText("shadow ").Shadow();
+                    paragraph.AddText("emboss ").Emboss();
                     WordParagraph imprint = paragraph.AddText("imprint ");
                     imprint.EditRun(r => {
                         r.RunProperties ??= new RunProperties();
@@ -5853,14 +5853,14 @@ namespace OfficeIMO.Tests {
                         r.RunProperties ??= new RunProperties();
                         r.RunProperties.NoProof = new NoProof();
                     });
-                    paragraph.AddText("caps ").SetCapsStyle(WordCapsStyle.Caps);
-                    paragraph.AddText("small ").SetSmallCaps();
-                    paragraph.AddText("super ").SetSuperscript();
-                    paragraph.AddText("sub ").SetSubscript();
-                    paragraph.AddText("mark ").SetHighlight(WordHighlightColor.Yellow);
+                    paragraph.AddText("caps ").CapsStyle(WordCapsStyle.Caps);
+                    paragraph.AddText("small ").SmallCaps();
+                    paragraph.AddText("super ").Superscript();
+                    paragraph.AddText("sub ").Subscript();
+                    paragraph.AddText("mark ").Highlight(WordHighlightColor.Yellow);
                     WordParagraph spaced = paragraph.AddText("space ");
                     spaced.Spacing = OfficeLength.Emus((long)(80) * 635);
-                    paragraph.AddText("color").SetColor(OfficeColor.Parse("336699"));
+                    paragraph.AddText("color").Color(OfficeColor.Parse("336699"));
 
                     document.Save(docPath);
                 }
@@ -5936,7 +5936,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph();
                     paragraph.AddText("plain ");
-                    paragraph.AddText("font").SetFontFamily("Courier New");
+                    paragraph.AddText("font").FontFamily("Courier New");
 
                     document.Save(docPath);
                 }
@@ -7087,7 +7087,7 @@ namespace OfficeIMO.Tests {
                         new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" },
                         new NoProof()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled custom paragraph").SetStyleId(styleId);
+                    document.AddParagraph("Styled custom paragraph").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7144,7 +7144,7 @@ namespace OfficeIMO.Tests {
                         new Spacing { Val = 80 },
                         new Underline { Val = UnderlineValues.Single }));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled underline spacing").SetStyleId(styleId);
+                    document.AddParagraph("Styled underline spacing").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7192,7 +7192,7 @@ namespace OfficeIMO.Tests {
                         new FontSizeComplexScript { Val = "26" },
                         new Languages { Val = "pl-PL", EastAsia = "ja-JP" }));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled language paragraph").SetStyleId(styleId);
+                    document.AddParagraph("Styled language paragraph").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7247,10 +7247,10 @@ namespace OfficeIMO.Tests {
                         AddCustomParagraphStyle(styles, "NativeDocSuperStyle", "Native DOC Super Style", new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Superscript }));
                         AddCustomParagraphStyle(styles, "NativeDocSubStyle", "Native DOC Sub Style", new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Subscript }));
                     });
-                    document.AddParagraph("Styled caps paragraph").SetStyleId("NativeDocCapsStyle");
-                    document.AddParagraph("Styled small caps paragraph").SetStyleId("NativeDocSmallCapsStyle");
-                    document.AddParagraph("Styled superscript paragraph").SetStyleId("NativeDocSuperStyle");
-                    document.AddParagraph("Styled subscript paragraph").SetStyleId("NativeDocSubStyle");
+                    document.AddParagraph("Styled caps paragraph").StyleId("NativeDocCapsStyle");
+                    document.AddParagraph("Styled small caps paragraph").StyleId("NativeDocSmallCapsStyle");
+                    document.AddParagraph("Styled superscript paragraph").StyleId("NativeDocSuperStyle");
+                    document.AddParagraph("Styled subscript paragraph").StyleId("NativeDocSubStyle");
 
                     document.Save(docPath);
                 }
@@ -7308,7 +7308,7 @@ namespace OfficeIMO.Tests {
                 style.Append(new StyleName { Val = "Native DOC Unsupported Custom Style" });
                 style.Append(new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold())));
                 WordPartXml.EditStyles(document, styles => styles.Append(style));
-                document.AddParagraph("Unsupported custom style").SetStyleId(styleId);
+                document.AddParagraph("Unsupported custom style").StyleId(styleId);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
 
@@ -7332,7 +7332,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new SuppressLineNumbers()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled suppress line numbers").SetStyleId(styleId);
+                    document.AddParagraph("Styled suppress line numbers").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7366,7 +7366,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new SuppressAutoHyphens()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled suppress auto hyphens").SetStyleId(styleId);
+                    document.AddParagraph("Styled suppress auto hyphens").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7400,7 +7400,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new ContextualSpacing()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled contextual spacing").SetStyleId(styleId);
+                    document.AddParagraph("Styled contextual spacing").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7434,7 +7434,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new MirrorIndents()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled mirror indents").SetStyleId(styleId);
+                    document.AddParagraph("Styled mirror indents").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7472,7 +7472,7 @@ namespace OfficeIMO.Tests {
                         new PageBreakBefore(),
                         new WidowControl()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled pagination flags").SetStyleId(styleId);
+                    document.AddParagraph("Styled pagination flags").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7524,7 +7524,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(CreateParagraphProperty(propertyType)));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled " + text).SetStyleId(styleId);
+                    document.AddParagraph("Styled " + text).StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7559,7 +7559,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new TextAlignment { Val = VerticalTextAlignmentValues.Bottom }));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled text alignment").SetStyleId(styleId);
+                    document.AddParagraph("Styled text alignment").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7594,7 +7594,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new OutlineLevel { Val = 3 }));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled outline level").SetStyleId(styleId);
+                    document.AddParagraph("Styled outline level").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7634,7 +7634,7 @@ namespace OfficeIMO.Tests {
                     style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new BiDi()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
-                    document.AddParagraph("Styled bidirectional paragraph").SetStyleId(styleId);
+                    document.AddParagraph("Styled bidirectional paragraph").StyleId(styleId);
 
                     document.Save(docPath);
                 }
@@ -7682,7 +7682,7 @@ namespace OfficeIMO.Tests {
                             new NoProof());
                     });
 
-                    document.AddParagraph("Styled built-in paragraph").SetStyle(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in paragraph").Style(WordParagraphStyles.Heading1);
 
                     document.Save(docPath);
                 }
@@ -7734,7 +7734,7 @@ namespace OfficeIMO.Tests {
                     }
 
                     headingStyle.StyleParagraphProperties = new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold()));
-                    document.AddParagraph("Unsupported built-in style").SetStyle(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Unsupported built-in style").Style(WordParagraphStyles.Heading1);
                 });
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
@@ -7767,7 +7767,7 @@ namespace OfficeIMO.Tests {
                             new WidowControl());
                     });
 
-                    document.AddParagraph("Styled built-in pagination paragraph").SetStyle(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in pagination paragraph").Style(WordParagraphStyles.Heading1);
 
                     document.Save(docPath);
                 }
@@ -7835,7 +7835,7 @@ namespace OfficeIMO.Tests {
                     customStyle.Append(new BasedOn { Val = headingStyleId });
                     WordPartXml.EditStyles(document, styles => styles.Append(customStyle));
 
-                    document.AddParagraph("Custom inherits heading").SetStyleId(customStyleId);
+                    document.AddParagraph("Custom inherits heading").StyleId(customStyleId);
 
                     document.Save(docPath);
                 }
@@ -7892,7 +7892,7 @@ namespace OfficeIMO.Tests {
                 customStyle.Append(new StyleName { Val = "Native DOC Unsupported Built In Base Style" });
                 customStyle.Append(new BasedOn { Val = headingStyleId });
                 WordPartXml.EditStyles(document, styles => styles.Append(customStyle));
-                document.AddParagraph("Unsupported inherited built-in style").SetStyleId(customStyleId);
+                document.AddParagraph("Unsupported inherited built-in style").StyleId(customStyleId);
 
                 NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.Save(docPath));
 
@@ -8230,7 +8230,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     WordParagraph firstCellParagraph = table.Rows[0].Cells[0].AddParagraph(removeExistingParagraphs: true);
-                    firstCellParagraph.AddText("A1").SetBold();
+                    firstCellParagraph.AddText("A1").Bold();
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -10692,7 +10692,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph formatted = document.AddParagraph("Jezyk");
-                    formatted.SetLanguage("pl-PL");
+                    formatted.Language("pl-PL");
 
                     document.Save(docPath);
                 }

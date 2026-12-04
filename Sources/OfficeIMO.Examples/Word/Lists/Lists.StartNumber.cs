@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var list = document.AddCustomList();
                 var level = new WordListLevel(WordListLevelKind.Decimal)
-                    .SetStartNumberingValue(3);
+                    .StartNumberingValue(3);
                 list.Numbering.AddLevel(level);
                 list.AddItem("Starts at three");
 

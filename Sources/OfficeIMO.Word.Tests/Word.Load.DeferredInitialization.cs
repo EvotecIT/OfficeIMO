@@ -190,7 +190,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
 
         Assert.Null(WordPartXml.Settings(document));
 
-        document.Background.SetImage(imageStream, "background.png", OfficeLength.Pixels(1), OfficeLength.Pixels(1));
+        document.Background.Image(imageStream, "background.png", OfficeLength.Pixels(1), OfficeLength.Pixels(1));
 
         Assert.NotNull(WordPartXml.Settings(document)?.DisplayBackgroundShape);
         Assert.NotNull(WordPartXml.Document(document).DocumentBackground);
@@ -263,7 +263,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
     [Fact]
     public void PlainParagraphFastPathRemainsEditableAndRoundTrips() {
         using WordDocument document = WordDocument.Create();
-        WordParagraph paragraph = document.AddParagraph("  plain text  ").SetBold();
+        WordParagraph paragraph = document.AddParagraph("  plain text  ").Bold();
 
         Assert.Equal("  plain text  ", paragraph.Text);
         Assert.True(paragraph.Bold);

@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_CodeParagraph_OutputFence() {
             using var doc = WordDocument.Create();
             string mono = WordFontResolver.Resolve("monospace")!;
-            doc.AddParagraph("Console.WriteLine(\"Hello\");").SetFontFamily(mono).SetStyleId("CodeLang_csharp");
+            doc.AddParagraph("Console.WriteLine(\"Hello\");").FontFamily(mono).StyleId("CodeLang_csharp");
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions()).ToMarkdown();
 
@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_CodeParagraph_OutputFence_OptionFont() {
             using var doc = WordDocument.Create();
             const string codeFont = "Courier New";
-            doc.AddParagraph("System.out.println(\"Hello\");").SetFontFamily(codeFont).SetStyleId("CodeLang_java");
+            doc.AddParagraph("System.out.println(\"Hello\");").FontFamily(codeFont).StyleId("CodeLang_java");
 
             var options = new WordMarkdownExportOptions { FontFamily = codeFont };
             string markdown = doc.ToMarkdown(options).ToMarkdown();
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_CodeParagraph_Preserves_PageBreaks() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph();
-            paragraph.SetStyleId("CodeLang_csharp");
+            paragraph.StyleId("CodeLang_csharp");
             paragraph.PageBreakBefore = true;
             paragraph.Edit(xml => xml.Append(new Run(
                 new Text("Before"),

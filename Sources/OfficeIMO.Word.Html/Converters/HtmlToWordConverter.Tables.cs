@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Html {
                     : currentParagraph != null ? currentParagraph.AddParagraphAfterSelf()
                     : headerFooter != null ? headerFooter.AddParagraph("")
                     : section.AddParagraph("");
-                captionParagraph.SetStyleId("Caption");
+                captionParagraph.StyleId("Caption");
                 var props = ApplyParagraphStyleFromCss(captionParagraph, caption);
                 ApplyClassStyle(caption, captionParagraph, options);
                 ApplyBidiIfPresent(caption, captionParagraph);
@@ -209,7 +209,7 @@ namespace OfficeIMO.Word.Html {
                     OfficeXmlNode paragraph = wordTable.Node().InsertAfterSelf(WordConverterNodes.CreateDetachedParagraph(wordTable.Node()));
                     captionParagraphBelow = doc.ParagraphView(paragraph);
                 }
-                captionParagraphBelow.SetStyleId("Caption");
+                captionParagraphBelow.StyleId("Caption");
                 var propsBelow = ApplyParagraphStyleFromCss(captionParagraphBelow, caption);
                 ApplyClassStyle(caption, captionParagraphBelow, options);
                 ApplyBidiIfPresent(caption, captionParagraphBelow);
@@ -451,7 +451,7 @@ namespace OfficeIMO.Word.Html {
 
             if (borderSpecified && tableBorderStyle.HasValue && tableBorderSize != null) {
                 if (collapse) {
-                    wordTable.StyleDetails?.SetBordersForAllSides(tableBorderStyle.Value, global::OfficeIMO.OfficeLength.Points((tableBorderSize.Value) / 8D), tableBorderColor);
+                    wordTable.StyleDetails?.BordersForAllSides(tableBorderStyle.Value, global::OfficeIMO.OfficeLength.Points((tableBorderSize.Value) / 8D), tableBorderColor);
                 } else {
                     var hex = tableBorderColor.ToRgbHex();
                     foreach (var row in wordTable.Rows) {
@@ -469,7 +469,7 @@ namespace OfficeIMO.Word.Html {
                 var hasBottom = sideBorders.TryGetValue(TableBorderSide.Bottom, out var bottom);
                 var hasLeft = sideBorders.TryGetValue(TableBorderSide.Left, out var left);
                 var hasRight = sideBorders.TryGetValue(TableBorderSide.Right, out var right);
-                wordTable.StyleDetails?.SetCustomBorders(
+                wordTable.StyleDetails?.CustomBorders(
                     topStyle: hasTop ? top.Style : null,
                     topSize: hasTop ? global::OfficeIMO.OfficeLength.Points(top.Size / 8D) : (global::OfficeIMO.OfficeLength?)null,
                     topColor: hasTop ? top.Color : null,

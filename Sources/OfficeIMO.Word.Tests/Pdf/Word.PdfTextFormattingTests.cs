@@ -67,7 +67,7 @@ public sealed class WordPdfTextFormattingTests {
             }));
 
         WordParagraph characterRun = document.AddParagraph().AddText("Character style");
-        characterRun.SetCharacterStyleId("DecoratedCharacter");
+        characterRun.CharacterStyleId("DecoratedCharacter");
         MethodInfo createRuns = typeof(WordPdfConverterExtensions).GetMethod(
             "CreateNativeCellParagraphRuns",
             BindingFlags.NonPublic | BindingFlags.Static,

@@ -95,7 +95,7 @@ public partial class Word {
                     });
             });
         }
-        WordParagraph paragraph = document.AddParagraph().SetStyleId(style);
+        WordParagraph paragraph = document.AddParagraph().StyleId(style);
         W.ParagraphStyleId styleId = (W.ParagraphStyleId)paragraph.Xml().ParagraphProperties!.ParagraphStyleId!.CloneNode(true);
         paragraph.Edit(p => p.ParagraphProperties = new W.ParagraphProperties(styleId,
             new W.SpacingBetweenLines { Before = atDocumentStart ? "400" : "0", After = "0", Line = "240", LineRule = W.LineSpacingRuleValues.Auto },

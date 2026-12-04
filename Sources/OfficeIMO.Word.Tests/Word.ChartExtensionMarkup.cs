@@ -102,7 +102,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
         using (var document = WordDocument.Load(path)) {
             WordChart chart = Assert.Single(document.AllCharts);
             Assert.Equal("Sales", chart.Title);
-            chart.SetTitle("Renamed");
+            chart.Title("Renamed");
             document.Save();
         }
 
@@ -386,7 +386,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
 
         using var document = WordDocument.Load(path);
         WordChart chart = Assert.Single(document.AllCharts);
-        chart.SetSize(OfficeLength.Points(200), OfficeLength.Points(100));
+        chart.Size(OfficeLength.Points(200), OfficeLength.Points(100));
         Assert.True(chart.TryGetLayoutSnapshot(out WordDrawingLayoutInfo layout));
         Assert.Equal(OfficeLength.Points(200).ToEmus(), layout.Width.ToEmus());
     }
@@ -402,7 +402,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
             WordChart chart = Assert.Single(document.AllCharts);
             Assert.True(chart.TryGetLayoutSnapshot(out WordDrawingLayoutInfo layout));
             Assert.Equal(OfficeLength.Pixels(600).ToEmus(), layout.Width.ToEmus());
-            chart.SetSize(OfficeLength.Points(200), OfficeLength.Points(100));
+            chart.Size(OfficeLength.Points(200), OfficeLength.Points(100));
             document.Save();
         }
 
@@ -468,7 +468,7 @@ public sealed class WordChartExtensionMarkupTests : IDisposable {
             "<v:meta xmlns:v=\"urn:example:vendor\"><c:val><c:numLit><c:ptCount val=\"1\" /><c:pt idx=\"0\"><c:v>999999999</c:v></c:pt></c:numLit></c:val></v:meta><c:ser>"));
 
         using (var document = WordDocument.Load(path)) {
-            Assert.Single(document.AllCharts).SetCountAxis();
+            Assert.Single(document.AllCharts).CountAxis();
             document.Save();
         }
 

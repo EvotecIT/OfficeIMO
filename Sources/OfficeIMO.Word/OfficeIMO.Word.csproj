@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
+        <!-- Generate the fluent methods of the [Fluent] models (Directory.Build.targets). -->
+        <OfficeIMOFluent>true</OfficeIMOFluent>
         <Description>Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Word DOC, DOCX, DOCM, DOT, DOTX, and DOTM documents without Microsoft Office.</Description>
 
         <VersionPrefix>3.6.2</VersionPrefix>

@@ -47,7 +47,7 @@ public partial class Word {
     [InlineData(6)]
     public void SavedHeadingCharacterStylesAndThemeFontsMatchTheirParagraphStyles(int level) {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("Heading text").SetCharacterStyle(
+        source.AddParagraph("Heading text").CharacterStyle(
             (WordCharacterStyles)Enum.Parse(typeof(WordCharacterStyles), "Heading" + level + "Char"));
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Style heading = GetStyleDefinition(document, "Heading" + level);
@@ -70,7 +70,7 @@ public partial class Word {
         Assert.Equal(HalfPoints(OfficeTheme.Default.TypeScale.Title), title.StyleRunProperties!.FontSize!.Val!.Value);
         Assert.NotNull(GetStyleDefinition(document, "Subtitle"));
 
-        WordParagraph paragraph = document.AddParagraph("Report").SetStyleId("Title");
+        WordParagraph paragraph = document.AddParagraph("Report").StyleId("Title");
         Assert.Equal("Title", paragraph.StyleId);
     }
 

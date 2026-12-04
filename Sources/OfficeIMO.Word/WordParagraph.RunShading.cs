@@ -54,7 +54,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="color">The background color.</param>
         /// <returns>The current paragraph or run wrapper.</returns>
-        public WordParagraph SetBackgroundColor(Color color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordParagraph SetBackgroundColor(Color color) {
             BackgroundColor = color;
             return this;
         }

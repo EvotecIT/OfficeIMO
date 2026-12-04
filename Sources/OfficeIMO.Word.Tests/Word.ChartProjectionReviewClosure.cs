@@ -82,7 +82,7 @@ public sealed class WordChartProjectionReviewClosureTests {
     public void Snapshot_RejectsOverlaidAxisTitle() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3D, 4D }) }));
-        chart.SetXAxisTitle("Categories");
+        chart.XAxisTitle("Categories");
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         WordChartXml.Edit(document, chart, space =>
             space.Descendants<C.CategoryAxis>().Single().GetFirstChild<C.Title>()!

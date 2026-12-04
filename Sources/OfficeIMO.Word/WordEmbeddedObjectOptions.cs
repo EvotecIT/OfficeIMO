@@ -2,6 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Options controlling how an embedded object is displayed.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordEmbeddedObjectOptions {
         /// <summary>
         /// Gets or sets a value indicating whether the object should be displayed as an icon.

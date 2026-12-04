@@ -15,13 +15,13 @@ public partial class Word {
             WordStyle accent = document.Styles.AddParagraphStyle("AccentHeading");
             accent.ThemeColor = WordThemeColor.Accent2;
             accent.ThemeFont = WordThemeFont.Major;
-            WordParagraph styled = document.AddParagraph("Theme text").SetStyle(accent);
+            WordParagraph styled = document.AddParagraph("Theme text").Style(accent);
             styled.AddText(" accent run").ThemeColor = WordThemeColor.Accent1;
             styled.Borders.BottomStyle = WordBorderStyle.Single;
             styled.Borders.BottomThemeColor = WordThemeColor.Accent1;
 
-            document.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("#123456"))
-                .SetColor(WordThemeColor.Accent2, OfficeColor.Parse("#ABCDEF"));
+            document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#123456"))
+                .Color(WordThemeColor.Accent2, OfficeColor.Parse("#ABCDEF"));
             document.Theme.MajorFont = "Georgia";
             document.Theme.MinorFont = "Verdana";
             document.Theme.Name = "Contoso";
@@ -70,7 +70,7 @@ public partial class Word {
         source.Position = 0;
         using WordDocument document = WordDocument.Load(source);
         Assert.Null(document.Theme.GetColor(WordThemeColor.Accent6));
-        document.Theme.SetColor(WordThemeColor.Accent6, OfficeColor.Parse("123456"));
+        document.Theme.Color(WordThemeColor.Accent6, OfficeColor.Parse("123456"));
         using var saved = new MemoryStream(document.ToBytes());
 
         using var result = new ZipArchive(saved, ZipArchiveMode.Read);
@@ -89,7 +89,7 @@ public partial class Word {
         WordTableStyle additional = Enum.GetValues(typeof(WordTableStyle)).Cast<WordTableStyle>()
             .First(style => style != WordTableStyle.OfficeIMOModern && !document.Styles.Contains(WordTableStyles.GetStyleId(style)));
 
-        document.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("123456"));
+        document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("123456"));
         string before = ReadHeadingColor(document.ToBytes());
 
         document.AddTable(2, 2, additional);

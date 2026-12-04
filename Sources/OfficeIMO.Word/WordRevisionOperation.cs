@@ -12,6 +12,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Filters tracked revisions for scoped accept/reject operations.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordRevisionFilter {
         /// <summary>Matches revisions authored by this person using case-insensitive comparison.</summary>
         public string? Author { get; set; }

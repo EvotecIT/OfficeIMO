@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             paragraph.AddText(" with ");
             paragraph.AddText("strike").Strikethrough = true;
             paragraph.AddText(" and ");
-            paragraph.AddText("code").SetFontFamily(WordFontResolver.Resolve("monospace")!);
+            paragraph.AddText("code").FontFamily(WordFontResolver.Resolve("monospace")!);
 
             var list = doc.AddList(WordListStyle.Bulleted);
             list.AddItem("Item 1");
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_ToMarkdownDocument_BuildsTypedAstDirectly() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Water");
-            paragraph.AddText("2").SetVerticalTextAlignment(OfficeIMO.Word.WordVerticalTextPosition.Subscript);
+            paragraph.AddText("2").VerticalTextAlignment(OfficeIMO.Word.WordVerticalTextPosition.Subscript);
             paragraph.AddText(" and ");
             paragraph.AddText("important").Underline = OfficeIMO.Word.WordUnderlineStyle.Single;
 
@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Body").AddFootNote("Console.WriteLine(1);");
             var footnoteParagraph = doc.FootNotes[0].Paragraphs![1];
-            footnoteParagraph.SetStyleId("CodeLang_csharp");
+            footnoteParagraph.StyleId("CodeLang_csharp");
 
             MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions());
             var footnote = Assert.IsType<FootnoteDefinitionBlock>(Assert.Single(markdown.Blocks, block => block is FootnoteDefinitionBlock));
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Procedure";
             WordTableCell cell = table.Rows[1].Cells[0];
             cell.Paragraphs[0].Text = "Styled step";
-            cell.Paragraphs[0].SetStyleId("CellSteps");
+            cell.Paragraphs[0].StyleId("CellSteps");
             cell.AddList(WordListStyle.Bulleted).AddItem("Direct bullet");
 
             MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions());

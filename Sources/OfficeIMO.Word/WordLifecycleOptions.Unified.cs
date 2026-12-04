@@ -2,6 +2,7 @@ using OfficeIMO.Word.LegacyDoc;
 
 namespace OfficeIMO.Word;
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class WordCreateOptions {
     /// <summary>Theme for a new document. Null retains native blank-document defaults or an existing template.</summary>
     public OfficeTheme? Theme { get; set; }
@@ -10,6 +11,7 @@ public sealed partial class WordCreateOptions {
     public string? Template { get; set; }
 }
 
+[PowerForge.Fluent.Fluent]
 public sealed partial class WordLoadOptions {
     /// <summary>Rejects reported loss when a native Word source is projected into the editable model.</summary>
     public bool FailOnLoss { get; set; }

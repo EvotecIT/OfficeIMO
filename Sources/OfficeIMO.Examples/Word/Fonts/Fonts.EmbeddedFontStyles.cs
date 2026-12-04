@@ -15,8 +15,8 @@ namespace OfficeIMO.Examples.Word {
                 document.EmbedFont(fontPath);
                 document.Styles.AddParagraphStyle("EmbeddedStyle").FontFamily = "DejaVu Sans";
 
-                document.AddParagraph("Paragraph using custom embedded style").SetStyleId("EmbeddedStyle");
-                document.AddParagraph("Paragraph using builtin Times New Roman").SetFontFamily("Times New Roman");
+                document.AddParagraph("Paragraph using custom embedded style").StyleId("EmbeddedStyle");
+                document.AddParagraph("Paragraph using builtin Times New Roman").FontFamily("Times New Roman");
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

@@ -584,7 +584,7 @@ namespace OfficeIMO.Tests {
 
                 WordTable table = document.AddTable(1, 1);
                 WordParagraph tableParagraph = table.Rows[0].Cells[0].Paragraphs[0];
-                tableParagraph.SetText("Table review target ");
+                tableParagraph.Text("Table review target ");
                 tableParagraph.AddComment(author, "RV", label + " table comment.");
                 tableParagraph.AddInsertedText(label + " table revision", author, revisionDate);
 

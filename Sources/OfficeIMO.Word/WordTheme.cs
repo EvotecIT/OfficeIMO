@@ -11,6 +11,7 @@ namespace OfficeIMO.Word;
 /// Changing the theme also refreshes the literal colour and font values Word stores next to each theme
 /// selection, so applications that ignore the theme show the same result.
 /// </remarks>
+[PowerForge.Fluent.Fluent]
 public sealed class WordTheme {
     private const int A = OfficeXmlNamespaces.DrawingML;
     private const int W = OfficeXmlNamespaces.WordprocessingML;
@@ -57,7 +58,8 @@ public sealed class WordTheme {
     /// <param name="color">The scheme slot. Text and background aliases set the dark and light slots.</param>
     /// <param name="value">The new colour.</param>
     /// <returns>This theme.</returns>
-    public WordTheme SetColor(WordThemeColor color, OfficeColor value) {
+    [PowerForge.Fluent.FluentMutator]
+    internal WordTheme SetColor(WordThemeColor color, OfficeColor value) {
         string token = SlotToken(color);
         OfficeXmlNode scheme = EnsureScheme("clrScheme");
         SetSchemeColor(scheme, token, value);

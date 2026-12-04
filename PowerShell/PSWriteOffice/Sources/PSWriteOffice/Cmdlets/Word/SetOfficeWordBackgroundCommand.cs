@@ -72,11 +72,11 @@ public sealed class SetOfficeWordBackgroundCommand : PSCmdlet
         if (ParameterSetName == ParameterSetImage)
         {
             var resolvedPath = ResolvePath(ImagePath);
-            document.Background.SetImage(resolvedPath, Width, Height);
+            document.Background.Image(resolvedPath, Width, Height);
         }
         else
         {
-            document.Background.SetColor(OfficeColor.ParseHex(WordRunColor.Resolve(Color, document).ToRgbHex()));
+            document.Background.Color(OfficeColor.ParseHex(WordRunColor.Resolve(Color, document).ToRgbHex()));
         }
 
         if (PassThru.IsPresent)

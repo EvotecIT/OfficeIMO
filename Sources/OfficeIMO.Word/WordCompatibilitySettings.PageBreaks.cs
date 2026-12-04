@@ -1,5 +1,6 @@
 namespace OfficeIMO.Word;
 
+[PowerForge.Fluent.Fluent]
 public partial class WordCompatibilitySettings {
     /// <summary>
     /// Gets or sets whether a manual page break at the end of a paragraph moves

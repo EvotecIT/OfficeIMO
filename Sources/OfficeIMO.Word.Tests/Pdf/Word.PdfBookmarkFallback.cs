@@ -45,7 +45,7 @@ public partial class Word {
     [InlineData("header")]
     public void SaveAsPdf_UnprojectedBookmarkLinksKeepStyledTabTextAndOtherNavigation(string owner) {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
-        if (owner == "table") source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].SetText("TARGET").AddBookmark("UnprojectedTarget");
+        if (owner == "table") source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text("TARGET").AddBookmark("UnprojectedTarget");
         else if (owner == "textbox") source.AddParagraph(string.Empty).AddTextBox("TARGET", WordImageTextWrapping.Square).Paragraphs[0].AddBookmark("UnprojectedTarget");
         else source.PageSetup.Header.AddParagraph("TARGET").AddBookmark("UnprojectedTarget");
         source.AddParagraph("VALIDTARGET").AddBookmark("ValidTarget");

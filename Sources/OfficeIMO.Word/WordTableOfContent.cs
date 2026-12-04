@@ -206,7 +206,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="minLevel">Minimum heading level to include (1..9).</param>
         /// <param name="maxLevel">Maximum heading level to include (1..9).</param>
-        public void SetLevels(int minLevel, int maxLevel) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetLevels(int minLevel, int maxLevel) {
             ConfigureLevels(minLevel, maxLevel);
             QueueUpdateOnOpen(force: true);
         }

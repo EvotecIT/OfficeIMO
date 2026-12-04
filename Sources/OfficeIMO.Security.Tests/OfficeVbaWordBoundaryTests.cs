@@ -9,7 +9,7 @@ namespace OfficeIMO.Security.Tests {
             OfficeVbaProject project = OfficeVbaProject.Create();
             project.AddModule("Helpers", "'standard source\r\n");
             using WordDocument document = WordDocument.Create();
-            document.SetVbaProject(project);
+            document.VbaProject(project);
             Assert.Equal(new[] { "Helpers", "ThisDocument" }, document.Macros.Select(module => module.Name));
             byte[] original = document.ExtractMacros();
             WordMacro host = document.Macros.Single(module => module.Name == "ThisDocument");
@@ -39,9 +39,9 @@ namespace OfficeIMO.Security.Tests {
             }));
             foreach (bool existing in new[] { false, true }) {
                 using WordDocument document = WordDocument.Create();
-                if (existing) document.SetVbaProject(valid);
+                if (existing) document.VbaProject(valid);
                 byte[] before = document.ExtractMacros();
-                Assert.Throws<ArgumentException>(() => document.SetVbaProject(invalid));
+                Assert.Throws<ArgumentException>(() => document.VbaProject(invalid));
                 Assert.Equal(before, document.ExtractMacros());
                 Assert.Equal(existing, document.HasMacros);
             }

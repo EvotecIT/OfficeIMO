@@ -436,7 +436,7 @@ public sealed class WordChartPresentationQualificationTests {
     public void Snapshot_RejectsUnrepresentedRadarAxisSettings(bool title) {
         using var document = WordDocument.Create();
         var chart = Create(document, OfficeChartType.Radar);
-        if (title) chart.SetXAxisTitle("Categories");
+        if (title) chart.XAxisTitle("Categories");
         else WordChartXml.Edit(document, chart, space =>
             space.GetFirstChild<C.Chart>()!.PlotArea!.GetFirstChild<C.ValueAxis>()!.Scaling!.AddChild(new C.MaxAxisValue { Val = 10 }, true));
         Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -483,7 +483,7 @@ public sealed class WordChartPresentationQualificationTests {
         });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(OfficeChartType.Line, snapshot.ChartKind);
-        chart.SetData(snapshot.ChartKind, snapshot.Data);
+        chart.Data(snapshot.ChartKind, snapshot.Data);
         Assert.False(WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single().NumberingFormat!.SourceLinked!.Value);
         using var package = new System.IO.MemoryStream(document.ToBytes());
         using var reopened = WordDocument.Load(package);

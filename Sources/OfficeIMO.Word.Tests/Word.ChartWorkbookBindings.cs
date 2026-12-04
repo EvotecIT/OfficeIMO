@@ -36,7 +36,7 @@ public sealed class WordChartWorkbookBindingsTests {
         var replacement = new OfficeChartData(original.Categories, new[] {
             new OfficeSeries("Updated", new[] { 3d, 4d },
                 kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null) });
-        chart.SetData(kind, replacement);
+        chart.Data(kind, replacement);
         Assert.Equal(before, WordChartXml.Read(chart).Descendants()
             .OfType<DocumentFormat.OpenXml.OpenXmlCompositeElement>().Single(element => element.LocalName == "ser")
             .GetFirstChild<C.ChartShapeProperties>()!.OuterXml);
@@ -80,7 +80,7 @@ public sealed class WordChartWorkbookBindingsTests {
             var line = plot.GetFirstChild<C.LineChart>()!;
             line.Remove(); plot.InsertBefore(line, plot.GetFirstChild<C.BarChart>());
         });
-        chart.SetData(OfficeChartType.ColumnClustered, data);
+        chart.Data(OfficeChartType.ColumnClustered, data);
         Assert.Equal(new[] { "lineChart", "barChart" }, WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!.ChildElements
             .Where(element => element.LocalName.EndsWith("Chart", System.StringComparison.Ordinal)).Select(element => element.LocalName));
         Assert.Empty(document.ValidateDocument());
@@ -103,7 +103,7 @@ public sealed class WordChartWorkbookBindingsTests {
             new C.Plus(new C.NumberReference(new C.Formula { Text = "Sheet1!$Z$2:$Z$3" }, cache))), true));
         byte[] workbook = Workbook(document, chart);
         string before = WordChartXml.Read(chart).OuterXml;
-        Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
+        Assert.Throws<System.NotSupportedException>(() => chart.Data(OfficeChartType.Line, Data()));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbook, Workbook(document, chart));
     }
@@ -124,7 +124,7 @@ public sealed class WordChartWorkbookBindingsTests {
         string before = WordChartXml.Read(chart).OuterXml;
         var replacement = new OfficeChartData(Enumerable.Range(0, replacementCount).Select(index => $"C{index}"),
             new[] { new OfficeSeries("Updated", Enumerable.Range(0, replacementCount).Select(index => (double)index)) });
-        Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, replacement));
+        Assert.Throws<System.NotSupportedException>(() => chart.Data(OfficeChartType.Line, replacement));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbook, Workbook(document, chart));
     }
@@ -137,7 +137,7 @@ public sealed class WordChartWorkbookBindingsTests {
         WordChartXml.Edit(document, chart, space => space.Descendants<C.ScatterChartSeries>().Single().AddChild(new C.DataLabels(new C.DataLabel(new C.Index { Val = 0 },
             (C.ChartText)Title("Original point").GetFirstChild<C.ChartText>()!.CloneNode(true)), new C.ShowValue { Val = false }), true));
         Assert.Empty(document.ValidateDocument());
-        chart.SetData(OfficeChartType.Scatter, new OfficeChartData(Data().Categories, new[] { styled,
+        chart.Data(OfficeChartType.Scatter, new OfficeChartData(Data().Categories, new[] { styled,
             new OfficeSeries("Added", new[] { 3d, 4d }, new[] { 1d, 2d }) }));
         var series = WordChartXml.Read(chart).Descendants<C.ScatterChartSeries>().ToArray();
         Assert.Single(series[0].Elements<C.DataPoint>());
@@ -158,7 +158,7 @@ public sealed class WordChartWorkbookBindingsTests {
                     new C.NumericPoint { Index = 0, NumericValue = new C.NumericValue { Text = "0.5" } },
                     new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true));
         Assert.Empty(document.ValidateDocument());
-        chart.SetData(OfficeChartType.Scatter, new OfficeChartData(Data().Categories, new[] {
+        chart.Data(OfficeChartType.Scatter, new OfficeChartData(Data().Categories, new[] {
             Data().Series.Single(), new OfficeSeries("Added", new[] { 3d, 4d }, new[] { 1d, 2d }) }));
         var series = WordChartXml.Read(chart).Descendants<C.ScatterChartSeries>().ToArray();
         Assert.Single(series[0].Elements<C.ErrorBars>());
@@ -178,7 +178,7 @@ public sealed class WordChartWorkbookBindingsTests {
         WordChartXml.Edit(document, chart, space => space.AddChild(new C.ChartSpaceExtensionList(extension), true));
         byte[] workbookBefore = Workbook(document, chart);
         string before = WordChartXml.Read(chart).OuterXml;
-        Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
+        Assert.Throws<System.NotSupportedException>(() => chart.Data(OfficeChartType.Line, Data()));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbookBefore, Workbook(document, chart));
     }
@@ -197,7 +197,7 @@ public sealed class WordChartWorkbookBindingsTests {
                         new C.NumericPoint { Index = 1, NumericValue = new C.NumericValue { Text = "1.5" } })))), true);
         });
         Assert.Empty(document.ValidateDocument());
-        chart.SetData(OfficeChartType.Line, Data());
+        chart.Data(OfficeChartType.Line, Data());
         var series = WordChartXml.Read(chart).Descendants<C.LineChartSeries>().Single();
         Assert.Equal("Custom label", series.Descendants<C.DataLabel>().Single().GetFirstChild<C.ChartText>()!.InnerText);
         var plus = series.Descendants<C.Plus>().Single();
@@ -218,7 +218,7 @@ public sealed class WordChartWorkbookBindingsTests {
         });
         byte[] workbookBefore = Workbook(document, chart);
         string before = WordChartXml.Read(chart).OuterXml;
-        Assert.Throws<System.NotSupportedException>(() => chart.SetData(OfficeChartType.Line, Data()));
+        Assert.Throws<System.NotSupportedException>(() => chart.Data(OfficeChartType.Line, Data()));
         Assert.Equal(before, WordChartXml.Read(chart).OuterXml);
         Assert.Equal(workbookBefore, Workbook(document, chart));
     }
@@ -246,7 +246,7 @@ public sealed class WordChartWorkbookBindingsTests {
             edited.InsertBefore(extra, edited.Elements<C.ValueAxis>().First());
         });
         Assert.Empty(document.ValidateDocument());
-        chart.SetData(OfficeChartType.Scatter, Data());
+        chart.Data(OfficeChartType.Scatter, Data());
         var plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Single(plot.Elements<C.ScatterChart>());
         Assert.Empty(plot.Elements<C.Pie3DChart>());
@@ -263,7 +263,7 @@ public sealed class WordChartWorkbookBindingsTests {
             edited.PlotArea!.Elements<C.ValueAxis>().Single().AddChild(Title("Original axis"), true);
         });
         Assert.Empty(document.ValidateDocument());
-        chart.SetData(OfficeChartType.Line, Data());
+        chart.Data(OfficeChartType.Line, Data());
         var native = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!;
         Assert.Equal("Original title", native.Title!.InnerText);
         Assert.Equal("Original axis", native.PlotArea!.Elements<C.ValueAxis>().Single().GetFirstChild<C.Title>()!.InnerText);

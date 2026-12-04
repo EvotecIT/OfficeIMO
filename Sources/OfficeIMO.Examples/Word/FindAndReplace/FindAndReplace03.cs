@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Before KEY After");
-                paragraph.SetBold();
+                paragraph.Bold();
 
                 document.ReplaceAll("KEY", "Line1\nLine2");
 

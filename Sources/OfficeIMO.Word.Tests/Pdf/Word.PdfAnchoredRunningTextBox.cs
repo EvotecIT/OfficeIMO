@@ -127,11 +127,11 @@ public partial class Word {
         foreach (WordDocument source in new[] { document, control }) {
             WordHeaderFooter story = source.Sections[1].PageSetup.FirstPageHeader;
             WordParagraph paragraph = story.Paragraphs.First();
-            paragraph.SetStyleId("Normal");
+            paragraph.StyleId("Normal");
             paragraph.ContextualSpacing = true;
             paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
             WordParagraph next = story.AddParagraph("NEXT");
-            next.SetStyleId("Normal");
+            next.StyleId("Normal");
             next.ContextualSpacing = true;
             next.LineSpacingBefore = next.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }

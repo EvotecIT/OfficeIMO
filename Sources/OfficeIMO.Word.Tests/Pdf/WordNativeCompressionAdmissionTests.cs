@@ -41,7 +41,7 @@ public sealed class WordNativeCompressionAdmissionTests {
             target = cell.Paragraphs[0];
         } else {
             target = document.AddParagraph();
-            if (owner == "heading") target.SetStyle(WordParagraphStyles.Heading1);
+            if (owner == "heading") target.Style(WordParagraphStyles.Heading1);
         }
         target.Edit(p => {
             p.RemoveAllChildren<W.Run>();

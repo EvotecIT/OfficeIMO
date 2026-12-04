@@ -2,6 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Optional behaviors applied during Word document save operations.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordSaveOptions {
         internal WordSaveOptions Clone() => (WordSaveOptions)MemberwiseClone();
         /// <summary>

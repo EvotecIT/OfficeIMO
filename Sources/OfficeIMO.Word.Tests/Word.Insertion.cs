@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph before = document.AddParagraph("Before");
                 WordTable table = document.CreateTable(1, 2);
                 table.Rows[0].Cells[0].AddParagraph("First", removeExistingParagraphs: true).Bold = true;
-                table.Rows[0].Cells[1].AddParagraph("Second").SetItalic();
+                table.Rows[0].Cells[1].AddParagraph("Second").Italic();
                 document.InsertTableAfter(before, table);
                 document.Save();
             }

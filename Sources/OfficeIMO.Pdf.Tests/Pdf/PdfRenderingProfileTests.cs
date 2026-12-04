@@ -2260,7 +2260,7 @@ public sealed class PdfRenderingProfileTests {
         using (var stream = new MemoryStream())
         using (OfficeIMO.Word.WordDocument document =
             OfficeIMO.Word.WordDocument.Create(stream)) {
-            document.AddParagraph("A").SetFontFamily("ScopedWord");
+            document.AddParagraph("A").FontFamily("ScopedWord");
             pdf = (OfficeIMO.Word.Pdf.WordPdfConverterExtensions.ToPdf(
                 document,
                 saveOptions)).ToBytes();

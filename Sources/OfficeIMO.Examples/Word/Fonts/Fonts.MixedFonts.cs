@@ -15,14 +15,14 @@ namespace OfficeIMO.Examples.Word {
                 document.EmbedFont(fontPath);
 
                 document.AddParagraph("Paragraph in builtin Arial font.")
-                    .SetFontFamily("Arial");
+                    .FontFamily("Arial");
 
                 document.AddParagraph("Paragraph in embedded DejaVu Sans font.")
-                    .SetFontFamily("DejaVu Sans");
+                    .FontFamily("DejaVu Sans");
 
                 var paragraph = document.AddParagraph("Mix of builtin and embedded fonts within one paragraph: ");
-                paragraph.AddText("Arial text, ").SetFontFamily("Arial");
-                paragraph.AddText("DejaVu text").SetFontFamily("DejaVu Sans");
+                paragraph.AddText("Arial text, ").FontFamily("Arial");
+                paragraph.AddText("DejaVu text").FontFamily("DejaVu Sans");
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

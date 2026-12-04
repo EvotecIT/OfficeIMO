@@ -28,7 +28,7 @@ public sealed class WordChartThemeDefaultsTests {
             : new OfficeSeries("Sales", new[] { 3D, 4D, 5D }, null, null,
                 new OfficeColor?[] { OfficeColor.Green, null, null });
         var updated = new OfficeChartData(original.Categories, new[] { series });
-        chart.SetData(OfficeChartType.Line, updated);
+        chart.Data(OfficeChartType.Line, updated);
         using var stream = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(stream, false);
         C.Marker marker = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!.Descendants<C.Marker>().Single();
@@ -42,7 +42,7 @@ public sealed class WordChartThemeDefaultsTests {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 30D, 42D }) }))
-            .SetTitle("Sales by region");
+            .Title("Sales by region");
         using var stream = new MemoryStream(document.ToBytes());
         using WordprocessingDocument saved = WordprocessingDocument.Open(stream, false);
         C.ChartSpace space = saved.MainDocumentPart!.ChartParts.Single().ChartSpace!;

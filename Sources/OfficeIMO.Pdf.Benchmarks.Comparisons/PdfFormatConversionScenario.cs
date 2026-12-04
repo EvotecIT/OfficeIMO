@@ -132,7 +132,7 @@ internal sealed record PdfFormatConversionScenario(
 
     private static byte[] CreateDocx(int recordCount, PdfFormatConversionProfile profile) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph(Heading).SetStyle(WordParagraphStyles.Heading1);
+        document.AddParagraph(Heading).Style(WordParagraphStyles.Heading1);
         if (profile == PdfFormatConversionProfile.Structured) {
             WordList list = document.AddList(WordListStyle.Bulleted);
             for (int index = 1; index <= recordCount; index++) {

@@ -29,18 +29,18 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 headerLogo.AddImage(logoPath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(24));
 
                 document.AddTableOfContent();
-                document.AddParagraph("Native Word PDF Visual Gate").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Native Word PDF Visual Gate").Style(WordParagraphStyles.Heading1);
 
                 WordParagraph summary = document.AddParagraph("This document is generated as DOCX first, then rendered with the first-party OfficeIMO PDF engine.");
-                summary.SetFontSize(global::OfficeIMO.OfficeLength.Points(10));
+                summary.FontSize(global::OfficeIMO.OfficeLength.Points(10));
 
-                document.AddParagraph("Native proof areas").SetStyle(WordParagraphStyles.Heading2);
+                document.AddParagraph("Native proof areas").Style(WordParagraphStyles.Heading2);
 
                 WordParagraph styled = document.AddParagraph();
                 styled.AddText("Scoped runs: ");
-                styled.AddText("large blue").SetFontSize(global::OfficeIMO.OfficeLength.Points(15)).Color = OfficeColor.Parse("1f4e79");
+                styled.AddText("large blue").FontSize(global::OfficeIMO.OfficeLength.Points(15)).Color = OfficeColor.Parse("1f4e79");
                 styled.AddText(", ");
-                styled.AddText("highlighted").SetHighlight(WordHighlightColor.Yellow);
+                styled.AddText("highlighted").Highlight(WordHighlightColor.Yellow);
                 styled.AddText(", and restored default text.");
 
                 WordParagraph panel = document.AddParagraph("Shaded paragraph with uniform Word borders mapped through the native PDF path.");
@@ -70,7 +70,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 document.AddParagraph("Approved native checkbox").AddCheckBox(true, "Native Approved", "NativeApproved");
                 document.AddParagraph("Deferred native checkbox").AddCheckBox(false, "Native Deferred", "NativeDeferred");
 
-                document.AddParagraph("Native evidence table").SetStyle(WordParagraphStyles.Heading2);
+                document.AddParagraph("Native evidence table").Style(WordParagraphStyles.Heading2);
 
                 WordTable table = document.AddTable(4, 3);
                 table.Style = WordTableStyle.GridTable1LightAccent1;
@@ -112,7 +112,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         try {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.Settings.FontFamily = "Calibri";
-                document.Background.SetColor(OfficeColor.Parse("EAF4FF"));
+                document.Background.Color(OfficeColor.Parse("EAF4FF"));
                 WordSection section = document.Sections[0];
                 section.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Centimeters(1.6D);
                 section.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Centimeters(1.4D);
@@ -129,22 +129,22 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 document.Sections[0].PageSetup.Footer.AddParagraph("OfficeIMO native Word layout proof");
 
                 document.AddTableOfContent();
-                document.AddParagraph("Daily Word Layout Gate").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Daily Word Layout Gate").Style(WordParagraphStyles.Heading1);
 
                 WordParagraph intro = document.AddParagraph("This Word-origin fixture combines margins, section columns, fonts, colors, links, images, lists, a TOC, and a table on one page.");
-                intro.SetFontSize(global::OfficeIMO.OfficeLength.Points(9));
+                intro.FontSize(global::OfficeIMO.OfficeLength.Points(9));
 
                 WordParagraph leftHeading = document.AddParagraph("Column narrative");
-                leftHeading.SetStyle(WordParagraphStyles.Heading2);
-                leftHeading.SetColor(OfficeColor.Parse("#1f4e79"));
+                leftHeading.Style(WordParagraphStyles.Heading2);
+                leftHeading.Color(OfficeColor.Parse("#1f4e79"));
 
                 WordParagraph rich = document.AddParagraph();
                 rich.AddText("Styled runs: ");
-                rich.AddText("Calibri default").SetFontFamily("Calibri");
+                rich.AddText("Calibri default").FontFamily("Calibri");
                 rich.AddText(", ");
-                rich.AddText("Courier note").SetFontFamily("Courier New").SetFontSize(global::OfficeIMO.OfficeLength.Points(8));
+                rich.AddText("Courier note").FontFamily("Courier New").FontSize(global::OfficeIMO.OfficeLength.Points(8));
                 rich.AddText(", ");
-                rich.AddText("blue emphasis").SetFontSize(global::OfficeIMO.OfficeLength.Points(11)).Color = OfficeColor.Parse("1f4e79");
+                rich.AddText("blue emphasis").FontSize(global::OfficeIMO.OfficeLength.Points(11)).Color = OfficeColor.Parse("1f4e79");
                 rich.AddText(", and ");
                 rich.AddHyperLink("external link", new Uri("https://evotec.xyz/native-daily-layout"), addStyle: true, tooltip: "Native daily layout link");
                 rich.AddText(".");
@@ -173,8 +173,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 columnHandoff.AddText("Right column starts here.");
 
                 WordParagraph rightHeading = document.AddParagraph("Column evidence");
-                rightHeading.SetStyle(WordParagraphStyles.Heading2);
-                rightHeading.SetColor(OfficeColor.Parse("#2f6f3e"));
+                rightHeading.Style(WordParagraphStyles.Heading2);
+                rightHeading.Color(OfficeColor.Parse("#2f6f3e"));
 
                 WordTable table = document.AddTable(4, 3);
                 table.Style = WordTableStyle.GridTable1LightAccent1;
@@ -192,7 +192,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 table.Rows[3].Cells[2].Paragraphs[0].Text = "annotation";
 
                 WordParagraph closing = document.AddParagraph("Footer, header image, TOC link, section separator, and table borders should all survive the native PDF path.");
-                closing.SetFontSize(global::OfficeIMO.OfficeLength.Points(8));
+                closing.FontSize(global::OfficeIMO.OfficeLength.Points(8));
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -218,7 +218,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
 
         try {
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddParagraph("Native table-cell picture control").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Native table-cell picture control").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("The logo below starts as a Word picture content control inside a table cell and renders through OfficeIMO.Pdf.");
 
                 WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);

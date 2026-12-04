@@ -3,6 +3,7 @@ namespace OfficeIMO.Word;
 /// <summary>
 /// Inserts and controls page-number elements.
 /// </summary>
+[PowerForge.Fluent.Fluent]
 public partial class WordPageNumber {
     private readonly WordParagraph _wordParagraph;
     private readonly List<WordParagraph> _listParagraphs;

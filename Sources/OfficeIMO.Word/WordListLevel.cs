@@ -130,6 +130,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a single level within a list and provides access to numbering and indentation settings.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordListLevel {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 
@@ -302,7 +303,8 @@ namespace OfficeIMO.Word {
         /// list.AddItem("Starts at three");
         /// ]]></code>
         /// </example>
-        public WordListLevel SetStartNumberingValue(int value) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordListLevel SetStartNumberingValue(int value) {
             StartNumberingValue = value;
             return this;
         }

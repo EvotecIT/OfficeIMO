@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordPartXml.EditStyles(document, styles => styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.Color = new Color { Val = "000000" });
                 WordParagraph paragraph = document.AddParagraph();
-                paragraph.AddText("Red first").SetColor(OfficeColor.Parse("FF0000"));
+                paragraph.AddText("Red first").Color(OfficeColor.Parse("FF0000"));
                 paragraph.AddText(" then automatic");
 
                 document.Save();
@@ -77,11 +77,11 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeRunFontSizes.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddParagraph("ParagraphSized").SetFontSize(global::OfficeIMO.OfficeLength.Points(16));
+                document.AddParagraph("ParagraphSized").FontSize(global::OfficeIMO.OfficeLength.Points(16));
 
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Small");
-                paragraph.AddText("Large").SetFontSize(global::OfficeIMO.OfficeLength.Points(18));
+                paragraph.AddText("Large").FontSize(global::OfficeIMO.OfficeLength.Points(18));
                 paragraph.AddText("Normal");
 
                 document.Save();
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.Settings.FontFamily = "Calibri";
                 document.AddParagraph("Calibri default");
-                document.AddParagraph().AddText("Arial run").SetFontFamily("Arial");
+                document.AddParagraph().AddText("Arial run").FontFamily("Arial");
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -230,8 +230,8 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.Settings.FontFamily = unavailableFamily;
-                document.AddParagraph().AddText("Unavailable mapped family").SetFontFamily(unavailableFamily);
-                document.AddParagraph().AddText("Available mapped family").SetFontFamily(availableFamily);
+                document.AddParagraph().AddText("Unavailable mapped family").FontFamily(unavailableFamily);
+                document.AddParagraph().AddText("Available mapped family").FontFamily(availableFamily);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create(docPath);
             document.Settings.FontFamily = fontFamilies[0];
             for (int index = 0; index < fontFamilies.Count; index++) {
-                document.AddParagraph().AddText("Distinct font " + index).SetFontFamily(fontFamilies[index]);
+                document.AddParagraph().AddText("Distinct font " + index).FontFamily(fontFamilies[index]);
             }
 
             document.Save();
@@ -283,7 +283,7 @@ namespace OfficeIMO.Tests {
             Assert.False(PdfEmbeddedFontFamily.TryFromSystem(unavailableFamily, out _));
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativeUnavailableFontDiagnostic.docx");
             using WordDocument document = WordDocument.Create(docPath);
-            document.AddParagraph().AddText("Unavailable font marker").SetFontFamily(unavailableFamily);
+            document.AddParagraph().AddText("Unavailable font marker").FontFamily(unavailableFamily);
             document.Save();
 
             PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
@@ -304,7 +304,7 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Reports_Explicit_Font_Substitution_When_Host_Fonts_Are_Disabled() {
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativePortableFontDiagnostic.docx");
             using WordDocument document = WordDocument.Create(docPath);
-            document.AddParagraph().AddText("Portable font marker").SetFontFamily("Arial");
+            document.AddParagraph().AddText("Portable font marker").FontFamily("Arial");
             document.Save();
 
             PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
@@ -335,7 +335,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Before ");
-                paragraph.AddText(unicodeMarker).SetFontFamily(fontFamily);
+                paragraph.AddText(unicodeMarker).FontFamily(fontFamily);
                 paragraph.AddText(" After");
 
                 document.Save();
@@ -375,7 +375,7 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                 WordParagraph cellParagraph = table.Rows[0].Cells[0].Paragraphs[0];
                 cellParagraph.Text = string.Empty;
-                cellParagraph.AddText(cellMarker).SetFontFamily(fontFamily);
+                cellParagraph.AddText(cellMarker).FontFamily(fontFamily);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -407,7 +407,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Before ");
-                paragraph.AddText("Marked").SetHighlight(WordHighlightColor.Yellow);
+                paragraph.AddText("Marked").Highlight(WordHighlightColor.Yellow);
                 paragraph.AddText("After");
 
                 document.Save();
@@ -461,7 +461,7 @@ namespace OfficeIMO.Tests {
 
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Before ");
-                paragraph.AddText("StyledChar").SetCharacterStyleId("NativeDerivedCharacterStyle");
+                paragraph.AddText("StyledChar").CharacterStyleId("NativeDerivedCharacterStyle");
                 paragraph.AddText(" After");
 
                 document.Save();
@@ -515,11 +515,11 @@ namespace OfficeIMO.Tests {
 
                 WordParagraph paragraph = document.AddParagraph();
                 paragraph.AddText("Before ");
-                paragraph.AddText("StyledSuper").SetCharacterStyleId("NativeSuperscriptCharacterStyle");
+                paragraph.AddText("StyledSuper").CharacterStyleId("NativeSuperscriptCharacterStyle");
                 paragraph.AddText(" After");
 
                 WordParagraph styledParagraph = document.AddParagraph("StyledSub");
-                styledParagraph.SetStyleId("NativeSubscriptParagraphStyle");
+                styledParagraph.StyleId("NativeSubscriptParagraphStyle");
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -562,7 +562,7 @@ namespace OfficeIMO.Tests {
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                 WordParagraph cellParagraph = table.Rows[0].Cells[0].Paragraphs[0];
                 cellParagraph.Text = string.Empty;
-                cellParagraph.AddText("CellStyledChar").SetCharacterStyleId(styleId);
+                cellParagraph.AddText("CellStyledChar").CharacterStyleId(styleId);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -592,7 +592,7 @@ namespace OfficeIMO.Tests {
             string marker = "WordBackgroundPdfMarker";
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.Background.SetColor(OfficeColor.Parse("EAF4FF"));
+                document.Background.Color(OfficeColor.Parse("EAF4FF"));
                 document.AddParagraph(marker);
 
                 document.Save();

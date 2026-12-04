@@ -17,6 +17,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Provides access to paragraph border properties.</summary>
+    [PowerForge.Fluent.Fluent]
     public class WordParagraphBorders {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 
@@ -320,7 +321,8 @@ namespace OfficeIMO.Word {
         /// <param name="color">Border color.</param>
         /// <param name="size">Border width, rounded to the nearest eighth of a point.</param>
         /// <param name="shadow">Whether the border has a shadow.</param>
-        public void SetBorder(WordParagraphBorderType type, WordBorderStyle style, Color color, OfficeLength size, bool shadow) {
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetBorder(WordParagraphBorderType type, WordBorderStyle style, Color color, OfficeLength size, bool shadow) {
             uint? nativeSize = WordBorderLengths.ToSize(size);
             string? side = type switch {
                 WordParagraphBorderType.Left => "left",

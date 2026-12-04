@@ -37,7 +37,7 @@ public partial class HtmlWordGapClosure {
                 StyleId = "HtmlMarkedText"
             }));
         WordParagraph regular = styled.AddParagraph("Regular");
-        regular.SetCharacterStyleId("HtmlMarkedText");
+        regular.CharacterStyleId("HtmlMarkedText");
         styled.AddParagraph();
         using WordDocument document = WordPackageFixture.Edit(styled, package =>
             WordPackageFixture.Body(package).Elements<Paragraph>().Last().Append(

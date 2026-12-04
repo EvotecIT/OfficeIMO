@@ -158,7 +158,7 @@ public partial class Word {
             WordParagraph run = paragraph.AddText(text);
             run.FontSize = global::OfficeIMO.OfficeLength.Points(10);
             run.FontFamily = ManagedTextShapingTestAssets.FamilyName;
-            if (text == "2") run.SetSuperscript();
+            if (text == "2") run.Superscript();
         }
 
         using var pdf = PdfPigDocument.Open(RenderWithFont(document,

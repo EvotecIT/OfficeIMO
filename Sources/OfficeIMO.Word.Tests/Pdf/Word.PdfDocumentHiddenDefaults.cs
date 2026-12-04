@@ -21,7 +21,7 @@ public partial class Word {
             StyleId = "VisibleOverride", Type = visibleOverride == "paragraph" ? W.StyleValues.Paragraph : W.StyleValues.Character
         }));
         WordParagraph paragraph = AddDocumentHiddenDefaultParagraph(document, location);
-        if (visibleOverride == "paragraph") paragraph.SetStyleId("VisibleOverride");
+        if (visibleOverride == "paragraph") paragraph.StyleId("VisibleOverride");
         paragraph.Edit(paragraphXml => paragraphXml.Append(new W.Run(new W.Text("SECRET"))));
         var overrideProperties = new W.RunProperties();
         if (visibleOverride == "character") overrideProperties.AddChild(new W.RunStyle { Val = "VisibleOverride" }, true);

@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                             new AutoSpaceDN());
                     });
 
-                    document.AddParagraph("Styled built-in layout flags").SetStyle(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in layout flags").Style(WordParagraphStyles.Heading1);
 
                     document.Save(docPath);
                 }
@@ -80,10 +80,10 @@ namespace OfficeIMO.Tests {
                         EnsureParagraphStyle(styles, subscriptStyleId).StyleRunProperties = new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Subscript });
                     });
 
-                    document.AddParagraph("Built-in caps paragraph").SetStyle(WordParagraphStyles.Heading1);
-                    document.AddParagraph("Built-in small caps paragraph").SetStyle(WordParagraphStyles.Heading2);
-                    document.AddParagraph("Built-in superscript paragraph").SetStyle(WordParagraphStyles.Heading3);
-                    document.AddParagraph("Built-in subscript paragraph").SetStyle(WordParagraphStyles.Heading4);
+                    document.AddParagraph("Built-in caps paragraph").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Built-in small caps paragraph").Style(WordParagraphStyles.Heading2);
+                    document.AddParagraph("Built-in superscript paragraph").Style(WordParagraphStyles.Heading3);
+                    document.AddParagraph("Built-in subscript paragraph").Style(WordParagraphStyles.Heading4);
 
                     document.Save(docPath);
                 }
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
                             new VerticalTextAlignment { Val = VerticalPositionValues.Baseline });
                     });
 
-                    document.AddParagraph("Built-in explicit off child").SetStyle(WordParagraphStyles.Heading2);
+                    document.AddParagraph("Built-in explicit off child").Style(WordParagraphStyles.Heading2);
 
                     document.Save(docPath);
                 }
@@ -230,7 +230,7 @@ namespace OfficeIMO.Tests {
                                 new RightBorder { Val = BorderValues.Dashed, Color = "FFFF00", Size = 6, Space = 3 }));
                     });
 
-                    document.AddParagraph("Styled built-in borders and shading").SetStyle(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in borders and shading").Style(WordParagraphStyles.Heading1);
 
                     document.Save(docPath);
                 }
@@ -291,7 +291,7 @@ namespace OfficeIMO.Tests {
                                 new TabStop { Val = TabStopValues.Right, Leader = TabStopLeaderCharValues.Underscore, Position = 4320 }));
                     });
 
-                    document.AddParagraph("Styled built-in tabs").SetStyle(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in tabs").Style(WordParagraphStyles.Heading1);
 
                     document.Save(docPath);
                 }

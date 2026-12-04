@@ -68,7 +68,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="wordBorder">Border preset to apply.</param>
         /// <returns>The current section.</returns>
-        public WordSection SetBorders(WordBorder wordBorder) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordSection SetBorders(WordBorder wordBorder) {
             this.Borders.SetBorder(wordBorder);
 
             return this;

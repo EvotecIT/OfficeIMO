@@ -89,14 +89,14 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         using var source = new MemoryStream(CreatePhysicalCropTestImage());
         var image = document.AddParagraph().AddImage(source,"crop.png");
-        image.SetCrop(OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(0D));
-        image.SetCrop(OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D));
+        image.Crop(OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(0D));
+        image.Crop(OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D));
         Assert.Equal(image.ImageDrawingNode, Assert.Single(document.Images).ImageDrawingNode);
         Assert.Equal(80000, (image.CropLeftRatio is double cropRatio51 ? (int?)System.Math.Round(cropRatio51 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(0, (image.CropRightRatio is double cropRatio53 ? (int?)System.Math.Round(cropRatio53 * 100000D, System.MidpointRounding.AwayFromZero) : null));
         Assert.Equal(72D, (image.Width?.ToPixels())!.Value, 3);
         string xml = ReadStoredImageStory(document);
-        Assert.Throws<ArgumentOutOfRangeException>(() => image.SetCrop(OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(6.35D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => image.Crop(OfficeIMO.OfficeLength.Centimeters(7.62D), OfficeIMO.OfficeLength.Centimeters(6.35D), OfficeIMO.OfficeLength.Centimeters(0D), OfficeIMO.OfficeLength.Centimeters(0D)));
         Assert.Equal(xml, ReadStoredImageStory(document));
     }
 

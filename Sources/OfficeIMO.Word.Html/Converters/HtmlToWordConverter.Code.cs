@@ -48,9 +48,9 @@ namespace OfficeIMO.Word.Html {
         }
 
         private void AddPreformattedLine(IElement element, WordParagraph paragraph, string line, string? mono, ref bool bookmarkAdded, HtmlWordExportOptions options) {
-            paragraph.SetStyleId("HTMLPreformatted");
+            paragraph.StyleId("HTMLPreformatted");
             if (!string.IsNullOrEmpty(mono)) {
-                paragraph.SetFontFamily(mono!);
+                paragraph.FontFamily(mono!);
             }
 
             ApplyBidiIfPresent(element, paragraph);
@@ -80,7 +80,7 @@ namespace OfficeIMO.Word.Html {
 
             var runs = currentParagraph.GetRuns().ToList();
             for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
-                runs[i].SetCharacterStyleId("HtmlCode");
+                runs[i].CharacterStyleId("HtmlCode");
             }
         }
     }

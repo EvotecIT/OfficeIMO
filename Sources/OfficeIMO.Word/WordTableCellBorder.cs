@@ -10,6 +10,7 @@ namespace OfficeIMO.Word {
     /// callers can individually tailor each side of a cell.
     /// </summary>
     /// <remarks>When creating an edge, assign its style before its colour, spacing or size; Word requires a style on each border descriptor.</remarks>
+    [PowerForge.Fluent.Fluent]
     public class WordTableCellBorder {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
 

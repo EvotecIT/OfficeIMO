@@ -40,7 +40,7 @@ public partial class Word {
         WordPartXml.EditStyles(source, styles => styles.Append(new W.Style { StyleId = "HiddenJoin", Type = W.StyleValues.Paragraph,
             StyleName = new W.StyleName { Val = "Hidden Join" }, BasedOn = new W.BasedOn { Val = "Normal" },
             StyleRunProperties = new W.StyleRunProperties(new W.Vanish()) }));
-        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("HiddenJoin"); alpha.Hidden = false;
+        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.StyleId("HiddenJoin"); alpha.Hidden = false;
         HideJoinMark(alpha, false);
         source.AddParagraph("BETA");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
@@ -60,8 +60,8 @@ public partial class Word {
                     StyleName = new W.StyleName { Val = item.Item1 }, BasedOn = new W.BasedOn { Val = "Normal" },
                     StyleRunProperties = new W.StyleRunProperties(new W.FontSize { Val = item.Item2 }, new W.FontSizeComplexScript { Val = item.Item2 }) });
         });
-        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("LargeJoin"); HideJoinMark(alpha, true);
-        source.AddParagraph("BETA").SetStyleId("SmallJoin");
+        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.StyleId("LargeJoin"); HideJoinMark(alpha, true);
+        source.AddParagraph("BETA").StyleId("SmallJoin");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);
         var a = pdf.GetPage(1).Letters.First(l => l.Value == "A");
@@ -108,7 +108,7 @@ public partial class Word {
         WordPartXml.EditStyles(source, styles => styles.Append(new W.Style { StyleId = "InheritedHiddenJoin", Type = W.StyleValues.Paragraph,
             StyleName = new W.StyleName { Val = "Inherited Hidden Join" }, BasedOn = new W.BasedOn { Val = "Normal" },
             StyleRunProperties = new W.StyleRunProperties(new W.Vanish()) }));
-        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("InheritedHiddenJoin"); alpha.Hidden = false;
+        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.StyleId("InheritedHiddenJoin"); alpha.Hidden = false;
         source.AddParagraph("BETA");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);
@@ -186,8 +186,8 @@ public partial class Word {
                     StyleRunProperties = new W.StyleRunProperties(new W.FontSize { Val = item.Item2 },
                         new W.FontSizeComplexScript { Val = item.Item2 }) });
         });
-        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.SetStyleId("LargeContinuation"); HideJoinMark(alpha, true);
-        WordParagraph beta = source.AddParagraph("BETA"); beta.SetStyleId("SmallContinuation");
+        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.StyleId("LargeContinuation"); HideJoinMark(alpha, true);
+        WordParagraph beta = source.AddParagraph("BETA"); beta.StyleId("SmallContinuation");
         beta.EditRun(r => r.Append(new W.Break(), new W.Text("TAIL"), new W.Break(), new W.Text("END")));
         if (route == "columns") source.Sections[0].ColumnCount = 2;
         if (route == "block") {

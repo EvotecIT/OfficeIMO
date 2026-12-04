@@ -204,8 +204,8 @@ namespace OfficeIMO.Tests {
 
                 var p1 = document.Paragraphs[0];
                 p1.Text = "Chapter1";
-                p1.SetStyleId(WordParagraphStyles.Heading1.ToString());
-                var p2 = document.AddParagraph("Chatper2").SetStyle(WordParagraphStyles.Heading1);
+                p1.StyleId(WordParagraphStyles.Heading1.ToString());
+                var p2 = document.AddParagraph("Chatper2").Style(WordParagraphStyles.Heading1);
                 Assert.NotNull(p1.Style);
                 Assert.NotNull(p2.Style);
                 var style1 = p1.Style!.Value;

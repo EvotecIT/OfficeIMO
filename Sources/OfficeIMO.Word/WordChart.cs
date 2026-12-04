@@ -221,7 +221,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="title"></param>
         /// <returns></returns>
-        public WordChart SetTitle(string title) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordChart SetTitle(string title) {
             PrivateTitle = title;
             UpdateTitle();
             return this;

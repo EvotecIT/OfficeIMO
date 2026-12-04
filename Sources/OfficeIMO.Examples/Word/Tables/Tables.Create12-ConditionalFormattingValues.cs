@@ -21,8 +21,8 @@ namespace OfficeIMO.Examples.Word {
                     WordTextMatchType.Equals,
                     matchFillColor: OfficeColor.Parse("92d050"),
                     noMatchFillColor: OfficeColor.Parse("ff0000"),
-                    matchTextFormat: p => p.SetBold(),
-                    noMatchTextFormat: p => p.SetUnderline(WordUnderlineStyle.Single));
+                    matchTextFormat: p => p.Bold(),
+                    noMatchTextFormat: p => p.Underline(WordUnderlineStyle.Single));
 
                 table.ConditionalFormatting(
                     new[] {
@@ -33,8 +33,8 @@ namespace OfficeIMO.Examples.Word {
                     matchFillColor: OfficeColor.Parse("92d050"),
                     noMatchFillColor: OfficeColor.Parse("ff0000"),
                     highlightColumns: new[] { "Name" },
-                    matchTextFormat: p => p.SetBold(),
-                    noMatchTextFormat: p => p.SetUnderline(WordUnderlineStyle.Single));
+                    matchTextFormat: p => p.Bold(),
+                    noMatchTextFormat: p => p.Underline(WordUnderlineStyle.Single));
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

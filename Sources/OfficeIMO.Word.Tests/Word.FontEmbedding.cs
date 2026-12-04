@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentWithFontStyle.docx");
             using (var document = WordDocument.Create(filePath)) {
                 document.EmbedFont(fontPath, "DejaVuStyle", "DejaVu Style");
-                document.AddParagraph("Test").SetStyleId("DejaVuStyle");
+                document.AddParagraph("Test").StyleId("DejaVuStyle");
                 document.Save();
             }
 

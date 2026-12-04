@@ -33,7 +33,7 @@ public partial class Word {
         document.PageSetup.DifferentOddAndEvenPages = true;
         document.SetDocumentVariable("Qualification", "settings-order");
         document.Settings.ProtectionPassword = "schema-test-only";
-        document.Settings.SetProtectionType(WordDocumentProtectionType.ReadOnly);
+        document.Settings.ProtectionType(WordDocumentProtectionType.ReadOnly);
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);
         Assert.True(reopened.PageSetup.DifferentOddAndEvenPages);

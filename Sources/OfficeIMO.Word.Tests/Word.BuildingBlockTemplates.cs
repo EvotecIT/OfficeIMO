@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Load(input)) {
                 foreach (WordParagraphStyles style in Enum.GetValues(typeof(WordParagraphStyles))) {
                     if (style == WordParagraphStyles.Custom) continue;
-                    document.AddParagraph(style.ToString()).SetStyle(style);
+                    document.AddParagraph(style.ToString()).Style(style);
                 }
                 document.AddParagraph("Note").AddFootNote("Footnote");
                 document.PageSetup.Header.AddPageNumber(WordPageNumberStyle.PlainNumber);

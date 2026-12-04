@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
             string normalFont = WordFontResolver.Resolve("serif")!;
 
             var paragraph = doc.AddParagraph();
-            paragraph.AddText("code").SetFontFamily(codeFont);
-            paragraph.AddText(" normal").SetFontFamily(normalFont);
+            paragraph.AddText("code").FontFamily(codeFont);
+            paragraph.AddText(" normal").FontFamily(normalFont);
 
             var options = new WordMarkdownExportOptions {
                 FontFamily = codeFont

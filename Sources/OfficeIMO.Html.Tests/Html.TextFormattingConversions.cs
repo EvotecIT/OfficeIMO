@@ -205,9 +205,9 @@ public class HtmlTextFormattingConversionTests {
     public void WordHtmlRoundTripRetainsNativeUnderlineDoubleStrikeBaselineCapsAndFontProperties() {
         using WordDocument source = WordDocument.Create();
         WordParagraph authored = source.AddParagraph("Styled");
-        authored.SetBold().SetItalic().SetUnderline(WordUnderlineStyle.WavyDouble)
-            .SetDoubleStrikethrough().SetSuperscript().SetSmallCaps()
-            .SetFontFamily("Aptos").SetFontSize(global::OfficeIMO.OfficeLength.Points(14)).SetColor(OfficeColor.Parse("336699"));
+        authored.Bold().Italic().Underline(WordUnderlineStyle.WavyDouble)
+            .DoubleStrikethrough().Superscript().SmallCaps()
+            .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(OfficeColor.Parse("336699"));
 
         HtmlTextConversionResult export = source.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeFontStyles = true });
         Assert.Contains("data-officeimo-word-underline=\"WavyDouble\"", export.Value, StringComparison.Ordinal);
@@ -915,9 +915,9 @@ public class HtmlTextFormattingConversionTests {
     [Fact]
     public void StyledWordDocumentReachesEveryDirectAndPdfBackedImageFormat() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Styled").SetBold().SetItalic()
-            .SetUnderline(WordUnderlineStyle.WavyDouble).SetDoubleStrikethrough()
-            .SetSuperscript().SetFontFamily("Aptos").SetFontSize(global::OfficeIMO.OfficeLength.Points(18)).SetColor(OfficeColor.Parse("336699"));
+        document.AddParagraph("Styled").Bold().Italic()
+            .Underline(WordUnderlineStyle.WavyDouble).DoubleStrikethrough()
+            .Superscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(18)).Color(OfficeColor.Parse("336699"));
         OfficeImageExportFormat[] formats = {
             OfficeImageExportFormat.Png,
             OfficeImageExportFormat.Svg,

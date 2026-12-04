@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                 // Scenario 5: Using SetFixedWidth() method (75%)
                 WordTable table5 = document.AddTable(3, 3, WordTableStyle.PlainTable1);
                 table5.Rows[0].Cells[0].Paragraphs[0].Text = "Fixed 75% Method";
-                table5.SetFixedWidth(75);
+                table5.FixedWidth(75);
                 Assert.Equal(WordTableLayoutMode.Fixed, table5.LayoutMode);
                 Assert.Equal(WordTableWidthKind.Percent, table5.Width?.Kind);
                 Assert.Equal(3750, table5.Width?.ToNativeValue());

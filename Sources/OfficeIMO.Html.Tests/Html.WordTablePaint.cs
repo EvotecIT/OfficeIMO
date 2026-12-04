@@ -57,7 +57,7 @@ public class WordHtmlTablePaintTests {
                     Val = ShadingPatternValues.Clear, Fill = "CC3300"
                 })) { Type = StyleValues.Table, StyleId = "BackdropChild" });
         });
-        styled.Tables[0].SetStyleId("BackdropChild");
+        styled.Tables[0].StyleId("BackdropChild");
         using WordDocument document = WordPackageFixture.Edit(styled, package =>
             WordPackageFixture.Body(package).Descendants<TableCell>().Single().TableCellProperties!.Shading = new Shading {
                 Val = ShadingPatternValues.Nil, Fill = "0000FF"
@@ -97,7 +97,7 @@ public class WordHtmlTablePaintTests {
                     Val = BorderValues.DotDash, Size = 8U, Color = "123456"
                 }))) { Type = StyleValues.Table, StyleId = "BorderPattern" }));
         var table = document.Tables[0];
-        table.SetStyleId("BorderPattern");
+        table.StyleId("BorderPattern");
 
         string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false }, out var report);
         var diagnostic = Assert.Single(report.Diagnostics, item => item.Code == "word-table-border-pattern-approximated");
@@ -120,7 +120,7 @@ public class WordHtmlTablePaintTests {
                     Val = BorderValues.Single, Size = 8U, Color = "123456"
                 }))) { Type = StyleValues.Table, StyleId = "DiagonalBorder" }));
         var table = document.Tables[0];
-        table.SetStyleId("DiagonalBorder");
+        table.StyleId("DiagonalBorder");
         var cell = table.Rows[0].Cells[0];
         cell.Borders.TopRightToBottomLeftStyle = WordBorderStyle.Single;
 
@@ -165,7 +165,7 @@ public class WordHtmlTablePaintTests {
             Type = StyleValues.Table, StyleId = "DerivedPaint"
         };
         using WordDocument styled = WordPackageFixture.Edit(source, package => WordPackageFixture.Styles(package).Append(baseStyle, derived));
-        styled.Tables[0].SetStyleId("DerivedPaint");
+        styled.Tables[0].StyleId("DerivedPaint");
         using WordDocument document = WordPackageFixture.Edit(styled, package => {
             TableRow[] sourceRows = WordPackageFixture.Body(package).Descendants<TableRow>().ToArray();
             sourceRows[1].Elements<TableCell>().First().TableCellProperties!.Append(new Shading { Val = ShadingPatternValues.Nil, Fill = "FF0000" });

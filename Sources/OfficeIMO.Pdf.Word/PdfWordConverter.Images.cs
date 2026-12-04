@@ -495,7 +495,7 @@ namespace OfficeIMO.Pdf.Word {
                 + ", "
                 + reason
                 + "]";
-            WordParagraph paragraph = document.AddParagraph(text).SetItalic();
+            WordParagraph paragraph = document.AddParagraph(text).Italic();
             ApplySourceParagraphSpacing(paragraph, options);
         }
 

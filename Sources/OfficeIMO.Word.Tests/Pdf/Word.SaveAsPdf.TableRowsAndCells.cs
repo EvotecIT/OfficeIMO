@@ -220,7 +220,7 @@ public partial class Word {
 
             WordParagraph intro = document.AddParagraph("ParagraphTableChainIntro");
             intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
-            document.AddParagraph("ParagraphTableChainLead").SetStyleId(styleId);
+            document.AddParagraph("ParagraphTableChainLead").StyleId(styleId);
             WordTable table = document.AddTable(3, 1, WordTableStyle.TableGrid);
             table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Rows[0].Cells[0].Paragraphs[0].Text = "ParagraphTableChainFirst";
@@ -709,9 +709,9 @@ public partial class Word {
 
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = string.Empty;
-            paragraph.AddText(firstMarker).SetCharacterStyleId(styleId);
+            paragraph.AddText(firstMarker).CharacterStyleId(styleId);
             paragraph.AddBreak();
-            paragraph.AddText(secondMarker).SetCharacterStyleId(styleId);
+            paragraph.AddText(secondMarker).CharacterStyleId(styleId);
             paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
 
@@ -1242,7 +1242,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
             table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
             table.Rows[0].Cells[0].Paragraphs[0].Text = "StyledCellSpacingOne";
-            table.Rows[0].Cells[0].Paragraphs[0].SetStyleId(styleId);
+            table.Rows[0].Cells[0].Paragraphs[0].StyleId(styleId);
             table.Rows[1].Cells[0].Paragraphs[0].Text = "StyledCellSpacingTwo";
 
             document.Save();
@@ -1435,11 +1435,11 @@ public partial class Word {
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3200) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3200) * 635)));
-            cell.Paragraphs[0].AddText(firstMarker).SetCharacterStyleId(styleId);
+            cell.Paragraphs[0].AddText(firstMarker).CharacterStyleId(styleId);
             cell.Paragraphs[0].LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph second = cell.AddParagraph(string.Empty);
             second.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).Append(new SpacingBetweenLines { BeforeLines = 100 }));
-            second.AddText(secondMarker).SetCharacterStyleId(styleId);
+            second.AddText(secondMarker).CharacterStyleId(styleId);
             second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
@@ -1486,8 +1486,8 @@ public partial class Word {
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = firstMarker;
-            cell.Paragraphs[0].SetStyleId(styleId);
-            cell.AddParagraph(secondMarker).SetStyleId(styleId);
+            cell.Paragraphs[0].StyleId(styleId);
+            cell.AddParagraph(secondMarker).StyleId(styleId);
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1675,9 +1675,9 @@ public partial class Word {
 
             leftCell.Paragraphs[0].Text = "SLEFT";
             centerCell.Paragraphs[0].Text = "SMID";
-            centerCell.Paragraphs[0].SetStyleId(centerStyleId);
+            centerCell.Paragraphs[0].StyleId(centerStyleId);
             rightCell.Paragraphs[0].Text = "SEND";
-            rightCell.Paragraphs[0].SetStyleId(rightStyleId);
+            rightCell.Paragraphs[0].StyleId(rightStyleId);
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

@@ -23,8 +23,8 @@ public partial class Word {
         Assert.Equal(new[] { "{http://schemas.microsoft.com/office/word/2003/wordml}footnote", "{http://schemas.microsoft.com/office/word/2003/wordml}endnote" }, referenceLosses.Select(diagnostic => diagnostic.Location));
         Assert.All(referenceLosses, diagnostic => Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind));
         AssertWordMl2003Notes(document, edited: false);
-        document.FootNotes[0].Paragraphs!.Single(run => run.Text == "bold").SetText("edited bold");
-        document.EndNotes[1].Paragraphs!.Single(run => run.Text == "E2 independent text.").SetText("Edited E2 text.");
+        document.FootNotes[0].Paragraphs!.Single(run => run.Text == "bold").Text("edited bold");
+        document.EndNotes[1].Paragraphs!.Single(run => run.Text == "E2 independent text.").Text("Edited E2 text.");
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;

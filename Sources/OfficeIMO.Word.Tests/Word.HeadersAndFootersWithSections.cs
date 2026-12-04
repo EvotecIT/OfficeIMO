@@ -126,14 +126,14 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Test Section0");
                 _ = document.PageSetup.Header;
                 var section0Headers = GetSectionHeaders(document, 0, "section 0 during creation");
-                GetDefaultHeader(section0Headers, "section 0 default header during creation").AddParagraph().SetText("Test Section 0 - Header");
+                GetDefaultHeader(section0Headers, "section 0 default header during creation").AddParagraph().Text("Test Section 0 - Header");
 
                 var section1 = document.AddSection();
                 section1.PageSetup.Orientation = OfficePageOrientation.Portrait;
                 section1.AddParagraph("Test Section1");
                 _ = section1.PageSetup.Header;
                 var section1Headers = GetSectionHeaders(section1, "section 1 during creation");
-                GetDefaultHeader(section1Headers, "section 1 default header during creation").AddParagraph().SetText("Test Section 1 - Header");
+                GetDefaultHeader(section1Headers, "section 1 default header during creation").AddParagraph().Text("Test Section 1 - Header");
                 //Console.WriteLine("Section 0 - Text 0: " + document.Sections[0].Paragraphs[0].Text);
 
                 var section2 = document.AddSection();
@@ -183,15 +183,15 @@ namespace OfficeIMO.Tests {
                 document.PageSetup.DifferentFirstPage = true;
 
                 Assert.True(GetDocumentFirstHeader(document, "document first header").Paragraphs.Count == 0, "First paragraph should not be there");
-                GetSectionFirstHeader(document, 0, "section 0 first header").AddParagraph().SetText("Test Section 0 - First Header");
+                GetSectionFirstHeader(document, 0, "section 0 first header").AddParagraph().Text("Test Section 0 - First Header");
                 Assert.True(GetParagraphAt(GetDocumentFirstHeader(document, "document first header").Paragraphs, 0, "document first header paragraphs").Text == "Test Section 0 - First Header", "First Header Should be correct");
-                GetSectionDefaultHeader(document, 0, "section 0 default header").AddParagraph().SetText("Test Section 0 - Header");
+                GetSectionDefaultHeader(document, 0, "section 0 default header").AddParagraph().Text("Test Section 0 - Header");
 
                 var section1 = document.AddSection();
                 section1.PageSetup.Orientation = OfficePageOrientation.Portrait;
                 section1.AddParagraph("Test Section1");
                 _ = section1.PageSetup.Header;
-                GetSectionDefaultHeader(section1, "section1 default header").AddParagraph().SetText("Test Section 1 - Header");
+                GetSectionDefaultHeader(section1, "section1 default header").AddParagraph().Text("Test Section 1 - Header");
                 //Console.WriteLine("Section 0 - Text 0: " + document.Sections[0].Paragraphs[0].Text);
 
                 var section2 = document.AddSection();
@@ -249,8 +249,8 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Test Section0");
                 _ = document.PageSetup.Header;
 
-                GetDocumentDefaultHeader(document, "document default header").AddParagraph().SetText("Test Section 0 - Header");
-                GetDocumentDefaultFooter(document, "document default footer").AddParagraph().SetText("Test Section 0 - Footer");
+                GetDocumentDefaultHeader(document, "document default header").AddParagraph().Text("Test Section 0 - Header");
+                GetDocumentDefaultFooter(document, "document default footer").AddParagraph().Text("Test Section 0 - Footer");
 
                 var documentHeaders = GetDocumentHeaders(document, "document headers state before first header creation");
                 Assert.Null(documentHeaders.GetHeader(WordHeaderFooterType.First));
@@ -263,8 +263,8 @@ namespace OfficeIMO.Tests {
                 var documentFirstFooter = GetDocumentFirstFooter(document, "document first footer after enabling DifferentFirstPage");
                 Assert.NotNull(documentFirstHeader);
                 Assert.NotNull(documentFirstFooter);
-                documentFirstHeader.AddParagraph().SetText("Test Section 0 - First Header");
-                documentFirstFooter.AddParagraph().SetText("Test Section 0 - First Footer");
+                documentFirstHeader.AddParagraph().Text("Test Section 0 - First Header");
+                documentFirstFooter.AddParagraph().Text("Test Section 0 - First Footer");
 
                 Assert.Null(documentHeaders.GetHeader(WordHeaderFooterType.Even));
                 Assert.Null(documentFooters.GetFooter(WordHeaderFooterType.Even));
@@ -276,8 +276,8 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(documentEvenHeader);
                 Assert.NotNull(documentEvenFooter);
 
-                documentEvenHeader.AddParagraph().SetText("Test Section 0 - Header Even");
-                documentEvenFooter.AddParagraph().SetText("Test Section 0 - Footer Even");
+                documentEvenHeader.AddParagraph().Text("Test Section 0 - Header Even");
+                documentEvenFooter.AddParagraph().Text("Test Section 0 - Footer Even");
 
                 Assert.True(GetParagraphAt(GetDocumentDefaultHeader(document, "document default header").Paragraphs, 0, "document default header paragraphs").Text == "Test Section 0 - Header");
                 Assert.True(GetParagraphAt(GetDocumentDefaultFooter(document, "document default footer").Paragraphs, 0, "document default footer paragraphs").Text == "Test Section 0 - Footer");
@@ -391,7 +391,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Paragraphs.Count == 1, "Number of paragraphs during creation is wrong. Current: " + document.Paragraphs.Count);
                 Assert.True(document.Sections.Count == 3, "Number of sections during creation is wrong.");
 
-                GetSectionDefaultHeader(document, 2, "section 2 default header").AddParagraph().SetText("Test Section 0 - Header");
+                GetSectionDefaultHeader(document, 2, "section 2 default header").AddParagraph().Text("Test Section 0 - Header");
 
                 Assert.True(GetSectionDefaultHeader(document, 2, "section 2 default header").Paragraphs.Count == 1);
 
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
 
                 var section1EvenFooter = GetSectionEvenFooter(updatedSection1, "section 1 even footer after enabling DifferentOddAndEvenPages");
                 Assert.NotNull(section1EvenFooter);
-                section1EvenFooter.AddParagraph().SetText("Test Section 1 - Even");
+                section1EvenFooter.AddParagraph().Text("Test Section 1 - Even");
 
                 Assert.True(document.Sections.Count == 4, "Number of sections during creation is wrong.");
 
@@ -443,9 +443,9 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(section3FirstFooter);
                 Assert.NotNull(section3EvenFooter);
 
-                section3DefaultHeader.AddParagraph().SetText("Test Section 0 - Header");
-                section3FirstHeader.AddParagraph().SetText("Test Section 0 - First Header");
-                section3EvenHeader.AddParagraph().SetText("Test Section 0 - Even");
+                section3DefaultHeader.AddParagraph().Text("Test Section 0 - Header");
+                section3FirstHeader.AddParagraph().Text("Test Section 0 - First Header");
+                section3EvenHeader.AddParagraph().Text("Test Section 0 - Even");
 
 
                 Assert.True(GetParagraphAt(GetSectionDefaultHeader(document, 2, "section 2 default header").Paragraphs, 0, "section 2 default header paragraphs").Text == "Test Section 0 - Header");

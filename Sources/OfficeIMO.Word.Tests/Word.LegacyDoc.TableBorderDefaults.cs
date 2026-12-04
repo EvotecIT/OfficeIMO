@@ -18,7 +18,7 @@ public partial class Word {
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.5), border.Size);
         }
 
-        table.StyleDetails!.SetCustomBorders(topStyle: WordBorderStyle.Double, topSize: global::OfficeIMO.OfficeLength.Points(1.5),
+        table.StyleDetails!.CustomBorders(topStyle: WordBorderStyle.Double, topSize: global::OfficeIMO.OfficeLength.Points(1.5),
             topColor: OfficeIMO.OfficeColor.Red);
         // The Word-produced fixture also carries preserve-only metadata; this test qualifies its table projection.
         using WordDocument reloaded = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Docx,  LossPolicy = OfficeConversionLossPolicy.Allow })));

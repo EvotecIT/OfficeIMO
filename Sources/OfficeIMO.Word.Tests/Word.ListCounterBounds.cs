@@ -8,7 +8,7 @@ public partial class Word {
     public void NestedListMarkerKeepsTheLargestParentIndex() {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(int.MaxValue));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(int.MaxValue));
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[1].LevelText = "%1.%2.";
         list.AddItem("Largest parent");
@@ -24,7 +24,7 @@ public partial class Word {
     public void ListCountersAllowTheLargestIndexAndRejectTheFollowingItem(bool markers) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(int.MaxValue));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(int.MaxValue));
         WordParagraph first = list.AddItem("Last representable index");
         if (markers) Assert.Equal("2147483647.", WordDocumentTraversal.BuildListMarkers(document)[first].Marker);
         else Assert.Equal(int.MaxValue, WordDocumentTraversal.BuildListIndices(document)[first].Index);

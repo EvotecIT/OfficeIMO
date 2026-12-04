@@ -13,12 +13,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
 
-                RequireHeader(document, HeaderFooterValues.Default).AddParagraph().SetText("Default Header");
-                RequireFooter(document, HeaderFooterValues.Default).AddParagraph().SetText("Default Footer");
-                RequireHeader(document, HeaderFooterValues.Even).AddParagraph().SetText("Even Header");
-                RequireFooter(document, HeaderFooterValues.Even).AddParagraph().SetText("Even Footer");
-                RequireHeader(document, HeaderFooterValues.First).AddParagraph().SetText("First Header");
-                RequireFooter(document, HeaderFooterValues.First).AddParagraph().SetText("First Footer");
+                RequireHeader(document, HeaderFooterValues.Default).AddParagraph().Text("Default Header");
+                RequireFooter(document, HeaderFooterValues.Default).AddParagraph().Text("Default Footer");
+                RequireHeader(document, HeaderFooterValues.Even).AddParagraph().Text("Even Header");
+                RequireFooter(document, HeaderFooterValues.Even).AddParagraph().Text("Even Footer");
+                RequireHeader(document, HeaderFooterValues.First).AddParagraph().Text("First Header");
+                RequireFooter(document, HeaderFooterValues.First).AddParagraph().Text("First Footer");
 
                 document.Save();
             }
@@ -45,12 +45,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
 
-                RequireHeader(document, HeaderFooterValues.Default).AddParagraph().SetText("Default Header");
-                RequireFooter(document, HeaderFooterValues.Default).AddParagraph().SetText("Default Footer");
-                RequireHeader(document, HeaderFooterValues.Even).AddParagraph().SetText("Even Header");
-                RequireFooter(document, HeaderFooterValues.Even).AddParagraph().SetText("Even Footer");
-                RequireHeader(document, HeaderFooterValues.First).AddParagraph().SetText("First Header");
-                RequireFooter(document, HeaderFooterValues.First).AddParagraph().SetText("First Footer");
+                RequireHeader(document, HeaderFooterValues.Default).AddParagraph().Text("Default Header");
+                RequireFooter(document, HeaderFooterValues.Default).AddParagraph().Text("Default Footer");
+                RequireHeader(document, HeaderFooterValues.Even).AddParagraph().Text("Even Header");
+                RequireFooter(document, HeaderFooterValues.Even).AddParagraph().Text("Even Footer");
+                RequireHeader(document, HeaderFooterValues.First).AddParagraph().Text("First Header");
+                RequireFooter(document, HeaderFooterValues.First).AddParagraph().Text("First Footer");
 
                 document.Save();
             }
@@ -77,12 +77,12 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
 
-                RequireHeader(document, HeaderFooterValues.Default).AddParagraph().SetText("Default Header");
-                RequireFooter(document, HeaderFooterValues.Default).AddParagraph().SetText("Default Footer");
-                RequireHeader(document, HeaderFooterValues.Even).AddParagraph().SetText("Even Header");
-                RequireFooter(document, HeaderFooterValues.Even).AddParagraph().SetText("Even Footer");
-                RequireHeader(document, HeaderFooterValues.First).AddParagraph().SetText("First Header");
-                RequireFooter(document, HeaderFooterValues.First).AddParagraph().SetText("First Footer");
+                RequireHeader(document, HeaderFooterValues.Default).AddParagraph().Text("Default Header");
+                RequireFooter(document, HeaderFooterValues.Default).AddParagraph().Text("Default Footer");
+                RequireHeader(document, HeaderFooterValues.Even).AddParagraph().Text("Even Header");
+                RequireFooter(document, HeaderFooterValues.Even).AddParagraph().Text("Even Footer");
+                RequireHeader(document, HeaderFooterValues.First).AddParagraph().Text("First Header");
+                RequireFooter(document, HeaderFooterValues.First).AddParagraph().Text("First Footer");
 
                 document.Save();
             }

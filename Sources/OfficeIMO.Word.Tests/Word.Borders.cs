@@ -268,15 +268,15 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithBordersBuiltin.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
 
-                document.Sections[0].SetBorders(WordBorder.Box);
+                document.Sections[0].Borders(WordBorder.Box);
                 Assert.True(document.Sections[0].Borders.Type == WordBorder.Box);
-                document.AddSection().SetBorders(WordBorder.Shadow);
+                document.AddSection().Borders(WordBorder.Shadow);
                 Assert.True(document.Sections[1].Borders.Type == WordBorder.Shadow);
-                document.AddSection().SetBorders(WordBorder.Shadow);
+                document.AddSection().Borders(WordBorder.Shadow);
                 Assert.True(document.Sections[2].Borders.Type == WordBorder.Shadow);
                 document.AddSection();
                 Assert.True(document.Sections[3].Borders.Type == WordBorder.Shadow);
-                document.Sections[3].SetBorders(WordBorder.None);
+                document.Sections[3].Borders(WordBorder.None);
                 Assert.True(document.Sections[3].Borders.Type == WordBorder.None);
                 document.Save();
 
@@ -289,7 +289,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections[2].Borders.Type == WordBorder.Shadow);
                 Assert.True(document.Sections[3].Borders.Type == WordBorder.None);
 
-                document.AddSection().SetBorders(WordBorder.Box);
+                document.AddSection().Borders(WordBorder.Box);
                 Assert.True(document.Sections[4].Borders.Type == WordBorder.Box);
                 document.Sections[2].Borders.Type = WordBorder.None;
                 Assert.True(document.Sections[2].Borders.Type == WordBorder.None);

@@ -217,7 +217,7 @@ namespace OfficeIMO.Word.Html {
 
                 if (options.PreferDocumentStyles && paragraph._document is { } document &&
                     FindDocumentParagraphStyle(document, cls) is { } documentStyleId) {
-                    paragraph.SetStyleId(documentStyleId);
+                    paragraph.StyleId(documentStyleId);
                     return true;
                 }
 
@@ -234,7 +234,7 @@ namespace OfficeIMO.Word.Html {
                     return true;
                 }
                 if (!string.IsNullOrEmpty(args.StyleId)) {
-                    paragraph.SetStyleId(args.StyleId!);
+                    paragraph.StyleId(args.StyleId!);
                     return true;
                 }
             }

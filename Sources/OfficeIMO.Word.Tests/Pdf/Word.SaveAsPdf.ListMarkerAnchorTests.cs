@@ -11,7 +11,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void HyphenatedFirstListWordRetainsTheContinuationMinimumInAutomaticTables() {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
@@ -56,7 +56,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void NumberingLevelTabsRespectParagraphClearsAndFullOverrides(bool table, bool inline, int mode) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Zero;
@@ -117,7 +117,7 @@ public sealed class PdfListMarkerAnchorTests {
         using WordDocument document = WordDocument.Create();
         document.Settings.DefaultTabStop = defaultTabTwips;
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Zero;
@@ -157,7 +157,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void OmittedNumberingJustificationRetainsLeftAlignment(bool table, bool inline) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Zero;
@@ -195,7 +195,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void SpaceAndNothingSuffixesFollowEachItemsActualMarkerWidth(WordListLevelAlignment alignment, WordListLevelSuffix suffix, int markerFontSize, int widthPercentage) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(9));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
@@ -240,7 +240,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void ListMarkerTrackingUsesTheParagraphMarkInsteadOfDirectBodyRunFormatting(bool table, int markerSpacingTwips) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
@@ -280,7 +280,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void TableListMarkersKeepTheirAnchorSeparateFromTheBodyIndent(WordListLevelAlignment alignment, int hangingTwips) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
@@ -322,7 +322,7 @@ public sealed class PdfListMarkerAnchorTests {
     public void BodyListMarkersAlignAtTheAuthoredHangingAnchor(WordListLevelAlignment alignment, int hangingTwips, bool inline) {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(12));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
         level.IndentationHanging= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);

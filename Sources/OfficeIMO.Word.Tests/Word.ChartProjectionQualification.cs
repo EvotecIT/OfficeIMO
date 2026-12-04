@@ -106,7 +106,7 @@ public sealed class WordChartProjectionQualificationTests {
     public void Snapshot_RejectsFormulaLinkedTitleWithoutCachedText(bool axisTitle) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 3d }) }), new OfficeIMO.Word.WordChartOptions { Title = "Results" });
-        if (axisTitle) chart.SetXAxisTitle("Units");
+        if (axisTitle) chart.XAxisTitle("Units");
         WordChartXml.Edit(document, chart, space => {
             C.Title title = axisTitle
                 ? space.Descendants<C.CategoryAxis>().Single().GetFirstChild<C.Title>()!
@@ -401,7 +401,7 @@ public sealed class WordChartProjectionQualificationTests {
             feature == "negative" || feature.StartsWith("bar", StringComparison.Ordinal) || feature == "seriesLines" ? OfficeChartType.ColumnClustered : OfficeChartType.Line;
         var chart = document.AddChart(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 3d, feature == "negative" ? -4d : 4d }) }), new OfficeIMO.Word.WordChartOptions { Title = "Revenue" });
-        if (feature == "secondaryCategory") chart.SetData(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
+        if (feature == "secondaryCategory") chart.Data(kind, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 3d, -4d }),
             new OfficeSeries("Secondary", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
         // The drawing part goes in first: adding a part works on the package, not on the chart markup.

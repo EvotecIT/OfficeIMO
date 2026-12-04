@@ -12,7 +12,7 @@ public sealed class WordBreakRunOwnershipTests {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Before");
         WordParagraph handle = paragraph.AddBreak(type);
-        handle.SetLanguage("en").SetBold(true);
+        handle.Language("en").Bold(true);
         Assert.True(handle.IsBreak);
         using var bytes = new MemoryStream();
         document.Save(bytes);

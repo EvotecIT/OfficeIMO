@@ -83,7 +83,7 @@ public sealed class WordChartIndependentProducerTests {
         Assert.True(bluePixels > 1000, "Expected the opaque native series fill; actual pixels " + bluePixels);
         Assert.Equal(nativeXml, WordChartXml.Read(chart).OuterXml);
 
-        chart.SetData(snapshot.ChartKind, snapshot.Data);
+        chart.Data(snapshot.ChartKind, snapshot.Data);
         Assert.NotNull(WordChartXml.Read(chart).Descendants<C.AreaChartSeries>().Single()
             .GetFirstChild<C.ChartShapeProperties>()?.GetFirstChild<A.Outline>()?.GetFirstChild<A.NoFill>());
 

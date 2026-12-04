@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CleanupRuns.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordParagraph p = document.AddParagraph("Hello");
-                p.SetBold();
-                p.AddText(" World").SetBold();
+                p.Bold();
+                p.AddText(" World").Bold();
                 Assert.Equal(2, p.Xml().Elements<Run>().Count());
                 document.CleanupDocument();
                 Assert.Single(p.Xml().Elements<Run>());

@@ -2,6 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents the ASK field code.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordAskField : WordFieldCode {
         /// <summary>
         /// Bookmark to assign the value to.

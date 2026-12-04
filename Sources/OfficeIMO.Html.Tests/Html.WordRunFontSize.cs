@@ -15,7 +15,7 @@ public sealed class HtmlWordRunFontSizeTests {
     [InlineData(10.5, "font-size:10.5pt", true)]
     public void WordToHtmlWritesRunFontSizeWithOneUnit(double points, string expected, bool inEquationContainer) {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("SIZED").SetFontSize(OfficeLength.Points(points));
+        source.AddParagraph("SIZED").FontSize(OfficeLength.Points(points));
         using WordDocument? edited = !inEquationContainer ? null : WordPackageFixture.Edit(source, package => {
             Paragraph paragraph = WordPackageFixture.Body(package).Elements<Paragraph>().Last();
             Run run = paragraph.Elements<Run>().Single();

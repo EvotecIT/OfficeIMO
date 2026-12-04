@@ -80,7 +80,7 @@ public partial class Word {
         });
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph paragraph = story.AddParagraph();
-        if (hiddenSource == "paragraph") paragraph.SetStyleId("HiddenFieldText");
+        if (hiddenSource == "paragraph") paragraph.StyleId("HiddenFieldText");
         W.Run Visible(string text) => new(new W.RunProperties(new W.Vanish { Val = false }), new W.Text(text));
         var hiddenProperties = new W.RunProperties();
         if (hiddenSource == "direct") hiddenProperties.AddChild(new W.Vanish(), true);
@@ -123,7 +123,7 @@ public partial class Word {
         if (hiddenParagraph) {
             WordPartXml.EditStyles(document, styles => styles.Append(
                 new W.Style(new W.StyleRunProperties(new W.Vanish())) { Type = W.StyleValues.Paragraph, StyleId = "HiddenUncachedField" }));
-            paragraph.SetStyleId("HiddenUncachedField");
+            paragraph.StyleId("HiddenUncachedField");
             paragraph.Hidden = false;
         }
         if (complex) paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),

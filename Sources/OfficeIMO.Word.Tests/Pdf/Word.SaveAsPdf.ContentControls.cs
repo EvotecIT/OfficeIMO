@@ -362,7 +362,7 @@ public partial class Word {
             document.AddParagraph("Native repeating section:");
             WordRepeatingSection repeatingSection = document.AddParagraph()
                 .AddRepeatingSection("Tasks", "Tasks", "TasksTag");
-            repeatingSection.SetTextItems(new[] { "Plan roadmap slice", "Validate native PDF output" });
+            repeatingSection.TextItems(new[] { "Plan roadmap slice", "Validate native PDF output" });
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
@@ -394,7 +394,7 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Table tasks";
             WordRepeatingSection repeatingSection = table.Rows[0].Cells[0].Paragraphs[0]
                 .AddRepeatingSection("Tasks", "Tasks", "TasksTag");
-            repeatingSection.SetTextItems(new[] { "Render cell item", "Keep table warnings clean" });
+            repeatingSection.TextItems(new[] { "Render cell item", "Keep table warnings clean" });
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }

@@ -186,9 +186,9 @@ public partial class Word {
                 new StyleParagraphProperties(new SpacingBetweenLines { After = "0", LineRule = ruleOnly ? LineSpacingRuleValues.Auto : null })) {
                 Type = StyleValues.Paragraph, StyleId = "DerivedLeading", CustomStyle = true
             }));
-            paragraph.SetStyleId("DerivedLeading");
+            paragraph.StyleId("DerivedLeading");
         } else {
-            paragraph.SetStyleId("InheritedLeading");
+            paragraph.StyleId("InheritedLeading");
             paragraph.FontFamily = family;
         }
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(ruleOnly ? 32 : 12);

@@ -8,14 +8,14 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Creating standard document with page borders 2");
             string filePath = System.IO.Path.Combine(folderPath, "Basic Document with page borders 2.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.Background.SetColor(Color.DarkSeaGreen);
+                document.Background.Color(Color.DarkSeaGreen);
 
                 document.AddParagraph("Section 0");
 
-                document.Sections[0].SetBorders(WordBorder.Box);
+                document.Sections[0].Borders(WordBorder.Box);
 
                 document.AddSection();
-                document.Sections[1].SetBorders(WordBorder.Shadow);
+                document.Sections[1].Borders(WordBorder.Shadow);
 
                 Console.WriteLine(document.Sections[1].Borders.Type);
 

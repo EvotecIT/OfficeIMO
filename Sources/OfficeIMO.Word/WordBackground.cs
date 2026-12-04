@@ -5,6 +5,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents the document background settings.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public class WordBackground {
 
         internal WordDocument _document;
@@ -49,7 +50,8 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="color">Color value.</param>
         /// <returns>The current instance.</returns>
-        public WordBackground SetColor(OfficeIMO.OfficeColor color) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordBackground SetColor(OfficeIMO.OfficeColor color) {
             this.Color = color;
             return this;
         }
@@ -61,7 +63,8 @@ namespace OfficeIMO.Word {
         /// <param name="width">Optional physical width of the image.</param>
         /// <param name="height">Optional physical height of the image.</param>
         /// <returns>The current instance.</returns>
-        public WordBackground SetImage(string filePath, OfficeLength? width = null, OfficeLength? height = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordBackground SetImage(string filePath, OfficeLength? width = null, OfficeLength? height = null) {
             using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             return SetImage(stream, System.IO.Path.GetFileName(filePath), width, height);
         }
@@ -74,7 +77,8 @@ namespace OfficeIMO.Word {
         /// <param name="width">Optional physical width of the image.</param>
         /// <param name="height">Optional physical height of the image.</param>
         /// <returns>The current instance.</returns>
-        public WordBackground SetImage(Stream imageStream, string fileName, OfficeLength? width = null, OfficeLength? height = null) {
+        [PowerForge.Fluent.FluentMutator]
+        internal WordBackground SetImage(Stream imageStream, string fileName, OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(imageStream);
             if (string.IsNullOrEmpty(fileName)) throw new ArgumentNullException(nameof(fileName));
 

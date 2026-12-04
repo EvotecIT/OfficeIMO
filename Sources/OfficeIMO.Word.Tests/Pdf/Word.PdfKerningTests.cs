@@ -211,7 +211,7 @@ public sealed class WordPdfKerningTests {
             run.FontFamily = ManagedTextShapingTestAssets.FamilyName;
             run.FontSize = global::OfficeIMO.OfficeLength.Points(10);
             run.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(threshold);
-            run.SetSuperscript();
+            run.Superscript();
             using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(FontOptions(font)))
                 .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
             Letter[] letters = pdf.GetPage(1).Letters.Where(letter => letter.Value == "A").ToArray();
@@ -238,7 +238,7 @@ public sealed class WordPdfKerningTests {
                 run.FontFamily = ManagedTextShapingTestAssets.FamilyName;
                 run.FontSize = global::OfficeIMO.OfficeLength.Points(10);
                 run.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(threshold);
-                if (text == "V" && !sameScript) run.SetSubscript(); else run.SetSuperscript();
+                if (text == "V" && !sameScript) run.Subscript(); else run.Superscript();
             }
             using var pdf = PdfPigDocument.Open(document.ToPdf(ConversionOptions(FontOptions(font)))
                 .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { AllowLoss = true }));
@@ -319,7 +319,7 @@ public sealed class WordPdfKerningTests {
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleRunProperties(new Kern { Val = 24U })) {
                 Type = StyleValues.Paragraph, StyleId = "LargeOnly"
             }, new Style(new BasedOn { Val = "LargeOnly" }) { Type = StyleValues.Paragraph, StyleId = "DerivedLargeOnly" }));
-            paragraph.SetStyleId("DerivedLargeOnly");
+            paragraph.StyleId("DerivedLargeOnly");
         }
         if (level == "character") {
             WordPartXml.EditStyles(document, styles => styles.Append(new Style(new StyleRunProperties(new Kern { Val = 2U })) { Type = StyleValues.Character, StyleId = "Kerned" }));

@@ -18,10 +18,10 @@ public partial class Word {
         string source = Path.Combine(_directoryWithFiles, $"TextboxRelative{operand}.doc");
         using (var document = WordDocument.Create()) {
             document.AddParagraph(body.TrimEnd('\r'));
-            WordParagraph styled = document.AddParagraph("StyledTextboxMarker").SetStyle(WordParagraphStyles.Heading4);
+            WordParagraph styled = document.AddParagraph("StyledTextboxMarker").Style(WordParagraphStyles.Heading4);
             styled.Bold = true;
             styled.Italic = true;
-            WordParagraph normalParagraph = document.AddParagraph("NormalTextboxMarker").SetStyle(WordParagraphStyles.Normal);
+            WordParagraph normalParagraph = document.AddParagraph("NormalTextboxMarker").Style(WordParagraphStyles.Normal);
             normalParagraph.Bold = true;
             normalParagraph.Italic = true;
             WordPartXml.EditStyles(document, styles => {
@@ -103,7 +103,7 @@ public partial class Word {
             document.Save(source);
 
             static void Seed(WordParagraph paragraph) {
-                paragraph.SetStyle(WordParagraphStyles.Heading4);
+                paragraph.Style(WordParagraphStyles.Heading4);
                 paragraph.Bold = true;
                 paragraph.Italic = true;
             }

@@ -99,13 +99,13 @@ namespace OfficeIMO.Tests {
 
                 var para2 = document.AddParagraph("Formatted fluent:");
                 para2.AddStructuredDocumentTag("Fluent", "AliasFluent", "TagFluent")
-                    .SetBold()
-                    .SetItalic()
-                    .SetUnderline(WordUnderlineStyle.Single)
-                    .SetFontFamily("Calibri")
-                    .SetFontSize(global::OfficeIMO.OfficeLength.Points(14))
-                    .SetColor(OfficeColor.Parse("C00000"))
-                    .SetHighlight(WordHighlightColor.LightGray);
+                    .Bold()
+                    .Italic()
+                    .Underline(WordUnderlineStyle.Single)
+                    .FontFamily("Calibri")
+                    .FontSize(global::OfficeIMO.OfficeLength.Points(14))
+                    .Color(OfficeColor.Parse("C00000"))
+                    .Highlight(WordHighlightColor.LightGray);
 
                 document.Save();
                 Assert.False(HasUnexpectedElements(document), "Document has unexpected elements. Order of elements matters!");

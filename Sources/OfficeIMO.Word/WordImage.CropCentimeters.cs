@@ -71,7 +71,8 @@ public partial class WordImage {
 
     /// <summary>Applies all four physical source crops together, validating the frame and anchor before changing the image.</summary>
     /// <remarks>Null clears an edge. Negative lengths add source margins. Distances use the original image resolution and retain its displayed scale.</remarks>
-    public WordImage SetCrop(OfficeLength? left, OfficeLength? top, OfficeLength? right, OfficeLength? bottom) {
+    [PowerForge.Fluent.FluentMutator]
+    internal WordImage SetCrop(OfficeLength? left, OfficeLength? top, OfficeLength? right, OfficeLength? bottom) {
         (double Width, double Height) size = left.HasValue || top.HasValue || right.HasValue || bottom.HasValue
             ? GetIntrinsicCropSizeCentimeters() : default;
         int? cropLeft = left.HasValue ? ConvertCentimetersToCrop(left.Value.ToCentimeters(), size.Width, nameof(left)) : null;

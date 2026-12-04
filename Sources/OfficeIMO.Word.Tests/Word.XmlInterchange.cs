@@ -28,7 +28,7 @@ public sealed class WordXmlInterchangeTests {
             using var input = new MemoryStream(Encoding.UTF8.GetBytes(xml));
             using WordDocument document = WordDocument.Load(input);
             Assert.Equal(format, document.SourceFormat);
-            Assert.Single(document.Paragraphs).SetText("Edited encrypted copy");
+            Assert.Single(document.Paragraphs).Text("Edited encrypted copy");
             const string password = "xml-copy-software-fixture";
             var options = new WordSaveOptions { Password = password };
             Task Copy(string destination) {
@@ -89,7 +89,7 @@ public sealed class WordXmlInterchangeTests {
         Assert.Equal("Word.FlatOpc", document.SourceFormatDescriptor.Id);
 #if NET
 #endif
-        Assert.Single(document.Paragraphs).SetText("Edited package");
+        Assert.Single(document.Paragraphs).Text("Edited package");
         Assert.Throws<InvalidOperationException>(() => document.Save());
         await Assert.ThrowsAsync<InvalidOperationException>(() => document.SaveAsync());
         Assert.Throws<InvalidOperationException>(() => document.Save(source));

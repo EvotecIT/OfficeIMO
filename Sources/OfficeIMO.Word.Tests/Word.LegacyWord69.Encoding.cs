@@ -80,7 +80,7 @@ public partial class Word {
         Assert.Equal(new[] { "\t" + expected, "Second Baltic paragraph" }, footnote.TextParagraphs);
         Assert.Equal(new[] { "Eøndnote" }, Assert.Single(document.EndNotes).TextParagraphs);
         WordParagraph editableRun = footnote.Paragraphs!.Single(run => run.Text.Contains("Ābele"));
-        editableRun.SetText(editableRun.Text + " Reviewed");
+        editableRun.Text(editableRun.Text + " Reviewed");
         using var output = new MemoryStream();
         document.Save(output);
         output.Position = 0;

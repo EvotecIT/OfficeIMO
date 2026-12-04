@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             string imagePath = Path.Combine(_directoryWithImages, "BackgroundImage.png");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.Background.SetImage(imagePath, OfficeLength.Pixels(600), OfficeLength.Pixels(800));
+                document.Background.Image(imagePath, OfficeLength.Pixels(600), OfficeLength.Pixels(800));
 
                 var background = document.SettingsDocumentRoot.WChild("background");
                 var originalExtent = background.WChild("drawing").Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "extent");
@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("7620000", originalExtent.Attribute("cy"));
 
                 using var imageStream = File.OpenRead(imagePath);
-                document.Background.SetImage(imageStream, "BackgroundImage.png", OfficeLength.Inches(6.25), OfficeLength.Points(600));
+                document.Background.Image(imageStream, "BackgroundImage.png", OfficeLength.Inches(6.25), OfficeLength.Points(600));
                 Assert.True(imageStream.CanRead);
 
                 document.Save();

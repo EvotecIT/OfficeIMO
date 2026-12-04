@@ -158,7 +158,7 @@ public partial class Word {
         chart.AddBar("Series", new List<int> { 1, 2 }, OfficeIMO.OfficeColor.Blue);
 
         document.InsertTableAfter(anchor, table);
-        chart.SetSize(OfficeIMO.OfficeLength.Emus(1_234_567), OfficeIMO.OfficeLength.Emus(765_432));
+        chart.Size(OfficeIMO.OfficeLength.Emus(1_234_567), OfficeIMO.OfficeLength.Emus(765_432));
 
         byte[] saved = document.ToBytes();
         using var zip = new ZipArchive(new MemoryStream(saved), ZipArchiveMode.Read);

@@ -5,6 +5,7 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 /// <summary>Represents a repeating section content control within a paragraph.</summary>
+[PowerForge.Fluent.Fluent]
 public class WordRepeatingSection : WordElement {
     private readonly WordDocument _document;
     private readonly OfficeXmlNode _node;
@@ -43,7 +44,8 @@ public class WordRepeatingSection : WordElement {
 
     /// <summary>Replaces the repeating-section items with text values.</summary>
     /// <param name="values">Item text values. An empty sequence leaves one blank item so the control stays editable in Word.</param>
-    public void SetTextItems(IEnumerable<string?> values) {
+    [PowerForge.Fluent.FluentMutator]
+    internal void SetTextItems(IEnumerable<string?> values) {
         ArgumentNullException.ThrowIfNull(values);
         string[] texts = values.Select(value => value ?? string.Empty).DefaultIfEmpty(string.Empty).ToArray();
         OfficeXmlNode content = WordStructuredDocumentTag.Child(Node, "sdtContent", create: true);

@@ -9,7 +9,7 @@ public partial class Word {
     public void InspectionListMarkersRejectOverflowBeforePublishingAnIndex() {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomList();
-        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).SetStartNumberingValue(int.MaxValue));
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(int.MaxValue));
         list.AddItem("Last index");
         WordParagraphInfo paragraph = Assert.Single(Assert.Single(document.Inspect().Sections).Elements.OfType<WordParagraphInfo>());
         Assert.Equal(int.MaxValue, paragraph.ListIndex);

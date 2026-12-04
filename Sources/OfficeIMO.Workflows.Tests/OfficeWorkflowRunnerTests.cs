@@ -1422,9 +1422,9 @@ public sealed partial class OfficeWorkflowRunnerTests {
                 string path = System.IO.Path.Combine(root, "source.docx");
                 using WordDocument document = WordDocument.Create(path);
                 document.Properties.Title = "Word book title";
-                document.AddParagraph("Opening chapter").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Opening chapter").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("Start of the story");
-                document.AddParagraph("Closing chapter").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Closing chapter").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("End of the story");
                 document.Save();
                 return path;

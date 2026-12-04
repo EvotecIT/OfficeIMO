@@ -2,6 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Controls how <see cref="WordDocument.AppendDocument(WordDocument, WordDocumentMergeOptions?)"/> reconciles styles and page setup.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordDocumentMergeOptions {
         /// <summary>
         /// Gets or sets what happens when a style used by the appended content matches a destination style by name

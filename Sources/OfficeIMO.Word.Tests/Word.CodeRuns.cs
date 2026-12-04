@@ -14,7 +14,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Body ");
         WordParagraph run = paragraph.AddText("value");
-        run.SetFontFamily(family);
+        run.FontFamily(family);
         if (characterStyle != null) run.CharacterStyleId = characterStyle;
 
         WordFormattedRun formatted = Assert.Single(paragraph.GetFormattedRuns(), item => item.Text == "value");
@@ -26,7 +26,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = "Consolas";
         WordParagraph paragraph = document.AddParagraph("Body ");
-        paragraph.AddText("value").SetFontFamily("Consolas");
+        paragraph.AddText("value").FontFamily("Consolas");
         Assert.DoesNotContain(paragraph.GetFormattedRuns(), item => item.Code);
     }
 

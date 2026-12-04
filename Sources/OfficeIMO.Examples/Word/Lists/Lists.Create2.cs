@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             var listOfListStyles = (WordListStyle[])Enum.GetValues(typeof(WordListStyle));
             foreach (var listStyle in listOfListStyles) {
                 var paragraph = document.AddParagraph(listStyle.ToString());
-                paragraph.SetColor(Color.Red).SetBold();
+                paragraph.Color(Color.Red).Bold();
                 paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
 
                 var wordList1 = document.AddList(listStyle);

@@ -25,7 +25,7 @@ public sealed class WordChartStoryPartTests {
         ChangeChartReferenceId(document, chart, owner, collisionId);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(9d, snapshot.Data.Series.Single().Values.Single());
-        chart.SetData(OfficeChartType.ColumnClustered, Data(11));
+        chart.Data(OfficeChartType.ColumnClustered, Data(11));
         Assert.True(bodyChart.TryGetOfficeSnapshot(out var bodySnapshot));
         Assert.Equal(1d, bodySnapshot.Data.Series.Single().Values.Single());
         Assert.Empty(document.ValidateDocument());

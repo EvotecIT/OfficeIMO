@@ -21,7 +21,7 @@ public sealed class WordChartOfficeSnapshotTests {
                 new OfficeSeries("Ratio", new[] { 1D }, null, null, null, true,
                     renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
             }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         WordChartXml.Edit(document, chart, space => {
             var title = space.Descendants<C.ValueAxis>()
@@ -43,7 +43,7 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => {
             var primary = space.Descendants<C.ValueAxis>()
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Left);
@@ -60,7 +60,7 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => {
             var secondary = space.Descendants<C.ValueAxis>()
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
@@ -79,7 +79,7 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => {
             var secondary = space.Descendants<C.ValueAxis>()
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
@@ -101,7 +101,7 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Ratio", new[] { 2d, 30d, 400d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D).WithReversedScale(true));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D).WithReversedScale(true));
 
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         OfficeChartValueAxisLayout secondary = snapshot.Layout.SecondaryValueAxis!;
@@ -117,11 +117,11 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2));
         Assert.True(chart.TryGetOfficeSnapshot(out var preserved));
         Assert.Equal("Ratio", preserved.Layout.SecondaryValueAxis!.Title);
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle(null));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle(null));
         Assert.True(chart.TryGetOfficeSnapshot(out var cleared));
         Assert.Null(cleared.Layout.SecondaryValueAxis!.Title);
     }
@@ -134,7 +134,7 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
         }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => {
             var secondary = space.Descendants<C.ValueAxis>()
                 .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);
@@ -166,7 +166,7 @@ public sealed class WordChartOfficeSnapshotTests {
     public void OfficeSnapshot_PreservesFormulaBasedAxisTitleTypeface() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 1d }) }));
-        chart.SetXAxisTitle("Units");
+        chart.XAxisTitle("Units");
         WordChartXml.Edit(document, chart, space => {
             var title = space.Descendants<C.CategoryAxis>().Single().GetFirstChild<C.Title>()!;
             title.RemoveAllChildren<C.ChartText>();
@@ -188,7 +188,7 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Volume", new[] { 100d }),
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
                 renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(
             majorTickMark: OfficeChartAxisTickMark.Cross,
             minorTickMark: OfficeChartAxisTickMark.Outside));
         var secondary = WordChartXml.Read(chart).Descendants<C.ValueAxis>()
@@ -207,7 +207,7 @@ public sealed class WordChartOfficeSnapshotTests {
             new OfficeSeries("Volume", new[] { 100d }),
             new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2,
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2,
             majorUnit: 0.5, minorUnit: 0.25, numberFormat: "0%",
             majorTickMark: OfficeChartAxisTickMark.Cross, minorTickMark: OfficeChartAxisTickMark.Outside)
             .WithTitle("Secondary percentage"));
@@ -223,7 +223,7 @@ public sealed class WordChartOfficeSnapshotTests {
             text.Text == "Secondary percentage" && text.RotationDegrees == -90D && text.X > drawing.Width / 2D);
         Assert.Null(snapshot.Layout.VerticalAxisMaximum);
         Assert.Equal(2, secondary.Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
-        chart.SetData(snapshot.ChartKind, snapshot.Data);
+        chart.Data(snapshot.ChartKind, snapshot.Data);
         using var bytes = new MemoryStream();
         document.Save(bytes); bytes.Position = 0;
         using var reopened = WordDocument.Load(bytes);
@@ -244,7 +244,7 @@ public sealed class WordChartOfficeSnapshotTests {
                 new OfficeSeries("Count", new[] { 100d, 200d }),
                 new OfficeSeries("Ratio", new[] { 1d, 3d }, null, null, null, true,
                     renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
-        chart.SetSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2));
+        chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2));
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(2d, snapshot.Layout.SecondaryValueAxis!.Maximum);
         Assert.Contains(OfficeChartDrawingRenderer.Render(snapshot).Elements,

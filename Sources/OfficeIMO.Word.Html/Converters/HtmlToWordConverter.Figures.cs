@@ -88,7 +88,7 @@ namespace OfficeIMO.Word.Html {
             WordList? headingList) {
             ApplyCssToElement(caption);
             var paragraph = AddParagraphInScope(section, cell, headerFooter);
-            paragraph.SetStyleId("Caption");
+            paragraph.StyleId("Caption");
             ApplyParagraphStyleFromCss(paragraph, caption);
             ApplyClassStyle(caption, paragraph, options);
             AddBookmarkIfPresent(caption, paragraph);

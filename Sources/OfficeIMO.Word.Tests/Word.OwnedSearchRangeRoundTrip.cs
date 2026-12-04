@@ -25,7 +25,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordRange note = Assert.Single(document.Find("first footnote").Ranges);
         WordParagraph held = document.AddParagraph("Other pending text");
         document.AddSection();
-        body.Replace("Revised body").Format(paragraph => paragraph.SetBold());
+        body.Replace("Revised body").Format(paragraph => paragraph.Bold());
         WordBookmark bookmark = body.AddBookmark("OwnedRange");
         body.AddHyperLink("OwnedRange");
         note.Replace("amended footnote");
@@ -116,7 +116,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
                 new XElement(W + "r", new XElement(W + "t", "abc"), new XComment("Keep this annotation")))));
         using WordDocument document = WordDocument.Load(fixture);
         WordParagraph held = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "abc");
-        held.GetRange(1, 1).Format(run => run.SetBold());
+        held.GetRange(1, 1).Format(run => run.Bold());
         byte[] bytes = document.ToBytes();
 
         using var package = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);

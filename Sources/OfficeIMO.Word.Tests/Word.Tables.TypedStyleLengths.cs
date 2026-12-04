@@ -17,9 +17,9 @@ public partial class Word {
         details.MarginDefaultRight = null;
         details.CellSpacing = global::OfficeIMO.OfficeLength.Zero;
         details.TableIndentation = global::OfficeIMO.OfficeLength.Points(-2000);
-        details.SetCustomBorders(topStyle: WordBorderStyle.Single,
+        details.CustomBorders(topStyle: WordBorderStyle.Single,
             topSize: global::OfficeIMO.OfficeLength.Points(0.2), topColor: global::OfficeIMO.OfficeColor.Blue);
-        details.SetCustomBorders(topColor: global::OfficeIMO.OfficeColor.Red);
+        details.CustomBorders(topColor: global::OfficeIMO.OfficeColor.Red);
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordTableStyleDetails actual = loaded.Tables[0].StyleDetails!;
@@ -52,7 +52,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         WordTableStyleDetails details = table.StyleDetails!;
-        details.SetBordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(1), global::OfficeIMO.OfficeColor.Blue);
+        details.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(1), global::OfficeIMO.OfficeColor.Blue);
         string before = table.Xml().OuterXml;
         var negative = global::OfficeIMO.OfficeLength.Emus(-1);
         var oversizedMargin = global::OfficeIMO.OfficeLength.Points(32768 / 20D);
@@ -64,11 +64,11 @@ public partial class Word {
         Assert.Throws<ArgumentOutOfRangeException>(() => details.MarginDefaultRight = oversizedMargin);
         Assert.Throws<ArgumentOutOfRangeException>(() => details.CellSpacing = negative);
         Assert.Throws<ArgumentOutOfRangeException>(() => details.TableIndentation = oversizedIndent);
-        Assert.Throws<ArgumentOutOfRangeException>(() => details.SetBordersForAllSides(WordBorderStyle.Single, negative, global::OfficeIMO.OfficeColor.Red));
-        Assert.Throws<ArgumentOutOfRangeException>(() => details.SetBordersOutsideInside(
+        Assert.Throws<ArgumentOutOfRangeException>(() => details.BordersForAllSides(WordBorderStyle.Single, negative, global::OfficeIMO.OfficeColor.Red));
+        Assert.Throws<ArgumentOutOfRangeException>(() => details.BordersOutsideInside(
             WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(2), global::OfficeIMO.OfficeColor.Red,
             WordBorderStyle.Single, oversizedBorder, global::OfficeIMO.OfficeColor.Blue));
-        Assert.Throws<ArgumentOutOfRangeException>(() => details.SetCustomBorders(
+        Assert.Throws<ArgumentOutOfRangeException>(() => details.CustomBorders(
             topSize: global::OfficeIMO.OfficeLength.Points(2), insideVSize: negative));
         Assert.Equal(before, table.Xml().OuterXml);
     }

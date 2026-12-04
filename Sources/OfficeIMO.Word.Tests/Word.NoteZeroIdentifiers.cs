@@ -132,7 +132,7 @@ public partial class Word {
         using WordDocument document = CreateFootnoteDiagnosticDocument();
         document.Sections[0].AddEndnoteProperties(WordNumberFormat.Decimal);
         WordParagraph owner = tableCell
-            ? document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].SetText(ZeroNotePrefix)
+            ? document.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].Text(ZeroNotePrefix)
             : document.AddParagraph(ZeroNotePrefix);
         owner.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>MATH</m:t></m:r></m:oMath>").Paragraph
             .AddEndNote(ZeroNoteBody).Paragraph.AddText(ZeroNoteSuffix);

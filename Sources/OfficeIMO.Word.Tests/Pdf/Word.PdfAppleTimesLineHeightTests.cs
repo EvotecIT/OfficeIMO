@@ -12,8 +12,8 @@ public partial class Word {
         if (!File.Exists(appleTimes)) return;
         string output = Path.Combine(_directoryWithFiles, "AppleTimesLines.pdf");
         using (WordDocument document = WordDocument.Create()) {
-            document.AddParagraph("First").SetFontFamily("Times").SetFontSize(OfficeLength.Points(12));
-            document.AddParagraph("Second").SetFontFamily("Times").SetFontSize(OfficeLength.Points(12));
+            document.AddParagraph("First").FontFamily("Times").FontSize(OfficeLength.Points(12));
+            document.AddParagraph("Second").FontFamily("Times").FontSize(OfficeLength.Points(12));
             document.SaveAsPdf(output);
         }
 

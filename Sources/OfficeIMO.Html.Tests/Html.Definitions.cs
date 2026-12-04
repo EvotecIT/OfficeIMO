@@ -43,8 +43,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToHtmlDefinitionMarkersExportConsecutiveParagraphsAsDefinitionList() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Term").SetStyleId("HtmlDefinitionTerm");
-            doc.AddParagraph("Definition").SetStyleId("HtmlDefinitionDescription");
+            doc.AddParagraph("Term").StyleId("HtmlDefinitionTerm");
+            doc.AddParagraph("Definition").StyleId("HtmlDefinitionDescription");
             doc.AddParagraph("Next paragraph");
 
             string html = doc.ToHtml();

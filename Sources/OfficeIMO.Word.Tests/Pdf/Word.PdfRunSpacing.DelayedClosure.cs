@@ -19,7 +19,7 @@ public partial class Word {
         }));
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph paragraph = story.AddParagraph();
-        paragraph.SetStyleId(characterStyle ? "Normal" : "InheritedCase");
+        paragraph.StyleId(characterStyle ? "Normal" : "InheritedCase");
         WordParagraph run = paragraph.AddText("mmmmx");
         run.FontFamily = "Arial";
         run.FontSize = global::OfficeIMO.OfficeLength.Points(12);

@@ -54,8 +54,8 @@ namespace OfficeIMO.Examples.Utils {
                     tb.Height = OfficeLength.Points(labelHpt);
                     tb.RelativeHeightPercentage = 0;
                     var para = tb.Paragraphs.Count > 0 ? tb.Paragraphs[0] : document.AddParagraph("");
-                    para.SetText(item.name)
-                        .SetAlignment(WordParagraphAlignment.Center);
+                    para.Text(item.name)
+                        .Alignment(WordParagraphAlignment.Center);
                 }
             }
 
@@ -114,8 +114,8 @@ namespace OfficeIMO.Examples.Utils {
                 tb.Height = OfficeLength.Points(legendHpt);
                 tb.RelativeHeightPercentage = 0;
                 var para = tb.Paragraphs.Count > 0 ? tb.Paragraphs[0] : document.AddParagraph("");
-                para.SetText(legend)
-                    .SetAlignment(WordParagraphAlignment.Center);
+                para.Text(legend)
+                    .Alignment(WordParagraphAlignment.Center);
             }
 
             if (elbowConnector != null) {

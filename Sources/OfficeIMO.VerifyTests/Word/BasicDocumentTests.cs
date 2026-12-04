@@ -87,7 +87,7 @@ public class BasicDocumentTests {
 
         const string title = "INSTRUMENTO PARTICULAR DE CONSTITUIÇÃO DE GARANTIA DE ALIENAÇÃO FIDUCIÁRIA DE IMÓVEL";
 
-        document.AddParagraph(title).SetBold().ParagraphAlignment = WordParagraphAlignment.Center;
+        document.AddParagraph(title).Bold().ParagraphAlignment = WordParagraphAlignment.Center;
 
         await Verifier.Verify(document);
     }

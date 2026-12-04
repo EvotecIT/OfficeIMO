@@ -64,10 +64,10 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             styles.DocDefaults!.RunPropertiesDefault!.RunPropertiesBaseStyle!.SmallCaps = new W.SmallCaps();
         });
 
-        source.AddParagraph("Character").SetCharacterStyleId("InheritedCapsCharacter");
+        source.AddParagraph("Character").CharacterStyleId("InheritedCapsCharacter");
         source.AddParagraph().AddHyperLink("Hyperlink", new Uri("https://example.test")).Paragraph
-            .SetCharacterStyleId("InheritedCapsCharacter");
-        source.AddParagraph("Paragraph").SetStyleId("InheritedCapsParagraph");
+            .CharacterStyleId("InheritedCapsCharacter");
+        source.AddParagraph("Paragraph").StyleId("InheritedCapsParagraph");
         source.AddParagraph("Default");
 
         OdtDocument target = source.ToOpenDocument();

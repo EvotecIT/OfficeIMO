@@ -11,6 +11,7 @@ namespace OfficeIMO.Word {
     /// create the requested story when it is missing. Use <see cref="GetHeader"/> and
     /// <see cref="GetFooter"/> to inspect a story without creating it.
     /// </remarks>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordPageSetup {
         private const int W = OfficeXmlNamespaces.WordprocessingML;
         private readonly WordSection _section;

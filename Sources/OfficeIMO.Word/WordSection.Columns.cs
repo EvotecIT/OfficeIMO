@@ -3,6 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word;
 
+[PowerForge.Fluent.Fluent]
 public partial class WordSection {
     /// <summary>
     /// Gets or replaces explicit section column widths and individual gaps.

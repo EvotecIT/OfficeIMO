@@ -26,7 +26,7 @@ public partial class Word {
             "endnote" => source.AddParagraph("Reference").AddEndNote("Story heading").Paragraph.EndNote!.Paragraphs!.Single(item => item.Text == "Story heading"),
             _ => AddCharacterScaleComment(source)
         };
-        paragraph.SetStyleId("Heading1");
+        paragraph.StyleId("Heading1");
         WordPartXml.EditStyles(source, styles => styles.Elements<Style>().Single(style => style.StyleId == "Heading1")
             .StyleRunProperties = new StyleRunProperties(NativeMajorThemeFonts(), new FontSize { Val = "32" }));
         string before = WordPartXml.Styles(source).OuterXml;
@@ -95,7 +95,7 @@ public partial class Word {
                 Type = StyleValues.Paragraph, StyleId = "ThemeRoot", CustomStyle = true
             });
         });
-        source.AddParagraph("Root theme font").SetStyleId("ThemeRoot");
+        source.AddParagraph("Root theme font").StyleId("ThemeRoot");
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Style actual = WordPartXml.Styles(loaded).Elements<Style>()
             .Single(style => style.StyleName?.Val?.Value == "Theme root");

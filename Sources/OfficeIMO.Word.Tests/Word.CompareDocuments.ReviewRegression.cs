@@ -296,7 +296,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_paragraph_format_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Formatted paragraph").SetStyle(WordParagraphStyles.Heading1);
+                document.AddParagraph("Formatted paragraph").Style(WordParagraphStyles.Heading1);
                 document.Save();
             }
 

@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_MonospaceParagraph_OutputCodeBlock() {
             using var document = WordDocument.Create();
             var mono = WordFontResolver.Resolve("monospace")!;
-            document.AddParagraph("Console.WriteLine(\"Hello\");").SetFontFamily(mono).SetStyleId("HTMLPreformatted");
+            document.AddParagraph("Console.WriteLine(\"Hello\");").FontFamily(mono).StyleId("HTMLPreformatted");
 
             string html = document.ToHtml();
 

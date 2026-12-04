@@ -54,7 +54,7 @@ public sealed class WordDocumentFontTests {
     public void WordToMarkdownRecognizesTheConfiguredCodeFontAsAuthored() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Run ");
-        paragraph.AddText("dotnet test").SetFontFamily(AbsentFont);
+        paragraph.AddText("dotnet test").FontFamily(AbsentFont);
 
         string markdown = document.ToMarkdown(new WordMarkdownExportOptions { FontFamily = AbsentFont }).ToMarkdown();
 

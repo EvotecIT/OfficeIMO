@@ -19,7 +19,7 @@ public partial class Word {
                 new FontSizeComplexScript { Val = (sizePoints * 2).ToString() },
                 new Color { Val = "009977" }));
         foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4, WordParagraphStyles.Heading7, WordParagraphStyles.Heading9 }) {
-            document.AddParagraph("InheritedFontMarker" + heading).SetStyle(heading);
+            document.AddParagraph("InheritedFontMarker" + heading).Style(heading);
             WordPartXml.EditStyles(document, styles => {
                 Style style = EnsureParagraphStyle(styles, heading.ToStringStyle());
                 style.BasedOn = new BasedOn { Val = "Normal" };
@@ -55,7 +55,7 @@ public partial class Word {
             if (inheritedEmphasis) normal.StyleRunProperties.Append(new Bold(), new Italic());
         });
         foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4 }) {
-            document.AddParagraph("SourceMarker" + heading).SetStyle(heading);
+            document.AddParagraph("SourceMarker" + heading).Style(heading);
             WordPartXml.EditStyles(document, styles => {
                 Style style = EnsureParagraphStyle(styles, heading.ToStringStyle());
                 style.BasedOn = new BasedOn { Val = "Normal" };

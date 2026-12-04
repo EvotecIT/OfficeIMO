@@ -4,6 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word;
 
 /// <summary>An editable legend attached to a Word chart.</summary>
+[PowerForge.Fluent.Fluent]
 public sealed class WordChartLegend {
     private const int NsC = OfficeXmlNamespaces.Chart;
     private readonly OfficeXmlNode _element;

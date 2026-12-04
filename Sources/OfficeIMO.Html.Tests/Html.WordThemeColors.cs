@@ -11,12 +11,12 @@ public partial class Html {
     public void WordToHtml_ThemeColoursAndFontsTakePrecedenceOverTheirCachedValues() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.Theme.SetColor(WordThemeColor.Accent1, OfficeColor.Parse("#123456"));
+            document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#123456"));
             document.Theme.MajorFont = "Georgia";
             WordStyle accented = document.Styles.AddParagraphStyle("Accented");
             accented.ThemeColor = WordThemeColor.Accent1;
             accented.ThemeFont = WordThemeFont.Major;
-            document.AddParagraph("Styled").SetStyleId("Accented");
+            document.AddParagraph("Styled").StyleId("Accented");
             document.AddParagraph("Run").ThemeColor = WordThemeColor.Accent1;
             document.Save();
         }

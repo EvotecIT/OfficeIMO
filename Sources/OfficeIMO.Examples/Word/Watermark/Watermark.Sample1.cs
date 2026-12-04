@@ -80,7 +80,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine(document.Sections[1].PageSetup.Margins.Type);
 
 
-                document.Settings.SetBackgroundColor(Color.Azure);
+                document.Settings.BackgroundColor(Color.Azure);
 
                 Console.WriteLine("----");
 

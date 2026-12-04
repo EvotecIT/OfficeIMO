@@ -27,7 +27,7 @@ public sealed class WordMlListMigrationTests {
         using WordDocument nativeControl = WordDocument.Load(Path.Combine(Path.GetDirectoryName(path)!, "word-lists-native.docx"));
         Assert.Equal(expected, Markers(nativeControl));
 
-        document.Paragraphs.Single(paragraph => paragraph.Text == "Plain separator").SetText("Edited separator");
+        document.Paragraphs.Single(paragraph => paragraph.Text == "Plain separator").Text("Edited separator");
         using var output = new MemoryStream(document.ToBytes());
         using WordDocument reopened = WordDocument.Load(output);
         Assert.Equal(expected, Markers(reopened));

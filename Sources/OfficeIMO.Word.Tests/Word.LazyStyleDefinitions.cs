@@ -82,7 +82,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         WordTable table = Assert.Single(document.Tables);
         Assert.Null(table.Style);
 
-        if (useStyleId) table.SetStyleId("TableGrid");
+        if (useStyleId) table.StyleId("TableGrid");
         else table.Style = WordTableStyle.TableGrid;
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);

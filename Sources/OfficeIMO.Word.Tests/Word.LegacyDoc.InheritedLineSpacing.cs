@@ -90,7 +90,7 @@ public partial class Word {
                 new StyleParagraphProperties(new SpacingBetweenLines { LineRule = LineSpacingRuleValues.Auto })) {
                 StyleId = "InheritedRule", Type = StyleValues.Paragraph, CustomStyle = true
             }));
-            target.SetStyleId("InheritedRule");
+            target.StyleId("InheritedRule");
         } else if (route == "root-style") {
             WordPartXml.EditStyles(source, styles => {
                 Style normal = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Normal");

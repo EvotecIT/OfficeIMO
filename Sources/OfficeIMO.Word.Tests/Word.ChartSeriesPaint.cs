@@ -29,7 +29,7 @@ public sealed class WordChartSeriesPaintTests {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { series });
         var chart = document.AddChart(OfficeChartType.ColumnClustered,data);
-        chart.SetData(OfficeChartType.ColumnClustered, data);
+        chart.Data(OfficeChartType.ColumnClustered, data);
         Assert.Empty(document.ValidateDocument());
         using var stream = new MemoryStream();
         document.Save(stream);

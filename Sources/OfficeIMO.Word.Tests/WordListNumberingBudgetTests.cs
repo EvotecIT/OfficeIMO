@@ -16,7 +16,7 @@ public sealed class WordListNumberingBudgetTests {
                 });
             }
         });
-        document.AddParagraph("Plain text").SetStyleId("Chain0");
+        document.AddParagraph("Plain text").StyleId("Chain0");
 
         Assert.Throws<InvalidDataException>(() => WordDocumentTraversal.BuildResolvedListMarkers(document));
     }
@@ -29,8 +29,8 @@ public sealed class WordListNumberingBudgetTests {
             StyleId = "PlainChain",
             CustomStyle = true
         }));
-        WordParagraph first = document.AddParagraph("First").SetStyleId("PlainChain");
-        WordParagraph second = document.AddParagraph("Second").SetStyleId("PlainChain");
+        WordParagraph first = document.AddParagraph("First").StyleId("PlainChain");
+        WordParagraph second = document.AddParagraph("Second").StyleId("PlainChain");
         WordListNumberingResolver.StyleCatalog catalog = WordListNumberingResolver.CreateStyleCatalog(document);
 
         Assert.False(WordListNumberingResolver.TryResolve(first, out _, catalog));

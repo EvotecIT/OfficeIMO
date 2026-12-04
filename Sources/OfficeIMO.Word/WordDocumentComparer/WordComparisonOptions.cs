@@ -2,6 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Controls optional normalization and feature families used by <see cref="WordDocumentComparer.CompareStructure(string, string, WordComparisonOptions?)"/>.
     /// </summary>
+    [PowerForge.Fluent.Fluent]
     public sealed class WordComparisonOptions {
         /// <summary>
         /// Gets a new options instance with the default comparison behavior.

@@ -31,7 +31,7 @@ public sealed class OfficeConverterThemesTests {
     [Fact]
     public async Task CommonThemeReachesWordNativeXmlPdfAndHtmlWithoutChangingSource() {
         using var source = WordDocument.Create();
-        source.AddParagraph("Native marker").SetFontSize(OfficeLength.Points(9));
+        source.AddParagraph("Native marker").FontSize(OfficeLength.Points(9));
         source.PageSetup.Margins.Left = OfficeLength.Points(39);
         byte[] bytes = source.ToBytes();
         OfficeTheme theme = Theme();

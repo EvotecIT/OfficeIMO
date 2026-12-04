@@ -160,12 +160,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Sections.Count == 1, "Number of sections during creation is wrong.");
 
                 document.Sections[0].PageSetup.Orientation = OfficePageOrientation.Landscape;
-                document.AddParagraph("Test Section1").SetColor(Color.LightPink);
+                document.AddParagraph("Test Section1").Color(Color.LightPink);
 
                 var section1 = document.AddSection();
                 section1.PageSetup.Orientation = OfficePageOrientation.Portrait;
 
-                section1.AddParagraph("Test Section2").SetFontFamily("Tahoma").SetFontSize(global::OfficeIMO.OfficeLength.Points(20));
+                section1.AddParagraph("Test Section2").FontFamily("Tahoma").FontSize(global::OfficeIMO.OfficeLength.Points(20));
 
                 section1.ColumnCount = 2;
                 for (int i = 0; i < 50; i++) {
@@ -174,7 +174,7 @@ namespace OfficeIMO.Tests {
 
                 var section2 = document.AddSection();
 
-                section2.AddParagraph("Test Section3").SetFontFamily("Tahoma").SetFontSize(global::OfficeIMO.OfficeLength.Points(20));
+                section2.AddParagraph("Test Section3").FontFamily("Tahoma").FontSize(global::OfficeIMO.OfficeLength.Points(20));
 
                 section2.PageSetup.Orientation = OfficePageOrientation.Landscape;
 
@@ -547,21 +547,21 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 _ = document.PageSetup.Header;
                 var header0 = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-                header0.AddParagraph().SetText("Header 0");
+                header0.AddParagraph().Text("Header 0");
                 var p0 = document.AddParagraph("Section0");
                 p0.AddList(WordListStyle.Bulleted).AddItem("0");
 
                 var section1 = document.AddSection();
                 _ = section1.PageSetup.Header;
                 var header1 = RequireSectionHeader(document, 1, HeaderFooterValues.Default);
-                header1.AddParagraph().SetText("Header 1");
+                header1.AddParagraph().Text("Header 1");
                 var p1 = section1.AddParagraph("Section1");
                 p1.AddList(WordListStyle.Bulleted).AddItem("1");
 
                 var section2 = document.AddSection();
                 _ = section2.PageSetup.Header;
                 var header2 = RequireSectionHeader(document, 2, HeaderFooterValues.Default);
-                header2.AddParagraph().SetText("Header 2");
+                header2.AddParagraph().Text("Header 2");
                 var p2 = section2.AddParagraph("Section2");
                 p2.AddList(WordListStyle.Bulleted).AddItem("2");
 

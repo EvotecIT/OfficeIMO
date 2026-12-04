@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             string imagePath = Path.Combine(imagesPath, "BackgroundImage.png");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.Background.SetImage(imagePath);
+                document.Background.Image(imagePath);
                 document.AddParagraph("Content on top of image");
                 document.Save();
                 if (openWord) document.OpenInApplication();
