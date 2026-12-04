@@ -44,4 +44,30 @@ public partial class Word {
         Assert.Contains("First edited", pdfText);
         Assert.Contains("Second edited", pdfText);
     }
+
+    // Older OfficeIMO versions wrote header shapes whose mc:Choice requires "wps" with the prefix declared only on the
+    // shape inside it. The shape is still read; a prefix bound to a namespace OfficeIMO doesn't know still falls back.
+    [Theory]
+    [InlineData("", "ChoiceText")]
+    [InlineData(" xmlns:wps=\"urn:example:unknown\"", "FallbackText")]
+    public void HeaderTextBoxChoiceRequiringAnUndeclaredWpsPrefixIsRead(string choiceDeclaration, string expected) {
+        const string Wps = "http://schemas.microsoft.com/office/word/2010/wordprocessingShape";
+        string header = "<w:hdr " + SilentOmissionNamespaces + "><w:p><w:r><mc:AlternateContent>" +
+            "<mc:Choice Requires=\"wps\"" + choiceDeclaration + "><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+            "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>0</wp:posOffset></wp:positionH>" +
+            "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx=\"1828800\" cy=\"457200\"/>" +
+            "<wp:wrapSquare wrapText=\"bothSides\"/><wp:docPr id=\"1\" name=\"Text Box 1\"/>" +
+            "<a:graphic><a:graphicData uri=\"" + Wps + "\"><wps:wsp xmlns:wps=\"" + Wps + "\"><wps:cNvSpPr txBox=\"1\"/>" +
+            "<wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1828800\" cy=\"457200\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr>" +
+            "<wps:txbx><w:txbxContent><w:p><w:r><w:t>ChoiceText</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp>" +
+            "</a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice>" +
+            "<mc:Fallback><w:pict><v:shape id=\"Text Box 1\" style=\"width:144pt;height:36pt\"><v:textbox><w:txbxContent>" +
+            "<w:p><w:r><w:t>FallbackText</w:t></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></mc:Fallback>" +
+            "</mc:AlternateContent></w:r></w:p></w:hdr>";
+
+        using WordDocument document = LoadSilentOmissionDocument("<w:p><w:r><w:t>Body</w:t></w:r></w:p>", "", header, null);
+
+        WordTextBox box = Assert.Single(document.Sections[0].Headers.Default!.TextBoxes);
+        Assert.Equal(expected, box.Paragraphs.Single().Text.TrimEnd('\n'));
+    }
 }

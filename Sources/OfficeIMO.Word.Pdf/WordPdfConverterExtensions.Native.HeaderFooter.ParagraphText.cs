@@ -430,7 +430,17 @@ namespace OfficeIMO.Word.Pdf {
         private static WordParagraph CreateNativeEquationSegmentRun(WordEquationContentSegment segment, WordParagraph paragraph) {
             WordParagraph sourceRun = segment.CreateSourceParagraph(paragraph);
             OfficeXmlNode source = segment.SourceElement;
-            if (segment.Equation != null || !source.IsW("r")) return sourceRun;
+            if (segment.Equation != null) {
+                // An equation inside a tracked change is drawn like the revision's text: a run of its own carries the markup.
+                if (segment.EquationElement.IsNone) return sourceRun;
+                OfficeXmlNode baseRun = source.IsW("r") ? source : paragraph.Node().CreateElement(WordXml.W, "r");
+                OfficeXmlNode equationRun = ApplyNativeTrackedChangeMarkup(baseRun, segment.EquationElement);
+                if (equationRun == baseRun) return sourceRun;
+                OfficeXmlNode hyperlink = source.IsW("hyperlink") ? source
+                    : sourceRun.IsHyperLink ? GetNativeRunHyperlinkNode(source, paragraph.Node()) : default;
+                return paragraph._document.RunView(paragraph.Node(), equationRun, hyperlink);
+            }
+            if (!source.IsW("r")) return sourceRun;
             OfficeXmlNode markupRun = ApplyNativeTrackedChangeMarkup(source);
             if (markupRun == source) return sourceRun;
             return paragraph._document.RunView(paragraph.Node(), markupRun, sourceRun.IsHyperLink ? GetNativeRunHyperlinkNode(source, paragraph.Node()) : default);

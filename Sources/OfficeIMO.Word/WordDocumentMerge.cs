@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
         private readonly WordPartView _sourceView;
         private readonly WordPartView _destinationView;
         private readonly WordDocumentMergeOptions _options;
-        private readonly Dictionary<string, string> _ownedPartMap = new(StringComparer.OrdinalIgnoreCase);
+        private WordPackagePartCopier? _partCopier;
         private readonly List<string> _ownedImportedStories = new();
         private readonly Dictionary<(string Source, string Destination), Dictionary<string, string>> _relationshipMaps = new();
 

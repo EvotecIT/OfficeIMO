@@ -4,7 +4,6 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     internal sealed partial class WordDocumentMerge {
-        private const int MaximumPartCopyDepth = 128;
         private const string RelationshipNamespace = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
         /// <summary>

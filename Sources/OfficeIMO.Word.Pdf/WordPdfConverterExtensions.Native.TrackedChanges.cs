@@ -54,11 +54,18 @@ namespace OfficeIMO.Word.Pdf {
         /// Applies the markup view's revision formatting to a run inside a tracked change.
         /// Returns the source run unchanged in the final view or outside revisions.
         /// </summary>
-        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun) {
+        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun) =>
+            ApplyNativeTrackedChangeMarkup(sourceRun, sourceRun);
+
+        /// <summary>
+        /// Applies the markup view's revision formatting to <paramref name="sourceRun"/> when <paramref name="content"/>
+        /// sits inside a tracked change, such as an equation inside <c>w:del</c> drawn with its run's formatting.
+        /// </summary>
+        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun, OfficeXmlNode content) {
             if (CurrentNativeTrackedChangeView != WordPdfTrackedChangeView.Markup) return sourceRun;
             bool deleted = false;
             bool inserted = false;
-            for (OfficeXmlNode ancestor = sourceRun.Parent; !ancestor.IsNone && !ancestor.IsW("p"); ancestor = ancestor.Parent) {
+            for (OfficeXmlNode ancestor = content.Parent; !ancestor.IsNone && !ancestor.IsW("p"); ancestor = ancestor.Parent) {
                 if (ancestor.IsW("del") || ancestor.IsW("moveFrom")) deleted = true;
                 else if (ancestor.IsW("ins") || ancestor.IsW("moveTo")) inserted = true;
             }

@@ -11,133 +11,31 @@ internal sealed partial class WordDocumentMerge {
     private OfficeOpcEditablePackage SourcePackage => _sourceView.Package.OwnedPackage;
     private OfficeOpcEditablePackage DestinationPackage => _destinationView.Package.OwnedPackage;
 
-    private readonly struct OwnedLink {
-        internal OwnedLink(string id, string type, string target, bool external, string? part) {
-            Id = id;
-            Type = type;
-            Target = target;
-            External = external;
-            Part = part;
-        }
-
-        internal string Id { get; }
-        internal string Type { get; }
-        internal string Target { get; }
-        internal bool External { get; }
-        internal string? Part { get; }
-    }
-
-    private static List<OwnedLink> OwnedLinks(OfficeOpcEditablePackage package, string partName) {
-        var links = new List<OwnedLink>();
-        if (!package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(partName))) return links;
-        OfficeXmlTree relationships = package.GetRelationships(partName);
-        foreach (OfficeXmlNode link in new OfficeXmlNode(relationships, relationships.Root)
-                     .Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
-            if (link.Attribute("Id") is not { } id) continue;
-            bool external = string.Equals(link.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
-            string? part = external ? null : package.GetRelationshipTarget(partName, id);
-            if (part != null && !package.PartExists(part)) part = null;
-            links.Add(new OwnedLink(id, link.Attribute("Type") ?? string.Empty, link.Attribute("Target") ?? string.Empty, external,
-                part == null ? null : package.GetPartName(part) ?? part));
-        }
-        return links;
-    }
+    private WordPackagePartCopier PartCopier => _partCopier ??= new WordPackagePartCopier(SourcePackage, DestinationPackage,
+        (target, contentType) => {
+            if (contentType == WordPackageView.HeaderContentType || contentType == WordPackageView.FooterContentType) _ownedImportedStories.Add(target);
+        });
 
     private string OwnedEnsureRelationship(string relationshipId, string sourcePart, string destinationPart) {
-        OwnedLink? found = null;
-        foreach (OwnedLink link in OwnedLinks(SourcePackage, sourcePart)) {
+        WordPackagePartCopier.Link? found = null;
+        foreach (WordPackagePartCopier.Link link in WordPackagePartCopier.Links(SourcePackage, sourcePart)) {
             if (link.Id == relationshipId) { found = link; break; }
         }
         if (found is not { } source) return relationshipId;
 
         OfficeOpcEditablePackage destination = DestinationPackage;
         if (source.Part is { } part) {
-            string copy = OwnedClonePart(part);
-            foreach (OwnedLink link in OwnedLinks(destination, destinationPart)) {
+            string copy = PartCopier.Copy(part);
+            foreach (WordPackagePartCopier.Link link in WordPackagePartCopier.Links(destination, destinationPart)) {
                 if (link.Part != null && string.Equals(link.Part, copy, StringComparison.OrdinalIgnoreCase)) return link.Id;
             }
-            return destination.AddRelationship(destinationPart, source.Type, RelationshipTarget(destinationPart, copy),
+            return destination.AddRelationship(destinationPart, source.Type, WordPackagePartCopier.RelationshipTarget(destinationPart, copy),
                 id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
         if (source.External || source.Type == WordPackageView.HyperlinkRelationshipType) {
             return destination.AddRelationship(destinationPart, source.Type, source.Target, external: source.External, id: OfficeOpcEditablePackage.RandomRelationshipId());
         }
         return relationshipId;
-    }
-
-    /// <summary>A target relative to the source part's folder when the part is under it, and the absolute part name otherwise.</summary>
-    private static string RelationshipTarget(string sourcePart, string part) {
-        string folder = sourcePart.Substring(0, sourcePart.LastIndexOf('/') + 1);
-        return part.StartsWith(folder, StringComparison.Ordinal) ? part.Substring(folder.Length) : part;
-    }
-
-    /// <summary>Copies a source part and everything it relates to, keeping its relationship ids; each part is copied once.</summary>
-    private string OwnedClonePart(string sourcePart) {
-        if (_ownedPartMap.TryGetValue(sourcePart, out string? existing)) return existing;
-        ValidateOwnedPartCopyDepth(sourcePart);
-        return OwnedCopyPart(sourcePart, depth: 0);
-    }
-
-    private void ValidateOwnedPartCopyDepth(string root) {
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var pending = new Stack<(string Part, int Depth)>();
-        pending.Push((root, 0));
-        while (pending.Count > 0) {
-            (string part, int depth) = pending.Pop();
-            if (!visited.Add(part)) continue;
-            if (depth >= MaximumPartCopyDepth)
-                throw new InvalidDataException($"Word package part dependencies exceed the supported limit of {MaximumPartCopyDepth} levels.");
-            List<OwnedLink> links = OwnedLinks(SourcePackage, part);
-            for (int index = links.Count - 1; index >= 0; index--) {
-                if (links[index].Part is { } child) pending.Push((child, depth + 1));
-            }
-        }
-    }
-
-    private string OwnedCopyPart(string sourcePart, int depth) {
-        if (depth >= MaximumPartCopyDepth)
-            throw new InvalidDataException($"Word package part dependencies exceed the supported limit of {MaximumPartCopyDepth} levels.");
-        OfficeOpcEditablePackage source = SourcePackage;
-        OfficeOpcEditablePackage destination = DestinationPackage;
-        string target = FreePartName(destination, sourcePart);
-        _ownedPartMap[sourcePart] = target;
-
-        string? contentType = source.GetContentType(sourcePart);
-        string extension = Path.GetExtension(target).TrimStart('.');
-        if (contentType != null && extension.Length != 0 && !IsXmlContentType(contentType) && destination.GetContentType(target) == null) {
-            destination.AddDefaultContentType(extension, contentType);
-        }
-        destination.CreateBinaryPart(target, contentType == null || destination.GetContentType(target) == contentType ? null : contentType,
-            source.ReadPartBytes(sourcePart));
-        if (source.GetParsedXml(sourcePart) is { } sourceTree) {
-            OfficeXmlTree copy = destination.GetXml(target);
-            WordPackageView.CopyGridNormalizationState(new OfficeXmlNode(sourceTree, sourceTree.Root), new OfficeXmlNode(copy, copy.Root));
-        }
-        if (contentType == WordPackageView.HeaderContentType || contentType == WordPackageView.FooterContentType) _ownedImportedStories.Add(target);
-
-        foreach (OwnedLink link in OwnedLinks(source, sourcePart)) {
-            if (link.Part is { } child) {
-                string copied = _ownedPartMap.TryGetValue(child, out string? mapped) ? mapped : OwnedCopyPart(child, depth + 1);
-                destination.AddRelationship(target, link.Type, RelationshipTarget(target, copied), id: link.Id);
-            } else {
-                destination.AddRelationship(target, link.Type, link.Target, external: link.External, id: link.Id);
-            }
-        }
-        return target;
-    }
-
-    private static bool IsXmlContentType(string contentType) =>
-        contentType.EndsWith("+xml", StringComparison.OrdinalIgnoreCase) || contentType.EndsWith("/xml", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>The source part's name when the destination doesn't have it, otherwise the name with the next free number.</summary>
-    private static string FreePartName(OfficeOpcEditablePackage package, string partName) {
-        if (!package.PartExists(partName)) return partName;
-        int slash = partName.LastIndexOf('/');
-        int dot = partName.LastIndexOf('.');
-        if (dot < slash) dot = partName.Length;
-        string stem = partName.Substring(0, dot).TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
-        if (stem.Length <= slash + 1) stem = partName.Substring(0, dot);
-        return package.NumberedPartName(stem, partName.Substring(dot));
     }
 
 
@@ -177,12 +75,12 @@ internal sealed partial class WordDocumentMerge {
                 if (!HasReference(WordXmlNodes.Descendants(destinationBody), referenceName, type) ||
                     HasChildReference(firstSourceSection, referenceName, type)) return;
                 OfficeOpcEditablePackage package = DestinationPackage;
-                string part = FreePartName(package, "/word/" + name + "1.xml");
+                string part = WordPackagePartCopier.FreePartName(package, "/word/" + name + "1.xml");
                 OfficeXmlTree tree = package.CreateXmlPart(part, contentType, W, rootName);
                 tree.Append(tree.Root, tree.CreateElement(W, "p"));
                 string mainPart = _destinationView.PartName;
                 string id = package.AddRelationship(mainPart, OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + name,
-                    RelationshipTarget(mainPart, part), id: OfficeOpcEditablePackage.RandomRelationshipId());
+                    WordPackagePartCopier.RelationshipTarget(mainPart, part), id: OfficeOpcEditablePackage.RandomRelationshipId());
                 OfficeXmlNode reference = firstSourceSection.CreateElement(W, referenceName);
                 reference.SetAttribute(W, "type", type);
                 reference.SetAttribute(OfficeXmlNamespaces.Relationships, "id", id);

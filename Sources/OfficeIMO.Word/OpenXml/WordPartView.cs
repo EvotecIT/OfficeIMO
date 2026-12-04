@@ -517,6 +517,14 @@ internal sealed partial class WordPartView {
         return Added(id);
     }
 
+    /// <summary>Adds a relationship of <paramref name="type"/> to another part of this package, with a fresh id.</summary>
+    internal string AddPartRelationship(string type, string partName) {
+        string id = Package.OwnedPackage.AddRelationship(PartName, type, WordPackagePartCopier.RelationshipTarget(PartName, partName),
+            id: OfficeOpcEditablePackage.RandomRelationshipId());
+        Package.Document?._ownedModel?.MarkChanged();
+        return Added(id);
+    }
+
     // The relationships read so far no longer list everything the part holds.
     private string Added(string id) {
         _relationships = null;

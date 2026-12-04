@@ -48,19 +48,21 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Gets or sets the indentation before the paragraph as a physical length.
+        /// Gets or sets the indentation before the paragraph as a physical length. Reading accepts the
+        /// <c>w:start</c> spelling when <c>w:left</c> is absent; setting writes <c>w:left</c> and removes <c>w:start</c>.
         /// </summary>
         public global::OfficeIMO.OfficeLength? IndentationBefore {
-            get => GetParagraphTwips("ind", "left");
-            set => SetParagraphTwips("ind", "left", IndentationText(value));
+            get => GetParagraphTwips("ind", "left") ?? GetParagraphTwips("ind", "start");
+            set => SetParagraphIndentation("left", "start", IndentationText(value));
         }
 
         /// <summary>
-        /// Gets or sets the indentation after the paragraph as a physical length.
+        /// Gets or sets the indentation after the paragraph as a physical length. Reading accepts the
+        /// <c>w:end</c> spelling when <c>w:right</c> is absent; setting writes <c>w:right</c> and removes <c>w:end</c>.
         /// </summary>
         public global::OfficeIMO.OfficeLength? IndentationAfter {
-            get => GetParagraphTwips("ind", "right");
-            set => SetParagraphTwips("ind", "right", IndentationText(value));
+            get => GetParagraphTwips("ind", "right") ?? GetParagraphTwips("ind", "end");
+            set => SetParagraphIndentation("right", "end", IndentationText(value));
         }
 
         /// <summary>Gets or sets a directly authored page-break-before value; this does not resolve inherited paragraph styles.</summary>
