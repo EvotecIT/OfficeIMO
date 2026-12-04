@@ -39,6 +39,10 @@ internal sealed partial class RdlWriter {
         }
         var binding = new PositionedBinding(dataset, fields, parameters, groupName, printDate);
         var matrix = section.Items.Count == 1 ? section.Items[0] as ReportCrossTabItem : null;
+        if (matrix is not null && dataset.Execution?.Sorts.Count > 0) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_SORT", location,
+                "A Crystal record sort has no qualified translation for this cross-tab.");
+        }
         var root = CreateRoot(definition);
         root.AddFirst(new XElement(_ns + "DataSources", RdlLocalBinding.CreateSource(_ns, source)),
             new XElement(_ns + "DataSets", WritePositionedDataset(binding, source)));
@@ -113,6 +117,14 @@ internal sealed partial class RdlWriter {
         }
 
         var details = new XElement(_ns + "TablixMember", new XElement(_ns + "Group", new XAttribute("Name", AnonymousName("Details"))));
+        if (binding.Dataset.Execution is { Sorts.Count: > 0 } execution) {
+            details.Add(new XElement(_ns + "SortExpressions", execution.Sorts.Select(key => new XElement(_ns + "SortExpression",
+                new XElement(_ns + "Value", "=" + FieldValue(binding, key.Field)),
+                new XElement(_ns + "Direction", key.Descending ? "Descending" : "Ascending")))));
+            _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SORT_ORDER", OfficeDiagnosticSeverity.Information,
+                "The RDL renderer controls text collation, null placement and the order of records whose sort keys compare equal.",
+                binding.Dataset.Name, lossKind: OfficeConversionLossKind.Approximation));
+        }
         if (body[0] is ReportPositionedGroupItem grouped && binding.GroupName is { } groupName &&
             grouped.Dataset == binding.Dataset.Name && binding.Dataset.Execution?.Group is { } group) {
             var children = new List<XElement>();

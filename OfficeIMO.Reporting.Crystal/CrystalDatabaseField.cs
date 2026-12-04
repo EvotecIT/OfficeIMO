@@ -4,10 +4,12 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>A qualified, typed binding from the native field definition.</summary>
 internal class CrystalDatabaseField {
-    internal CrystalDatabaseField(string name, CrystalSavedFieldType type) => (Name, Type) = (name, type);
+    internal CrystalDatabaseField(string name, CrystalSavedFieldType type, bool isSingleCharacter = false) =>
+        (Name, Type, IsSingleCharacter) = (name, type, isSingleCharacter);
 
     internal string Name { get; }
     internal CrystalSavedFieldType Type { get; }
+    internal bool IsSingleCharacter { get; }
 #if NET8_0_OR_GREATER
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicFields | DynamicallyAccessedMemberTypes.PublicProperties)]
 #endif
@@ -33,7 +35,10 @@ internal class CrystalDatabaseField {
             if (schema != 0x0700) throw new NotSupportedException("The Crystal database field schema is unsupported.");
             var field = record.ReadRecord(0x0072, 0x0700).ReadRecord(0x0071, 0x0700);
             string name = field.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
-            fields.Add(new CrystalDatabaseField(name, (CrystalSavedFieldType)field.ReadNarrow()));
+            var type = (CrystalSavedFieldType)field.ReadNarrow();
+            // String capacities include the terminator and have a matching UTF-16 byte width.
+            bool singleCharacter = type == CrystalSavedFieldType.String && field.Matches([0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 4]);
+            fields.Add(new CrystalDatabaseField(name, type, singleCharacter));
         }
         return fields;
     }
@@ -48,6 +53,9 @@ internal class CrystalDatabaseField {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
             switch (tag) {
+                case 0x0029 when schema == 0x0701:
+                    ReadBinding(record);
+                    break;
                 case 0x009f:
                     if (schema != 0x0700) throw FieldBindingUnsupported();
                     record.ReadRecord(0x009e, 0x0700);
@@ -77,7 +85,7 @@ internal class CrystalDatabaseField {
         }
         if (names.Length == 0 || names.Any(name => name is null)
             || names.Distinct(StringComparer.Ordinal).Count() != names.Length) throw FieldBindingUnsupported();
-        return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type)).ToArray();
+        return declared.Select((field, index) => new CrystalDatabaseField(names[index]!, field.Type, field.IsSingleCharacter)).ToArray();
 
         void ReadBinding(CrystalRecordReader record) {
             string name = record.ReadName(limits.MaxTextCharacters, ref remainingCharacters);

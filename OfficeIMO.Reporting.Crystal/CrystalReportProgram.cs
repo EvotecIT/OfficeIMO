@@ -15,6 +15,8 @@ internal sealed partial class CrystalReportProgram {
     private readonly long _promptStreamLength;
     private readonly OfficeLegacyImportLimits _limits;
     private readonly List<ReportRecordSum> _sums = new();
+    private readonly List<ReportRecordSort> _sorts = new();
+    private readonly HashSet<string> _sortFields = new(StringComparer.Ordinal);
     private readonly List<(int Ordinal, string Input, int InputOrdinal)> _calculatedSummaries = new();
     private readonly List<RunningSumSource> _runningSumSources = new();
     private readonly HashSet<string> _runningSumNames = new(StringComparer.OrdinalIgnoreCase);
@@ -63,10 +65,12 @@ internal sealed partial class CrystalReportProgram {
         while (records.Remaining != 0) {
             token.ThrowIfCancellationRequested();
             var record = records.ReadRecord(out ushort tag, out ushort? schema);
-            if (tag == 0x0029) throw Unsupported("Explicit record sorting");
-            Require(schema == Schema || (schema == 0x0701 && tag is 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a),
+            Require(schema == Schema || (schema == 0x0701 && tag is 0x0029 or 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a),
                 $"Definition schema for record {tag:x4}");
             switch (tag) {
+                case 0x0029 when schema == 0x0701:
+                    ReadSort(record);
+                    break;
                 case 0x0005:
                     Require(!printerSettings, "Duplicate printer settings");
                     ReadPrinterSettings(record, records);
@@ -148,10 +152,26 @@ internal sealed partial class CrystalReportProgram {
         BindPrintConditions(token);
         var fields = _fields.ToDictionary(field => field.Name, field => field.Name, StringComparer.Ordinal);
         var types = _fields.ToDictionary(field => field.Name, field => field.ClrType, StringComparer.Ordinal);
-        var execution = new ReportRecordExecution(_include, _group, _sums, _selection);
+        var execution = new ReportRecordExecution(_include, _group, _sums, _selection, _sorts);
         return new CrystalCompiledDefinition(new ReportDataset(CrystalLayoutReader.DatasetName, fields, types, execution),
             _parameters, _parameterBindings, _computedFields, _recordSelectionUsesParameters, _printConditions, _sums, runningSums,
             BindCrossTabs());
+    }
+
+    private void ReadSort(CrystalRecordReader record) {
+        var field = Resolve(ReadReference(record));
+        int direction = record.ReadNarrow();
+        Require(field.Type is CrystalSavedFieldType.String or CrystalSavedFieldType.DateTime or CrystalSavedFieldType.Number
+            or CrystalSavedFieldType.Currency or CrystalSavedFieldType.Int16 or CrystalSavedFieldType.Int32,
+            "Unsupported record sort value type");
+        Require(direction is 0 or 1 && record.Remaining == 0 && _sortFields.Add(field.Name), "Record sort direction or duplicate key");
+        if (_sorts.Count >= _limits.MaxItems) {
+            throw new OfficeInspectionResourceLimitException("crystal-record-sort", nameof(_limits.MaxItems), _limits.MaxItems);
+        }
+        IComparer<string?>? comparison = field.Type == CrystalSavedFieldType.String
+            ? (field.IsSingleCharacter ? CrystalCharacterSort.Comparer : GroupComparer) : null;
+        Func<string, string>? orderKey = field.Type == CrystalSavedFieldType.String && !field.IsSingleCharacter ? WordOrderKey : null;
+        _sorts.Add(new ReportRecordSort(field.Name, direction == 1, comparison, orderKey));
     }
 
     private ReportRecordGroup ReadGroup(CrystalRecordReader record) {
@@ -171,10 +191,12 @@ internal sealed partial class CrystalReportProgram {
         ReadGroupOptions(record);
         // The observed Crystal word order ignores apostrophes and hyphens in the primary sort key.
         // Group identity continues to use the original text.
-        return new ReportRecordGroup(field.Name, GroupComparer, value => value.Replace("'", "").Replace("-", "")) {
+        return new ReportRecordGroup(field.Name, GroupComparer, WordOrderKey) {
             IgnoresSortPunctuation = true
         };
     }
+
+    private static string WordOrderKey(string value) => value.Replace("'", "").Replace("-", "");
 
     private void ReadGroupOptions(CrystalRecordReader record) {
         Require(record.ReadUInt16() == 0xffff && record.ReadUInt16() == 0, "Alternative group order");

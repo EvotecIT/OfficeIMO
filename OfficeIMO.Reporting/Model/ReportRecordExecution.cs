@@ -32,15 +32,18 @@ internal sealed class ReportRecordExecution {
     internal ReportRecordGroup? Group => _group;
     internal bool HasSelection => _include is not null;
     internal ReportRecordSelection? Selection { get; }
+    internal IReadOnlyList<ReportRecordSort> Sorts { get; }
 
     internal ReportRecordExecution(Func<DataRow, ReportScope, CancellationToken, bool>? include,
-        ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums, ReportRecordSelection? selection = null) {
+        ReportRecordGroup? group, IReadOnlyList<ReportRecordSum> sums, ReportRecordSelection? selection = null,
+        IReadOnlyList<ReportRecordSort>? sorts = null) {
         _include = include;
         _group = group;
         _summaryDefinitions = sums.ToArray();
         _groupSums = _summaryDefinitions.Where(summary => summary.InGroup).ToArray();
         _reportSums = _summaryDefinitions.Where(summary => !summary.InGroup).ToArray();
         Selection = selection;
+        Sorts = sorts?.ToArray() ?? Array.Empty<ReportRecordSort>();
     }
 
     internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token) {
@@ -52,9 +55,10 @@ internal sealed class ReportRecordExecution {
                 scope.SpendWork(1);
                 if (_include is null || _include(row, scope, token)) selected.Add(row);
             }
+            var ordered = ReportRecordOrdering.Apply(selected, input.Columns, Sorts, scope, token);
             var groups = new List<ReportGroupResult>();
             if (_group is { } group) {
-                var grouped = selected.GroupBy(row => {
+                var grouped = ordered.GroupBy(row => {
                     token.ThrowIfCancellationRequested();
                     scope.SpendWork(1);
                     return ReportScope.Field(row, group.Field) as string
@@ -78,14 +82,16 @@ internal sealed class ReportRecordExecution {
                     groups.Add(new ReportGroupResult(grouping.Key, rows, Sum(_groupSums, rows, input.Columns, scope, token)));
                 }
             } else {
-                foreach (var row in selected) {
+                foreach (var row in ordered) {
                     token.ThrowIfCancellationRequested();
                     result.ImportRow(row);
                 }
             }
-            IReadOnlyList<DataRow>? calculationRows = _group is not null && _reportSums.Any(definition => definition.Calculation is not null)
+            IReadOnlyList<DataRow>? calculationRows = _group is not null && _reportSums.Length != 0
+                && (Sorts.Count != 0 || _reportSums.Any(definition => definition.Calculation is not null))
                 ? groups.SelectMany(group => group.Rows).ToArray() : null;
-            return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, selected, input.Columns, scope, token, calculationRows)) {
+            var summaryRows = Sorts.Count != 0 && calculationRows is not null ? calculationRows : ordered;
+            return new ReportEvaluatedRecords(result, groups, Sum(_reportSums, summaryRows, input.Columns, scope, token, calculationRows)) {
                 GroupField = _group?.Field,
                 SummaryDefinitions = _summaryDefinitions
             };

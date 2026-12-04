@@ -62,7 +62,7 @@ internal sealed partial class CrystalLayoutReader {
         while (reader.Remaining != 0) {
             _token.ThrowIfCancellationRequested();
             var value = reader.ReadRecord(out ushort tag, out ushort? schema);
-            if (schema != Schema && !(schema == 0x0701 && tag is 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a)) {
+            if (schema != Schema && !(schema == 0x0701 && tag is 0x0029 or 0x0043 or 0x0044 or 0x0061 or 0x0062 or 0x007a)) {
                 throw Unsupported($"Unsupported definition schema for record {tag:x4}.");
             }
             switch (tag) {
@@ -105,6 +105,7 @@ internal sealed partial class CrystalLayoutReader {
                     break;
                 // Data rules already validated by CrystalReportProgram.
                 case 0x0077: case 0x007f: case 0x0080: case 0x0160: case 0x016d: case 0x018b:
+                case 0x0029 when schema == 0x0701:
                 case 0x007a when schema == 0x0701:
                     break;
                 // Definition framing, inert database descriptors, saved-data and authoring metadata.

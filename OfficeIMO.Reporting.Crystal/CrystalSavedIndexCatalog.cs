@@ -71,7 +71,7 @@ internal sealed class CrystalSavedIndexCatalog {
             throw new InvalidDataException("A Crystal saved field does not match its declared database field.");
         }
         header.Skip(2);
-        return new Field(name, header.ReadUInt16(), definition.Type);
+        return new Field(name, header.ReadUInt16(), definition.Type, definition.IsSingleCharacter);
     }
 
     private static CrystalSavedIndexCatalog ReadBatches(CrystalRecordReader structure, List<Field> fields,
@@ -147,7 +147,7 @@ internal sealed class CrystalSavedIndexCatalog {
     }
 
     internal sealed class Field : CrystalDatabaseField {
-        internal Field(string name, int offset, CrystalSavedFieldType type) : base(name, type) => Offset = offset;
+        internal Field(string name, int offset, CrystalSavedFieldType type, bool isSingleCharacter = false) : base(name, type, isSingleCharacter) => Offset = offset;
         internal int Offset { get; }
     }
 
