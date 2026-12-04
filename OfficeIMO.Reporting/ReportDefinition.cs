@@ -7,7 +7,8 @@ namespace OfficeIMO.Reporting;
 public sealed class ReportDefinition {
     internal const ReportOutputs PaginatedOutputs =
         ReportOutputs.Pdf | ReportOutputs.LayoutXlsx | ReportOutputs.Png | ReportOutputs.FixedHtml;
-    internal const ReportOutputs PresentationOutputs = PaginatedOutputs | ReportOutputs.FlowHtml;
+    internal const ReportOutputs FlowOutputs = ReportOutputs.FlowHtml | ReportOutputs.Rtf;
+    internal const ReportOutputs PresentationOutputs = PaginatedOutputs | FlowOutputs;
 
     private readonly IReadOnlyList<ReportDataset> _datasets;
     private readonly IReadOnlyList<ReportSection> _sections;

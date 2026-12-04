@@ -26,6 +26,7 @@ public sealed class ReportResult {
     internal IReadOnlyList<ReportPage> Pages { get; }
     internal IReadOnlyList<ReportFlowSection> FlowSections { get; init; } = Array.Empty<ReportFlowSection>();
     internal CultureInfo Culture { get; init; } = CultureInfo.InvariantCulture;
+    internal int WorkLimit { get; init; }
 
     internal IEnumerable<DataTable> Tables => _tables.Values;
     internal IReadOnlyDictionary<string, ReportEvaluatedRecords> EvaluatedRecords { get; }

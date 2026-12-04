@@ -420,6 +420,18 @@ public sealed partial class RtfDocument {
         return new MemoryStream(ToBytes(options, encoding));
     }
 
+    /// <summary>Serializes a bounded RTF output for an in-process conversion with an existing work limit.</summary>
+    internal byte[] ToBoundedBytes(RtfSaveOptions options, int maximumCharacters, CancellationToken cancellationToken) {
+        string text;
+        try {
+            text = RtfDocumentWriter.Write(this, options, maximumCharacters: maximumCharacters, cancellationToken: cancellationToken);
+        } catch (ArgumentOutOfRangeException ex) when (ex.ParamName is "requiredLength" or "capacity" or "valueCount") {
+            throw new RtfOutputLimitException(ex);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return CreateDefaultOutputEncoding().GetBytes(text);
+    }
+
     /// <summary>Saves the document to an RTF file.</summary>
     public void Save(string path, RtfSaveOptions? options = null, Encoding? encoding = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

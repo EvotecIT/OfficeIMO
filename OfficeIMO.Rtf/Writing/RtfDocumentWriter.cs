@@ -2,8 +2,9 @@ namespace OfficeIMO.Rtf.Writing;
 
 internal static partial class RtfDocumentWriter {
     public static string Write(RtfDocument document, RtfSaveOptions options, RtfConversionReport? report = null,
-        bool semanticBaseline = false) {
+        bool semanticBaseline = false, int maximumCharacters = int.MaxValue, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
+        cancellationToken.ThrowIfCancellationRequested();
         options ??= new RtfSaveOptions();
         RtfTableTraversalGuard.ValidateDocument(document);
         // The comparison string keeps the authored \uc setting in the header, but
@@ -11,10 +12,12 @@ internal static partial class RtfDocumentWriter {
         int unicodeSkipCount = semanticBaseline ? 0 : GetUnicodeSkipCount(document.Settings);
         var context = new RtfWriteContext(document.Settings.DefaultLanguageId, unicodeSkipCount,
             document.Styles.Any(style => style.Id == 0 && style.Kind == RtfStyleKind.Paragraph) ? 0 : (int?)null,
-            formattingDocument: options.MaterializeStyleFormatting ? document : null);
+            formattingDocument: options.MaterializeStyleFormatting ? document : null) {
+            MaximumCharacters = maximumCharacters, CancellationToken = cancellationToken
+        };
         context.TrackMaterialization(report);
 
-        var builder = new StringBuilder();
+        var builder = new StringBuilder(Math.Min(16, maximumCharacters), maximumCharacters);
         builder.Append(@"{\rtf1");
         WriteDocumentCharacterSet(builder, document.Settings);
         builder.Append(@"\deff");
@@ -61,12 +64,11 @@ internal static partial class RtfDocumentWriter {
                 WriteSection(builder, section, context, document.GetPageSetup(section));
             }
         } else {
-            foreach (IRtfBlock block in document.Blocks) {
-                WriteBlock(builder, block, context);
-            }
+            WriteBlocks(builder, document.Blocks, context);
         }
 
         builder.Append('}');
+        context.CheckOutput(builder);
         context.ReportMaterialization(report);
         return builder.ToString();
     }
@@ -99,12 +101,25 @@ internal static partial class RtfDocumentWriter {
     private static void WriteSection(StringBuilder builder, RtfSection section, RtfWriteContext context, RtfPageSetup pageSetup) {
         WriteSectionStart(builder, section, pageSetup);
         WriteHeaderFooters(builder, section.HeaderFooters, context);
-        foreach (IRtfBlock block in section.Blocks) {
-            WriteBlock(builder, block, context);
-        }
+        WriteBlocks(builder, section.Blocks, context);
 
         builder.Append(@"\sect");
         builder.AppendLine();
+    }
+
+    private static void WriteBlocks(StringBuilder builder, IReadOnlyList<IRtfBlock> blocks, RtfWriteContext context) {
+        bool followsTable = false;
+        foreach (IRtfBlock block in blocks) {
+            context.CheckOutput(builder);
+            if (block is RtfTable table) {
+                if (table.Rows.Count == 0) continue;
+                if (followsTable) builder.AppendLine(@"\pard\par");
+                followsTable = true;
+            } else {
+                followsTable = false;
+            }
+            WriteBlock(builder, block, context);
+        }
     }
 
     private static void WriteBlock(StringBuilder builder, IRtfBlock block, RtfWriteContext context) {
@@ -458,7 +473,7 @@ internal static partial class RtfDocumentWriter {
         builder.Append(value.Value ? '1' : '0');
     }
 
-    private static void WriteImage(StringBuilder builder, RtfImage image) {
+    private static void WriteImage(StringBuilder builder, RtfImage image, RtfWriteContext? context = null) {
         builder.Append(@"{\pict");
         builder.Append(image.Format switch {
             RtfImageFormat.Png => @"\pngblip",
@@ -480,12 +495,13 @@ internal static partial class RtfDocumentWriter {
         AppendOptionalTwips(builder, @"\piccropr", image.CropRightTwips);
         AppendOptionalTwips(builder, @"\piccropb", image.CropBottomTwips);
         builder.AppendLine();
-        WriteHexBytes(builder, image.Data);
+        WriteHexBytes(builder, image.Data, context);
         builder.Append('}');
     }
 
-    private static void WriteHexBytes(StringBuilder builder, byte[] data) {
+    private static void WriteHexBytes(StringBuilder builder, byte[] data, RtfWriteContext? context = null) {
         for (int i = 0; i < data.Length; i++) {
+            if ((i & 4095) == 0) context?.CheckOutput(builder);
             builder.Append(data[i].ToString("x2", CultureInfo.InvariantCulture));
             if ((i + 1) % 32 == 0) {
                 builder.AppendLine();
@@ -494,6 +510,7 @@ internal static partial class RtfDocumentWriter {
     }
 
     private static void WriteRun(StringBuilder builder, RtfRun run, RunWriteState state, RtfWriteContext context) {
+        context.CheckOutput(builder);
         WriteFormattedRun(builder, context.ResolveRun(run), state, context);
     }
 
@@ -513,7 +530,7 @@ internal static partial class RtfDocumentWriter {
             builder.Append(EscapeText(run.Hyperlink.ToString(), context.UnicodeSkipCount));
             builder.Append(@"""}{\fldrslt ");
             WriteRunPrefix(builder, run, state);
-            builder.Append(EscapeText(run.Text, context.UnicodeSkipCount));
+            RtfTextEncoding.AppendText(builder, run.Text, context.UnicodeSkipCount, context: context);
             builder.Append("}}");
             if (run.Note != null) {
                 WriteNote(builder, run.Note, context);
@@ -523,7 +540,7 @@ internal static partial class RtfDocumentWriter {
         }
 
         WriteRunPrefix(builder, run, state);
-        builder.Append(EscapeText(run.Text, context.UnicodeSkipCount));
+        RtfTextEncoding.AppendText(builder, run.Text, context.UnicodeSkipCount, context: context);
         if (run.Note != null) {
             WriteNote(builder, run.Note, context);
         }
@@ -561,7 +578,7 @@ internal static partial class RtfDocumentWriter {
                 break;
             case RtfImage image:
                 ResetRunState(builder, state);
-                WriteImage(builder, image);
+                WriteImage(builder, image, context);
                 break;
         }
     }

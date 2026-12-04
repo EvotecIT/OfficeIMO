@@ -29,4 +29,7 @@ public enum ReportOutputs {
 
     /// <summary>Responsive HTML of evaluated report content and tables.</summary>
     FlowHtml = 256,
+
+    /// <summary>An editable rich-text document with evaluated paragraphs and tables.</summary>
+    Rtf = 512,
 }

@@ -7,11 +7,14 @@ internal sealed class ReportFlowSection {
     internal ReportFlowSection(ReportSection definition, ReportBand header, ReportScope scope, CancellationToken token) {
         ChargePayload(header, null, scope, token);
         Header = header;
+        PageSetup = new ReportFlowPageSetup(definition.Width, definition.Height, definition.LeftMargin,
+            definition.TopMargin, definition.RightMargin, definition.BottomMargin);
         RepeatsPageBands = definition.PageBands is { } bands && (bands.Header.Count != 0 || bands.Footer.Count != 0);
         HasSpanningDrawings = definition.SpanningBoxes is { Count: > 0 };
     }
 
     internal ReportBand Header { get; }
+    internal ReportFlowPageSetup PageSetup { get; }
     internal IReadOnlyList<ReportBand> Body => _body;
     internal ReportBand? Footer { get; private set; }
     internal bool RepeatsPageBands { get; }
@@ -65,4 +68,7 @@ internal sealed class ReportFlowSection {
     }
 }
 
-internal sealed record ReportFlowTableRow(string TableName, IReadOnlyList<IReadOnlyList<ReportBand>> Cells);
+internal readonly record struct ReportFlowPageSetup(double Width, double Height, double LeftMargin, double TopMargin,
+    double RightMargin, double BottomMargin);
+
+internal sealed record ReportFlowTableRow(string TableName, IReadOnlyList<double> ColumnWidths, IReadOnlyList<IReadOnlyList<ReportBand>> Cells);

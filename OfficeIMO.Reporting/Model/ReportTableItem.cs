@@ -131,7 +131,7 @@ internal sealed class ReportTableItem : ReportItem {
             left += _columns[column];
         }
 
-        return new ReportBand(height, items) { FlowRow = cells is null ? null : new ReportFlowTableRow(_name, cells) };
+        return new ReportBand(height, items) { FlowRow = cells is null ? null : new ReportFlowTableRow(_name, _columns, cells) };
     }
 
     private void CheckBandHeight(double height, double limit) {
