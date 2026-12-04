@@ -7,7 +7,7 @@ namespace OfficeIMO.Reporting.Pdf;
 
 /// <summary>Writes prepared report pages through the OfficeIMO PDF engine.</summary>
 public static class ReportPdfExtensions {
-    private const double MinimumSubstituteWidthRatio = .90;
+    private const double MinimumFixedFieldWidthRatio = .90;
 
     /// <summary>Writes prepared pages to a caller-owned stream, leaving it open.</summary>
     public static void SaveAsPdf(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) =>
@@ -32,7 +32,7 @@ public static class ReportPdfExtensions {
         if (useStandardFontMetrics) options.EmbedDefaultFonts = false;
         foreach (var family in fontFamilies) options.RegisterNamedFontFamily(family);
         var measureNamedPaint = fontFamilies.Count != 0
-            ? PdfWriter.CreateDrawingTextHorizontalPaintMeasure(options, cancellationToken)
+            ? PdfWriter.CreateDrawingTextPaintMeasure(options, cancellationToken)
             : null;
 
         using var pdf = PdfDocument.Create(document => {
@@ -65,19 +65,24 @@ public static class ReportPdfExtensions {
                             string? authoredFamily = item.Appearance.FontFamily;
                             bool useNamedFont = options.HasNamedFontFamily(authoredFamily);
                             bool useSubstituteMetrics = page.UseStandardFontMetrics && !useNamedFont;
+                            OfficeFontStyle fontStyle = (item.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
+                                | (item.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
+                            var namedPaint = useNamedFont && measureNamedPaint is not null
+                                ? measureNamedPaint(item.Value, item.FontSize, authoredFamily, fontStyle)
+                                : default;
                             double textLeftInset = 0D;
                             if (item.Alignment == ReportTextAlignment.Left) {
-                                if (useNamedFont && measureNamedPaint is not null) {
-                                    OfficeFontStyle fontStyle = (item.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
-                                        | (item.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-                                    var paint = measureNamedPaint(item.Value, item.FontSize, authoredFamily, fontStyle);
-                                    textLeftInset = GetLeftInset(-paint.Left, bounds.Width);
+                                if (useNamedFont) {
+                                    textLeftInset = GetLeftInset(-namedPaint.Left, bounds.Width);
                                 } else if (useSubstituteMetrics) {
                                     textLeftInset = GetLeftInset(PdfWriter.GetStandardTextLeftInset(item.Value, FontFace(item),
                                         item.FontSize), bounds.Width);
                                 }
                             }
-                            string text = item.ClipOverflow && !useNamedFont ? FixedFieldText(item, textLeftInset) : item.Value;
+                            string text = item.ClipOverflow && !useNamedFont
+                                ? FixedFieldText(item.Value, bounds.Width - textLeftInset - .02,
+                                    value => PdfWriter.GetStandardTextAdvance(value, FontFace(item), item.FontSize))
+                                : item.Value;
                             if (text.Length == 0) {
                                 continue;
                             }
@@ -107,9 +112,12 @@ public static class ReportPdfExtensions {
                             };
                             if (useNamedFont) run.SetFontFamily(authoredFamily!);
                             if (item.Decoration.Underline) run.SetUnderline();
-                            var runs = new[] { run };
-                            if (useSubstituteMetrics) AdjustSubstituteMetrics(item, text, style, run);
-                            canvas.TextBox(runs,
+                            if (useSubstituteMetrics) {
+                                AdjustSubstituteMetrics(item, text, style, run);
+                            } else if (useNamedFont && page.UseStandardFontMetrics) {
+                                run = FitNamedText(item, style, run, namedPaint.Top, namedPaint.Bottom, options, cancellationToken);
+                            }
+                            canvas.TextBox(new[] { run },
                                 OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top),
                                 OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height),
                                 style, diagnosticHandler: diagnostic => {
@@ -135,19 +143,16 @@ public static class ReportPdfExtensions {
     private static double GetLeftInset(double overhang, double width) =>
         overhang > 0D && overhang + .02 < width / 2 ? overhang + .02 : 0D;
 
-    private static string FixedFieldText(PlacedReportText item, double textLeftInset) {
-        string text = item.Value;
-        var face = FontFace(item);
-        double width = item.Rectangle.Width - textLeftInset - .02;
+    private static string FixedFieldText(string text, double width, Func<string, double> measure) {
         int newline = text.IndexOfAny(new[] { '\r', '\n' });
         if (newline >= 0) text = text.Substring(0, newline);
-        if (width >= MinimumSubstituteWidthRatio * PdfWriter.GetStandardTextAdvance(text, face, item.FontSize)) return text;
+        if (width >= MinimumFixedFieldWidthRatio * measure(text)) return text;
         int[] starts = StringInfo.ParseCombiningCharacters(text);
         int first = 0;
         int last = starts.Length - 1;
         while (first < last) {
             int position = first + (last - first + 1) / 2;
-            if (PdfWriter.GetStandardTextAdvance(text.Substring(0, starts[position]), face, item.FontSize) <= width) {
+            if (measure(text.Substring(0, starts[position])) <= width) {
                 first = position;
             } else {
                 last = position - 1;
@@ -156,16 +161,41 @@ public static class ReportPdfExtensions {
         return starts.Length == 0 ? text : text.Substring(0, starts[first]);
     }
 
+    private static PdfTextRun FitNamedText(PlacedReportText item, PdfCanvasTextBoxStyle style, PdfTextRun run,
+        double inkTop, double inkBottom,
+        PdfCreateOptions options, CancellationToken cancellationToken) {
+        var bounds = item.Rectangle;
+        // The wrapper measures spaces and words separately. Leave room for rounding after scaling.
+        double width = bounds.Width - style.TextLeftInset - .05;
+        if (item.ClipOverflow) {
+            string fitted = FixedFieldText(run.Text, width, value =>
+                PdfWriter.MeasureUnwrappedCanvasLine(run.WithText(value), style, options, cancellationToken)?.Advance ?? 0D);
+            if (fitted != run.Text) run = run.WithText(fitted);
+        }
+
+        var line = PdfWriter.MeasureUnwrappedCanvasLine(run, style, options, cancellationToken);
+        if (line is null) return run;
+        if (item.IsFieldHeading || item.ClipOverflow) {
+            FitWidth(run, line.Advance, width);
+        }
+        if (line.Height > bounds.Height + .01) {
+            // Tight native boxes can hold the ink even when the font's nominal line box is taller.
+            double minBaseline = Math.Max(0D, -inkTop + .02);
+            double maxBaseline = bounds.Height - inkBottom - .02;
+            double baseline = maxBaseline >= 0D
+                ? Math.Min(maxBaseline, Math.Max(minBaseline, line.BaselineOffset))
+                : line.BaselineOffset;
+            style.LineSpacing = PdfLineSpacing.Exact(OfficeLength.Points(bounds.Height))
+                .WithFixedLineBoxBaseline(baseline);
+        }
+        return run;
+    }
+
     private static void AdjustSubstituteMetrics(PlacedReportText item, string text, PdfCanvasTextBoxStyle style, PdfTextRun run) {
         var bounds = item.Rectangle;
         var face = FontFace(item);
         if (item.IsFieldHeading || item.ClipOverflow) {
-            double advance = PdfWriter.GetStandardTextAdvance(text, face, item.FontSize);
-            double availableWidth = bounds.Width - style.TextLeftInset - .02;
-            if (advance > availableWidth && availableWidth >= MinimumSubstituteWidthRatio * advance) {
-                // Preserve the text and its fixed column when the substitute face is slightly wider.
-                run.SetHorizontalTextScaling(100 * availableWidth / advance);
-            }
+            FitWidth(run, PdfWriter.GetStandardTextAdvance(text, face, item.FontSize), bounds.Width - style.TextLeftInset - .02);
         }
         double inset = PdfWriter.GetStandardTextTopInset(text, face, item.FontSize);
         if (item.Decoration.Top != ReportLineStyle.None) {
@@ -175,6 +205,12 @@ public static class ReportPdfExtensions {
             // Move the baseline within the original clip to accommodate taller substitute glyphs.
             style.TextTopInset = inset + .02;
             style.LineHeight = OfficeLength.Points(Math.Min(bounds.Height - style.TextTopInset, 1.2 * item.FontSize));
+        }
+    }
+
+    private static void FitWidth(PdfTextRun run, double advance, double width) {
+        if (advance > width && width >= MinimumFixedFieldWidthRatio * advance) {
+            run.SetHorizontalTextScaling(100 * width / advance);
         }
     }
 

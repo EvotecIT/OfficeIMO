@@ -7,6 +7,16 @@ internal static partial class PdfWriter {
     internal sealed record CanvasTextBoxMeasurement(double ContentHeight, bool TextFits, double TextInkTop,
         double PaintLeft, double PaintTop, double PaintWidth, double PaintHeight);
 
+    internal sealed record UnwrappedCanvasLine(double Advance, double Height, double BaselineOffset);
+
+    /// <summary>Measures the canvas compositor's single line before applying the box width.</summary>
+    internal static UnwrappedCanvasLine? MeasureUnwrappedCanvasLine(PdfTextRun run, PdfCanvasTextBoxStyle style,
+        PdfCreateOptions options, CancellationToken cancellationToken) {
+        var prepared = PrepareCanvasTextBoxText(new[] { run }, double.MaxValue / 4D, style, options, cancellationToken);
+        if (prepared.Lines.Count != 1 || prepared.Lines[0] is not RichLine line) return null;
+        return new UnwrappedCanvasLine(MeasureRichLineWidth(line, options), prepared.ContentHeight, line.BaselineOffset);
+    }
+
     /// <summary>Uses the renderer's resolved fonts, line placement, insets and shape stroke geometry.</summary>
     internal static CanvasTextBoxMeasurement? MeasureCanvasTextBox(IReadOnlyList<PdfTextRun> runs,
         double width, double height, PdfCanvasTextBoxStyle style, PdfCreateOptions options) {
