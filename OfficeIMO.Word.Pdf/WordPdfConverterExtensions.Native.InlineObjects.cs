@@ -47,8 +47,8 @@ namespace OfficeIMO.Word.Pdf {
             if (!drawing.IsNone) return drawing.Child(Wp, "inline").IsNone ? default : drawing;
             OfficeXmlNode vml = shape.VmlShapeNode;
             if (vml.IsNone) return default;
-            string style = vml.Attr("style") ?? string.Empty;
-            return style.IndexOf("position:absolute", StringComparison.OrdinalIgnoreCase) >= 0 ? default : vml;
+            return ParseNativeVmlStyle(vml.Attr("style")).TryGetValue("position", out string? position) &&
+                string.Equals(position, "absolute", StringComparison.OrdinalIgnoreCase) ? default : vml;
         }
 
         private static bool TryGetNativeInlineObject(IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineObjects,

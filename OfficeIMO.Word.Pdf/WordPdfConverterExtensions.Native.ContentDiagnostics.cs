@@ -125,6 +125,9 @@ namespace OfficeIMO.Word.Pdf {
                         continue;
                     }
                     if (child.LocalName == "extLst") continue;
+                    // A property change keeps the previous properties, which are not drawn.
+                    if (child.NamespaceId == WordXml.W && child.LocalName is "rPrChange" or "pPrChange" or "sectPrChange" or
+                        "tblPrChange" or "tblPrExChange" or "trPrChange" or "tcPrChange" or "numberingChange") continue;
                     yield return child;
                     pending.Push(child);
                 }

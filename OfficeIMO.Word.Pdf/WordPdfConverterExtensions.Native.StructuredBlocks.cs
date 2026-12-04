@@ -364,8 +364,8 @@ namespace OfficeIMO.Word.Pdf {
             var pdfWatermark = new PdfCore.PdfTextWatermark(watermark.Text) {
                 Bold = true
             };
-            if (watermark.Rotation.HasValue) {
-                pdfWatermark.RotationAngle = watermark.Rotation.Value;
+            if (watermark.RotationDegrees is double rotation) {
+                pdfWatermark.RotationAngle = rotation;
             }
 
             global::OfficeIMO.OfficeColor? color = ParseNativeWatermarkColor(watermark.ColorValue);
@@ -422,8 +422,8 @@ namespace OfficeIMO.Word.Pdf {
             double width = watermark.Width?.ToPoints() is double widthPoints && widthPoints > 0D ? widthPoints : 144D;
             double height = watermark.Height?.ToPoints() is double heightPoints && heightPoints > 0D ? heightPoints : 144D;
             var pdfWatermark = new PdfCore.PdfImageWatermark(preparedBytes, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height));
-            if (watermark.Rotation.HasValue) {
-                pdfWatermark.RotationAngle = watermark.Rotation.Value;
+            if (watermark.RotationDegrees is double rotation) {
+                pdfWatermark.RotationAngle = rotation;
             }
 
             double? opacity = watermark.Opacity;

@@ -121,6 +121,50 @@ public partial class Word {
         Assert.Contains("132 648 c", pageContent, StringComparison.Ordinal);
     }
 
+    private static string ReadVmlCoverPathContent(string path) {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val=\"Cover Pages\"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>" +
+            "<w:p><w:r><w:pict><v:shape id=\"NativeCoverArcPath\" style=\"position:absolute;left:72;top:72;width:120;height:72\" " +
+            "fillcolor=\"#4472c4\" stroked=\"f\" coordsize=\"100,100\" path=\"" + path + "\"/></w:pict></w:r></w:p>" +
+            "</w:sdtContent></w:sdt><w:p><w:r><w:t>After VML arc cover</w:t></w:r></w:p>");
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfSaveOptions { AllowLoss = true });
+        return ReadPdfPageContent(bytes);
+    }
+
+    [Fact]
+    public void SaveAsPdf_VmlArcDirectlyAfterACloseIsDrawn() {
+        // x takes no parameters, so the arc that follows it without a space is its own command.
+        string pageContent = ReadVmlCoverPathContent("m0,100 l100,100 xwa0,0,100,100,0,50,100,50 e");
+        Assert.Contains("132 720 c", pageContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SaveAsPdf_VmlQuadrantAfterACloseStartsAtTheSubpathStart() {
+        // After x the pen is back at the subpath start (0,50), so the quadrant's first control point is above it.
+        string pageContent = ReadVmlCoverPathContent("m0,50 l50,50 l50,100 x qy50,100 e");
+        Assert.Matches(new System.Text.RegularExpressions.Regex(@"\bh\s+72 \S+ \S+ 684 132 684 c"), pageContent);
+    }
+
+    [Fact]
+    public void SaveAsPdf_AbsolutelyPositionedShapeWithSpacedStyleIsNotInline() {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t xml:space=\"preserve\">TextBeforeShape </w:t></w:r><w:r><w:pict>" +
+            "<v:rect style=\"position: absolute;margin-left:0;margin-top:0;width:100pt;height:30pt\" fillcolor=\"#FF0000\" stroked=\"f\"/></w:pict></w:r></w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        var text = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "TextBeforeShape").BoundingBox;
+        var shape = Assert.Single(InlineObjectsFills(pdf, rgb => rgb.R > 0.9 && rgb.G < 0.1 && rgb.B < 0.1));
+        Assert.True(shape.Left < text.Right, "A floating shape is not placed after the text on its line.");
+    }
+
+    [Fact]
+    public void SaveAsPdf_ShapeWithATextPathTurnedOffIsDrawn() {
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:pict><v:rect style=\"width:100pt;height:30pt\" fillcolor=\"#FF0000\" stroked=\"f\">" +
+            "<v:textpath on=\"f\"/></v:rect></w:pict></w:r></w:p>");
+        using PdfPigDocument pdf = OpenAuditPdf(document);
+        Assert.Single(InlineObjectsFills(pdf, rgb => rgb.R > 0.9 && rgb.G < 0.1 && rgb.B < 0.1));
+    }
+
     private static WordDocument CreateChartParagraphDocument(Func<string, string> rewriteChartRun) {
         var package = new MemoryStream();
         using (WordDocument source = CreateTextThenChartDocument(fillerParagraphs: 0, keepWithNext: false, chartWidthPixels: 600))

@@ -20,6 +20,14 @@ public sealed class HtmlPdfEmbeddedContentOmissionTests {
         Assert.True(result.HasLoss);
     }
 
+    [Fact]
+    public void Pdf_reports_each_unlabelled_embedded_element() {
+        PdfCore.PdfDocumentConversionResult result = Convert(
+            "<video src=\"one.mp4\" width=\"200\" height=\"100\"></video><video src=\"two.mp4\" width=\"200\" height=\"100\"></video>");
+
+        Assert.Equal(2, result.Report.Warnings.Count(item => item.Code == OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped));
+    }
+
     [Theory]
     [InlineData("<iframe srcdoc=\"&lt;p&gt;Inner&lt;/p&gt;\" width=\"200\" height=\"100\"></iframe>")]
     [InlineData("<iframe src=\"about:blank\" width=\"200\" height=\"100\"></iframe>")]

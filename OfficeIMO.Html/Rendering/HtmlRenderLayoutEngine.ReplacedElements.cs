@@ -205,8 +205,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _ => null
         };
         if (detail == null) return;
+        if (!_reportedEmbeddedContent.Add(element)) return;
         string source = HtmlRenderStyleResolver.DescribeSource(element);
-        if (!_reportedEmbeddedContent.Add(source)) return;
         _diagnostics.Add(
             ComponentName,
             global::OfficeIMO.OfficeDiagnosticCodes.HtmlEmbeddedContentSkipped,

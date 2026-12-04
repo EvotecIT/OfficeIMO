@@ -31,15 +31,24 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets rotation in degrees.</summary>
         public int? Rotation {
-            get {
-                string? value = GetStyleComponent(Shape.Attribute("style"), "rotation");
-                return value == null ? null : int.Parse(value, CultureInfo.CurrentCulture);
-            }
+            get => RotationDegrees is double degrees ? (int)Math.Round(degrees, MidpointRounding.AwayFromZero) : null;
             set {
                 OfficeXmlNode shape = Shape;
                 string? style = shape.Attribute("style");
                 string? segment = GetStyleSegment(style, "rotation");
                 if (segment != null) SetAttribute(shape, "style", style!.Replace(segment, "rotation:" + (value?.ToString() ?? string.Empty)));
+            }
+        }
+
+        /// <summary>
+        /// The exact rotation in degrees. VML allows fractional angles (<c>rotation:315.5</c>); a value that is not a
+        /// number reads as no rotation.
+        /// </summary>
+        internal double? RotationDegrees {
+            get {
+                string? value = GetStyleComponent(Shape.Attribute("style"), "rotation");
+                return value != null && double.TryParse(value.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double degrees) &&
+                    !double.IsNaN(degrees) && !double.IsInfinity(degrees) ? degrees : null;
             }
         }
 

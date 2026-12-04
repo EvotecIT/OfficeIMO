@@ -166,6 +166,21 @@ public partial class Word {
         }
     }
 
+    [Fact]
+    public void SaveAsPdf_FinalViewDoesNotCountEquationsInNotesReferencedOnlyFromDeletedText() {
+        string footnotes =
+            "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>" +
+            "<w:footnote w:id=\"1\"><w:p><m:oMath><m:r><m:t>a=b</m:t></m:r></m:oMath></w:p></w:footnote>";
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t>Body</w:t></w:r><w:del w:id=\"7\" " + ReviewMarkupRevision + "><w:r><w:rPr><w:vertAlign w:val=\"superscript\"/></w:rPr>" +
+            "<w:footnoteReference w:id=\"1\"/></w:r></w:del></w:p>",
+            footnotesXml: footnotes);
+
+        using (document.ToPdf(new WordPdfExportOptions { TrackedChanges = WordPdfTrackedChangeView.Final }, out OfficeConversionReport report))
+            Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "native-equation-linear-text");
+    }
+
     [Theory]
     [InlineData(WordPdfTrackedChangeView.Final, false)]
     [InlineData(WordPdfTrackedChangeView.Markup, true)]

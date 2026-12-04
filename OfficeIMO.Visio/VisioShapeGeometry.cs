@@ -142,7 +142,9 @@ namespace OfficeIMO.Visio {
             List<(double X, double Y)> points = GetBuiltinClosedPath(shape, kind);
             double width = shape.WidthInches, height = shape.HeightInches;
             bool terminator = kind is "terminator" or "startend";
-            if ((!terminator && kind != "delay") || !(width > 0D) || !(height > 0D)) {
+            // The half-circle ends meet the top and bottom edges only when the shape is at least as wide as it is tall;
+            // a taller outline keeps its flattened points so vector output traces the same outline.
+            if ((!terminator && kind != "delay") || !(width > 0D) || !(height > 0D) || height > width) {
                 return new VisioShapeGeometryPath(points, false, false, true, 0);
             }
 

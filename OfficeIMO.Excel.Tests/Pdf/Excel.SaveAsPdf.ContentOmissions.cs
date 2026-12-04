@@ -75,6 +75,30 @@ public partial class Excel {
     }
 
     [Fact]
+    public void SaveAsPdf_CountsObjectsWrittenInBothAlternateContentBranchesOnce() {
+        byte[] package;
+        using (var source = CreateOmissionProbeWorkbook(_ => { })) {
+            using var stream = new MemoryStream();
+            source.Save(stream);
+            package = stream.ToArray();
+        }
+        const string mc = "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" " +
+            "xmlns:x14=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/main\"";
+        // Excel writes each object and control in a Choice and again in its Fallback.
+        package = RewriteOmissionProbeWorksheet(package, xml => xml.Replace("</worksheet>",
+            "<oleObjects><mc:AlternateContent " + mc + "><mc:Choice Requires=\"x14\"><oleObject progId=\"Package\" shapeId=\"1025\"><objectPr defaultSize=\"0\"/></oleObject></mc:Choice>" +
+            "<mc:Fallback><oleObject progId=\"Package\" shapeId=\"1025\"/></mc:Fallback></mc:AlternateContent></oleObjects>" +
+            "<controls><mc:AlternateContent " + mc + "><mc:Choice Requires=\"x14\"><control shapeId=\"1027\" name=\"Button 1\"><controlPr defaultSize=\"0\"/></control></mc:Choice>" +
+            "<mc:Fallback><control shapeId=\"1027\" name=\"Button 1\"/></mc:Fallback></mc:AlternateContent></controls></worksheet>"));
+
+        using var document = ExcelDocument.Load(new MemoryStream(package));
+        OfficeConversionReport report = ConvertOmissionProbe(document);
+
+        Assert.StartsWith("1 ", Assert.Single(report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.EmbeddedObjectsOmitted).Message, StringComparison.Ordinal);
+        Assert.StartsWith("1 ", Assert.Single(report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.FormControlsOmitted).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SaveAsPdf_PlainWorksheetReportsNoContentOmissions() {
         using var document = CreateOmissionProbeWorkbook(_ => { });
 

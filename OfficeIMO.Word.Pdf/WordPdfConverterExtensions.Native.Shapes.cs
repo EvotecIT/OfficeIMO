@@ -28,12 +28,19 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
+        private static bool IsNativeVmlTextPathOff(OfficeXmlNode textPath) {
+            string? on = textPath.Attr("on");
+            return (on == "f" ? false : WordXml.ParseBoolean(on)) == false;
+        }
+
         private static OfficeShape? CreateNativeShape(WordShape shape) {
             if (shape == null || shape.Hidden == true) {
                 return null;
             }
             // WordArt draws its text path, not a filled frame; without text-path rendering it is left out and reported.
-            if (shape.VmlShapeNode.Child(V, "textpath").Exists) {
+            // A text path turned off (on="f") is not drawn, so the shape is an ordinary one.
+            OfficeXmlNode textPath = shape.VmlShapeNode.Child(V, "textpath");
+            if (textPath.Exists && !IsNativeVmlTextPathOff(textPath)) {
                 return null;
             }
 

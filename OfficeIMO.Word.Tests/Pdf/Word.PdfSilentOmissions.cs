@@ -128,11 +128,13 @@ public partial class Word {
         AssertSilentOmissionReported(report, "native-body-element-unsupported", OfficeConversionLossKind.Omission);
     }
 
-    [Fact]
-    public void SaveAsPdf_DrawsHeaderTextWatermarkWithoutBuildingBlock() {
+    [Theory]
+    [InlineData("315")]
+    [InlineData("315.5")]
+    public void SaveAsPdf_DrawsHeaderTextWatermarkWithoutBuildingBlock(string rotation) {
         string header = "<w:hdr " + SilentOmissionNamespaces + "><w:p><w:r><w:pict>" +
             "<v:shape id=\"PowerPlusWaterMarkObject1\" o:spid=\"_x0000_s1025\" type=\"#_x0000_t136\" " +
-            "style=\"position:absolute;margin-left:0;margin-top:0;width:400pt;height:100pt;rotation:315;z-index:-251657216;" +
+            "style=\"position:absolute;margin-left:0;margin-top:0;width:400pt;height:100pt;rotation:" + rotation + ";z-index:-251657216;" +
             "mso-position-horizontal:center;mso-position-horizontal-relative:margin;mso-position-vertical:center;mso-position-vertical-relative:margin\" " +
             "fillcolor=\"silver\" stroked=\"f\"><v:fill opacity=\".5\"/>" +
             "<v:textpath style=\"font-family:&quot;Calibri&quot;;font-size:1pt\" string=\"DRAFTCOPY\"/></v:shape></w:pict></w:r></w:p></w:hdr>";
@@ -217,6 +219,16 @@ public partial class Word {
         ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 
         AssertSilentOmissionReported(report, "content-approximated", OfficeConversionLossKind.Approximation);
+    }
+
+    [Fact]
+    public void SaveAsPdf_DoesNotReportFittedTextThatAFormattingRevisionRemoved() {
+        string body = "<w:p><w:r><w:rPr><w:b/><w:rPrChange w:id=\"9\" w:author=\"Reviewer\" w:date=\"2026-01-01T00:00:00Z\">" +
+            "<w:rPr><w:fitText w:val=\"600\" w:id=\"5\"/></w:rPr></w:rPrChange></w:rPr><w:t>NoLongerSqueezed</w:t></w:r></w:p>";
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "content-approximated");
     }
 
     private static void AssertSilentOmissionReported(OfficeConversionReport report, string code, OfficeConversionLossKind lossKind) {

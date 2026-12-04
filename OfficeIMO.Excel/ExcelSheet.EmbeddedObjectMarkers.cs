@@ -1,4 +1,5 @@
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
@@ -15,8 +16,25 @@ namespace OfficeIMO.Excel {
 
         private static int CountMarkupElements(OfficeXmlNode worksheet, string localName) {
             if (worksheet.IsNone) return 0;
-            return ExcelWorksheetMarkupScan.SelfAndDescendants(worksheet).Skip(1)
-                .Count(element => string.Equals(element.LocalName, localName, StringComparison.OrdinalIgnoreCase));
+            int count = 0;
+            var pending = new Stack<(OfficeXmlNode Node, int Depth)>();
+            pending.Push((worksheet, 0));
+            while (pending.Count > 0) {
+                (OfficeXmlNode node, int depth) = pending.Pop();
+                foreach (OfficeXmlNode child in node.Children()) {
+                    // Objects and controls are declared outside the cell grid.
+                    if (depth == 0 && child.Is(OfficeXmlNamespaces.SpreadsheetML, "sheetData")) continue;
+                    // Excel writes an object in both branches of mc:AlternateContent; count only the branch it reads.
+                    if (child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                        OfficeXmlNode branch = GetWorksheetCompatibilityBranch(child);
+                        if (branch.Exists && depth < 64) pending.Push((branch, depth + 1));
+                        continue;
+                    }
+                    if (string.Equals(child.LocalName, localName, StringComparison.OrdinalIgnoreCase)) count++;
+                    if (depth < 64) pending.Push((child, depth + 1));
+                }
+            }
+            return count;
         }
     }
 }

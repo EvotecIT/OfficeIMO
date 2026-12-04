@@ -348,6 +348,22 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void DrawingProjectionKeepsTallTerminatorOnItsFlattenedOutline() {
+            using MemoryStream packageStream = new();
+            VisioDocument document = VisioDocument.Create(packageStream);
+            VisioPage page = document.AddPage("Tall Terminator").Size(OfficeLength.Inches(2), OfficeLength.Inches(4));
+            VisioShape shape = page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(0.8), OfficeLength.Inches(1.6), string.Empty);
+            shape.NameU = "Start/End";
+
+            OfficeDrawing scene = page.ToDrawing().Value;
+
+            // The half-circle ends do not meet the top and bottom edges of a tall shape, so no cubic arcs are written
+            // that would start away from the preceding line.
+            OfficeShape outline = Assert.Single(scene.Shapes.Select(item => item.Shape), item => item.FillColor.HasValue);
+            Assert.DoesNotContain(outline.PathCommands, command => command.Kind == OfficePathCommandKind.CubicBezierTo);
+        }
+
+        [Fact]
         public void SvgRendererDrawsDocumentStencilsAsWavyDocuments() {
             using MemoryStream packageStream = new();
             VisioDocument document = VisioDocument.Create(packageStream);
