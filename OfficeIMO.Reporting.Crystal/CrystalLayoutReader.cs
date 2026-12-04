@@ -192,6 +192,8 @@ internal sealed partial class CrystalLayoutReader {
                 !Bands(0x0097).Any(band => band.RestartPageNumberAfter)),
             "Page totals with group numbering resets");
         var detail = Bands(0x0095)[0];
+        Require(detail.Rectangle.Height > 0 || (!_hasGroupBands && _spanningBoxes.Count == 0 && _pageVerticalLines.Count == 0),
+            "Zero-height detail section with grouped or anchored layout");
         Require(!_placedPrintCounter || (!_printCounterInSuppressedObjects && !_hasGroupBands && HasOneAuthoredBand(0x0095) &&
             !detail.HasSectionSuppression && !detail.SuppressesIfBlank), "Print-time counter detail execution");
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");

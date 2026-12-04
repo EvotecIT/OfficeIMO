@@ -81,7 +81,8 @@ public sealed partial class CrystalReportProgramTests {
         string? pageFooterName = null, int reportFooterHeight = 400, int pageHeight = 2100, bool conditionalPageFooter = false,
         byte pageFooterPool = 1, int pageFooterIndex = 11, byte[]? reportHeaderExtra = null, bool conditionalPageHeader = true,
         byte[]? pageHeaderObject = null, bool includeReportFooter = true, bool emptyReportHeader = false,
-        byte[][]? detailExtras = null, bool conditionalDetail = false, byte[]? suppressedReportFooter = null) {
+        byte[][]? detailExtras = null, bool conditionalDetail = false, byte[]? suppressedReportFooter = null,
+        int detailHeight = 500, byte[]? detailObject = null) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false, bool suppressed = false) => Record(0x00ff,
@@ -132,7 +133,7 @@ public sealed partial class CrystalReportProgramTests {
             .. (pageFooterName is null ? Area(1) : Area(1, 0x0093, 400, Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
                 conditional: conditionalPageFooter)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
-            .. Area(4, 0x0095, 500, Text("Items.Label", 0, 1), conditionalDetail, extraObjects: detailExtras),
+            .. Area(4, 0x0095, detailHeight, detailObject ?? Text("Items.Label", 0, 1), conditionalDetail, extraObjects: detailExtras),
             .. Area(4), .. Record(0x0087)
         ];
     }

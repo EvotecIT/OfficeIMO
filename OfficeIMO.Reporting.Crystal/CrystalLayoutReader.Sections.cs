@@ -58,9 +58,13 @@ internal sealed partial class CrystalLayoutReader {
                 section.Skip(2);
                 int count = section.ReadUInt16();
                 bool emptyFurniture = height == 0 && count == 0 && tag is 0x008d or 0x008f or 0x0091 or 0x0093;
-                Require((height > 0 || emptyFurniture) && band.Remaining == 0, "Invalid band height");
+                bool emptyDetail = height == 0 && count == 0 && tag == 0x0095;
+                Require((height > 0 || emptyFurniture || emptyDetail) && band.Remaining == 0, "Invalid band height");
                 records.ReadRecord(0x009d, Schema);
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
+                Require(!emptyDetail || (!areaFormat.Suppressed && sectionFormat is {
+                    Suppressed: false, Suppression: null, Background: null, BackgroundRgb: null
+                }), "Zero-height detail section formatting");
                 if (emptyFurniture || areaFormat.Suppressed || (sectionFormat.Suppressed && sectionFormat.Suppression is null)) {
                     for (int j = 0; j < count; j++) ReadSuppressedObject(records);
                     ReadBandEnd(records, (ushort)(tag + 1));
@@ -82,7 +86,7 @@ internal sealed partial class CrystalLayoutReader {
                 ReadBandEnd(records, (ushort)(tag + 1));
                 bands.Add(new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, height), objects,
                     tag == 0x0095 ? DatasetName : null, sectionFormat.SuppressIfBlank,
-                    anchorId: tag is 0x008d or 0x008f or 0x0091 or 0x0095 ? tag : null,
+                    anchorId: !emptyDetail && tag is (0x008d or 0x008f or 0x0091 or 0x0095) ? tag : null,
                     suppress: sectionFormat.Suppression, suppressedByDefault: sectionFormat.Suppressed) {
                     PageBreakBefore = sectionFormat.PageBreakBefore,
                     RestartPageNumberAfter = sectionFormat.RestartPageNumberAfter,
