@@ -24,13 +24,7 @@ internal sealed class ReportExcelPageGrid {
         foreach (PlacedReportItem item in page.Items) {
             token.ThrowIfCancellationRequested();
             ReportRectangle bounds = item.Rectangle;
-            bool hasExtent = item is PlacedReportRule
-                ? (bounds.Width > 0 && bounds.Height == 0) || (bounds.Width == 0 && bounds.Height > 0)
-                : bounds.Width > 0 && bounds.Height > 0;
-            if (!(bounds.Left >= 0 && bounds.Top >= 0 && hasExtent
-                && bounds.Left + bounds.Width <= page.Width + .001 && bounds.Top + bounds.Height <= page.Height + .001)) {
-                throw ReportExcelExtensions.LayoutError(location, "An item lies outside the worksheet page bounds.");
-            }
+            ValidateItemBounds(item, page, location);
             if (item is not PlacedReportText) continue;
 
             var edges = GetEdges(bounds);
@@ -45,8 +39,21 @@ internal sealed class ReportExcelPageGrid {
         var grid = new ReportExcelPageGrid(
             FitDimensions(columns, maxColumnWidth, ExcelA1.MaxColumns, location, token),
             FitDimensions(rows, maxRowHeight, ExcelA1.MaxRows, location, token));
-        grid.ValidateTextRegions(page, location, token);
+        if (HasOverlap(page.Items.OfType<PlacedReportText>().Select(item => grid.GetCells(item.Rectangle)), token)) {
+            throw ReportExcelExtensions.LayoutError(location, "Overlapping textboxes cannot be represented as distinct editable cells.");
+        }
         return grid;
+    }
+
+    internal static void ValidateItemBounds(PlacedReportItem item, ReportPage page, string location) {
+        ReportRectangle bounds = item.Rectangle;
+        bool hasExtent = item is PlacedReportRule
+            ? (bounds.Width > 0 && bounds.Height == 0) || (bounds.Width == 0 && bounds.Height > 0)
+            : bounds.Width > 0 && bounds.Height > 0;
+        if (!(bounds.Left >= 0 && bounds.Top >= 0 && hasExtent
+            && bounds.Left + bounds.Width <= page.Width + .001 && bounds.Top + bounds.Height <= page.Height + .001)) {
+            throw ReportExcelExtensions.LayoutError(location, "An item lies outside the worksheet page bounds.");
+        }
     }
 
     internal CellRectangle GetCells(ReportRectangle bounds) {
@@ -76,8 +83,8 @@ internal sealed class ReportExcelPageGrid {
             (edges.Right - edges.Left) / PixelsPerPoint, (edges.Bottom - edges.Top) / (double)HundredthsPerPoint);
     }
 
-    private void ValidateTextRegions(ReportPage page, string location, CancellationToken token) {
-        var starts = page.Items.OfType<PlacedReportText>().Select(item => GetCells(item.Rectangle)).OrderBy(cells => cells.Top).ToArray();
+    internal static bool HasOverlap(IEnumerable<CellRectangle> rectangles, CancellationToken token) {
+        var starts = rectangles.OrderBy(cells => cells.Top).ToArray();
         var ends = starts.OrderBy(cells => cells.Bottom).ToArray();
         var active = new SortedSet<CellRectangle>(Comparer<CellRectangle>.Create((left, right) => left.Left.CompareTo(right.Left)));
         int end = 0;
@@ -88,10 +95,11 @@ internal sealed class ReportExcelPageGrid {
             var previous = active.GetViewBetween(default, cells).Max;
             var next = active.GetViewBetween(cells, new CellRectangle(int.MaxValue, 0, 0, 0)).Min;
             if (previous.Right >= cells.Left || (next.Left != 0 && next.Left <= cells.Right)) {
-                throw ReportExcelExtensions.LayoutError(location, "Overlapping textboxes cannot be represented as distinct editable cells.");
+                return true;
             }
             active.Add(cells);
         }
+        return false;
     }
 
     private static int PageExtent(double points, double scale, int maxSpan, int limit, string location) {
@@ -117,11 +125,13 @@ internal sealed class ReportExcelPageGrid {
         return boundaries.ToArray();
     }
 
-    private static CellRectangle GetEdges(ReportRectangle bounds) => new(ToGrid(bounds.Left, PixelsPerPoint),
+    internal static CellRectangle GetEdges(ReportRectangle bounds) => new(ToGrid(bounds.Left, PixelsPerPoint),
         ToGrid(bounds.Top, HundredthsPerPoint), ToGrid(bounds.Left + bounds.Width, PixelsPerPoint),
         ToGrid(bounds.Top + bounds.Height, HundredthsPerPoint));
 
     private static int ToGrid(double points, double scale) => (int)Math.Round(points * scale, MidpointRounding.AwayFromZero);
+
+    internal static double ColumnPoint(int coordinate) => coordinate / PixelsPerPoint;
 
     internal readonly record struct CellRectangle(int Left, int Top, int Right, int Bottom);
 }

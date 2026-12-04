@@ -23,7 +23,7 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal(2, result.PageCount);
 
         using var output = new MemoryStream();
-        result.SaveAsLayoutXlsx(output);
+        result.SaveAsLayoutXlsx(output, default);
         Assert.True(output.CanWrite);
         output.Position = 0;
         using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
@@ -37,7 +37,7 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal(12d, (double?)first.Descendants(Xlsx + "row").Skip(1).First().Attribute("ht"));
         XElement styles = Read(workbook, "xl/styles.xml");
         AssertNumber(Cell(first, "B2"), 27.5m, styles, "0.00");
-        AssertNumber(Cell(first, "B3"), 45293m, styles, "mm/dd/yyyy");
+        AssertNumber(Cell(first, "B3"), 45293m, styles, "mm\"/\"dd\"/\"yyyy");
         AssertNumber(Cell(second, "B2"), -1.25m, styles, "$#,##0.00;($#,##0.00)");
         AssertNumber(Cell(second, "B3"), 45.0m, styles, "0.0");
         XElement literal = Cell(first, "D2");
@@ -145,6 +145,118 @@ public sealed class ReportExcelLayoutTests {
         Assert.Equal(0, output.Length);
     }
 
+    [Fact]
+    public void AllowedLayoutAdjustmentsKeepOverlappingBoxesAsDistinctTypedCells() {
+        var result = Prepare(Section(Text(0, 0, 96, 12, "Wednesday Group", family: "Arial"),
+            Text(42, 0, 28, 12, 12345.5m, "F2", family: "Arial")));
+        using var output = new MemoryStream();
+        Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Block, default));
+        Assert.Equal(0, output.Length);
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Equal(1, conversion.ItemsWritten);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_REGION"
+            && diagnostic.Location == "Page 1, item 1" && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_SIZE"
+            && diagnostic.Location == "Page 1!C2" && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_SIZE"
+            && diagnostic.Location == "Page 1, item 1" && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+
+        output.Position = 0;
+        using (var workbook = new ZipArchive(output, ZipArchiveMode.Read, leaveOpen: true)) {
+            XElement page = Read(workbook, "xl/worksheets/sheet1.xml");
+            XElement first = Cell(page, "B2"), second = Cell(page, "C2");
+            XElement styles = Read(workbook, "xl/styles.xml");
+            int shared = (int)first.Element(Xlsx + "v")!;
+            Assert.Equal("Wednesday Group", Read(workbook, "xl/sharedStrings.xml").Elements(Xlsx + "si").ElementAt(shared).Value);
+            AssertNumber(second, 12345.5m, styles, "0.00");
+            Assert.InRange(FontSize(first, styles), 1, 8.5);
+            Assert.InRange(FontSize(second, styles), 1, 8.5);
+        }
+
+        byte[] existing = output.ToArray();
+        var overlap = Prepare(Section(Text(0, 0, 60, 12, "Visible foreground", family: "Arial"),
+            Text(5, 0, 60, 12, "Overlap", family: "Arial")));
+        var failure = Assert.Throws<ReportException>(() => overlap.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        Assert.Contains("Overlapping textboxes", failure.Message);
+        Assert.Equal(existing, output.ToArray());
+    }
+
+    [Fact]
+    public void AdjacentFractionalRowsKeepTheirOriginalTextRegions() {
+        var result = Prepare(Section(Text(0, 0, 96, 11.06, "Group A", family: "Arial"),
+            Text(42, 11.06, 28, 12, "Side", family: "Arial")));
+        using var output = new MemoryStream();
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_REGION");
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        XElement page = Read(workbook, "xl/worksheets/sheet1.xml");
+        Assert.Equal("B2:D2", (string?)Assert.Single(page.Descendants(Xlsx + "mergeCell")).Attribute("ref"));
+    }
+
+    [Fact]
+    public void LayoutCannotShrinkTextWithUnqualifiedFontWidths() {
+        var result = Prepare(Section(Text(0, 0, 30, 12, new string('i', 10), family: "Courier New")));
+        using var output = new MemoryStream();
+        var failure = Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        Assert.Contains("too narrow", failure.Message);
+        Assert.Equal(0, output.Length);
+    }
+
+    [Fact]
+    public void DisjointLargeGridUsesTheExistingOverlapSweepWithAnExplicitPolicy() {
+        var items = Enumerable.Range(0, 45).SelectMany(row => Enumerable.Range(0, 18)
+            .Select(column => Text(column * 10, row * 12, 10, 12, "i"))).ToArray();
+        var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 180, 540), items);
+        var section = new ReportSection(200, 570, 5, 5, 5, 5, 540, new[] { band });
+        var definition = new ReportDefinition("LayoutXlsx", Array.Empty<ReportDataset>(), new[] { section }, CultureInfo.InvariantCulture);
+        var result = definition.Compile(ReportOutputs.LayoutXlsx).Prepare(new ReportRunOptions { MaxWork = 5500 }).Run();
+        using var output = new MemoryStream();
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.DoesNotContain(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_REGION");
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var sheet = Read(workbook, "xl/worksheets/sheet1.xml");
+        Assert.Equal(810, sheet.Descendants(Xlsx + "c").Count(cell => cell.Element(Xlsx + "v") is not null));
+    }
+
+    [Fact]
+    public void AllowedFramedShadowKeepsEditableTextAndNativeDrawingEdges() {
+        var title = new ReportTextItem(new ReportRectangle(0, 0, 80, 14), new[] { new Literal("Title") }, 9,
+            appearance: new ReportTextAppearance(Italic: false, TextRgb: null, BackgroundRgb: null, Frame: true, Shadow: true));
+        var result = Prepare(Section(title));
+        using var output = new MemoryStream();
+        Assert.Throws<ReportException>(() => result.SaveAsLayoutXlsx(output));
+        var conversion = result.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default);
+        Assert.Contains(conversion.Diagnostics, diagnostic => diagnostic.Code == "REPORT_XLSX_TEXT_SHADOW"
+            && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+
+        output.Position = 0;
+        using var workbook = new ZipArchive(output, ZipArchiveMode.Read);
+        var content = Cell(Read(workbook, "xl/worksheets/sheet1.xml"), "B2");
+        int index = (int)content.Element(Xlsx + "v")!;
+        Assert.Equal("Title", Read(workbook, "xl/sharedStrings.xml").Elements(Xlsx + "si").ElementAt(index).Value);
+        var drawing = Read(workbook, "xl/drawings/drawing1.xml");
+        var anchors = drawing.Elements(Drawing + "absoluteAnchor").ToArray();
+        Assert.Equal(2, anchors.Length);
+        Assert.Equal(269875L, (long?)anchors[0].Element(Drawing + "pos")!.Attribute("y"));
+        Assert.Equal(987425L, (long?)anchors[0].Element(Drawing + "ext")!.Attribute("cx"));
+        Assert.Equal(1111250L, (long?)anchors[1].Element(Drawing + "pos")!.Attribute("x"));
+        Assert.Equal(177800L, (long?)anchors[1].Element(Drawing + "ext")!.Attribute("cy"));
+        Assert.All(anchors, anchor => Assert.Equal(31750L, (long?)Assert.Single(anchor.Descendants(DrawingMain + "ln")).Attribute("w")));
+    }
+
+    [Fact]
+    public void TextRegionAdjustmentCannotHideASourceDrawingOrderConflict() {
+        var source = Prepare(Section(new ReportHorizontalRule(new ReportRectangle(51, 4, 15, 0), .75),
+            Text(0, 0, 96, 24, "A long heading that crosses the rule\nAnother line", family: "Arial"),
+            Text(42, 13, 30, 11, "Side", family: "Arial")));
+        using var output = new MemoryStream(new byte[] { 1, 2, 3 });
+        var failure = Assert.Throws<ReportException>(() => source.SaveAsLayoutXlsx(output, OfficeConversionLossPolicy.Allow, default));
+        Assert.Contains("floating drawing would cover", failure.Message);
+        Assert.Equal(new byte[] { 1, 2, 3 }, output.ToArray());
+    }
+
     private static ReportResult Prepare(params ReportSection[] sections) =>
         new ReportDefinition("LayoutXlsx", Array.Empty<ReportDataset>(), sections, CultureInfo.InvariantCulture)
             .Compile(ReportOutputs.LayoutXlsx).Prepare(new ReportRunOptions()).Run();
@@ -154,8 +266,10 @@ public sealed class ReportExcelLayoutTests {
             new ReportPositionedBandItem(new ReportRectangle(0, 0, 108, 36), items)
         });
 
-    private static ReportTextItem Text(double left, double top, double width, double height, object value, string? format = null) =>
-        new(new ReportRectangle(left, top, width, height), new[] { new Literal(value) }, 9, numberFormat: format);
+    private static ReportTextItem Text(double left, double top, double width, double height, object value, string? format = null,
+        string? family = null) =>
+        new(new ReportRectangle(left, top, width, height), new[] { new Literal(value) }, 9, numberFormat: format,
+            appearance: new ReportTextAppearance { FontFamily = family });
 
     private static XElement Read(ZipArchive workbook, string part) {
         using var stream = workbook.GetEntry(part)!.Open();
@@ -174,6 +288,12 @@ public sealed class ReportExcelLayoutTests {
         XElement definition = Assert.Single(styles.Descendants(Xlsx + "numFmt"),
             entry => (int?)entry.Attribute("numFmtId") == numberFormatId);
         Assert.Equal(format, (string?)definition.Attribute("formatCode"));
+    }
+
+    private static double FontSize(XElement cell, XElement styles) {
+        int index = (int)cell.Attribute("s")!;
+        int font = (int)styles.Element(Xlsx + "cellXfs")!.Elements(Xlsx + "xf").ElementAt(index).Attribute("fontId")!;
+        return (double)styles.Element(Xlsx + "fonts")!.Elements(Xlsx + "font").ElementAt(font).Element(Xlsx + "sz")!.Attribute("val")!;
     }
 
     private sealed class Literal(object value) : ReportExpression("Literal") {

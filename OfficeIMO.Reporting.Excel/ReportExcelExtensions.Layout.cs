@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
@@ -8,37 +9,76 @@ namespace OfficeIMO.Reporting.Excel;
 public static partial class ReportExcelExtensions {
     /// <summary>Writes one worksheet per prepared page and replaces an existing destination only after a successful export.</summary>
     public static void SaveAsLayoutXlsx(this ReportResult report, string path, CancellationToken cancellationToken = default) {
+        _ = report.SaveAsLayoutXlsx(path, OfficeConversionLossPolicy.Block, cancellationToken);
+    }
+
+    /// <summary>Writes editable worksheets for the prepared pages and returns layout diagnostics.</summary>
+    /// <remarks>The destination is replaced only after a successful conversion.</remarks>
+    public static OfficeConversionReport SaveAsLayoutXlsx(this ReportResult report, string path,
+        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(report);
-        report.WriteFile(path, ReportOutputs.LayoutXlsx, stream => report.SaveAsLayoutXlsx(stream, cancellationToken), cancellationToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        string destination = Path.GetFullPath(path);
+        OfficeConversionReport? conversion = null;
+        report.WriteFile(destination, ReportOutputs.LayoutXlsx,
+            stream => conversion = WriteLayoutXlsx(report, stream, destination, lossPolicy, cancellationToken), cancellationToken);
+        return conversion!;
     }
 
     /// <summary>Writes positioned text, rules and images from prepared pages to a caller-owned Excel stream.</summary>
     /// <remarks>Each page has its own worksheet. Textbox edges are rounded to the worksheet grid.</remarks>
     /// <exception cref="ReportException">The prepared output or a representable worksheet layout is unavailable.</exception>
     public static void SaveAsLayoutXlsx(this ReportResult report, Stream destination, CancellationToken cancellationToken = default) {
+        _ = report.SaveAsLayoutXlsx(destination, OfficeConversionLossPolicy.Block, cancellationToken);
+    }
+
+    /// <summary>Writes editable worksheets to a caller-owned stream and returns layout diagnostics.</summary>
+    /// <remarks>
+    /// Allow permits measured adjustments to textbox widths and font sizes to give overlapping values distinct cells.
+    /// The conversion report identifies adjusted boxes and any font substitution.
+    /// Visible framed shadows are preserved as worksheet drawings. Incompatible cell values or
+    /// overlaps that cannot be separated stop the export. An I/O failure during workbook emission can leave partial stream output.
+    /// </remarks>
+    public static OfficeConversionReport SaveAsLayoutXlsx(this ReportResult report, Stream destination,
+        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) =>
+        WriteLayoutXlsx(report, destination, null, lossPolicy, cancellationToken);
+
+    private static OfficeConversionReport WriteLayoutXlsx(ReportResult report, Stream destination, string? path,
+        OfficeConversionLossPolicy lossPolicy, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
+        if (lossPolicy is not (OfficeConversionLossPolicy.Block or OfficeConversionLossPolicy.Allow)) {
+            throw new ArgumentOutOfRangeException(nameof(lossPolicy));
+        }
         report.Require(ReportOutputs.LayoutXlsx);
         cancellationToken.ThrowIfCancellationRequested();
         if (report.Pages.Count == 0) {
             throw new ReportException("REPORT_XLSX_LAYOUT", "Report", "Layout export requires at least one prepared page.");
         }
-
+        var timer = Stopwatch.StartNew();
+        var diagnostics = new List<OfficeDiagnostic>();
+        long work = report.WorkLimit;
         using var workbook = ExcelDocument.Create();
         var imageFormats = new Dictionary<byte[], OfficeImageInfo>();
         var textMeasurer = OfficeTextMeasurer.Create(workbook.GetWorkbookDefaultFontInfo());
+        var verdanaFaces = new Dictionary<OfficeFontStyle, OfficeTrueTypeFont?>();
         for (int pageIndex = 0; pageIndex < report.Pages.Count; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
             string name = "Page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture);
             ExcelSheet sheet = workbook.AddSheet(name);
-            WritePage(sheet, report.Pages[pageIndex], name, report.Culture, textMeasurer, imageFormats, cancellationToken);
+            var page = report.Pages[pageIndex];
+            var layout = new ReportExcelTextLayout(page, name, textMeasurer, lossPolicy, diagnostics, verdanaFaces, cancellationToken);
+            page = layout.AdjustPage(ref work, cancellationToken);
+            WritePage(sheet, page, name, report.Culture, layout, imageFormats, ref work, cancellationToken);
         }
         cancellationToken.ThrowIfCancellationRequested();
         workbook.Save(destination);
+        return new OfficeConversionReport("Prepared report", "XLSX layout", path, report.Pages.Count, timer.Elapsed, diagnostics);
     }
 
     private static void WritePage(ExcelSheet sheet, ReportPage page, string location, CultureInfo culture,
-        OfficeTextMeasurer textMeasurer, Dictionary<byte[], OfficeImageInfo> imageFormats, CancellationToken token) {
+        ReportExcelTextLayout textLayout, Dictionary<byte[], OfficeImageInfo> imageFormats, ref long remainingWork,
+        CancellationToken token) {
         var grid = ReportExcelPageGrid.Create(sheet, page, location, token);
         ReportExcelPaintOrder.Validate(page, location, token);
         sheet.View.ShowGridlines = false;
@@ -48,7 +88,7 @@ public static partial class ReportExcelExtensions {
             token.ThrowIfCancellationRequested();
             switch (item) {
                 case PlacedReportText text:
-                    WriteText(sheet, grid.GetCells(text.Rectangle), text, location, culture, textMeasurer, page.UseStandardFontMetrics);
+                    WriteText(sheet, grid.GetCells(text.Rectangle), text, location, culture, textLayout, ref remainingWork);
                     break;
                 case PlacedReportImage image:
                     WriteImage(sheet, image, location, imageFormats, token);
@@ -82,19 +122,19 @@ public static partial class ReportExcelExtensions {
     }
 
     private static void WriteText(ExcelSheet sheet, ReportExcelPageGrid.CellRectangle cells, PlacedReportText text,
-        string page, CultureInfo culture, OfficeTextMeasurer measurer, bool fixedFontMetrics) {
+        string page, CultureInfo culture, ReportExcelTextLayout textLayout, ref long remainingWork) {
         ExcelCell cell = sheet.Cell(cells.Top, cells.Left);
         string location = page + "!" + cell.Address;
         if (text.Appearance.Shadow) {
             throw LayoutError(location, "A shadowed textbox has no equivalent merged cell style.");
         }
-        bool wrapText = ValidateTextFit(text, measurer, fixedFontMetrics, location);
+        var fit = textLayout.FitCell(text, location, ref remainingWork);
         if (cells.Top != cells.Bottom || cells.Left != cells.Right) {
             sheet.Range(cells.Top, cells.Left, cells.Bottom, cells.Right).Merge();
         }
         WriteCellValue(cell, text, culture, location);
-        if (wrapText) cell.SetWrapText();
-        cell.SetFontSize(OfficeLength.Points(text.FontSize))
+        if (fit.Wrap) cell.SetWrapText();
+        cell.SetFontSize(OfficeLength.Points(fit.FontSize))
             .SetHorizontalAlignment(text.Alignment switch {
                 ReportTextAlignment.Right => ExcelHorizontalAlignment.Right,
                 ReportTextAlignment.Center => ExcelHorizontalAlignment.Center,
@@ -104,7 +144,7 @@ public static partial class ReportExcelExtensions {
         if (text.Bold) cell.SetBold();
         if (text.Decoration.Underline) cell.SetUnderline();
         if (text.Appearance.Italic) cell.SetItalic();
-        if (text.Appearance.FontFamily is { } family) cell.SetFontFamily(family);
+        if (fit.Family is { } family) cell.SetFontFamily(family);
         if (text.Appearance.TextRgb is int color) cell.SetColor(Rgb(color));
         if (text.Appearance.BackgroundRgb is int fill) cell.SetFillColor(Rgb(fill));
         if (text.Appearance.Frame) {
@@ -113,32 +153,6 @@ public static partial class ReportExcelExtensions {
         }
         WriteHorizontalBorder(sheet, cells.Top, cells, ExcelCellBorders.Top, text.Decoration.Top, text.Appearance.Frame);
         WriteHorizontalBorder(sheet, cells.Bottom, cells, ExcelCellBorders.Bottom, text.Decoration.Bottom, text.Appearance.Frame);
-    }
-
-    private static bool ValidateTextFit(PlacedReportText text, OfficeTextMeasurer measurer, bool fixedFontMetrics, string location) {
-        if (text.Value.Length == 0) return false;
-        if (text.Value.Length > CoerceValueHelper.SharedStringCharacterLimit) {
-            throw LayoutError(location, "The textbox exceeds the text limit of an Excel cell.");
-        }
-
-        OfficeFontStyle face = (text.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
-            | (text.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-        var font = new OfficeFontInfo(text.Appearance.FontFamily ?? measurer.FallbackFontInfo.FamilyName, text.FontSize, face);
-        var style = measurer.CreateStyle(font, 72d);
-        var lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(text.Value, text.FontSize, (line, _) => measurer.MeasureWidth(line, style));
-        if (lines.Count > 254) throw LayoutError(location, "The textbox exceeds the line limit of an Excel cell.");
-        ReportRectangle bounds = ReportExcelPageGrid.Snap(text.Rectangle);
-        const double cellPadding = 3.75; // Five pixels of Excel cell padding at 96 DPI.
-        double lineHeight = fixedFontMetrics && lines.Count == 1 ? text.FontSize : measurer.MeasureLineHeight(style);
-        if (lines.Count * lineHeight > bounds.Height + .01) {
-            throw LayoutError(location, "The worksheet textbox is too short to show its content.");
-        }
-        if (lines.Any(line => line.Width + cellPadding > bounds.Width + .01)) {
-            throw LayoutError(location, text.ClipOverflow
-                ? "The textbox needs single-line clipping, which has no qualified worksheet representation."
-                : "The worksheet textbox is too narrow to show its content at the report font size.");
-        }
-        return lines.Count > 1;
     }
 
     private static void WriteHorizontalBorder(ExcelSheet sheet, int row, ReportExcelPageGrid.CellRectangle cells,

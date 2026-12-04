@@ -1,0 +1,165 @@
+using System.Globalization;
+using OfficeIMO.Drawing;
+using OfficeIMO.Excel;
+using OfficeIMO.Reporting.Model;
+
+namespace OfficeIMO.Reporting.Excel;
+
+internal sealed partial class ReportExcelTextLayout {
+    private const double CellPadding = 3.75; // Five pixels at 96 DPI.
+    private const double FitTolerance = .01;
+    private readonly ReportPage _page;
+    private readonly string _name;
+    private readonly OfficeTextMeasurer _measurer;
+    private readonly OfficeConversionLossPolicy _policy;
+    private readonly List<OfficeDiagnostic> _diagnostics;
+    private readonly Dictionary<OfficeFontStyle, OfficeTrueTypeFont?> _verdanaFaces;
+    private readonly CancellationToken _token;
+
+    internal ReportExcelTextLayout(ReportPage page, string name, OfficeTextMeasurer measurer,
+        OfficeConversionLossPolicy policy, List<OfficeDiagnostic> diagnostics,
+        Dictionary<OfficeFontStyle, OfficeTrueTypeFont?> verdanaFaces, CancellationToken token) {
+        _page = page;
+        _name = name;
+        _measurer = measurer;
+        _policy = policy;
+        _diagnostics = diagnostics;
+        _verdanaFaces = verdanaFaces;
+        _token = token;
+    }
+
+    internal (double FontSize, bool Wrap, string? Family) FitCell(PlacedReportText text, string location, ref long remainingWork) {
+        string? family = text.Appearance.FontFamily;
+        if (text.Value.Length == 0) return (text.FontSize, false, family);
+        var bounds = ReportExcelPageGrid.Snap(text.Rectangle);
+        var known = _policy == OfficeConversionLossPolicy.Allow ? ResolveAdjustmentFont(text, ref remainingWork) : null;
+        var sameFamily = known is { } original && string.Equals(family, original.Family, StringComparison.OrdinalIgnoreCase) ? known : null;
+        var fit = Measure(text, text.FontSize, location, sameFamily is { Face: null }, sameFamily?.Face);
+        if (fit.Fits(bounds)) return (text.FontSize, fit.Lines > 1, family);
+        if (known is { } selected) {
+            var projected = text with { Appearance = text.Appearance with { FontFamily = selected.Family } };
+            double size = text.FontSize;
+            bool substituted = sameFamily is null;
+            bool fitsAtOriginalSize = substituted &&
+                Measure(projected, size, location, useStandardWidths: true).Fits(bounds);
+            if (fitsAtOriginalSize || TryFitSmaller(projected, bounds, location, ref remainingWork, out size, selected.Face)) {
+                if (substituted) RecordFontSubstitution(family, selected.Family, location);
+                if (size != text.FontSize) RecordSmallerFont(text.FontSize, size, location);
+                return (size, fit.Lines > 1, selected.Family);
+            }
+        }
+        if (fit.Height > bounds.Height + FitTolerance) {
+            throw ReportExcelExtensions.LayoutError(location, "The worksheet textbox is too short to show its content.");
+        }
+        throw ReportExcelExtensions.LayoutError(location, text.ClipOverflow
+            ? "The textbox needs single-line clipping, which has no qualified worksheet representation."
+            : "The worksheet textbox is too narrow to show its content at the report font size.");
+    }
+
+    private bool TryFitSmaller(PlacedReportText text, ReportRectangle bounds, string location,
+        ref long remainingWork, out double size, OfficeTrueTypeFont? installedFace = null) {
+        // Excel accepts half-point increments between 1 and 409 points.
+        int first = 2, last = (int)Math.Min(818, Math.Floor(text.FontSize * 2));
+        size = 0;
+        while (first <= last) {
+            int halfPoints = first + (last - first) / 2;
+            double candidate = halfPoints / 2d;
+            Spend(ref remainingWork, text.Value.Length);
+            if (Measure(text, candidate, location, useStandardWidths: installedFace is null, installedFace).Fits(bounds)) {
+                size = candidate;
+                first = halfPoints + 1;
+            } else {
+                last = halfPoints - 1;
+            }
+        }
+        return size > 0;
+    }
+
+    private void RecordSmallerFont(double original, double reduced, string location) {
+        string before = original.ToString("0.##", CultureInfo.InvariantCulture);
+        string after = reduced.ToString("0.##", CultureInfo.InvariantCulture);
+        Approximation("REPORT_XLSX_TEXT_SIZE", location, $"The cell font size was reduced from {before} pt to {after} pt to keep the value visible.");
+    }
+
+    private void RecordFontSubstitution(string? unmeasured, string? selected, string location) =>
+        Approximation("REPORT_XLSX_TEXT_FONT", location,
+            $"The cell uses {selected} because {unmeasured} measurements are unavailable.");
+
+    private AdjustmentFont? ResolveAdjustmentFont(PlacedReportText text, ref long remainingWork) {
+        string? family = text.Appearance.FontFamily;
+        if (string.Equals(family, "Verdana", StringComparison.OrdinalIgnoreCase)) {
+            var style = FontStyle(text);
+            if (!_verdanaFaces.TryGetValue(style, out var installedFace)) {
+                installedFace = OfficeTrueTypeFont.TryLoadFontFamilyForText("Verdana", OfficeFontFaceDescriptor.FromStyle(style),
+                    null, out OfficeFontStyle resolvedStyle, _token);
+                if (resolvedStyle != style || installedFace?.MatchesFamilyName("Verdana") != true) installedFace = null;
+                _verdanaFaces.Add(style, installedFace);
+            }
+            if (installedFace is not null) {
+                string display = ExcelDisplay(text);
+                Spend(ref remainingWork, display.Length);
+                return display.IndexOf('\t') < 0 && installedFace.HasGlyphs(display) ? new AdjustmentFont(family, installedFace) : null;
+            }
+            family = "Arial";
+            text = text with { Appearance = text.Appearance with { FontFamily = family } };
+        }
+        return HasStandardWidths(text, ref remainingWork) ? new AdjustmentFont(family, null) : null;
+    }
+
+    private TextFit Measure(PlacedReportText text, double size, string location, bool useStandardWidths,
+        OfficeTrueTypeFont? installedFace = null) {
+        if (text.Value.Length > CoerceValueHelper.SharedStringCharacterLimit) {
+            throw ReportExcelExtensions.LayoutError(location, "The textbox exceeds the text limit of an Excel cell.");
+        }
+        var font = new OfficeFontInfo(text.Appearance.FontFamily ?? _measurer.FallbackFontInfo.FamilyName, size, FontStyle(text));
+        var style = _measurer.CreateStyle(font, 72d);
+        var lines = OfficeTextLayoutEngine.MeasureUnwrappedLines(ExcelDisplay(text), size, (line, _) => {
+            double estimated = _measurer.MeasureWidth(line, style);
+            if (line is null || line.Length == 0) return estimated;
+            if (installedFace is not null) return Math.Max(estimated, installedFace.Measure(line, size));
+            if (!useStandardWidths) return estimated;
+            double standard = 0;
+            var standardFace = text.Bold ? OfficeStandardFontFace.HelveticaBold : OfficeStandardFontFace.Helvetica;
+            foreach (char character in line) {
+                OfficeStandardFontMetrics.TryGetWidth1000(standardFace, character, out int width);
+                standard += width;
+            }
+            return Math.Max(estimated, standard * size / 1000d);
+        });
+        if (lines.Count > 254) throw ReportExcelExtensions.LayoutError(location, "The textbox exceeds the line limit of an Excel cell.");
+        double lineHeight = _page.UseStandardFontMetrics && lines.Count == 1 ? size : _measurer.MeasureLineHeight(style);
+        return new TextFit(lines.Max(line => line.Width) + CellPadding, lines.Count * lineHeight, lines.Count);
+    }
+
+    private bool HasStandardWidths(PlacedReportText text, ref long remainingWork) {
+        // Arial and Helvetica share standard advances. Other fonts keep the original strict admission profile.
+        if (!string.Equals(text.Appearance.FontFamily, "Arial", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(text.Appearance.FontFamily, "Helvetica", StringComparison.OrdinalIgnoreCase)) return false;
+        string display = ExcelDisplay(text);
+        Spend(ref remainingWork, display.Length);
+        var face = text.Bold ? OfficeStandardFontFace.HelveticaBold : OfficeStandardFontFace.Helvetica;
+        return display.All(character => character is '\r' or '\n' || OfficeStandardFontMetrics.TryGetWidth1000(face, character, out _));
+    }
+
+    private static string ExcelDisplay(PlacedReportText text) => text is { ScalarValue: bool value, ScalarFormat: null }
+        ? value ? "TRUE" : "FALSE" : text.Value;
+
+    private static OfficeFontStyle FontStyle(PlacedReportText text) => (text.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
+        | (text.Appearance.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
+
+    private void Spend(ref long remainingWork, long amount) {
+        remainingWork -= amount;
+        if (remainingWork < 0) throw new ReportException("REPORT_WORK_LIMIT", _name, "The worksheet layout exceeds the run work limit.");
+    }
+
+    private void Approximation(string code, string location, string message) =>
+        _diagnostics.Add(new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Information, message, location,
+            lossKind: OfficeConversionLossKind.Approximation));
+
+    private readonly record struct TextFit(double Width, double Height, int Lines) {
+        internal bool Fits(ReportRectangle rectangle) =>
+            Width <= rectangle.Width + FitTolerance && Height <= rectangle.Height + FitTolerance;
+    }
+
+    private readonly record struct AdjustmentFont(string? Family, OfficeTrueTypeFont? Face);
+}

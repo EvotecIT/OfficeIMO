@@ -67,12 +67,14 @@ public static partial class ReportExcelExtensions {
     }
 
     private static string GetDateFormat(string? reportFormat, CultureInfo culture, string location) {
-        if (reportFormat == "MM'/'dd'/'yyyy") return "mm/dd/yyyy";
+        if (reportFormat == "MM'/'dd'/'yyyy") return "mm\"/\"dd\"/\"yyyy";
         if (reportFormat is null or "d") {
             DateTimeFormatInfo format = culture.DateTimeFormat;
             string date = format.ShortDatePattern.Replace("/", format.DateSeparator);
             if (format.Calendar is GregorianCalendar && ShortDate.IsMatch(date)) {
-                string excelDate = date.ToLowerInvariant();
+                // Quoted separators retain the prepared date punctuation in Excel on other locales.
+                string excelDate = string.Concat(date.ToLowerInvariant().Select(character =>
+                    character is 'd' or 'm' or 'y' ? character.ToString() : "\"" + character + "\""));
                 if (reportFormat == "d") return excelDate;
                 if (format.LongTimePattern == "HH:mm:ss" && format.TimeSeparator == ":") return excelDate + " hh:mm:ss";
                 if (format.LongTimePattern == "h:mm:ss tt" && format.TimeSeparator == ":"
