@@ -21,6 +21,10 @@ internal sealed partial class RdlWriter {
             throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
                 "A Crystal header that depends on the first record on its page has no qualified RDL translation.");
         }
+        if (pageBands.FooterRecordDataset is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_LAYOUT", location,
+                "A Crystal footer that depends on the last record on its page has no qualified RDL translation.");
+        }
 
         var dataset = definition.Datasets[0];
         RegisterName(dataset.Name, "Dataset");

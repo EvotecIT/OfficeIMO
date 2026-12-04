@@ -42,7 +42,7 @@ internal static class ReportRunningSum {
         Func<ReportScope, CancellationToken, Func<DataRow, T, T>> createStep) : ReportExpression(name) {
         internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (scope.Rows.Count == 0 && scope.Dataset(dataset).Count == 0) return null;
+            if (scope.Rows.Count == 0 && (scope.IsPageFooter || scope.Dataset(dataset).Count == 0)) return null;
             if (scope.Rows.Count != 1) {
                 throw new ReportException("REPORT_RUNNING_SUM_SCOPE", Source, "A running sum requires a single detail record.");
             }

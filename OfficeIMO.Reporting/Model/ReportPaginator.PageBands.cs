@@ -11,7 +11,7 @@ internal static partial class ReportPaginator {
         foreach (var item in items) {
             token.ThrowIfCancellationRequested();
             if (item is not ReportPositionedBandItem { CanReserveHeight: true } positioned) {
-                throw new ReportException("REPORT_PAGE_TOTAL_LAYOUT", location, "Page bands that use the final page count must have a fixed height.");
+                throw new ReportException("REPORT_PAGE_TOTAL_LAYOUT", location, "Page bands with deferred values must have a fixed height.");
             }
             if (positioned.IsSuppressed(scope, token)) continue;
             if (positioned.AnchorAt(height) is { } anchor) (anchors ??= new List<ReportBandAnchor>()).Add(anchor);
@@ -30,7 +30,7 @@ internal static partial class ReportPaginator {
             var header = MeasurePageBands(headerItems, pageScope.WithRecord(deferred.HeaderRecord),
                 deferred.AvailableWidth, deferred.AvailableHeight, token);
             if (deferred.HorizontalPage > 1) header = HorizontalFurniture(header);
-            deferred.FlowSection?.SetHeader(header, scope, token);
+            deferred.FlowHeader?.SetHeader(header, scope, token);
             items.AddRange(page.Items.Take(page.LeadingAnchoredDrawings));
             Append(items, header, deferred.Section, 0, scope, repeat: !deferred.IsFirstPage);
             items.AddRange(page.Items.Skip(page.LeadingAnchoredDrawings));
@@ -38,16 +38,28 @@ internal static partial class ReportPaginator {
             items.AddRange(page.Items);
         }
         if (deferred.Footer) {
-            var footer = MeasurePageBands(deferred.Section.PageBands!.Footer, pageScope,
-                deferred.AvailableWidth, deferred.AvailableHeight, token);
+            var footerScope = deferred.Section.PageBands!.FooterRecordDataset is null
+                ? pageScope : pageScope.ForPageFooter(deferred.FooterRecord);
+            var footer = MeasureReservedFooter(deferred.Section, footerScope,
+                deferred.AvailableWidth, deferred.AvailableHeight, deferred.BodyBottom, token);
             if (deferred.HorizontalPage > 1) footer = HorizontalFurniture(footer);
-            deferred.FlowSection?.SetFooter(footer, scope, token);
+            deferred.FlowFooter?.SetFooter(footer, scope, token);
             Append(items, footer, deferred.Section, deferred.BodyBottom, scope, repeat: true);
         }
         pages[deferred.PageIndex] = page with { Items = items.ToArray() };
     }
 
+    private static ReportBand MeasureReservedFooter(ReportSection section, ReportScope scope, double width, double height,
+        double bodyBottom, CancellationToken token) {
+        var footer = MeasurePageBands(section.PageBands!.Footer, scope, width, height, token);
+        if (Math.Abs(footer.Height - (height - bodyBottom)) > .001) {
+            throw new ReportException("REPORT_PAGE_FOOTER_LAYOUT", "Footer", "The page footer height changed after pagination.");
+        }
+        return footer;
+    }
+
     private readonly record struct DeferredPageBands(ReportSection Section, int PageIndex, int PageNumber, int HorizontalPage,
         double AvailableWidth, double AvailableHeight, double BodyBottom, IReadOnlyList<ReportItem>? Header,
-        DataRow? HeaderRecord, bool Footer, bool IsFirstPage, ReportFlowSection? FlowSection);
+        DataRow? HeaderRecord, bool Footer, DataRow? FooterRecord, bool IsFirstPage,
+        ReportFlowSection? FlowHeader, ReportFlowSection? FlowFooter);
 }

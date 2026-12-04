@@ -77,7 +77,9 @@ public sealed partial class CrystalReportProgramTests {
     private static byte[] RecordScopedPageLayout(string headerName = "@Page", int headerIndex = 9,
         string footerName = "@Last label", byte footerPool = 1, int footerIndex = 10, bool numericFurniture = false,
         bool includeReportHeader = false, byte[]? pageHeaderBackground = null,
-        byte headerPool = 1, (string Group, string Decimal)? headerSeparators = null) {
+        byte headerPool = 1, (string Group, string Decimal)? headerSeparators = null,
+        string? pageFooterName = null, int reportFooterHeight = 400, int pageHeight = 2100, bool conditionalPageFooter = false,
+        byte pageFooterPool = 1, int pageFooterIndex = 11) {
         var unset = Reference(string.Empty, 0, 0xffff);
         byte[] Unset(int count) => Enumerable.Range(0, count).SelectMany(_ => unset).ToArray();
         byte[] Format(byte area, bool conditional = false) => Record(0x00ff,
@@ -111,14 +113,15 @@ public sealed partial class CrystalReportProgramTests {
         ];
         return [
             .. Record(0x0066, new byte[3], Dword(200), Dword(200), Dword(200), Dword(200)),
-            .. Record(0x018e, Dword(9000), Dword(2100), Unset(4), Word(1)),
+            .. Record(0x018e, Dword(9000), Dword(pageHeight), Unset(4), Word(1)),
             .. Record(0x0082), .. Record(0x009b, [2], Word(0)),
             .. (includeReportHeader ? Area(2, 0x008d, 400, Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators)) : Area(2)),
-            .. Area(2, 0x008f, 400, Text(footerName, footerPool, footerIndex, numericFurniture)), .. Record(0x0083),
+            .. Area(2, 0x008f, reportFooterHeight, Text(footerName, footerPool, footerIndex, numericFurniture)), .. Record(0x0083),
             .. Record(0x0084), .. Record(0x009b, [1], Word(0)),
             .. Area(1, 0x0091, 400, Text(headerName, headerPool, headerIndex, numericFurniture, headerSeparators),
                 conditional: !numericFurniture && pageHeaderBackground is null, background: pageHeaderBackground),
-            .. Area(1), .. Record(0x0085),
+            .. (pageFooterName is null ? Area(1) : Area(1, 0x0093, 400, Text(pageFooterName, pageFooterPool, pageFooterIndex, numericFurniture),
+                conditional: conditionalPageFooter)), .. Record(0x0085),
             .. Record(0x0086), .. Record(0x009b, [4], Word(0)),
             .. Area(4, 0x0095, 500, Text("Items.Label", 0, 1)), .. Area(4), .. Record(0x0087)
         ];

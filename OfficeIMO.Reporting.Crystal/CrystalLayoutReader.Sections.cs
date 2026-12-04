@@ -65,7 +65,7 @@ internal sealed partial class CrystalLayoutReader {
                     ReadBandEnd(records, (ushort)(tag + 1));
                     continue;
                 }
-                Require(sectionFormat.Suppression?.RequiresDetailRows != true || BindRecordScope(tag),
+                Require(sectionFormat.Suppression?.RequiresDetailRows != true || (tag != 0x0093 && BindRecordScope(tag)),
                     "Section suppression record scope");
                 var objects = new List<ReportItem>();
                 for (int j = 0; j < count; j++) {

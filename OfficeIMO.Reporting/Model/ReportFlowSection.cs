@@ -69,7 +69,9 @@ internal sealed class ReportFlowSection {
                 result.Add(band, scope, token);
             }
         }
-        result.SetFooter(ReportPaginator.MeasurePageBands(section.PageBands?.Footer, scope, width, noPageLimit, token), scope, token);
+        var footerScope = section.PageBands?.FooterRecordDataset is { } footerDataset
+            ? scope.ForPageFooter(scope.Dataset(footerDataset).LastOrDefault()) : scope;
+        result.SetFooter(ReportPaginator.MeasurePageBands(section.PageBands?.Footer, footerScope, width, noPageLimit, token), scope, token);
         return result;
     }
 }

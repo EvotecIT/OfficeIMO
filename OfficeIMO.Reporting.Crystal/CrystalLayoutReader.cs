@@ -27,6 +27,7 @@ internal sealed partial class CrystalLayoutReader {
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
     private bool _requiresPageHeaderRecord;
+    private bool _requiresPageFooterRecord;
     private bool _requiresReportFooterRecord;
     private double _inBandDrawingRight;
     private bool _footerRequiresPageCount;
@@ -149,7 +150,8 @@ internal sealed partial class CrystalLayoutReader {
             _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount,
             FirstPageHeaderRequiresPageCount: _reportHeaderRequiresPageCount || _headerRequiresPageCount,
             HeaderRequiresPageCount: _headerRequiresPageCount) {
-            HeaderRecordDataset = _requiresPageHeaderRecord ? DatasetName : null
+            HeaderRecordDataset = _requiresPageHeaderRecord ? DatasetName : null,
+            FooterRecordDataset = _requiresPageFooterRecord ? DatasetName : null
         };
         Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount)
             || _betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering,
@@ -187,6 +189,9 @@ internal sealed partial class CrystalLayoutReader {
                 return true;
             case 0x008f:
                 _requiresReportFooterRecord = true;
+                return true;
+            case 0x0093:
+                _requiresPageFooterRecord = true;
                 return true;
             default:
                 return bandType == 0x0095;

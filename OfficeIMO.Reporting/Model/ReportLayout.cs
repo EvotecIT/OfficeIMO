@@ -18,6 +18,7 @@ internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader
     IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,
     bool FooterRequiresPageCount = false, bool FirstPageHeaderRequiresPageCount = false, bool HeaderRequiresPageCount = false) {
     internal string? HeaderRecordDataset { get; init; }
+    internal string? FooterRecordDataset { get; init; }
 }
 
 internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics) {

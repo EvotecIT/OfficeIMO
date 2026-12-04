@@ -11,7 +11,8 @@ internal sealed class ReportScope {
     private readonly ReportGroupResult? _recordGroup;
 
     private ReportScope(ExecutionState state, IReadOnlyList<DataRow> rows, string? name, ReportScope? parent,
-        ReportGroupResult? recordGroup = null, int? pageNumber = null, int? pageCount = null, int? horizontalPageNumber = null) {
+        ReportGroupResult? recordGroup = null, int? pageNumber = null, int? pageCount = null, int? horizontalPageNumber = null,
+        bool isPageFooter = false) {
         _state = state;
         Rows = rows;
         _name = name;
@@ -20,6 +21,7 @@ internal sealed class ReportScope {
         PageNumber = pageNumber ?? parent?.PageNumber ?? 1;
         PageCount = pageCount ?? parent?.PageCount;
         HorizontalPageNumber = horizontalPageNumber ?? parent?.HorizontalPageNumber ?? 1;
+        IsPageFooter = isPageFooter || parent?.IsPageFooter == true;
     }
 
     internal static ReportScope Root(IReadOnlyDictionary<string, DataTable> datasets, CultureInfo culture,
@@ -35,6 +37,7 @@ internal sealed class ReportScope {
     internal int PageNumber { get; }
     internal int? PageCount { get; }
     internal int HorizontalPageNumber { get; }
+    internal bool IsPageFooter { get; }
     internal string? GroupKey => _recordGroup?.Key;
 
     internal IReadOnlyList<DataRow> Rows { get; }
@@ -44,6 +47,9 @@ internal sealed class ReportScope {
         new(_state, rows, name, this);
 
     internal ReportScope WithRecord(DataRow? row) => row is null ? this : Child(null, [row]);
+
+    internal ReportScope ForPageFooter(DataRow? row) =>
+        new(_state, row is null ? Array.Empty<DataRow>() : [row], null, this, isPageFooter: true);
 
     internal object? CurrentRecordField(string name) => Rows.SingleOrDefault() is { } row ? Field(row, name) : null;
 
