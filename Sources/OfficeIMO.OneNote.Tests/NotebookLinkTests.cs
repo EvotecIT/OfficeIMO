@@ -31,6 +31,18 @@ public sealed class NotebookLinkTests {
     }
 
     [Fact]
+    public void MathSourceThatQuotesALinkIsLeftAsWritten() {
+        OneNoteNotebook notebook = CreateNotebook();
+        const string quoted = "[by title](onenote:Plans.one#Roadmap&end)";
+        notebook.Sections.Single(section => section.Name == "Work").Pages[0].Outlines[0].Children.Add(new OneNoteMath { Latex = quoted });
+
+        string markdown = notebook.ToMarkdown().ToMarkdown();
+
+        Assert.Contains("[by title](#onenote-page-1)", markdown);
+        Assert.Contains(quoted, markdown);
+    }
+
+    [Fact]
     public void LinksStayAsTheyAreWhenRewritingIsOff() {
         OneNoteNotebook notebook = CreateNotebook();
 
