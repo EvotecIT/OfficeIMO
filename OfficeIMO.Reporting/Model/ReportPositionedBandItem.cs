@@ -24,6 +24,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
     internal IReadOnlyList<ReportItem> Items => _items;
     internal string? DetailDataset => _detailDataset;
     internal bool SuppressesIfBlank => _suppressIfBlank;
+    internal ReportBandAnchor? AnchorAt(double top) => _anchorId is int id ? new ReportBandAnchor(id, top, Rectangle.Height) : null;
 
     internal override IEnumerable<ReportBand> Measure(ReportScope scope, double availableWidth, double availableBandHeight,
         CancellationToken cancellationToken) {
@@ -57,7 +58,7 @@ internal sealed class ReportPositionedBandItem : ReportItem {
             && decoration == default && (!scope.OmitPageFields || item is PlacedReportText { DependsOnPage: false }))) {
             return ReportBand.Space(0);
         }
-        var anchors = _anchorId is int id ? new[] { new ReportBandAnchor(id, 0, Rectangle.Height) } : null;
+        var anchors = AnchorAt(0) is { } anchor ? new[] { anchor } : null;
         return new ReportBand(Rectangle.Height, items, Anchors: anchors);
     }
 }

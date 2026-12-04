@@ -6,7 +6,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalReportProgram {
     private sealed record DeclarativeSource(string Name, string Source, CrystalSavedFieldType Type,
-        (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias);
+        (string Name, int Pool, int Index)[] References, string? UnlistedDatabaseAlias, bool UsesPrintPhase);
 
     private readonly Dictionary<int, DeclarativeSource> _declarativeFormulas = new();
     private string? _printCounterVariable;
@@ -35,15 +35,15 @@ internal sealed partial class CrystalReportProgram {
             textValue = following is { Kind: TokenKind.Symbol, Text: "+" };
         }
         textValue |= first.Kind == TokenKind.String || first is { Kind: TokenKind.Symbol, Text: "(" }
-            || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr");
+            || IsWord(first, "If") || IsWord(first, "Switch") || IsWord(first, "Chr") || IsWord(first, "ToText");
         if (alias || textValue) {
             var type = ReadDeclarativeType(metadata);
             Require(alias || type == CrystalSavedFieldType.String, "Declarative text formula value type");
-            Require(ReadDeclarativeAttributes(formula, alias), "Declarative formula attributes");
+            Require(ReadDeclarativeAttributes(formula, alias, out bool usesPrintPhase), "Declarative formula attributes");
             string? unlistedAlias = alias && references.Length == 0 &&
                 !first.Text.StartsWith("@", StringComparison.Ordinal) && !first.Text.StartsWith("?", StringComparison.Ordinal)
                 ? first.Text : null;
-            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias));
+            _declarativeFormulas.Add(ordinal, new DeclarativeSource(name, originalSource, type, references, unlistedAlias, usesPrintPhase));
             return true;
         }
 
@@ -70,12 +70,18 @@ internal sealed partial class CrystalReportProgram {
         return false;
     }
 
-    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias) {
-        if (alias) return formula.Matches([0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
-        // The observed declarative profiles vary at these three positions. Require zero for all other flags.
-        return formula.Consume([0, 0]) && formula.ReadNarrow() is 0 or 1 && formula.Consume(new byte[7])
-            && formula.ReadNarrow() is 0 or 1 && formula.Consume(new byte[5])
-            && formula.ReadNarrow() is 0 or 1 && formula.Matches([0, 0]);
+    private static bool ReadDeclarativeAttributes(CrystalRecordReader formula, bool alias, out bool usesPrintPhase) {
+        usesPrintPhase = false;
+        if (!formula.Consume([0, 0])) return false;
+        int field = formula.ReadNarrow();
+        if (field is not (0 or 1) || (alias && field != 1) || !formula.Consume([0, 0, 0])) return false;
+        int printPhase = formula.ReadNarrow();
+        if (printPhase is not (0 or 1) || !formula.Consume([0, 0, 0])) return false;
+        usesPrintPhase = printPhase == 1;
+        int dependency = formula.ReadNarrow();
+        if (dependency is not (0 or 1) || !formula.Consume([0, 0, 0, 0, 0])) return false;
+        int fieldEvaluation = formula.ReadNarrow();
+        return fieldEvaluation is 0 or 1 && (!alias || (dependency == 0 && fieldEvaluation == 0)) && formula.Matches([0, 0]);
     }
 
     private void ReadPrintCounterDeclaration(CrystalRecordReader opening, CrystalRecordReader records) {
@@ -144,7 +150,9 @@ internal sealed partial class CrystalReportProgram {
                 references.Add(reference.Name, reference);
             }
             var operands = new Dictionary<string, CrystalDeclarativeFormula.Operand>(StringComparer.OrdinalIgnoreCase);
-            var expression = CrystalDeclarativeFormula.Compile(pending.Name, pending.Source, pending.Type, symbol => {
+            var expression = CrystalDeclarativeFormula.Compile(pending.Name, pending.Source, pending.Type, (symbol, expectsCounter) => {
+                bool declaredCounter = references.TryGetValue(symbol, out var declared) && declared.Pool == 3;
+                Require(declaredCounter == expectsCounter, "Declarative formula page counter reference syntax");
                 if (operands.TryGetValue(symbol, out var operand)) return operand;
                 var reference = BindReference(symbol, references);
                 operand = DeclarativeOperand(reference, Bind);
@@ -152,6 +160,8 @@ internal sealed partial class CrystalReportProgram {
                 return operand;
             });
             Require(references.Count == 0 || references.Count == operands.Count, "Unused declarative formula dependency");
+            Require(expression.DependsOnPage == pending.UsesPrintPhase && (!expression.DependsOnPage || !expression.RequiresDetailRows),
+                "Declarative formula print scope");
             active.Remove(ordinal);
             var bound = new CrystalComputedField(pending.Name, pending.Type, expression);
             _computedFields.Add(ordinal, bound);
@@ -194,8 +204,17 @@ internal sealed partial class CrystalReportProgram {
                     "Unresolved declarative calculated field");
                 bool detail = calculated.Expression is not CrystalDeclarativeFormula { RequiresDetailRows: false }
                     && calculated.Expression!.Definition is not ReportExpressionDefinition.Literal;
-                int depth = calculated.Expression is CrystalDeclarativeFormula formula ? 1 + formula.Depth : 1;
-                return new CrystalDeclarativeFormula.Operand(calculated.Type, detail, calculated.Expression!.Evaluate, depth);
+                var formula = calculated.Expression as CrystalDeclarativeFormula;
+                int depth = formula is null ? 1 : 1 + formula.Depth;
+                return new CrystalDeclarativeFormula.Operand(calculated.Type, detail, calculated.Expression!.Evaluate, depth,
+                    formula?.PageUsage ?? CrystalDeclarativeFormula.PageFields.None);
+            case 3 when reference is ("Page Number", 3, 17):
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)scope.PageNumber,
+                    PageUsage: CrystalDeclarativeFormula.PageFields.Number);
+            case 3 when reference is ("Total Page Count", 3, 15):
+                return new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number, false, (scope, _) => (double)(scope.PageCount
+                    ?? throw new ReportException("REPORT_PAGE_TOTAL_MISSING", reference.Name, "The final page count is not available.")),
+                    PageUsage: CrystalDeclarativeFormula.PageFields.Total);
             case 5:
                 Require((uint)reference.Index < (uint)_parameters.Count, "Unresolved declarative parameter");
                 var parameter = _parameters[reference.Index];

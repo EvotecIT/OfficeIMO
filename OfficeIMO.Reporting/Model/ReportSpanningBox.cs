@@ -69,8 +69,9 @@ internal sealed class ReportSpanningBoxPlacement {
             token.ThrowIfCancellationRequested();
             var page = pages[entry.Key];
             scope.SpendWork(page.Items.Count);
+            int leadingDrawings = page.LeadingAnchoredDrawings + entry.Value.Count;
             entry.Value.AddRange(page.Items);
-            pages[entry.Key] = page with { Items = entry.Value.ToArray() };
+            pages[entry.Key] = page with { Items = entry.Value.ToArray(), LeadingAnchoredDrawings = leadingDrawings };
         }
     }
 

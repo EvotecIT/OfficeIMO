@@ -61,6 +61,7 @@ public sealed class ReportCrossTabTests {
         Assert.Equal(gridTop, grid[0].Rectangle.Top);
         Assert.Equal(26, grid[0].Rectangle.Left);
         Assert.Contains(items, item => item.Value == "Always");
+        Assert.Contains(items, item => item.Value == "Header " + footer);
         Assert.Equal(firstTile, items.Any(item => item.Value == "Primary"));
         Assert.Contains(items, item => item.Value == footer);
     }
@@ -76,15 +77,16 @@ public sealed class ReportCrossTabTests {
         var matrix = new ReportCrossTabItem(new ReportRectangle(0, 10, 80, 26), "Sales",
             new ReportCrossTab("Records", "Region", "Product", "Amount", Floating: false), layout);
         var header = new ReportPositionedBandItem(new ReportRectangle(0, 0, 80, 10), [
-            Text(new ReportRectangle(0, 0, 40, 10), _ => "Primary", repeat: false),
-            Text(new ReportRectangle(40, 0, 40, 10), _ => "Always", repeat: true)
+            Text(new ReportRectangle(0, 0, 24, 10), _ => "Primary", repeat: false),
+            Text(new ReportRectangle(24, 0, 24, 10), _ => "Always", repeat: true),
+            Text(new ReportRectangle(48, 0, 32, 10), scope => "Header " + PageLabel(scope), repeat: true, page: true)
         ]);
         var footer = new ReportPositionedBandItem(new ReportRectangle(0, 0, 80, 10), [
-            Text(new ReportRectangle(0, 0, 80, 10), scope => scope.PageCount is int count
-                ? FormattableString.Invariant($"{scope.PageNumber}.{scope.HorizontalPageNumber}/{count}") : null, repeat: true, page: true)
+            Text(new ReportRectangle(0, 0, 80, 10), PageLabel, repeat: true, page: true)
         ]);
         var section = new ReportSection(92, 90, 6, 5, 6, 5, 36, [matrix],
-            new ReportPageBands([header], [header], [footer], RequiresPageScope: true, FooterRequiresPageCount: true));
+            new ReportPageBands([header], [header], [footer], RequiresPageScope: true, FooterRequiresPageCount: true,
+                FirstPageHeaderRequiresPageCount: true, HeaderRequiresPageCount: true));
         var fields = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["Region"] = "Region", ["Product"] = "Product", ["Amount"] = "Amount", ["Include"] = "Include"
         };
@@ -92,6 +94,9 @@ public sealed class ReportCrossTabTests {
         var dataset = new ReportDataset("Records", fields, Execution: execution);
         return new ReportDefinition(ReportDefinition.CrystalPositionedProfile, [dataset], [section], CultureInfo.InvariantCulture);
     }
+
+    private static string PageLabel(ReportScope scope) => FormattableString.Invariant(
+        $"{scope.PageNumber}.{scope.HorizontalPageNumber}/{scope.PageCount ?? throw new InvalidOperationException("The final page count must be known.")}");
 
     private static ReportTextItem Text(ReportRectangle rectangle, Func<ReportScope, object?> evaluate, bool repeat, bool page = false) =>
         new(rectangle, [new TestExpression(evaluate, page)], 7) { RepeatOnHorizontalPages = repeat };

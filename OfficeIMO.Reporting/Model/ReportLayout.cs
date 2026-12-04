@@ -13,9 +13,11 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
 
 internal sealed record ReportPageBands(IReadOnlyList<ReportItem> FirstPageHeader, IReadOnlyList<ReportItem> Header,
     IReadOnlyList<ReportItem> Footer, bool RequiresPageScope = false, bool RequiresPrintDate = false,
-    bool FooterRequiresPageCount = false);
+    bool FooterRequiresPageCount = false, bool FirstPageHeaderRequiresPageCount = false, bool HeaderRequiresPageCount = false);
 
-internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics);
+internal sealed record ReportPage(double Width, double Height, IReadOnlyList<PlacedReportItem> Items, bool UseStandardFontMetrics) {
+    internal int LeadingAnchoredDrawings { get; init; }
+}
 
 internal enum ReportLineStyle { None, Single, Double }
 

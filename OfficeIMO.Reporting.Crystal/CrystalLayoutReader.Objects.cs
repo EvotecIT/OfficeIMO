@@ -275,6 +275,15 @@ internal sealed partial class CrystalLayoutReader {
                     expression is not CrystalDeclarativeFormula { RequiresDetailRows: false }) {
                     throw Unsupported("Unqualified calculated field or scope.");
                 }
+                if (expression is CrystalDeclarativeFormula { DependsOnPage: true } pageFormula) {
+                    Require(bandType is 0x008d or 0x0091 or 0x0093, "Page formula outside report header or page furniture");
+                    _requiresPageScope = true;
+                    if (pageFormula.RequiresPageCount) {
+                        _reportHeaderRequiresPageCount |= bandType == 0x008d;
+                        _headerRequiresPageCount |= bandType == 0x0091;
+                        _footerRequiresPageCount |= bandType == 0x0093;
+                    }
+                }
                 return (expression, calculation.Type, null);
             case 2:
                 Require(_sums.TryGetValue(field.Index, out var sum) && bandType != 0x0095, "Unresolved summary scope");

@@ -158,6 +158,54 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Declarative formula attributes", error.Message);
     }
 
+    [Fact]
+    public void CrystalPageTextResolvesNativePageCountersAndKeepsTheLocalizedLabel() {
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: PageText()), promptLength: 16);
+        var formula = Assert.IsType<CrystalDeclarativeFormula>(compiled.ComputedFields[7].Expression);
+        var alias = Assert.IsType<CrystalDeclarativeFormula>(compiled.ComputedFields[8].Expression);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000,
+            parameters: new Dictionary<string, object> { ["LanguageCode"] = 11d });
+
+        Assert.True(alias.DependsOnPage);
+        Assert.True(alias.RequiresPageCount);
+        Assert.Equal("2 DK 9", formula.Evaluate(scope.ForPage(2, 9), default));
+        Assert.Equal("3 DK 12", alias.Evaluate(scope.ForPage(3, 12), default));
+        var missingTotal = Assert.Throws<ReportException>(() => formula.Evaluate(scope.ForPage(2), default));
+        Assert.Equal("REPORT_PAGE_TOTAL_MISSING", missingTotal.Code);
+    }
+
+    [Theory]
+    [InlineData(true, 16, "reference pool")]
+    [InlineData(false, 15, "print scope")]
+    public void CrystalPageTextRequiresTheDeclaredSlotsAndPrintPhase(bool usesPrintPhase, int totalSlot, string diagnostic) {
+        var error = Assert.Throws<ReportException>(() => Compile(
+            DeclarativeDefinition(extraFormulas: PageText(usesPrintPhase, totalSlot)), promptLength: 16));
+
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Equal("Page label", error.Location);
+        Assert.Contains(diagnostic, error.Message);
+    }
+
+    [Fact]
+    public void CrystalSpecialPageCountersCannotBindAsOrdinaryBracedFields() {
+        var formula = Calculated("Ambiguous count", "{Total Page Count}", CrystalSavedFieldType.Number, false, true,
+            [Reference("Total Page Count", 3, 15)], printPhase: true);
+        var error = Assert.Throws<ReportException>(() => Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16));
+
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", error.Code);
+        Assert.Equal("Ambiguous count", error.Location);
+        Assert.Contains("page counter reference syntax", error.Message);
+    }
+
+    private static byte[] PageText(bool usesPrintPhase = true, int totalSlot = 15) => [
+        .. Calculated("Page label", "ToText(PageNumber,'#') + ' ' + {@Language} + ' ' + ToText(TotalPageCount,'#')",
+            CrystalSavedFieldType.String, false, true,
+            [Reference("Page Number", 3, 17), Reference("@Language", 1, 1), Reference("Total Page Count", 3, totalSlot)],
+            printPhase: usesPrintPhase),
+        .. Calculated("Page label alias", "{@Page label}", CrystalSavedFieldType.String, false, true,
+            [Reference("@Page label", 1, 7)], printPhase: true)
+    ];
+
     private static byte[] DeclarativeDefinition(bool includeDependencies = true, int languageOrdinal = 1,
         bool cycle = false, string counterName = "Sequence", int aliasDepth = 0, byte[]? additionalParameter = null,
         byte[]? extraFormulas = null, bool memoLabel = false, CrystalSavedFieldType codeType = CrystalSavedFieldType.Int16) {
@@ -196,13 +244,14 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static byte[] Calculated(string name, string expression, CrystalSavedFieldType type, bool hasFormula, bool hasField,
-        byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false) {
+        byte[][] references, bool printCounter = false, bool longText = false, bool fieldEvaluation = false, bool printPhase = false) {
         int width = longText ? 255 : type == CrystalSavedFieldType.String ? 20 : 8;
         int size = longText ? 0x1fffe : type == CrystalSavedFieldType.String ? 2 * width : width;
         var flags = new byte[19];
         if (hasField) flags[2] = 1;
         if (hasFormula) flags[10] = 1;
         if (printCounter) flags[6] = flags[12] = 1;
+        if (printPhase) flags[6] = 1;
         if (fieldEvaluation) flags[16] = 1;
         return Record(0x0077, Record(0x0076,
             Record(0x0071, Name(name), [(byte)type], Word(width), Dword(1), [0], Dword(size)),

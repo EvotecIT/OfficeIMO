@@ -5,15 +5,14 @@ internal sealed class ReportFlowSection {
     private readonly List<ReportBand> _body = new();
 
     internal ReportFlowSection(ReportSection definition, ReportBand header, ReportScope scope, CancellationToken token) {
-        ChargePayload(header, null, scope, token);
-        Header = header;
+        SetHeader(header, scope, token);
         PageSetup = new ReportFlowPageSetup(definition.Width, definition.Height, definition.LeftMargin,
             definition.TopMargin, definition.RightMargin, definition.BottomMargin);
         RepeatsPageBands = definition.PageBands is { } bands && (bands.Header.Count != 0 || bands.Footer.Count != 0);
         HasSpanningDrawings = definition.HasAnchoredDrawings;
     }
 
-    internal ReportBand Header { get; }
+    internal ReportBand Header { get; private set; } = ReportBand.Space(0);
     internal ReportFlowPageSetup PageSetup { get; }
     internal IReadOnlyList<ReportBand> Body => _body;
     internal ReportBand? Footer { get; private set; }
@@ -30,6 +29,11 @@ internal sealed class ReportFlowSection {
     internal void SetFooter(ReportBand band, ReportScope scope, CancellationToken token) {
         ChargePayload(band, null, scope, token);
         Footer = band;
+    }
+
+    internal void SetHeader(ReportBand band, ReportScope scope, CancellationToken token) {
+        ChargePayload(band, null, scope, token);
+        Header = band;
     }
 
     private static void ChargePayload(ReportBand band, string? precedingTable, ReportScope scope, CancellationToken token) {

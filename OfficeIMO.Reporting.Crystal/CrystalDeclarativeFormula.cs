@@ -6,18 +6,24 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Evaluates bound scalar Crystal formulas with no shared or print-time state.</summary>
+/// <summary>Evaluates bound scalar Crystal formulas without mutable report state.</summary>
 internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativeFormula.Operand result) : ReportExpression(source) {
     internal const int MaximumEvaluationDepth = 64;
 
+    [Flags]
+    internal enum PageFields { None = 0, Number = 1, Total = 2 }
+
     internal sealed record Operand(CrystalSavedFieldType Type, bool RequiresDetailRows,
-        Func<ReportScope, CancellationToken, object?> Value, int Depth = 1);
+        Func<ReportScope, CancellationToken, object?> Value, int Depth = 1, PageFields PageUsage = PageFields.None);
 
     internal bool RequiresDetailRows => result.RequiresDetailRows;
     internal int Depth => result.Depth;
+    internal PageFields PageUsage => result.PageUsage;
+    internal override bool DependsOnPage => PageUsage != PageFields.None;
+    internal bool RequiresPageCount => (PageUsage & PageFields.Total) != 0;
 
     internal static CrystalDeclarativeFormula Compile(string name, string source, CrystalSavedFieldType type,
-        Func<string, Operand> resolve) => new(source, new Parser(name, source, resolve).Compile(type));
+        Func<string, bool, Operand> resolve) => new(source, new Parser(name, source, resolve).Compile(type));
 
     internal override object? Evaluate(ReportScope scope, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -28,10 +34,10 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
     private sealed class Parser {
         private readonly string _name;
         private readonly CrystalFormulaTokens _tokens;
-        private readonly Func<string, Operand> _resolve;
+        private readonly Func<string, bool, Operand> _resolve;
         private Token _current;
 
-        internal Parser(string name, string source, Func<string, Operand> resolve) {
+        internal Parser(string name, string source, Func<string, bool, Operand> resolve) {
             _name = name;
             _tokens = new CrystalFormulaTokens(source, name);
             _resolve = resolve;
@@ -56,7 +62,7 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
             Require(terms.All(term => term.Type == CrystalSavedFieldType.String), "Concatenation requires text operands.");
             string name = _name;
             return new Operand(CrystalSavedFieldType.String, terms.Any(term => term.RequiresDetailRows), Concatenate,
-                1 + terms.Max(term => term.Depth));
+                1 + terms.Max(term => term.Depth), terms.Aggregate(PageFields.None, (usage, term) => usage | term.PageUsage));
 
             string? Concatenate(ReportScope scope, CancellationToken token) {
                 var result = new StringBuilder();
@@ -87,7 +93,8 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
                         true => positive.Value(scope, token),
                         false => negative.Value(scope, token),
                         null => null
-                    }, 1 + Math.Max(test.Depth, Math.Max(positive.Depth, negative.Depth)));
+                    }, 1 + Math.Max(test.Depth, Math.Max(positive.Depth, negative.Depth)),
+                    test.PageUsage | positive.PageUsage | negative.PageUsage);
             }
             if (_current.Kind == TokenKind.Field) return ReadReference();
             if (Take(TokenKind.Symbol, "(")) {
@@ -102,7 +109,25 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
                 Expect(TokenKind.Symbol, ")");
                 return Constant(CrystalSavedFieldType.String, ((char)code).ToString());
             }
+            if (Take(TokenKind.Word, "ToText")) return ReadPageNumberText();
             return Constant(CrystalSavedFieldType.String, Read(TokenKind.String));
+        }
+
+        private Operand ReadPageNumberText() {
+            Expect(TokenKind.Symbol, "(");
+            Require(_current.Kind == TokenKind.Word, "Only Crystal page counters have a qualified ToText binding.");
+            string function = Read(TokenKind.Word);
+            bool usesTotal = function.Equals("TotalPageCount", StringComparison.OrdinalIgnoreCase);
+            Require(usesTotal || function.Equals("PageNumber", StringComparison.OrdinalIgnoreCase),
+                "Only Crystal page counters have a qualified ToText binding.");
+            var input = _resolve(usesTotal ? "Total Page Count" : "Page Number", true);
+            Require(input.PageUsage == (usesTotal ? PageFields.Total : PageFields.Number) && input.Type == CrystalSavedFieldType.Number,
+                "ToText requires the declared Crystal page counter.");
+            Expect(TokenKind.Symbol, ",");
+            Expect(TokenKind.String, "#");
+            Expect(TokenKind.Symbol, ")");
+            return new Operand(CrystalSavedFieldType.String, false,
+                (scope, token) => ((double)input.Value(scope, token)!).ToString("0", scope.Culture), 1 + input.Depth, input.PageUsage);
         }
 
         private Operand ReadSwitch(int depth) {
@@ -119,7 +144,8 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
             Expect(TokenKind.Symbol, ")");
             Require(cases.All(item => item.Value.Type == fallback.Type), "Switch results have different types.");
             return new Operand(fallback.Type, fallback.RequiresDetailRows || cases.Any(item => item.Test.RequiresDetailRows || item.Value.RequiresDetailRows),
-                Evaluate, 1 + cases.Aggregate(fallback.Depth, (current, item) => Math.Max(current, Math.Max(item.Test.Depth, item.Value.Depth))));
+                Evaluate, 1 + cases.Aggregate(fallback.Depth, (current, item) => Math.Max(current, Math.Max(item.Test.Depth, item.Value.Depth))),
+                cases.Aggregate(fallback.PageUsage, (usage, item) => usage | item.Test.PageUsage | item.Value.PageUsage));
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
                 object? selected = null;
@@ -165,7 +191,7 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
         private static Operand Constant(CrystalSavedFieldType type, object value) => new(type, false, (_, _) => value);
 
         private Operand ReadReference() {
-            var reference = _resolve(Read(TokenKind.Field));
+            var reference = _resolve(Read(TokenKind.Field), false);
             if (reference.Type is not (CrystalSavedFieldType.String or CrystalSavedFieldType.Number)) return reference;
             string name = _name;
             return reference with { Value = ReadCheckedValue };
@@ -207,6 +233,7 @@ internal sealed class CrystalDeclarativeFormula(string source, CrystalDeclarativ
     private sealed record Comparison(Operand Left, Operand Right, bool NotEqual) {
         internal bool RequiresDetailRows => Left.RequiresDetailRows || Right.RequiresDetailRows;
         internal int Depth => Math.Max(Left.Depth, Right.Depth);
+        internal PageFields PageUsage => Left.PageUsage | Right.PageUsage;
 
         internal bool? Evaluate(ReportScope scope, CancellationToken token) {
             token.ThrowIfCancellationRequested();

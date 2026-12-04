@@ -26,6 +26,8 @@ internal sealed partial class CrystalLayoutReader {
     private bool _requiresPageScope;
     private bool _requiresPrintDate;
     private bool _footerRequiresPageCount;
+    private bool _reportHeaderRequiresPageCount;
+    private bool _headerRequiresPageCount;
     private bool _hasGroupBands;
     private ReportPageBreak _betweenGroups;
 
@@ -135,8 +137,11 @@ internal sealed partial class CrystalLayoutReader {
                 line.EndOffset <= Bands(0x0095)[0].Rectangle.Height), "Vertical line anchored band bounds");
         }
         var pageBands = new ReportPageBands(Bands(0x008d).Concat(pageHeader).ToArray(), pageHeader, Bands(0x0093),
-            _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount);
-        Require(!_footerRequiresPageCount || _betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering,
+            _requiresPageScope, _requiresPrintDate, _footerRequiresPageCount,
+            FirstPageHeaderRequiresPageCount: _reportHeaderRequiresPageCount || _headerRequiresPageCount,
+            HeaderRequiresPageCount: _headerRequiresPageCount);
+        Require(!(_footerRequiresPageCount || _reportHeaderRequiresPageCount || _headerRequiresPageCount)
+            || _betweenGroups != ReportPageBreak.BeforeBandAndRestartNumbering,
             "Page totals with group numbering resets");
         var detail = Bands(0x0095)[0];
         Require(_hasGroupBands == (_dataset.Execution?.HasGroups == true), "Unmatched group areas");
