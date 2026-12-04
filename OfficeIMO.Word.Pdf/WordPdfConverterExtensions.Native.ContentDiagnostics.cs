@@ -47,21 +47,21 @@ namespace OfficeIMO.Word.Pdf {
             foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
                 foreach (OfficeXmlNode element in EnumerateNativeSelectedElements(root)) {
                     if (element.IsW("sym")) {
-                        if (!TryMapNativeSymbol(element, out _) && IsNativeContentVisibleInView(element)) symbols++;
+                        if (!TryMapNativeSymbol(element, out _) && IsNativeContentVisibleInView(document, element)) symbols++;
                     } else if (element.LocalName == "contentPart" && element.NamespaceUri is WordInkNamespaceUri or Word2010NamespaceUri) {
-                        if (IsNativeContentVisibleInView(element)) ink++;
+                        if (IsNativeContentVisibleInView(document, element)) ink++;
                     } else if (element.Is(WordXml.A, "graphicData")) {
                         string uri = element.Attr("uri") ?? string.Empty;
-                        if (IsNativeRenderedGraphicData(uri) || !IsNativeContentVisibleInView(element)) continue;
+                        if (IsNativeRenderedGraphicData(uri) || !IsNativeContentVisibleInView(document, element)) continue;
                         if (uri.IndexOf("/chartex", StringComparison.Ordinal) >= 0) extendedCharts++;
                         else unknownGraphics++;
                     } else if (element.IsW("ruby")) {
-                        if (IsNativeContentVisibleInView(element)) ruby++;
+                        if (IsNativeContentVisibleInView(document, element)) ruby++;
                     } else if (element.IsW("eastAsianLayout")) {
                         if ((WordXml.ParseBoolean(element.WAttr("vert")) == true || WordXml.ParseBoolean(element.WAttr("combine")) == true) &&
-                            IsNativeContentVisibleInView(element)) eastAsianLayout++;
+                            IsNativeContentVisibleInView(document, element)) eastAsianLayout++;
                     } else if (element.IsW("fitText")) {
-                        if (WordXml.ParseInt32(element.WAttr("val")) is > 0 && IsNativeContentVisibleInView(element)) fittedText++;
+                        if (WordXml.ParseInt32(element.WAttr("val")) is > 0 && IsNativeContentVisibleInView(document, element)) fittedText++;
                     }
                 }
             }
@@ -148,9 +148,10 @@ namespace OfficeIMO.Word.Pdf {
         private static void ReportNativeLinearEquations(WordDocument document, WordPdfExportOptions options) {
             int count = 0;
             foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {
-                foreach (OfficeXmlNode element in root.DescendantElements()) {
+                // Only the compatibility branch the renderer selects; an equation in an unused Choice is not written.
+                foreach (OfficeXmlNode element in EnumerateNativeSelectedElements(root)) {
                     if (!element.Is(WordXml.M, "oMath") || IsNestedNativeEquation(element)) continue;
-                    if (!IsNativeContentVisibleInView(element)) continue;
+                    if (!IsNativeContentVisibleInView(document, element)) continue;
                     // An equation without linear text is reported by the unsupported-equation diagnostics.
                     if (string.IsNullOrWhiteSpace(WordConverterNodes.MathText(element))) continue;
                     count++;
@@ -170,7 +171,9 @@ namespace OfficeIMO.Word.Pdf {
             return false;
         }
 
-        private static bool IsNativeContentVisibleInView(OfficeXmlNode element) {
+        private static bool IsNativeContentVisibleInView(WordDocument document, OfficeXmlNode element) {
+            // Hidden text is not drawn in either view.
+            if (IsNativeHiddenRunContent(document, element)) return false;
             if (CurrentNativeTrackedChangeView == WordPdfTrackedChangeView.Markup) return true;
             for (OfficeXmlNode ancestor = element.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                 if (ancestor.IsTrackedChangeContainer() && ancestor.LocalName is "del" or "moveFrom") return false;

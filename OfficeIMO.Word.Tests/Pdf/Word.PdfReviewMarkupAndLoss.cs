@@ -167,6 +167,19 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_DoesNotCountEquationsInAnUnselectedCompatibilityChoice() {
+        // The renderer selects the fallback, so the equation in the unsupported Choice is never written.
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:p><w:r><w:t xml:space=\"preserve\">Before </w:t></w:r>" +
+            "<mc:AlternateContent xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" xmlns:zz=\"urn:officeimo:unsupported\">" +
+            "<mc:Choice Requires=\"zz\"><m:oMath><m:r><m:t>x=y</m:t></m:r></m:oMath></mc:Choice>" +
+            "<mc:Fallback><w:r><w:t>FallbackText</w:t></w:r></mc:Fallback></mc:AlternateContent></w:p>");
+
+        using (document.ToPdf(null, out OfficeConversionReport report))
+            Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "native-equation-linear-text");
+    }
+
+    [Fact]
     public void SaveAsPdf_FinalViewDoesNotCountEquationsInNotesReferencedOnlyFromDeletedText() {
         string footnotes =
             "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>" +

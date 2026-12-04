@@ -93,6 +93,16 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_DoesNotReportSymbolsInHiddenText() {
+        string body = "<w:p><w:r><w:t xml:space=\"preserve\">Tick </w:t></w:r>" +
+            "<w:r><w:rPr><w:vanish/></w:rPr><w:sym w:font=\"Wingdings\" w:char=\"F0FC\"/></w:r></w:p>";
+
+        ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
+
+        Assert.DoesNotContain(report.Diagnostics, item => item.Code == "content-omitted");
+    }
+
+    [Fact]
     public void SaveAsPdf_ReportsInkWhoseFallbackIsNotDrawn() {
         string body = "<w:p><w:r><mc:AlternateContent><mc:Choice Requires=\"w14\">" +
             "<w14:contentPart r:id=\"rIdInk\"><w14:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"900000\" cy=\"300000\"/></w14:xfrm></w14:contentPart>" +
