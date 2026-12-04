@@ -57,12 +57,7 @@ internal sealed class CrystalSavedIndexCatalog {
 
     private static Field ReadField(CrystalRecordReader record, IReadOnlyList<CrystalDatabaseField> definitions,
         int characterLimit, ref int remainingCharacters) {
-        var header = record.ReadRecord(0x0041, CatalogSchema);
-        var reference = header.ReadRecord(0x0040, CatalogSchema);
-        string name = reference.ReadName(characterLimit, ref remainingCharacters);
-        int pool = reference.ReadNarrow();
-        int index = reference.ReadUInt16();
-        int inlineOrdinal = reference.ReadUInt16();
+        var (name, pool, index, inlineOrdinal, offset) = ReadFieldHeader(record, characterLimit, ref remainingCharacters);
         if (pool != 0 || inlineOrdinal != index || index >= definitions.Count) {
             throw new NotSupportedException("The Crystal saved-data catalog contains a non-inline database field.");
         }
@@ -70,8 +65,90 @@ internal sealed class CrystalSavedIndexCatalog {
         if (definition.Name.Length == 0 || !name.EndsWith("." + definition.Name, StringComparison.Ordinal)) {
             throw new InvalidDataException("A Crystal saved field does not match its declared database field.");
         }
+        return new Field(name, offset, definition.Type, definition.FixedStringWidth);
+    }
+
+    private static (string Name, int Pool, int Index, int InlineOrdinal, int Offset) ReadFieldHeader(CrystalRecordReader record,
+        int characterLimit, ref int remainingCharacters) {
+        var header = record.ReadRecord(0x0041, CatalogSchema);
+        var reference = header.ReadRecord(0x0040, CatalogSchema);
+        string name = reference.ReadName(characterLimit, ref remainingCharacters);
+        int pool = reference.ReadNarrow();
+        int index = reference.ReadUInt16();
+        int inlineOrdinal = reference.ReadUInt16();
         header.Skip(2);
-        return new Field(name, header.ReadUInt16(), definition.Type, definition.FixedStringWidth);
+        return (name, pool, index, inlineOrdinal, header.ReadUInt16());
+    }
+
+    internal static void ValidateUnsupportedLayout(byte[] catalog, OfficeLegacyImportLimits limits, CancellationToken token) {
+        // Check the common framing before a pushed load sets the cached layout aside.
+        // Unsupported directories can group main and supplemental entries differently.
+        var reader = new CrystalRecordReader(catalog);
+        CrystalRecordReader? directory = null;
+        int fieldCount = 0;
+        int remainingCharacters = limits.MaxTextCharacters;
+        while (reader.Remaining != 0) {
+            token.ThrowIfCancellationRequested();
+            var record = reader.ReadRecord(out ushort tag, out ushort? schema);
+            if (tag is not (0x0007 or 0x002d)) continue;
+            if (schema != CatalogSchema) throw new NotSupportedException("The Crystal saved-data catalog schema is unsupported.");
+            if (tag == 0x002d) {
+                if (directory is not null) throw new InvalidDataException("The Crystal saved-data index has multiple directories.");
+                directory = record;
+                continue;
+            }
+            if (fieldCount == limits.MaxItems) {
+                throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+            }
+            ReadFieldHeader(record, limits.MaxTextCharacters, ref remainingCharacters);
+            fieldCount++;
+        }
+        if (directory is null || fieldCount == 0) {
+            throw new InvalidDataException("The Crystal saved-data index has no directory or inline fields.");
+        }
+        int width = directory.ReadUInt16();
+        if (width == 0) throw new InvalidDataException("The Crystal saved-data index has no record width.");
+        directory.Skip(4);
+        int count = directory.ReadInt32();
+        if ((long)count * fieldCount > limits.MaxItems) {
+            throw new OfficeInspectionResourceLimitException("crystal-saved-data", nameof(limits.MaxItems), limits.MaxItems);
+        }
+        // Options, four stream references and a reserved word precede the stream spans.
+        directory.Skip(12 + 4 * 6 + 2);
+        var spans = new int[4];
+        for (int stream = 0; stream < spans.Length; stream++) {
+            directory.Skip(sizeof(int));
+            spans[stream] = directory.ReadInt32();
+        }
+        directory.Skip(2 * sizeof(int));
+        int[] batchCounts = [directory.ReadUInt16(), directory.ReadUInt16(), directory.ReadUInt16(), directory.ReadUInt16()];
+        long rowBatchCount = (count + 999L) / 1000;
+        if (batchCounts[0] < rowBatchCount) {
+            throw new InvalidDataException("The Crystal saved-data index has too few row batches for the declared row count.");
+        }
+        for (int stream = 0; stream < spans.Length; stream++) {
+            int position = 0;
+            for (int index = 0; index < batchCounts[stream]; index++) {
+                token.ThrowIfCancellationRequested();
+                var batch = directory.ReadRecord(0x006d, 0x0800);
+                int rows = batch.ReadInt32();
+                int packedWidth = batch.ReadInt32();
+                int offset = batch.ReadInt32();
+                int length = batch.ReadInt32();
+                if (offset != position || length < 1 || length > spans[stream] - position) {
+                    throw new InvalidDataException("The Crystal saved index has invalid batch bounds.");
+                }
+                if (stream == 0 && index < rowBatchCount &&
+                    (rows != Math.Min(1000, count - index * 1000) || packedWidth < 1 || packedWidth > width)) {
+                    throw new InvalidDataException("The Crystal saved index has invalid row batch metadata.");
+                }
+                batch.Skip(batch.ReadUInt16() * sizeof(int));
+                position += length;
+            }
+            if (batchCounts[stream] > 0 && position != spans[stream]) {
+                throw new InvalidDataException("The Crystal saved index batches do not cover the declared stream span.");
+            }
+        }
     }
 
     private static CrystalSavedIndexCatalog ReadBatches(CrystalRecordReader structure, List<Field> fields,

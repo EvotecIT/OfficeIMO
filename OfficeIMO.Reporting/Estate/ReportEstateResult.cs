@@ -10,6 +10,7 @@ public sealed partial class ReportEstateResult {
             .GroupBy(item => item.Key, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Sum(item => (long)item.Value), StringComparer.Ordinal));
         BlockerTotals = new ReadOnlyDictionary<string, int>(entries.SelectMany(entry => entry.Readiness.Values
+                .Concat(entry.SavedDataFinding is { } savedProblem ? new[] { savedProblem } : Array.Empty<ReportEstateFinding>())
                 .Where(finding => finding.Status == ReportEstateStatus.Blocked).Select(finding => finding.Code).Distinct(StringComparer.Ordinal))
             .GroupBy(code => code, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal));
         ExternalDataBindingCount = entries.Count(entry => entry.HasExternalDataBinding == true);

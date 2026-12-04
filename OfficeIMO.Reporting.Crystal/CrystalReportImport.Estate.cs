@@ -31,7 +31,9 @@ public static partial class CrystalReportImport {
                 // Root Contents alone does not identify prompts, saved data descriptors or separate print resources.
                 return new ReportEstateInspection(profile, Definition: inspected.Definition, Features: features,
                     DeclaredSavedRows: inspected.DeclaredSavedRows, Finding: inspected.DataDiagnostic is { } problem
-                        ? new ReportEstateFinding(problem.Code, ReportEstateStatus.Blocked) : null);
+                        ? new ReportEstateFinding(problem.Code, ReportEstateStatus.Blocked) : null,
+                    SavedDataFinding: inspected.SavedDataDiagnostic is { } savedProblem
+                        ? new ReportEstateFinding(savedProblem.Code, ReportEstateStatus.Blocked) : null);
             } catch (NotSupportedException) {
                 return new ReportEstateInspection(profile,
                     Finding: new ReportEstateFinding("CRYSTAL_ESTATE_UNKNOWN_DEFINITION", ReportEstateStatus.Unknown));

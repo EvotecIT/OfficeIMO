@@ -101,21 +101,29 @@ public static partial class CrystalReportImport {
             int inspectedRecords = 0;
             using Stream contents = OpenRootStream(compound, "Contents");
             byte[] data = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-            var (catalog, decodedBytes) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken);
+            var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken,
+                allowUnsupportedLayout: !useSavedData);
             var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData,
                 defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts);
             return (report.Definition, report.SavedData);
         });
 
-    private static (CrystalSavedIndexCatalog? Catalog, int DecodedBytes) ReadSavedCatalog(
+    private static (CrystalSavedIndexCatalog? Catalog, int DecodedBytes, ReportException? Diagnostic) ReadSavedCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] data, ref int inspectedRecords, byte[]? formatKey,
-        OfficeLegacyImportLimits settings, CancellationToken cancellationToken) {
+        OfficeLegacyImportLimits settings, CancellationToken cancellationToken, bool allowUnsupportedLayout = false) {
         using Stream? manager = TryOpenRootStream(compound, "DataSourceManager", indexed: true);
-        if (manager is null) return (null, data.Length);
+        if (manager is null) return (null, data.Length, null);
 
         byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
             schema: 0x0701, remainingBytes: settings.MaxResourceBytes - data.Length);
-        return (CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken), data.Length + metadata.Length);
+        int decodedBytes = data.Length + metadata.Length;
+        try {
+            return (CrystalSavedIndexCatalog.Read(data, metadata, settings, cancellationToken), decodedBytes, null);
+        } catch (NotSupportedException exception) when (allowUnsupportedLayout) {
+            // Explicit application rows can be bound from Contents when only the saved layout is outside the profile.
+            CrystalSavedIndexCatalog.ValidateUnsupportedLayout(metadata, settings, cancellationToken);
+            return (null, decodedBytes, new ReportException("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", "DataSourceManager", exception.Message, exception));
+        }
     }
 
     private static CrystalReportCompilation CompileReport(OfficeCompoundFileReader.ReadSession compound, byte[] data,
@@ -192,7 +200,7 @@ public static partial class CrystalReportImport {
         using Stream contents = OpenRootStream(compound, "Contents");
         int inspectedRecords = 0;
         byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-        var (catalog, decodedBytes) = ReadSavedCatalog(compound, definition, ref inspectedRecords, formatKey, settings, cancellationToken);
+        var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, definition, ref inspectedRecords, formatKey, settings, cancellationToken);
         return (definition, catalog ?? throw new InvalidDataException("The Crystal report must have one root DataSourceManager stream."),
             decodedBytes);
     }

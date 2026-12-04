@@ -1,5 +1,6 @@
 using System.Data;
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Json;
 using OfficeIMO.Reporting.Crystal;
 using OfficeIMO.Reporting.Model;
 
@@ -71,6 +72,85 @@ public sealed partial class CrystalReportProgramTests {
         var options = new ReportRunOptions { Data = { ["Records"] = rows } };
         var output = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
         Assert.Equal("First row", Assert.Single(Assert.Single(output.Tables).Rows.Cast<DataRow>())["Items.Label"]);
+    }
+
+    [Fact]
+    public void CrystalReportWithAnUnsupportedSavedCatalogCanRunWithApplicationRows() {
+        byte[] source = PrinterPageDefinition(1, 9, "", 11904, 16836, 100, 2, [], 2);
+        byte[] descriptor = SavedRecord(0x0040, 0x0701, Reference("Items.Label", 0, 0), Word(0xffff));
+        byte[] field = SavedRecord(0x0007, 0x0701, SavedRecord(0x0041, 0x0701, descriptor, Word(0), Word(1)));
+        using var file = new MemoryStream(Container([.. field, .. DirectoryRecord(24)]));
+        var (definition, saved) = CrystalReportImport.LoadReport(file, [], false, 240);
+        Assert.Null(saved);
+        using var rows = PrinterRows();
+        rows.Rows.Add("Second row");
+        var options = new ReportRunOptions { Data = { ["Records"] = rows } };
+        var result = definition.Compile(ReportOutputs.TabularXlsx).Prepare(options).Run();
+        var table = Assert.Single(result.Tables);
+        Assert.Equal(typeof(string), table.Columns["Items.Label"]!.DataType);
+        Assert.Equal(new[] { "First row", "Second row" }, table.Rows.Cast<DataRow>().Select(row => row["Items.Label"]));
+
+        file.Position = 0;
+        var unsupported = Assert.Throws<NotSupportedException>(() => CrystalReportImport.LoadReport(file, [], true, 240));
+        Assert.Contains("non-inline database field", unsupported.Message);
+
+        file.Position = 0;
+        var inspection = CrystalReportImport.EstateFormat.Inspect(file, default);
+        var entry = new ReportEstateEntry("portrait.rpt", "Crystal Reports", null, inspection);
+        Assert.Null(entry.Finding);
+        Assert.Null(entry.DeclaredSavedRows);
+        Assert.Equal(ReportEstateStatus.DefinitionCompiled, entry.Readiness[ReportOutputs.TabularXlsx].Status);
+        Assert.Equal(ReportEstateStatus.Blocked, entry.SavedDataFinding?.Status);
+        Assert.Equal("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", entry.SavedDataFinding?.Code);
+        var estate = new ReportEstateResult([entry]);
+        Assert.Equal(1, estate.BlockerTotals["CRYSTAL_SAVED_CATALOG_UNSUPPORTED"]);
+        string inventoryPath = Path.GetTempFileName();
+        try {
+            estate.SaveAsJson(inventoryPath);
+            var json = JsonData.Parse(File.ReadAllText(inventoryPath));
+            Assert.True(json.TryGetProperty("reports", out var reports));
+            Assert.True(Assert.Single(reports.Items).TryGetProperty("savedDataFinding", out var savedFinding));
+            Assert.True(savedFinding.TryGetProperty("code", out var code));
+            Assert.Equal("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", code.GetString());
+            estate.SaveAsHtml(inventoryPath);
+            Assert.Contains("Saved data Blocked (CRYSTAL_SAVED_CATALOG_UNSUPPORTED)", File.ReadAllText(inventoryPath));
+        } finally {
+            File.Delete(inventoryPath);
+        }
+
+        RejectMalformedCatalog(field, "no directory");
+        RejectMalformedCatalog([.. field, .. DirectoryRecord(0)], "invalid batch bounds");
+
+        void RejectMalformedCatalog(byte[] catalog, string reason) {
+            using var invalid = new MemoryStream(Container(catalog));
+            var malformed = Assert.Throws<InvalidDataException>(() => CrystalReportImport.LoadReport(invalid, [], false, 240));
+            Assert.Contains(reason, malformed.Message);
+            invalid.Position = 0;
+            Assert.Throws<InvalidDataException>(() => CrystalReportImport.EstateFormat.Inspect(invalid, default));
+        }
+
+        static byte[] DirectoryRecord(int length) {
+            byte[] batch = SavedRecord(0x006d, 0x0800, Dword(1), Dword(9), Dword(0), Dword(length), Word(3),
+                Dword(9), Dword(0), Dword(9));
+            return SavedRecord(0x002d, 0x0701, Word(9), new byte[4], Dword(1), new byte[12], Dword(3),
+                new byte[26], Dword(24), new byte[32], Word(1), new byte[6], batch);
+        }
+
+        byte[] Container(byte[] catalog) => OfficeCompoundFileWriter.Write([
+            new OfficeCompoundStream("Contents", DefinitionStream(0, source)),
+            new OfficeCompoundStream("DataSourceManager 0l", DefinitionStream(1, catalog)),
+            new OfficeCompoundStream("ReportInfo", [0])
+        ]);
+
+        static byte[] DefinitionStream(byte minorSchema, byte[] payload) =>
+            [0xa4, 0, 0xff, 0xff, 7, minorSchema, 0, 6, 0, 0, 1, 0, 0, 0, .. OfficeZlibCodec.Compress(payload)];
+
+        static byte[] SavedRecord(ushort tag, ushort schema, params byte[][] payload) {
+            byte[] record = Record(tag, payload);
+            record[2] = (byte)(schema >> 8);
+            record[3] = (byte)schema;
+            return record;
+        }
     }
 
     private static DataTable PrinterRows() {

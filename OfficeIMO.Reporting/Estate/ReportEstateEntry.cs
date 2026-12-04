@@ -66,6 +66,7 @@ public sealed class ReportEstateEntry {
         DeclaredSavedRows = inspection.DeclaredSavedRows;
         HasExternalDataBinding = inspection.HasExternalDataBinding ?? inspection.Definition?.SourceMetadata?.HasExternalDataBinding;
         Finding = inspection.Finding;
+        SavedDataFinding = inspection.SavedDataFinding;
         Readiness = new ReadOnlyDictionary<ReportOutputs, ReportEstateFinding>(
             Outputs.ToDictionary(output => output, output => InspectOutput(inspection, output)));
     }
@@ -105,6 +106,9 @@ public sealed class ReportEstateEntry {
 
     /// <summary>Gets the diagnostic for a failure or unknown definition profile, if any.</summary>
     public ReportEstateFinding? Finding { get; }
+
+    /// <summary>Gets the diagnostic for a known saved data blocker, if any.</summary>
+    public ReportEstateFinding? SavedDataFinding { get; }
 
     /// <summary>Gets the inert definition readiness for each output.</summary>
     public IReadOnlyDictionary<ReportOutputs, ReportEstateFinding> Readiness { get; }

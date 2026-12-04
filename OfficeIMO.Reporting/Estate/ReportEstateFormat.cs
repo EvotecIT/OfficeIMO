@@ -29,4 +29,5 @@ internal sealed record ReportEstateInspection(
     bool? HasExternalDataBinding = null,
     ReportEstateFinding? Finding = null,
     IReadOnlyList<string>? DeclaredDatasets = null,
-    IReadOnlyList<ReportEstateParameter>? DeclaredParameters = null);
+    IReadOnlyList<ReportEstateParameter>? DeclaredParameters = null,
+    ReportEstateFinding? SavedDataFinding = null);

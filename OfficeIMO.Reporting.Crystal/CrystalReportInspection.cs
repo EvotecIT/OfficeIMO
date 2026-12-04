@@ -29,6 +29,7 @@ internal sealed record CrystalReportInspection(string SourceSha256, string Defin
     internal bool? RecordSelectionUsesParameters { get; init; }
     internal bool? CommandUsesParameters { get; init; }
     internal ReportException? DataDiagnostic { get; init; }
+    internal ReportException? SavedDataDiagnostic { get; init; }
     internal ReportException? PrintDiagnostic => Definition?.PrintDiagnostic;
 
     internal static IReadOnlyDictionary<CrystalReportFeature, int> ReadFeatures(byte[] data, CancellationToken cancellationToken) {

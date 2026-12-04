@@ -50,6 +50,7 @@ public sealed partial class ReportEstateResult {
         ("parameters", JsonData.CreateArray(entry.Parameters.Select(parameter =>
             Object(("name", Text(parameter.Name)), ("type", Text(parameter.ValueType?.FullName)))))),
         ("declaredSavedRows", entry.DeclaredSavedRows is int rows ? JsonData.CreateNumber(rows) : JsonData.CreateNull()),
+        ("savedDataFinding", entry.SavedDataFinding is { } savedData ? Describe(savedData) : JsonData.CreateNull()),
         ("externalDataBinding", entry.HasExternalDataBinding is bool connected ? JsonData.CreateBoolean(connected) : JsonData.CreateNull()),
         ("finding", entry.Finding is { } finding ? Describe(finding) : JsonData.CreateNull()),
         ("readiness", JsonData.CreateObject(entry.Readiness.Select(item => Pair(item.Key.ToString(), Describe(item.Value))))));
@@ -98,6 +99,7 @@ public sealed partial class ReportEstateResult {
             var data = entry.DatasetNames.Select(name => "Dataset " + name).Concat(entry.Parameters.Select(parameter =>
                 parameter.ValueType is { } type ? $"Parameter {parameter.Name} ({type.Name})" : $"Parameter {parameter.Name}"));
             if (entry.DeclaredSavedRows is int rows) data = data.Append(FormattableString.Invariant($"{rows} declared saved records"));
+            if (entry.SavedDataFinding is { } savedData) data = data.Append($"Saved data {savedData.Status} ({savedData.Code})");
             if (entry.HasExternalDataBinding is bool external) data = data.Append(external ? "External data binding" : "No external data binding identified");
             List(data);
             output.Write("</td><td>");
