@@ -205,7 +205,7 @@ using var doc = MarkdownDocument.Parse("# Report\n\nBody").ToWord(options);
 
 ## Targets and license
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0`.
+- Targets: `netstandard2.0`, `net10.0`.
 - License: MIT.
 - Repository: [EvotecIT/OfficeIMO](https://github.com/EvotecIT/OfficeIMO)
 

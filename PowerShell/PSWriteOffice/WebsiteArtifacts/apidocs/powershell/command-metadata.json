@@ -2556,7 +2556,7 @@
     {
       "name": "Get-OfficePrinter",
       "kind": "Cmdlet",
-      "synopsis": "Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.4 or newer.",
+      "synopsis": "Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCommand.cs",
       "sourceLine": 17,
@@ -2565,7 +2565,7 @@
     {
       "name": "Get-OfficePrinterCapability",
       "kind": "Cmdlet",
-      "synopsis": "Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.4 or newer.",
+      "synopsis": "Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrinterCapabilityCommand.cs",
       "sourceLine": 17,
@@ -2574,7 +2574,7 @@
     {
       "name": "Get-OfficePrintJob",
       "kind": "Cmdlet",
-      "synopsis": "Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.4 or newer.",
+      "synopsis": "Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/GetOfficePrintJobCommand.cs",
       "sourceLine": 19,
@@ -4393,7 +4393,7 @@
     {
       "name": "Send-OfficePrinter",
       "kind": "Cmdlet",
-      "synopsis": "Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.4 or newer.",
+      "synopsis": "Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.",
       "aliases": [
         "Send-OfficePdfPrinter"
       ],
@@ -5030,7 +5030,7 @@
     {
       "name": "Stop-OfficePrintJob",
       "kind": "Cmdlet",
-      "synopsis": "Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.4 or newer.",
+      "synopsis": "Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.",
       "aliases": [],
       "sourcePath": "Sources/PSWriteOffice/Cmdlets/Pdf/StopOfficePrintJobCommand.cs",
       "sourceLine": 16,

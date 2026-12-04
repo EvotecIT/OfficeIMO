@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
@@ -15,8 +15,8 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup Condition=" '$(TargetFramework)' != 'net472' ">
-    <!-- Hosts PowerShell in the test process for runspace notebook sessions. PowerShell 7.6 ships only net10 assets. -->
-    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.4.22" PrivateAssets="all" />
+    <!-- Hosts PowerShell in the test process for runspace notebook sessions. -->
+    <PackageReference Include="Microsoft.PowerShell.SDK" Version="7.6.10" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\OfficeIMO.Notebook\OfficeIMO.Notebook.csproj" />

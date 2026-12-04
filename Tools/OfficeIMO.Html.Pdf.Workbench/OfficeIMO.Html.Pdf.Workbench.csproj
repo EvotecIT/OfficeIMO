@@ -3,7 +3,7 @@
   <PropertyGroup>
     <Description>Local browser workbench for inspecting managed and Chromium HTML-to-PDF output and conversion evidence.</Description>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
 
     <LangVersion>Latest</LangVersion>
     <IsPublishable>false</IsPublishable>

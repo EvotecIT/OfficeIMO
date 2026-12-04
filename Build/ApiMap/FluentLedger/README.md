@@ -20,7 +20,7 @@ dotnet run --project Build/ApiMap/FluentLedger -c Release -- .
 
 `--framework <tfm>` (repeatable) overrides the configured frameworks, `--config` and `--output` override the paths.
 The configured set is `net10.0` and `netstandard2.0`; a row present in only some of them lists them in
-`frameworks`. Add `net8.0`, or `net472` on Windows, to cover those builds as well.
+`frameworks`. Add `net472` on Windows to cover that build as well.
 
 The tool reuses the surface inventory's metadata loader and source matcher (`../SurfaceAnalysis`). Source is read
 only to find each member's file and line and what its body returns.

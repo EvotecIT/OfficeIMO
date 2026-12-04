@@ -162,8 +162,6 @@ namespace OfficeIMO.Tests {
             return "net472";
 #elif NET10_0_OR_GREATER
             return "net10";
-#elif NET8_0_OR_GREATER
-            return "net8";
 #else
             string frameworkName = typeof(Excel).Assembly
                 .GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>()?

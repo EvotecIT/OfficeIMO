@@ -79,7 +79,7 @@ The strict release gate uses 15 redistributed fixtures from checksum-pinned Open
 ```powershell
 pwsh -NoProfile -File Build/Test-PdfQualityCorpus.ps1 `
   -Configuration Release `
-  -Framework net8.0 `
+  -Framework net10.0 `
   -OutputDirectory artifacts/pdf-quality-corpus
 ```
 

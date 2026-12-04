@@ -27,7 +27,7 @@ dotnet run --no-restore --project Build/Archives/PackageConsumer -c Release -f n
   "$scratch/output-net10" "$scratch/package-net10.json"
 ```
 
-Run the same consumer with `-f net8.0` and fresh output paths. The candidate feed
+The candidate feed
 must contain the matching `OfficeIMO.Core`, `OfficeIMO.Archives`,
 `OfficeIMO.Reader.Core` and `OfficeIMO.Reader.Archives` packages. Standard project
 `dotnet pack` builds are sufficient for unsigned local qualification; release
@@ -258,7 +258,7 @@ cancellation probes check private-file cleanup and caller stream ownership.
 This is opt-in allocation evidence, not a timing or peak-memory benchmark.
 
 The Windows archive CI lane also packs unsigned candidates into an isolated
-feed and runs the consumer on .NET 8, .NET 10 and the net472 target. It compares
+feed and runs the consumer on .NET 10 and the net472 target. It compares
 all 106 payloads of the pinned 7-Zip MSI against the retained independent hash
 manifest, checks native makecab content, and exercises verified copying.
 

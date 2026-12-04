@@ -33,14 +33,14 @@
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Reader.Pdf.ReaderPdfOptions.get_ReadOptions</Target>
-    <Left>lib/net8.0/OfficeIMO.Reader.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Reader.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Reader.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Reader.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Reader.Pdf.ReaderPdfOptions.get_ReadOptions</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Reader.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Reader.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Reader.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>

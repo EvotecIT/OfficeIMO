@@ -9149,7 +9149,7 @@
       "synopsis": "Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer.",
       "outputType": "PdfPrinterCapabilities",
       "shouldProcess": false,
-      "notes": "Requires PowerShell 7.4+. -Name takes an installed queue name or an ipp:// or ipps:// printer URI. Reading capabilities does not change printer settings.",
+      "notes": "Requires PowerShell 7.6+. -Name takes an installed queue name or an ipp:// or ipps:// printer URI. Reading capabilities does not change printer settings.",
       "examples": [
         {
           "title": "Read printer capabilities",
@@ -9180,7 +9180,7 @@
       "synopsis": "Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes.",
       "outputType": "PdfPrintJobStatus",
       "shouldProcess": false,
-      "notes": "Requires PowerShell 7.4+. States are the same for every transport: Pending, Held, Processing, Stopped, Canceled, Aborted, Completed and Removed.",
+      "notes": "Requires PowerShell 7.6+. States are the same for every transport: Pending, Held, Processing, Stopped, Canceled, Aborted, Completed and Removed.",
       "examples": [
         {
           "title": "Wait for a print job",
@@ -9230,7 +9230,7 @@
       "synopsis": "Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards.",
       "outputType": "PdfPrintJobStatus",
       "shouldProcess": true,
-      "notes": "Requires PowerShell 7.4+. A job that has already finished is reported unchanged.",
+      "notes": "Requires PowerShell 7.6+. A job that has already finished is reported unchanged.",
       "examples": [
         {
           "title": "Cancel a print job",
@@ -9502,7 +9502,7 @@
         }
       ],
       "shouldProcess": true,
-      "notes": "Requires PowerShell 7.4+. Send-OfficePdfPrinter remains an alias. PDF files print directly; other formats are converted to PDF in memory first. -PrinterName takes an installed queue name or an ipp:// or ipps:// printer URI. -PaperSize takes the shared OfficePageSize: a name (A3, A4, A5, Letter, Legal, Executive, Tabloid) or a size such as 210mm x 297mm.",
+      "notes": "Requires PowerShell 7.6+. Send-OfficePdfPrinter remains an alias. PDF files print directly; other formats are converted to PDF in memory first. -PrinterName takes an installed queue name or an ipp:// or ipps:// printer URI. -PaperSize takes the shared OfficePageSize: a name (A3, A4, A5, Letter, Legal, Executive, Tabloid) or a size such as 210mm x 297mm.",
       "examples": [
         {
           "title": "Print a PDF",

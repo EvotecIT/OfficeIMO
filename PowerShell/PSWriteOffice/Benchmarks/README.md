@@ -381,7 +381,7 @@ Build the module first; the script loads the development binaries from this
 checkout:
 
 ```powershell
-dotnet build ./Sources/PSWriteOffice/PSWriteOffice.csproj -c Release -f net8.0
+dotnet build ./Sources/PSWriteOffice/PSWriteOffice.csproj -c Release -f net10.0
 pwsh -NoLogo -NoProfile -File ./Benchmarks/Compare-MarkdownPerformance.ps1
 ```
 

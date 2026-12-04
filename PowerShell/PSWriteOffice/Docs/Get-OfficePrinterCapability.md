@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-OfficePrinterCapability
 ## SYNOPSIS
-Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.4 or newer.
+Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Default (Default)

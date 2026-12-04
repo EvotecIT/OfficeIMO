@@ -42,7 +42,7 @@ Push-Location $repositoryRoot
 try {
     # Package the complete public framework graph on every host. Omitting net472
     # makes API compatibility compare its baseline against netstandard2.0 instead.
-    $packFrameworks = '--property:TargetFrameworks="netstandard2.0;net8.0;net10.0;net472"'
+    $packFrameworks = '--property:TargetFrameworks="netstandard2.0;net10.0;net472"'
     foreach ($project in @('Sources/OfficeIMO.Core/OfficeIMO.Core.csproj', 'Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj', 'Sources/OfficeIMO.Pdf.Testing/OfficeIMO.Pdf.Testing.csproj')) {
         dotnet restore $project $packFrameworks --artifacts-path $buildPath --no-http-cache
         if ($LASTEXITCODE -ne 0) { throw "Restore failed for $project." }
@@ -61,7 +61,7 @@ try {
         "--property:OfficeIMOPdfTestingPackageVersion=$Version"
     )
     $onWindows = [System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT
-    $frameworks = if ($onWindows) { @('net8.0', 'net10.0', 'net472') } else { @('net8.0', 'net10.0') }
+    $frameworks = @(if ($onWindows) { 'net10.0', 'net472' } else { 'net10.0' })
 
     foreach ($consumer in $consumers) {
         $consumerPath = Join-Path $smokeRoot $consumer

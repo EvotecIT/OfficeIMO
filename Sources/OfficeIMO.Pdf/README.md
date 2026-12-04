@@ -90,7 +90,7 @@ Each workflow reports what it couldn't do instead of silently dropping content: 
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+- Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
 - Dependencies: `OfficeIMO.Core` only, plus `System.Memory` on .NET Standard 2.0 and .NET Framework.
 - License: MIT.
 

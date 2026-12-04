@@ -59,7 +59,7 @@ try {
     $project = Join-Path $repositoryRoot 'Build/PackageSmoke/OfficeIMO.GoogleWorkspace/OfficeIMO.GoogleWorkspace.PackageSmoke.csproj'
     $properties = @('-p:EnableOfficeIMOGooglePackageSmoke=true', "-p:OfficeIMOGooglePackageVersion=$Version")
     dotnet restore $project @properties --configfile $configPath --packages $packages --no-cache --force-evaluate
-    foreach ($framework in @('net472', 'net8.0', 'net10.0')) {
+    foreach ($framework in @('net472', 'net10.0')) {
         dotnet run --project $project -c Release -f $framework --no-restore @properties
     }
 } finally {

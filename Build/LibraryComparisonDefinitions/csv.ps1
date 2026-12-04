@@ -1,6 +1,6 @@
 # CSV comparisons beyond the shared definitions in Build/LibraryComparisonDefinitions.ps1. Loading this file performs
 # no work; Get-LibraryComparisonDefinitions merges the dictionary it returns.
-param([ValidateSet('net8.0', 'net10.0')] [string] $Framework = 'net10.0')
+param([ValidateSet('net10.0')] [string] $Framework = 'net10.0')
 
 [ordered]@{
     csvwrite100k = [pscustomobject]@{

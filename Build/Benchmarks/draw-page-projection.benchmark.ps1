@@ -1,5 +1,5 @@
 $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.OpenDocument.Benchmarks/bin/Release/net8.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.OpenDocument.Benchmarks/bin/Release/net10.0')
 $pageCounts = Get-BenchmarkInput PageCounts 100, 500, 1000 -Int
 $includeEmpty = Get-BenchmarkInput IncludeEmpty $true -Bool
 $includeFields = Get-BenchmarkInput IncludeFields $true -Bool

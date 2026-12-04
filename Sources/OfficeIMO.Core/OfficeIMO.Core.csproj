@@ -6,12 +6,12 @@
   <PropertyGroup>
     <Description>Shared zero-dependency document, security, drawing, color, image, and font primitives for OfficeIMO projects.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
-    <PackageTags>documents;drawing;color;image;raster;png;jpeg;tiff;webp;font;metadata;lifecycle;officeimo;net472;netstandard2.0;net8.0;net10.0</PackageTags>
+    <PackageTags>documents;drawing;color;image;raster;png;jpeg;tiff;webp;font;metadata;lifecycle;officeimo;net472;netstandard2.0;net10.0</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <IsPublishable>True</IsPublishable>
@@ -112,7 +112,7 @@
     <Compile Include="..\OfficeIMO.SharedSource\Numerics\*.cs" Link="Internal\Numerics\%(Filename)%(Extension)" />
     <!-- The shared package writer needs spans; netstandard2.0 and net472 writers fall back to ZipArchive. -->
     <Compile Include="..\OfficeIMO.SharedSource\Packaging\OfficeZipWriter.cs;..\OfficeIMO.SharedSource\Packaging\OfficeCrc32Combine.cs" Link="Internal\Packaging\%(Filename)%(Extension)" />
-    <Compile Include="..\OfficeIMO.SharedSource\Packaging\OfficeDeflateEncoder.cs" Link="Internal\Packaging\%(Filename)%(Extension)" Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'" />
+    <Compile Include="..\OfficeIMO.SharedSource\Packaging\OfficeDeflateEncoder.cs" Link="Internal\Packaging\%(Filename)%(Extension)" Condition="'$(TargetFramework)' == 'net10.0'" />
     <None Include="..\..\Assets\OfficeIMO.png">
       <Pack>True</Pack>
       <PackagePath>\</PackagePath>

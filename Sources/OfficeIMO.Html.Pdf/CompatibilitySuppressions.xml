@@ -312,238 +312,259 @@
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdf(OfficeIMO.Html.HtmlConversionDocument,System.IO.Stream,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdf(OfficeIMO.Html.HtmlConversionDocument,System.String,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdfAsync(OfficeIMO.Html.HtmlConversionDocument,System.IO.Stream,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdfAsync(OfficeIMO.Html.HtmlConversionDocument,System.String,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdf(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfAsync(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfDocument(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfDocumentAsync(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfDocumentResult(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfDocumentResultAsync(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.TrySaveAsPdf(OfficeIMO.Html.HtmlConversionDocument,System.IO.Stream,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.TrySaveAsPdf(OfficeIMO.Html.HtmlConversionDocument,System.String,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.TrySaveAsPdfAsync(OfficeIMO.Html.HtmlConversionDocument,System.IO.Stream,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.TrySaveAsPdfAsync(OfficeIMO.Html.HtmlConversionDocument,System.String,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.From(OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.PdfHtmlConversionResult.RequireNoLoss</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.PdfHtmlConversionResult.RequireValue</Target>
-    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Html.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdf(OfficeIMO.Html.HtmlConversionDocument,System.IO.Stream,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdf(OfficeIMO.Html.HtmlConversionDocument,System.String,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdfAsync(OfficeIMO.Html.HtmlConversionDocument,System.IO.Stream,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.SaveAsPdfAsync(OfficeIMO.Html.HtmlConversionDocument,System.String,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdf(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfAsync(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfDocument(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfDocumentAsync(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfDocumentResult(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.ToPdfDocumentResultAsync(OfficeIMO.Html.HtmlConversionDocument,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.TrySaveAsPdf(OfficeIMO.Html.HtmlConversionDocument,System.IO.Stream,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.TrySaveAsPdf(OfficeIMO.Html.HtmlConversionDocument,System.String,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.TrySaveAsPdfAsync(OfficeIMO.Html.HtmlConversionDocument,System.IO.Stream,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfConverterExtensions.TrySaveAsPdfAsync(OfficeIMO.Html.HtmlConversionDocument,System.String,OfficeIMO.Html.Pdf.HtmlPdfSaveOptions,System.Threading.CancellationToken)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.HtmlPdfResourcePolicySummary.From(OfficeIMO.Html.Pdf.HtmlPdfSaveOptions)</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.PdfHtmlConversionResult.RequireNoLoss</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Html.Pdf.PdfHtmlConversionResult.RequireValue</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0008</DiagnosticId>
+    <Target>T:OfficeIMO.Html.Pdf.HtmlPdfAccessibilityIssueSeverity</Target>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0008</DiagnosticId>
+    <Target>T:OfficeIMO.Html.Pdf.PdfHtmlImageExportMode</Target>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0008</DiagnosticId>
+    <Target>T:OfficeIMO.Html.Pdf.PdfHtmlProfile</Target>
+    <Left>lib/net8.0/OfficeIMO.Html.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Html.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>

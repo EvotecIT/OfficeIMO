@@ -51,7 +51,7 @@ Available argument placeholders are `{request}`, `{input}`, `{output}`, `{langua
 
 ## Targets and license
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0` (`net472` is also included on Windows builds).
+- Targets: `netstandard2.0`, `net10.0` (`net472` is also included on Windows builds).
 - License: MIT.
 
 ## Dependency footprint

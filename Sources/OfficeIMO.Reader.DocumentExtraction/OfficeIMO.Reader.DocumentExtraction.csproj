@@ -4,7 +4,7 @@
     <VersionPrefix>3.6.2</VersionPrefix>
     <!-- netstandard2.0 and net472 are left out: Microsoft.Extensions.AI.Abstractions 11 needs System.Text.Json 11 on those
          targets, while OfficeIMO.Reader.Core keeps System.Text.Json below 11 there. -->
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <IsPackable>true</IsPackable>
     <IsPublishable>true</IsPublishable>

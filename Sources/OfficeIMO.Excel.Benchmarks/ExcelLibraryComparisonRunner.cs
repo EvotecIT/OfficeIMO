@@ -1514,7 +1514,7 @@ internal static partial class ExcelLibraryComparisonRunner {
             process.StartInfo.ArgumentList.Add("--configuration");
             process.StartInfo.ArgumentList.Add(BuildConfiguration);
             process.StartInfo.ArgumentList.Add("--framework");
-            process.StartInfo.ArgumentList.Add("net8.0");
+            process.StartInfo.ArgumentList.Add("net10.0");
             process.StartInfo.ArgumentList.Add("--project");
             process.StartInfo.ArgumentList.Add(legacyProjectPath);
             process.StartInfo.ArgumentList.Add("--");

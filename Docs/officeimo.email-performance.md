@@ -12,7 +12,7 @@ Run the evidence with:
 ```powershell
 dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj `
     -c Release `
-    -f net8.0 `
+    -f net10.0 `
     -p:EmailPerformanceEvidence=true `
     --filter "Category=Performance" `
     --logger "console;verbosity=detailed"
@@ -59,7 +59,7 @@ Run it with:
 ```powershell
 dotnet test Sources/OfficeIMO.Email.Tests/OfficeIMO.Email.Tests.csproj `
     -c Release `
-    -f net8.0 `
+    -f net10.0 `
     --filter FullyQualifiedName~EmailStoreSessionTests
 ```
 

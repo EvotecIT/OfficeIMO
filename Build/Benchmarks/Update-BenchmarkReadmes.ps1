@@ -31,7 +31,7 @@ Optional PowerForge source checkout at the pinned commit, used by the shared ini
 param(
     [ValidateSet('windows', 'linux', 'macos')]
     [string] $Platform = 'windows',
-    [ValidateSet('net8.0', 'net10.0')]
+    [ValidateSet('net10.0')]
     [string] $Framework = 'net10.0',
     [string] $CatalogPath = (Join-Path $PSScriptRoot '../../Website/static/data/benchmarks/evidence/index.json'),
     [string] $PowerForgeRoot = $env:POWERFORGE_ROOT

@@ -1,5 +1,5 @@
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$verification = Join-Path $repository 'Sources/OfficeIMO.Project.Verification/bin/Release/net8.0/OfficeIMO.Project.Verification.dll'
+$verification = Join-Path $repository 'Sources/OfficeIMO.Project.Verification/bin/Release/net10.0/OfficeIMO.Project.Verification.dll'
 $inputs = Join-Path $repository 'artifacts/project/scale-inputs'
 
 New-BenchmarkSuite 'project-xml-lifecycle' -OutputRoot (Join-Path $repository 'artifacts/project/scale-results') {

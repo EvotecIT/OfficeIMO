@@ -16,7 +16,7 @@ OpenStandardLibrary does not expose equivalent ODT or ODP document models.
 Run the semantic and package-size preflight without collecting timings:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.OpenDocument.Benchmarks.Comparisons -- validate --json .benchmark-artifacts\opendocument\comparison-validation.json
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.OpenDocument.Benchmarks.Comparisons -- validate --json .benchmark-artifacts\opendocument\comparison-validation.json
 ```
 
 The validator reopens both generated packages through OfficeIMO and verifies
@@ -29,15 +29,15 @@ pass.
 Start with a dry execution check:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.OpenDocument.Benchmarks.Comparisons -- --filter '*Ods*ComparisonBenchmarks*' --job Dry --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.OpenDocument.Benchmarks.Comparisons -- --filter '*Ods*ComparisonBenchmarks*' --job Dry --noOverwrite
 ```
 
 Use the short job while changing a workload, then the default job for recorded
 evidence:
 
 ```powershell
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.OpenDocument.Benchmarks.Comparisons -- --filter '*Ods*ComparisonBenchmarks*' --job Short --noOverwrite
-dotnet run -c Release -f net8.0 --project .\OfficeIMO.OpenDocument.Benchmarks.Comparisons -- --filter '*Ods*ComparisonBenchmarks*' --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.OpenDocument.Benchmarks.Comparisons -- --filter '*Ods*ComparisonBenchmarks*' --job Short --noOverwrite
+dotnet run -c Release -f net10.0 --project .\OfficeIMO.OpenDocument.Benchmarks.Comparisons -- --filter '*Ods*ComparisonBenchmarks*' --noOverwrite
 ```
 
 BenchmarkDotNet artifacts and validation JSON are environment-specific. Keep

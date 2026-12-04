@@ -1,5 +1,5 @@
 $repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-$verification = Join-Path $repository 'Sources/OfficeIMO.Project.Verification/bin/Release/net8.0/OfficeIMO.Project.Verification.dll'
+$verification = Join-Path $repository 'Sources/OfficeIMO.Project.Verification/bin/Release/net10.0/OfficeIMO.Project.Verification.dll'
 $fixtures = Join-Path $repository 'Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate'
 
 New-BenchmarkSuite 'project-weekly-update' {

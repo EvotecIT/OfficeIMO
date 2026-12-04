@@ -538,7 +538,7 @@ internal static class ReaderComparisonCommand {
 
     private static void WriteUsage() {
         Console.WriteLine("Usage:");
-        Console.WriteLine("  dotnet run --project Sources/OfficeIMO.Reader.Benchmarks -c Release -f net8.0 -- evidence [options]");
+        Console.WriteLine("  dotnet run --project Sources/OfficeIMO.Reader.Benchmarks -c Release -f net10.0 -- evidence [options]");
         Console.WriteLine();
         Console.WriteLine("Options:");
         Console.WriteLine("  --output <path>         Report and corpus output directory.");

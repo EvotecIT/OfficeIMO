@@ -35,7 +35,7 @@ public enum OfficeTextCase {
 public static class OfficeTextCaseTransformer {
     private static readonly CultureInfo UnicodeTitlecaseFallbackCulture = CultureInfo.GetCultureInfo("en-US");
     // Unicode 17.0 PropList.txt Sentence_Terminal ranges. Keep this table independent of the
-    // target runtime so net472, net8.0, and net10.0 apply the same sentence boundaries.
+    // target runtime so net472 and net10.0 apply the same sentence boundaries.
     private static readonly int[] SentenceTerminalRangeBounds = {
         0x0021, 0x0021, 0x002E, 0x002E, 0x003F, 0x003F, 0x0589, 0x0589,
         0x061D, 0x061F, 0x06D4, 0x06D4, 0x0700, 0x0702, 0x07F9, 0x07F9,

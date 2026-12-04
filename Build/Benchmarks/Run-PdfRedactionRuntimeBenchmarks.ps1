@@ -1,5 +1,5 @@
 param(
-    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Pdf.Benchmarks/bin/Release/net8.0'),
+    [string] $BinaryRoot = (Join-Path $PSScriptRoot '../../Sources/OfficeIMO.Pdf.Benchmarks/bin/Release/net10.0'),
     [string] $OutputRoot = (Join-Path $PSScriptRoot '../../Ignore/Benchmarks/PdfRedactionRuntime'),
     [string] $ModulePath = 'PSPublishModule',
     [ValidateRange(1, 500)] [int[]] $Pages = @(1, 25, 100),

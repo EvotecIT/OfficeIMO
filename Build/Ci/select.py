@@ -142,7 +142,7 @@ def select(root, changed, full=False):
         for key in config.get("macos_suites", []):
             suites[key] = shared or bool(narrow_names.intersection(config["suites"][key]))
     partitions = [p for p, roots in config["partitions"].items() if selected(roots)]
-    frameworks = ["net8.0", "net10.0"] if full else ["net10.0"]
+    frameworks = ["net10.0"]
     ubuntu = [{"framework": f, "partition": p} for f in frameworks for p in partitions]
     windows = [row for row in config["windows"] if Path(row["project"]).stem in names]
     return {

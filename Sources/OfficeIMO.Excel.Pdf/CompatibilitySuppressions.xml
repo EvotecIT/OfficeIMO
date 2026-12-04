@@ -98,48 +98,6 @@
   <Suppression>
     <DiagnosticId>CP0001</DiagnosticId>
     <Target>T:OfficeIMO.Excel.Pdf.ExcelPdfExportWarning</Target>
-    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableColumnKind</Target>
-    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableConverterExtensions</Target>
-    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableImportEntry</Target>
-    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableImportReport</Target>
-    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableImportResult</Target>
-    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Right>
-    <IsBaselineSuppression>true</IsBaselineSuppression>
-  </Suppression>
-  <Suppression>
-    <DiagnosticId>CP0001</DiagnosticId>
-    <Target>T:OfficeIMO.Excel.Pdf.ExcelPdfExportWarning</Target>
     <Left>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -232,6 +190,55 @@
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.TrySaveAsPdfAsync(OfficeIMO.Excel.ExcelDocument,System.String,OfficeIMO.Excel.Pdf.ExcelPdfSaveOptions,System.Threading.CancellationToken)</Target>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Excel.Pdf.ExcelPdfExportWarning</Target>
+    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableColumnKind</Target>
+    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableConverterExtensions</Target>
+    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableImportEntry</Target>
+    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableImportReport</Target>
+    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0001</DiagnosticId>
+    <Target>T:OfficeIMO.Excel.Pdf.PdfExcelTableImportResult</Target>
+    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0008</DiagnosticId>
+    <Target>T:OfficeIMO.Excel.Pdf.ExcelPdfWorksheetLayoutMode</Target>
+    <Left>lib/net8.0/OfficeIMO.Excel.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Excel.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
 </Suppressions>

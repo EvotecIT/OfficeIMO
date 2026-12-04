@@ -20,7 +20,7 @@ Uses an existing Release build instead of building the project first.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('net8.0', 'net10.0', 'net472')]
+    [ValidateSet('net10.0', 'net472')]
     [string] $Framework = 'net10.0',
     [switch] $NoBuild
 )

@@ -767,13 +767,13 @@ Gets editable slides from a live document, or detached slide summaries from file
 Reads the selected slide master's theme, colors and fonts.
 
 ### [Get-OfficePrinter](Get-OfficePrinter.md)
-Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.4 or newer.
+Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.
 
 ### [Get-OfficePrinterCapability](Get-OfficePrinterCapability.md)
-Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.4 or newer.
+Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.
 
 ### [Get-OfficePrintJob](Get-OfficePrintJob.md)
-Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.4 or newer.
+Reports the state of a print job submitted with Send-OfficePrinter, optionally waiting until it finishes. Requires PowerShell 7.6 or newer.
 
 ### [Get-OfficeProjectAssignment](Get-OfficeProjectAssignment.md)
 Returns project assignments.
@@ -1376,7 +1376,7 @@ Finds regular-expression or literal matches across supported files and folders.
 Uploads or versions a Confluence page attachment.
 
 ### [Send-OfficePrinter](Send-OfficePrinter.md)
-Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.4 or newer.
+Prints a document of any format OfficeIMO converts to PDF on an explicitly named printer queue or IPP printer. Requires PowerShell 7.6 or newer.
 
 ### [Set-OfficeConfluenceManagedSection](Set-OfficeConfluenceManagedSection.md)
 Safely replaces one marker-delimited section in a Confluence storage body.
@@ -1565,7 +1565,7 @@ Sets the value at a path in a live YAML document, creating missing mappings on t
 Splits PDF files into consecutive groups, selected ranges or top-level bookmarked chapters.
 
 ### [Stop-OfficePrintJob](Stop-OfficePrintJob.md)
-Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.4 or newer.
+Cancels a print job submitted with Send-OfficePrinter and returns its state afterwards. Requires PowerShell 7.6 or newer.
 
 ### [Test-OfficeAccessibility](Test-OfficeAccessibility.md)
 Checks Word, Excel and PowerPoint files for accessibility issues. The input is never changed.

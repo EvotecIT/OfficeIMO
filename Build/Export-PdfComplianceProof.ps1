@@ -1,7 +1,7 @@
 param(
     [string] $OutputDirectory = "artifacts/pdf-compliance-proof",
     [string] $Configuration = "Debug",
-    [string] $Framework = "net8.0",
+    [string] $Framework = "net10.0",
     [ValidateRange(1, 64)]
     [int] $MaxCpuCount = 4,
     [string] $VeraPdfPath = "",

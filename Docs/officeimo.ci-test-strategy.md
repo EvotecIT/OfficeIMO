@@ -110,94 +110,94 @@ Restore and build the shared contract test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj
-dotnet build Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Shared.Tests/OfficeIMO.Shared.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the Word test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj
-dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Word.Tests/OfficeIMO.Word.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the Excel test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj
-dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the Visio test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj
-dotnet build Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Visio.Tests/OfficeIMO.Visio.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the RTF test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj
-dotnet build Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Rtf.Tests/OfficeIMO.Rtf.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the HTML test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj
-dotnet build Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the Reader test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
-dotnet build Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the PDF test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj
-dotnet build Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the Markdown test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj
-dotnet build Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Markdown.Tests/OfficeIMO.Markdown.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the Drawing test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj
-dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Drawing.Tests/OfficeIMO.Drawing.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the Markup test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj
-dotnet build Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.Markup.Tests/OfficeIMO.Markup.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Restore and build the Google Workspace test project:
 
 ```powershell
 dotnet restore Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj
-dotnet build Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj --configuration Release --framework net8.0 --no-restore
+dotnet build Sources/OfficeIMO.GoogleWorkspace.Tests/OfficeIMO.GoogleWorkspace.Tests.csproj --configuration Release --framework net10.0 --no-restore
 ```
 
 Run a focused Excel partition locally:
 
 ```powershell
-dotnet test Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration Release --framework net8.0 --filter "FullyQualifiedName~OfficeIMO.Tests.ExcelImageExport" --logger "console;verbosity=minimal"
+dotnet test Sources/OfficeIMO.Excel.Tests/OfficeIMO.Excel.Tests.csproj --configuration Release --framework net10.0 --filter "FullyQualifiedName~OfficeIMO.Tests.ExcelImageExport" --logger "console;verbosity=minimal"
 ```
 
 Run the dedicated Excel image visual smoke gate:
 
 ```powershell
-./Build/Test-ExcelImageVisualGate.ps1 -Configuration Release -Framework net8.0 -Suite Smoke
+./Build/Test-ExcelImageVisualGate.ps1 -Configuration Release -Framework net10.0 -Suite Smoke
 ```

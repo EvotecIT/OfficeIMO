@@ -1,7 +1,7 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Word.Tests/bin/Release/net8.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.Word.Tests/bin/Release/net10.0')
 $parentCounts = Get-BenchmarkInput Parents 0, 32, 128 -Int
-if ([Environment]::Version.Major -lt 8) { throw 'Run this suite with PowerShell on .NET 8 or newer.' }
+if ([Environment]::Version.Major -lt 10) { throw 'Run this suite with PowerShell 7.6 or later, on .NET 10.' }
 $references = @([IO.Directory]::GetFiles((Join-Path $PSHOME 'ref'), '*.dll'))
 # LoadFrom resolves the engine's own dependencies from the same folder.
 foreach ($name in 'OfficeIMO.Core', 'OfficeIMO.Word') {
@@ -9,7 +9,7 @@ foreach ($name in 'OfficeIMO.Core', 'OfficeIMO.Word') {
     [void] [Reflection.Assembly]::LoadFrom($path)
     $references += $path
 }
-# Newer PowerShell runtimes unify the net8.0 library's System.Runtime reference.
+# Newer PowerShell runtimes unify the library's System.Runtime reference.
 Add-Type -Path (Join-Path $PSScriptRoot 'WordSharedCloneWorkload.cs') -ReferencedAssemblies $references -CompilerOptions '/nowarn:1701'
 
 New-BenchmarkSuite 'officeimo-word-shared-clone' {

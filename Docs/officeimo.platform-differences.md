@@ -1,6 +1,6 @@
 # Platform differences
 
-OfficeIMO libraries target `netstandard2.0`, `net8.0` and `net10.0`; Windows builds also target `net472`. This page lists what can differ between those runtimes when OfficeIMO reads or writes the same document.
+OfficeIMO libraries target `netstandard2.0` and `net10.0`; Windows builds also target `net472`. This page lists what can differ between those runtimes when OfficeIMO reads or writes the same document.
 
 The same input gives the same document content on every target framework. A few things come from the runtime and can differ between .NET Framework 4.7.2 and .NET 8 or 10:
 

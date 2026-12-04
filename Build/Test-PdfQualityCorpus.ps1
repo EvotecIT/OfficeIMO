@@ -3,8 +3,8 @@ param(
     [ValidateSet('Debug', 'Release')]
     [string] $Configuration = 'Release',
 
-    [ValidateSet('net8.0', 'net10.0')]
-    [string] $Framework = 'net8.0',
+    [ValidateSet('net10.0')]
+    [string] $Framework = 'net10.0',
 
     [string] $OutputDirectory,
 

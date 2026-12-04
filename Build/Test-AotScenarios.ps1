@@ -6,7 +6,7 @@ param(
     [string] $Configuration = 'Release',
     [string] $JsonOutputPath = '',
     [string[]] $Scenario = @(),
-    [ValidateSet('', 'net8.0', 'net10.0')]
+    [ValidateSet('', 'net10.0')]
     [string] $TargetFramework = '',
     [ValidateSet('all', 'libraries', 'iwork', 'surfaces')]
     [string] $ScenarioGroup = 'all'
@@ -31,27 +31,18 @@ if ([string]::IsNullOrWhiteSpace($RuntimeIdentifier)) {
 
 $scenarios = @(
     [ordered]@{ id = 'production-libraries'; group = 'libraries'; title = 'Ordinary production library coverage: fully rooted libraries plus bounded Google adapter'; project = 'Sources/OfficeIMO.All.AotSmoke/OfficeIMO.All.AotSmoke.csproj'; targetFramework = 'net10.0' },
-    [ordered]@{ id = 'word-net8'; group = 'libraries'; title = 'Word dictionary template binding, save, and reload'; project = 'Sources/OfficeIMO.Word.AotSmoke/OfficeIMO.Word.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'word'; group = 'libraries'; title = 'Word dictionary template binding, save, and reload'; project = 'Sources/OfficeIMO.Word.AotSmoke/OfficeIMO.Word.AotSmoke.csproj'; targetFramework = 'net10.0' },
-    [ordered]@{ id = 'excel-net8'; group = 'libraries'; title = 'Excel DataReader, typed, and generic-only dictionary table create, save, and reload'; project = 'Sources/OfficeIMO.Excel.AotSmoke/OfficeIMO.Excel.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'excel'; group = 'libraries'; title = 'Excel DataReader, typed, and generic-only dictionary table create, save, and reload'; project = 'Sources/OfficeIMO.Excel.AotSmoke/OfficeIMO.Excel.AotSmoke.csproj'; targetFramework = 'net10.0' },
-    [ordered]@{ id = 'powerpoint-net8'; group = 'libraries'; title = 'PowerPoint chart and generic-only dictionary table create, duplicate, save, and reload'; project = 'Sources/OfficeIMO.PowerPoint.AotSmoke/OfficeIMO.PowerPoint.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'powerpoint'; group = 'libraries'; title = 'PowerPoint chart and generic-only dictionary table create, duplicate, save, and reload'; project = 'Sources/OfficeIMO.PowerPoint.AotSmoke/OfficeIMO.PowerPoint.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'security'; group = 'libraries'; title = 'Optional security provider CMS and XML DSig signing and verification'; project = 'Sources/OfficeIMO.Security.AotSmoke/OfficeIMO.Security.AotSmoke.csproj' },
     [ordered]@{ id = 'provenance-c2pa'; group = 'libraries'; title = 'Optional C2PA adapter provider-unavailable process boundary'; project = 'Sources/OfficeIMO.Provenance.C2pa.AotSmoke/OfficeIMO.Provenance.C2pa.AotSmoke.csproj' },
-    [ordered]@{ id = 'markdown-net8'; group = 'libraries'; title = 'Markdown fluent composition and rendering'; project = 'Sources/OfficeIMO.Markdown.AotSmoke/OfficeIMO.Markdown.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'markdown'; group = 'libraries'; title = 'Markdown fluent composition and rendering'; project = 'Sources/OfficeIMO.Markdown.AotSmoke/OfficeIMO.Markdown.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'csv'; group = 'libraries'; title = 'CSV parse and schema inspection'; project = 'Sources/OfficeIMO.CSV.AotSmoke/OfficeIMO.CSV.AotSmoke.csproj' },
-    [ordered]@{ id = 'yaml-net8'; group = 'libraries'; title = 'YAML serializer with generated metadata, aliases, merge keys, document nodes and the configuration provider'; project = 'Sources/OfficeIMO.Yaml.AotSmoke/OfficeIMO.Yaml.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'yaml'; group = 'libraries'; title = 'YAML serializer with generated metadata, aliases, merge keys, document nodes and the configuration provider'; project = 'Sources/OfficeIMO.Yaml.AotSmoke/OfficeIMO.Yaml.AotSmoke.csproj'; targetFramework = 'net10.0' },
-    [ordered]@{ id = 'toml-net8'; group = 'libraries'; title = 'TOML serializer with generated metadata, sections, inline tables, arrays of tables, document sections and the configuration provider'; project = 'Sources/OfficeIMO.Toml.AotSmoke/OfficeIMO.Toml.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'toml'; group = 'libraries'; title = 'TOML serializer with generated metadata, sections, inline tables, arrays of tables, document sections and the configuration provider'; project = 'Sources/OfficeIMO.Toml.AotSmoke/OfficeIMO.Toml.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'reader-csv'; group = 'libraries'; title = 'Reader CSV normalized extraction'; project = 'Sources/OfficeIMO.Reader.Csv.AotSmoke/OfficeIMO.Reader.Csv.AotSmoke.csproj' },
-    [ordered]@{ id = 'reader-iwork-net8'; group = 'iwork'; title = 'iWork source and Reader native-fixture extraction on .NET 8'; project = 'Sources/OfficeIMO.Reader.IWork.AotSmoke/OfficeIMO.Reader.IWork.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'reader-iwork'; group = 'iwork'; title = 'iWork source and Reader native-fixture extraction, formulas, diagnostics, JSON and limits'; project = 'Sources/OfficeIMO.Reader.IWork.AotSmoke/OfficeIMO.Reader.IWork.AotSmoke.csproj'; targetFramework = 'net10.0' },
-    [ordered]@{ id = 'iwork-conversion-net8'; group = 'iwork'; title = 'iWork editable conversion and native Keynote creation on .NET 8'; project = 'Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'iwork-conversion'; group = 'iwork'; title = 'iWork editable conversion and native Keynote creation'; project = 'Sources/OfficeIMO.IWork.AotSmoke/OfficeIMO.IWork.AotSmoke.csproj'; targetFramework = 'net10.0' },
-    [ordered]@{ id = 'iwork-pdf-net8'; group = 'iwork'; title = 'Composed iWork PDF workflows, portable fonts and atomic rejection on .NET 8'; project = 'Sources/OfficeIMO.Workflows.IWork.AotSmoke/OfficeIMO.Workflows.IWork.AotSmoke.csproj'; targetFramework = 'net8.0' },
     [ordered]@{ id = 'iwork-pdf'; group = 'iwork'; title = 'Composed iWork PDF workflows, portable fonts and atomic rejection'; project = 'Sources/OfficeIMO.Workflows.IWork.AotSmoke/OfficeIMO.Workflows.IWork.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'reader-all'; group = 'surfaces'; title = 'Reader all-formats registration and representative extraction'; project = 'Sources/OfficeIMO.Reader.All.AotSmoke/OfficeIMO.Reader.All.AotSmoke.csproj'; targetFramework = 'net10.0' },
     [ordered]@{ id = 'html-pdf-image'; group = 'surfaces'; title = 'HTML to SVG, PNG, and searchable PDF'; project = 'Sources/OfficeIMO.Html.AotSmoke/OfficeIMO.Html.AotSmoke.csproj' },
@@ -142,41 +133,16 @@ try {
         if ($scenarioDefinition.aotValidation) {
             $publishArguments.Add('-p:AotValidation=true')
         }
-        if ($RuntimeIdentifier -like 'linux-*' -and $scenarioDefinition.targetFramework -eq 'net8.0') {
-            # Bound the .NET 8 native compiler as well as MSBuild on hosted Linux.
-            $publishArguments.Add('-p:IlcSingleThreaded=true')
-        }
 
         $publishOutput = [System.Collections.Generic.List[string]]::new()
-        $publishEnvironment = @{}
-        try {
-            if ($RuntimeIdentifier -like 'linux-*' -and $scenarioDefinition.targetFramework -eq 'net8.0') {
-                # Reserve room for native code generation and the hosted runner.
-                # These defaults affect publisher children only; explicit caller
-                # settings are preserved and native execution uses the original environment.
-                # .NET 8 NativeAOT accepts bare hexadecimal digits, not a 0x prefix.
-                $defaults = @{ DOTNET_GCHeapHardLimit = '200000000'; DOTNET_GCConserveMemory = '5' }
-                foreach ($name in $defaults.Keys) {
-                    $previous = [Environment]::GetEnvironmentVariable($name, 'Process')
-                    if ([string]::IsNullOrEmpty($previous)) {
-                        $publishEnvironment[$name] = $previous
-                        [Environment]::SetEnvironmentVariable($name, $defaults[$name], 'Process')
-                    }
-                }
-            }
-            & dotnet @publishArguments 2>&1 | ForEach-Object {
-                $publishLine = [string] $_
-                $publishOutput.Add($publishLine)
-                # Preserve compiler progress and diagnostics even if the runner exits
-                # before this publish can produce its final JSON receipt.
-                Write-Host $publishLine
-            }
-            $publishExit = $LASTEXITCODE
-        } finally {
-            foreach ($name in $publishEnvironment.Keys) {
-                [Environment]::SetEnvironmentVariable($name, $publishEnvironment[$name], 'Process')
-            }
+        & dotnet @publishArguments 2>&1 | ForEach-Object {
+            $publishLine = [string] $_
+            $publishOutput.Add($publishLine)
+            # Preserve compiler progress and diagnostics even if the runner exits
+            # before this publish can produce its final JSON receipt.
+            Write-Host $publishLine
         }
+        $publishExit = $LASTEXITCODE
         $diagnosticCodes = @([regex]::Matches(($publishOutput -join "`n"), '\b(?:IL|NETSDK|CS)\d{4}\b') |
             ForEach-Object Value | Sort-Object -Unique)
 

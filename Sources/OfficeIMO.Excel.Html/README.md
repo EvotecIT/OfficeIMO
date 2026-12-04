@@ -92,7 +92,7 @@ Use `ExcelHtmlExportOptions.CreateVisualReviewProfile()` or set `ExportProfile =
 
 ## Targets
 
-`netstandard2.0`, `net8.0`, and `net10.0`; `net472` is included when building on Windows.
+`netstandard2.0` and `net10.0`; `net472` is included when building on Windows.
 
 ## Dependency footprint
 

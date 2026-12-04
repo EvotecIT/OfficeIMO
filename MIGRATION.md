@@ -2,6 +2,8 @@
 
 ## OfficeIMO 4.0
 
+- **.NET 8.** .NET 8 reached end of support in November 2026, and the packages no longer ship `net8.0` builds. Libraries target `netstandard2.0` and `net10.0`, plus `net472`. Move applications to .NET 10. An application that has to stay on .NET 8 for now resolves the `netstandard2.0` build of a library. Packages that never had a `netstandard2.0` build need .NET 10: `OfficeIMO.Data.Arrow`, `OfficeIMO.Drawing.ImageIO`, `OfficeIMO.Html.Pdf.Browser`, `OfficeIMO.Invoicing.KSeF`, `OfficeIMO.Invoicing.Validation`, `OfficeIMO.MarkdownRenderer.Wpf` and `OfficeIMO.Reader.DocumentExtraction`. PSWriteOffice needs PowerShell 7.6 or later, or Windows PowerShell 5.1.
+
 - **Word package access.** Replace `WordDocument.OpenXmlDocument` with the Word object model for live edits. Use `document.AddParagraphFromXml(xml)` to insert a WordprocessingML paragraph or `document.ExportFlatOpc()` to inspect the package XML. For operations that still require an SDK package, save with `document.ToBytes()`, open those bytes independently with `WordprocessingDocument.Open`, and load the edited result as a new `WordDocument`.
 
 - **`WordDocument.ValidateDocument(...)`.** Move schema checks to your test or build project. Save the document, reopen the saved package with `WordprocessingDocument.Open`, and pass it to the SDK's `OpenXmlValidator` for the Office version you target.

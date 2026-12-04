@@ -238,12 +238,10 @@ The [composed PDF receipt](Compatibility/iwork-composed-pdf-native-aot-macos-arm
 Run the coordinated native gate with the pinned SDK and platform compiler installed:
 
 ```powershell
-./Build/Test-AotScenarios.ps1 -Scenario reader-iwork-net8,reader-iwork,iwork-conversion-net8,iwork-conversion,iwork-pdf-net8,iwork-pdf -RuntimeIdentifier osx-arm64 -JsonOutputPath <evidence.json>
+./Build/Test-AotScenarios.ps1 -Scenario reader-iwork,iwork-conversion,iwork-pdf -RuntimeIdentifier osx-arm64 -JsonOutputPath <evidence.json>
 ```
 
-The `.NET 8` PDF scenario is configured but has no successful macOS native execution receipt; the recorded Apple linker failure keeps that qualification open.
-
-The gate retains executable hashes, exit codes and output before deleting isolated publish and SDK directories. All six scenarios also participate in the full gate. `-Scenario` rejects unknown IDs before publishing. The PDF profile uses six hash-pinned, caller-supplied portable font files; it does not establish other fonts, native typography or equivalent appearance on additional platforms.
+The gate retains executable hashes, exit codes and output before deleting isolated publish and SDK directories. All three scenarios also participate in the full gate. `-Scenario` rejects unknown IDs before publishing. The PDF profile uses six hash-pinned, caller-supplied portable font files; it does not establish other fonts, native typography or equivalent appearance on additional platforms.
 
 ## Package and IWA boundary
 

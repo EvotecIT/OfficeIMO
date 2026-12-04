@@ -147,7 +147,7 @@ static string CreateReadme(IEnumerable<(string Name, OfficeCapabilityCatalog Cat
     markdown.AppendLine("Regenerate:");
     markdown.AppendLine();
     markdown.AppendLine("```powershell");
-    markdown.AppendLine("dotnet run --framework net8.0 --project Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj -- --output Docs/Compatibility/generated --converter-sample Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/conversion-proof.pptx");
+    markdown.AppendLine("dotnet run --framework net10.0 --project Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj -- --output Docs/Compatibility/generated --converter-sample Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/conversion-proof.pptx");
     markdown.AppendLine("```");
     markdown.AppendLine();
     markdown.AppendLine("Use the [conversion route catalog](conversion-routes.md) to find the focused package, output model, proven support level, known limits, browser availability, and result type for each route.");
@@ -156,7 +156,7 @@ static string CreateReadme(IEnumerable<(string Name, OfficeCapabilityCatalog Cat
     markdown.AppendLine("Verify:");
     markdown.AppendLine();
     markdown.AppendLine("```powershell");
-    markdown.AppendLine("dotnet run --framework net8.0 --project Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj -- --output Docs/Compatibility/generated --converter-sample Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/conversion-proof.pptx --verify");
+    markdown.AppendLine("dotnet run --framework net10.0 --project Build/CompatibilityCatalog/OfficeIMO.CompatibilityCatalog.Tool.csproj -- --output Docs/Compatibility/generated --converter-sample Website/Apps/OfficeIMO.Web.Converter/wwwroot/samples/conversion-proof.pptx --verify");
     markdown.AppendLine("```");
     markdown.AppendLine();
     markdown.AppendLine("| Contract | Schema | Rows | JSON | Markdown |");

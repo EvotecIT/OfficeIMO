@@ -44,7 +44,7 @@ try {
     )
     # Package the complete public framework graph on every host. Omitting net472
     # makes API compatibility compare its baseline against netstandard2.0 instead.
-    $packFrameworks = '--property:TargetFrameworks="netstandard2.0;net8.0;net10.0;net472"'
+    $packFrameworks = '--property:TargetFrameworks="netstandard2.0;net10.0;net472"'
     foreach ($project in $projects) {
         dotnet restore $project $packFrameworks --artifacts-path $buildPath --no-http-cache
         if ($LASTEXITCODE -ne 0) { throw "Restore failed for $project." }
@@ -66,7 +66,7 @@ try {
         'Build/PackageSmoke/OfficeIMO.Html.Document/OfficeIMO.Html.Document.PackageSmoke.csproj',
         'Build/PackageSmoke/OfficeIMO.Html/OfficeIMO.Html.PackageSmoke.csproj'
     )
-    $frameworks = if ($IsWindows) { @('net472', 'net8.0', 'net10.0') } else { @('net8.0', 'net10.0') }
+    $frameworks = @(if ($IsWindows) { 'net472', 'net10.0' } else { 'net10.0' })
     foreach ($projectPath in $consumerProjects) {
         dotnet restore $projectPath @properties --artifacts-path $buildPath --configfile $configPath --packages $packagesPath --no-http-cache --force-evaluate
         if ($LASTEXITCODE -ne 0) { throw "Packed HTML consumer restore failed for $projectPath." }

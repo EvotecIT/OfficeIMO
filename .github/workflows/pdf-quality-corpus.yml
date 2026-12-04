@@ -47,12 +47,11 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
 
       - name: Run provenance-bound scorecard
         shell: pwsh
-        run: ./Build/Test-PdfQualityCorpus.ps1 -Configuration Release -Framework net8.0 -OutputDirectory ./artifacts/pdf-quality-corpus
+        run: ./Build/Test-PdfQualityCorpus.ps1 -Configuration Release -Framework net10.0 -OutputDirectory ./artifacts/pdf-quality-corpus
 
       - name: Upload scorecard
         if: always()

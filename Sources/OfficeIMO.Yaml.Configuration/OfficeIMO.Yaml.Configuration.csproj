@@ -4,12 +4,12 @@
     <Description>YAML configuration provider for Microsoft.Extensions.Configuration, built on the OfficeIMO.Yaml engine: AddYamlFile and AddYamlStream with merge keys, aliases and positioned errors.</Description>
 
     <VersionPrefix>3.6.2</VersionPrefix>
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0;net472</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0;net472</TargetFrameworks>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
 
-    <PackageTags>yaml;yml;configuration;appsettings;options;microsoft.extensions.configuration;netstandard2.0;net8.0;net10.0;aot</PackageTags>
+    <PackageTags>yaml;yml;configuration;appsettings;options;microsoft.extensions.configuration;netstandard2.0;net10.0;aot</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <DelaySign>False</DelaySign>

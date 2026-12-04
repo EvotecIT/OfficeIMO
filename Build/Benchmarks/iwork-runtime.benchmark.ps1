@@ -1,5 +1,5 @@
 $repositoryRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
-$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.IWork.Benchmarks/bin/Release/net8.0')
+$binaryRoot = Get-BenchmarkInput BinaryRoot (Join-Path $repositoryRoot 'Sources/OfficeIMO.IWork.Benchmarks/bin/Release/net10.0')
 $factors = Get-BenchmarkInput Factors 1, 10, 100 -Int
 $measureRetainedMemory = Get-BenchmarkInput MeasureRetainedMemory $false -Bool
 $nativeCopyCase = Get-BenchmarkInput NativeCopyCase $false -Bool

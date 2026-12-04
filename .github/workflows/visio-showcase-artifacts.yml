@@ -41,7 +41,7 @@ permissions:
 
 env:
   BUILD_CONFIGURATION: Release
-  SHOWCASE_PATH: Sources/OfficeIMO.Examples/bin/Release/net8.0/Documents/Visio Showcase
+  SHOWCASE_PATH: Sources/OfficeIMO.Examples/bin/Release/net10.0/Documents/Visio Showcase
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
@@ -64,7 +64,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
 
       - name: Restore NuGet packages
@@ -76,10 +75,10 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Build examples
-        run: dotnet build Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0
+        run: dotnet build Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0
 
       - name: Generate Visio showcase and native previews
-        run: dotnet Sources/OfficeIMO.Examples/bin/Release/net8.0/OfficeIMO.Examples.dll --visio-showcase --visio-native-preview
+        run: dotnet Sources/OfficeIMO.Examples/bin/Release/net10.0/OfficeIMO.Examples.dll --visio-showcase --visio-native-preview
 
       - name: Validate showcase summary
         shell: pwsh
@@ -114,7 +113,6 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
 
       - name: Restore NuGet packages
@@ -134,10 +132,10 @@ jobs:
           }
 
       - name: Build examples
-        run: dotnet build Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net8.0
+        run: dotnet build Sources/OfficeIMO.Examples/OfficeIMO.Examples.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0
 
       - name: Generate Visio showcase and desktop previews
-        run: dotnet Sources/OfficeIMO.Examples/bin/Release/net8.0/OfficeIMO.Examples.dll --visio-showcase --visio-preview
+        run: dotnet Sources/OfficeIMO.Examples/bin/Release/net10.0/OfficeIMO.Examples.dll --visio-showcase --visio-preview
 
       - name: Validate showcase summary
         shell: pwsh

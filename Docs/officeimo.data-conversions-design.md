@@ -79,7 +79,7 @@ Why not the alternatives:
 - **Conversions inside each format** (`YamlDocument.ToJson()` in `OfficeIMO.Yaml`): this adds `System.Text.Json` to `OfficeIMO.Yaml` on old targets, breaking the YAML design's no-dependency goal. It also can't host YAML→TOML without one format package depending on another.
 - **Workflows-only routes:** this gives file conversion but no `To{Target}` model API. Workflows stays a host; the mapping lives in the hub.
 
-Namespaces follow the package (`OfficeIMO.Data.Conversions`), as `OfficeIMO.Excel.Csv` does. Targets are netstandard2.0, net8.0, net10.0 and net472, matching the engines, with `IsAotCompatible` on net8.0+. `OfficeIMO.Reader.Json` and `OfficeIMO.Reader.Xml` stay ingestion adapters; they can adopt the hub's sources later without API change.
+Namespaces follow the package (`OfficeIMO.Data.Conversions`), as `OfficeIMO.Excel.Csv` does. Targets are netstandard2.0, net10.0 and net472, matching the engines, with `IsAotCompatible` on net8.0+. `OfficeIMO.Reader.Json` and `OfficeIMO.Reader.Xml` stay ingestion adapters; they can adopt the hub's sources later without API change.
 
 ## Tree ⇄ table mapping
 

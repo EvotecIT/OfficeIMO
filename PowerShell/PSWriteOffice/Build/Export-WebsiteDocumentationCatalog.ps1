@@ -87,7 +87,7 @@ $familyDefinitions = @(
         nouns = @('OfficeHiddenData', 'OfficeDocumentProvenance', 'OfficeAccessibility')
     }
     [ordered]@{
-        id = 'printing'; title = 'Printing'; description = 'Print any document OfficeIMO can turn into PDF on a named printer queue or IPP printer, read printer capabilities, and follow or cancel jobs. Requires PowerShell 7.4 or newer.'
+        id = 'printing'; title = 'Printing'; description = 'Print any document OfficeIMO can turn into PDF on a named printer queue or IPP printer, read printer capabilities, and follow or cancel jobs. Requires PowerShell 7.6 or newer.'
         docs = '/docs/pdf/operations/'; examples = "$examplesRoot/Workflows"
         samples = @('Get-OfficePrinter', 'Send-OfficePrinter', 'Get-OfficePrintJob')
         nouns = @('OfficePrinter', 'OfficePrintJob')

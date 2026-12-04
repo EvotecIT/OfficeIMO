@@ -171,42 +171,42 @@
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Pdf.PdfRtfConversionReport.RequireNoLoss</Target>
-    <Left>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Pdf.PdfRtfConversionResult.RequireNoLoss</Target>
-    <Left>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Pdf.PdfRtfConversionResult.RequireValue</Target>
-    <Left>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Pdf.PdfRtfConversionReport.RequireNoLoss</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Pdf.PdfRtfConversionResult.RequireNoLoss</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Rtf.Pdf.PdfRtfConversionResult.RequireValue</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Rtf.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Rtf.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>

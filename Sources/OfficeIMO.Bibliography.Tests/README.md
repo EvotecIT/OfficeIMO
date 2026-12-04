@@ -1,11 +1,11 @@
 # Bibliography validation
 
-Run the normal correctness suite with `dotnet test OfficeIMO.Bibliography.Tests -c Release -f net8.0`. It exercises parsing, serialization, source fidelity, encoding, resource limits, and cancellation. The project also supports .NET 10 and Windows .NET Framework 4.7.2.
+Run the normal correctness suite with `dotnet test OfficeIMO.Bibliography.Tests -c Release -f net10.0`. It exercises parsing, serialization, source fidelity, encoding, resource limits, and cancellation. The project also supports .NET 10 and Windows .NET Framework 4.7.2.
 
 Seven resource test declarations (nine cases) use small inputs in normal runs while retaining their rejection, output, or offset assertions. To run the original large workloads with managed-allocation budgets, rebuild and run the selected cases explicitly:
 
 ```powershell
-dotnet test OfficeIMO.Bibliography.Tests -c Release -f net8.0 `
+dotnet test OfficeIMO.Bibliography.Tests -c Release -f net10.0 `
     -p:BibliographyPerformanceEvidence=true --filter "Category=Performance"
 ```
 

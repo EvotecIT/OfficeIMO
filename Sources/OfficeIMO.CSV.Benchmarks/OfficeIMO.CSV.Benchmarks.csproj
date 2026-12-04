@@ -2,19 +2,17 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <!-- Windows PowerShell 5.1 hosts PSWriteOffice and DbaClientX on .NET Framework; the lanes listed below for
          net472 measure that runtime. -->
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
 
     <LangVersion>Latest</LangVersion>
     <IsPackable>false</IsPackable>
-    <ExcelReaderBenchmarkVersion Condition="'$(TargetFramework)' == 'net8.0'">3.1.0</ExcelReaderBenchmarkVersion>
-    <ExcelReaderBenchmarkVersion Condition="'$(TargetFramework)' != 'net8.0'">7.5.0</ExcelReaderBenchmarkVersion>
+    <ExcelReaderBenchmarkVersion>7.5.0</ExcelReaderBenchmarkVersion>
     <!-- Opt-in competitor watch: -p:OfficeImoLatestCompetitors=true floats the compared libraries to their newest
-         stable NuGet versions. Restore it into its own packages and artifacts folders; net8.0 keeps the older
-         ExcelReader.NET API line its lanes are written for. -->
-    <ExcelReaderBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true' And '$(TargetFramework)' != 'net8.0'">*</ExcelReaderBenchmarkVersion>
+         stable NuGet versions. Restore it into its own packages and artifacts folders. -->
+    <ExcelReaderBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true'">*</ExcelReaderBenchmarkVersion>
     <CsvHelperBenchmarkVersion>33.1.0</CsvHelperBenchmarkVersion>
     <SepBenchmarkVersion>0.17.1</SepBenchmarkVersion>
     <SylvanCsvBenchmarkVersion>1.4.4</SylvanCsvBenchmarkVersion>

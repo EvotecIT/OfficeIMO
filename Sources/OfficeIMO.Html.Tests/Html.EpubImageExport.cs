@@ -95,6 +95,23 @@ public sealed class HtmlEpubImageExportTests {
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
     }
 
+    [Fact]
+    public void EpubImageExport_RendersInlineDataResources() {
+        byte[] package = OfficeIMO.Shared.Tests.EpubIntegrityFixtures.Package(new[] {
+            ("c", "chapter.xhtml", "application/xhtml+xml", "") },
+            "<itemref idref='c'/>", new[] {
+                ("chapter.xhtml", "<html xmlns='http://www.w3.org/1999/xhtml'><body><img src='data:image/png;base64," +
+                    Convert.ToBase64String(PixelPng) + "' width='64' height='64'/></body></html>")
+            });
+        EpubDocument book = EpubDocument.Load(new MemoryStream(package), new EpubLoadOptions { IncludeRawHtml = true });
+
+        OfficeImageExportResult result = Assert.Single(book.ToImages(OfficeImageExportFormat.Png,
+            new EpubImageExportOptions { Mode = HtmlRenderMode.Continuous }));
+
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code.Contains("rejected", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
+    }
+
     private static EpubDocument LoadBaseResourceBook(string baseHref, string imageHref, string resourcePath) {
         byte[] package = OfficeIMO.Shared.Tests.EpubIntegrityFixtures.Package(new[] {
             ("c", "chapter.xhtml", "application/xhtml+xml", ""), ("image", resourcePath, "image/png", "") },

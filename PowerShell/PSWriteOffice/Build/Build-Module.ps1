@@ -129,7 +129,7 @@ Build-Module -ModuleName 'PSWriteOffice' -Path "$PSScriptRoot/../.." -RunMode $R
         ResolveBinaryConflictsName        = 'PSWriteOffice'
         NETProjectName                    = 'PSWriteOffice'
         NETConfiguration                  = 'Release'
-        NETFramework                      = @('net8.0'; if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'net472' })
+        NETFramework                      = @('net10.0'; if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'net472' })
         NETHandleAssemblyWithSameName     = $true
         NETProjectPath                    = 'Sources\PSWriteOffice\PSWriteOffice.csproj'
         NETAssemblyLoadContext            = $true

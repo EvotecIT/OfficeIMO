@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Description>Reconstruct Excel workbooks from PDF using the first-party OfficeIMO engines.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <Company>Evotec</Company>
@@ -43,7 +43,7 @@
   </ItemGroup>
   <ItemGroup><Using Include="OfficeIMO.Excel" /></ItemGroup>
   <ItemGroup><InternalsVisibleTo Include="OfficeIMO.OpenDocument.Ods.Pdf" /></ItemGroup>
-  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'">
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <IsAotCompatible>true</IsAotCompatible>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableAotAnalyzer>true</EnableAotAnalyzer>

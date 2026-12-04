@@ -57,7 +57,7 @@ Core describes conversion routes but doesn't run them; the format packages own d
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+- Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
 - Dependencies: none. The package embeds reference data, such as Unicode tables, font metrics and codec tables, under their own notices; see the [third-party notices](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Core/THIRD-PARTY-NOTICES.md).
 - License: MIT.
 

@@ -19,7 +19,6 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - name: Verify PDF performance budgets
         shell: pwsh
@@ -27,13 +26,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           New-Item -ItemType Directory -Path artifacts/pdf-performance -Force | Out-Null
-          dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj --configuration Release --framework net8.0 -- --verify-budgets | Tee-Object artifacts/pdf-performance/budgets.txt
+          dotnet run --project Sources/OfficeIMO.Pdf.Benchmarks/OfficeIMO.Pdf.Benchmarks.csproj --configuration Release --framework net10.0 -- --verify-budgets | Tee-Object artifacts/pdf-performance/budgets.txt
       - name: Verify PDF resource measurements
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework net8.0 -p:PdfPerformanceEvidence=true --filter 'Category=Performance' --logger trx --results-directory artifacts/pdf-performance/tests
+          dotnet test Sources/OfficeIMO.Pdf.Tests/OfficeIMO.Pdf.Tests.csproj --configuration Release --framework net10.0 -p:PdfPerformanceEvidence=true --filter 'Category=Performance' --logger trx --results-directory artifacts/pdf-performance/tests
       - uses: actions/upload-artifact@v7
         if: always()
         with:

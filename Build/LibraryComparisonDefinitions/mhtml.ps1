@@ -1,4 +1,4 @@
-param([ValidateSet('net8.0', 'net10.0')] [string] $Framework = 'net10.0')
+param([ValidateSet('net10.0')] [string] $Framework = 'net10.0')
 
 # MHTML archive reading and writing against MimeKit. Each lane's output is read back through both OfficeIMO and
 # MimeKit and compared with the corpus: subject, root Content-ID and location, root HTML, and decoded resource bytes.

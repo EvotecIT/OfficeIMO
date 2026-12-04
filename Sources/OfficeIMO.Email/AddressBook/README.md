@@ -144,6 +144,6 @@ Memory tracks metadata and the active record, not total file size. Enumeration, 
 - The `OfficeIMO.Email.Store` API remains the PST/OST/OLM/EMLX mailbox owner; an OAB entry is not an `EmailDocument`.
 - Exchange/Graph directory synchronization, Outlook profile settings, autocomplete caches, search indexes, and address-book mutation are separate concerns.
 
-Targets: `netstandard2.0`, `net8.0`, `net10.0`; `net472` is included when building on Windows.
+Targets: `netstandard2.0`, `net10.0`; `net472` is included when building on Windows.
 
 The implementation ships in `OfficeIMO.Email`. External parser dependencies: none.

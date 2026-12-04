@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Description>Pinned schema and Schematron validation for OfficeIMO electronic invoices.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <Company>Evotec</Company><Authors>Przemyslaw Klys</Authors>
     <PackageTags>invoice;validation;schematron;cii;ubl;xrechnung;peppol</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>

@@ -7,7 +7,7 @@ The TIFF scans and transcripts come from the pinned Tesseract test repository re
 Run the opt-in integration lane from the repository root with Tesseract and its `eng` and `osd` models installed:
 
 ```powershell
-dotnet run --project Build/PdfQualityCorpus/OfficeIMO.PdfQualityCorpus.Tool.csproj -c Release -f net8.0 -- scan Sources/OfficeIMO.TestAssets/ScanQuality artifacts/scan-quality
+dotnet run --project Build/PdfQualityCorpus/OfficeIMO.PdfQualityCorpus.Tool.csproj -c Release -f net10.0 -- scan Sources/OfficeIMO.TestAssets/ScanQuality artifacts/scan-quality
 ```
 
 The runner verifies the original TIFF and transcript hashes before processing ten fixtures, before and after cleanup, and writes the OCR rasters, searchable PDFs, provider text, reconstructed text, and `scan-quality.json`. The report includes the manifest and measured input/truth hashes, orientation evidence, transformation reports, and managed-buffer estimates. Character error rate uses Unicode code points after NFC and whitespace normalization; word error rate uses whitespace-delimited tokens. Both retain case and punctuation, and may exceed 100% when insertions exceed the reference length.

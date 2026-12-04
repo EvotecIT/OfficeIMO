@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # Get-OfficePrinter
 ## SYNOPSIS
-Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.4 or newer.
+Lists system printer queues, or the paper sources of a named queue. Requires PowerShell 7.6 or newer.
 
 ## SYNTAX
 ### Printer (Default)

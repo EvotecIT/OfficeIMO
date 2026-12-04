@@ -73,7 +73,7 @@ Console.WriteLine(result.WebViewLink);
 
 ## Targets and license
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0`, plus `net472` on Windows.
+- Targets: `netstandard2.0`, `net10.0`, plus `net472` on Windows.
 - License: MIT.
 - Repository: [EvotecIT/OfficeIMO](https://github.com/EvotecIT/OfficeIMO)
 

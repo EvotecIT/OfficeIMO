@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <EnableOfficeIMOIWorkPackageSmoke Condition="'$(EnableOfficeIMOIWorkPackageSmoke)' == ''">false</EnableOfficeIMOIWorkPackageSmoke>
     <OfficeIMOIWorkPackageVersion Condition="'$(OfficeIMOIWorkPackageVersion)' == ''">3.4.4</OfficeIMOIWorkPackageVersion>
     <IsPackable>false</IsPackable>

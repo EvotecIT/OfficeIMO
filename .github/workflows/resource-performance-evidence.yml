@@ -43,14 +43,13 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
           global-json-file: global.json
       - name: Measure ${{ matrix.owner.name }} resource envelopes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test "${{ matrix.owner.project }}" --configuration Release --framework net8.0 "-p:${{ matrix.owner.property }}=true" --filter "Category=Performance" --logger "console;verbosity=normal" --logger trx --results-directory "artifacts/resource-performance/${{ matrix.owner.name }}"
+          dotnet test "${{ matrix.owner.project }}" --configuration Release --framework net10.0 "-p:${{ matrix.owner.property }}=true" --filter "Category=Performance" --logger "console;verbosity=normal" --logger trx --results-directory "artifacts/resource-performance/${{ matrix.owner.name }}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -278,7 +278,7 @@ JPEG 2000 (`JPXDecode`) and JBIG2 scans use the managed decoders, so no codec ru
 
 ## Targets and dependency footprint
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0` (`net472` is also included on Windows builds).
+- Targets: `netstandard2.0`, `net10.0` (`net472` is also included on Windows builds).
 - OfficeIMO dependencies: `OfficeIMO.Core`, `OfficeIMO.Ocr`, and `OfficeIMO.Pdf`.
 - Not dependencies: Reader, Tesseract, process execution, cloud SDKs, or native OCR runtimes.
 - License: MIT.

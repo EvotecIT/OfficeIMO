@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [string] $OutputDirectory,
-    [ValidateSet('net8.0', 'net10.0')]
+    [ValidateSet('net10.0')]
     [string] $Framework = 'net10.0',
     [ValidateSet('Debug', 'Release')]
     [string] $Configuration = 'Release'

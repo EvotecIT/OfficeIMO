@@ -65,7 +65,7 @@ The [weekly update fixture manifest](../../Sources/OfficeIMO.Project.Tests/Fixtu
 
 ```powershell
 $fixtures = 'Sources/OfficeIMO.Project.Tests/Fixtures/Project2024WeeklyUpdate'
-$verifier = 'Sources/OfficeIMO.Project.Verification/bin/Release/net8.0/OfficeIMO.Project.Verification.dll'
+$verifier = 'Sources/OfficeIMO.Project.Verification/bin/Release/net10.0/OfficeIMO.Project.Verification.dll'
 $scratchRoot = if ($env:EVOTEC_SCRATCH_ROOT) { $env:EVOTEC_SCRATCH_ROOT } else { [IO.Path]::GetTempPath() }
 $scratch = Join-Path $scratchRoot ('officeimo-project-weekly-' + [Guid]::NewGuid().ToString('N'))
 foreach ($shape in 'flat', 'split') {

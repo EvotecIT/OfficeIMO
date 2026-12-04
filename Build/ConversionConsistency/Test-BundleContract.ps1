@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory)][string] $BundlePath,
     [Parameter(Mandatory)][string] $OutputPath,
     [string] $PositionBundlePath,
-    [string] $ToolPath = (Join-Path $PSScriptRoot 'bin/Release/net8.0/OfficeIMO.ConversionConsistency.Tool.dll')
+    [string] $ToolPath = (Join-Path $PSScriptRoot 'bin/Release/net10.0/OfficeIMO.ConversionConsistency.Tool.dll')
 )
 
 $ErrorActionPreference = 'Stop'

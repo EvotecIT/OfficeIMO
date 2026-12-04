@@ -1,11 +1,11 @@
-# The test-only cmdlet assembly targets net8.0; native Desktop qualification uses its own supported payload.
+# The test-only cmdlet assembly targets net10.0; native Desktop qualification uses its own supported payload.
 Describe 'PowerShell 7 foundation fixture' -Skip:($PSEdition -ne 'Core') {
 BeforeAll {
     $moduleManifest = if ($env:PSWRITEOFFICE_MODULE_MANIFEST) { $env:PSWRITEOFFICE_MODULE_MANIFEST } else { Join-Path $PSScriptRoot '../PSWriteOffice.psd1' }
     Import-Module $moduleManifest -Global -ErrorAction Stop
     $binary = (Get-Command New-OfficeWord -ErrorAction Stop).ImplementingType.Assembly
     $testAssemblyPath = if ($env:PSWRITEOFFICE_FOUNDATION_TEST_ASSEMBLY) { $env:PSWRITEOFFICE_FOUNDATION_TEST_ASSEMBLY } else {
-        Join-Path $PSScriptRoot '../Sources/PSWriteOffice.Tests/bin/Debug/net8.0/PSWriteOffice.Tests.dll'
+        Join-Path $PSScriptRoot '../Sources/PSWriteOffice.Tests/bin/Debug/net10.0/PSWriteOffice.Tests.dll'
     }
     if (!(Test-Path -LiteralPath $testAssemblyPath)) { throw 'Build PSWriteOffice.Tests before running the foundation Pester tests.' }
     if ($PSEdition -eq 'Core') {

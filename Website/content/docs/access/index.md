@@ -16,7 +16,7 @@ File operations are inert: the library never executes SQL, VBA, macros, calculat
 dotnet add package OfficeIMO.Access
 ```
 
-The package targets `netstandard2.0`, `net8.0`, `net10.0` and `net472` on Windows.
+The package targets `netstandard2.0`, `net10.0` and `net472` on Windows.
 
 ## Read a native table
 

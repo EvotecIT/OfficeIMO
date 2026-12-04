@@ -42,6 +42,9 @@ internal sealed class EpubChapterResources {
         HtmlUrlPolicy policy = original.Clone();
         policy.RestrictUrlSchemes = true;
         policy.AllowedUrlSchemes.Add("epub");
+        // Restricting schemes keeps chapters off the network; it must not drop inline data the caller allowed.
+        if (original.AllowDataUrls && (!original.RestrictUrlSchemes || original.AllowedUrlSchemes.Contains("data")))
+            policy.AllowedUrlSchemes.Add("data");
         options.ResourceUrlPolicy = policy;
 
         HtmlRenderSynchronousResourceResolver? syncFallback = options.SynchronousResourceResolver;

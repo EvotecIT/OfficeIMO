@@ -86,7 +86,7 @@ var chunks = reader.Enumerate(stream, "values.yaml", new ReaderOptions {
 
 ## Targets and license
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0`.
+- Targets: `netstandard2.0`, `net10.0`.
 - License: MIT.
 
 ## Dependency footprint

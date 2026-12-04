@@ -597,7 +597,7 @@ Set `PstPassword` only when a protected PST requires checksum validation. Passwo
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0`; `net472` is included when building on Windows.
+- Targets: `netstandard2.0`, `net10.0`; `net472` is included when building on Windows.
 - External runtime parser/writer dependencies: none.
 - Direct first-party dependencies of the unified package: `OfficeIMO.Core` and `OfficeIMO.Rtf`.
 - `OfficeIMO.Email` carries Microsoft's `System.Text.Encoding.CodePages` compatibility package for legacy message

@@ -27,7 +27,7 @@ The Cabinet/MSI archive, CHM, DjVu, Publisher, XPS, Project and invoice librarie
 
 ## Publish your application
 
-Use .NET 8 or .NET 10 and enable NativeAOT in the application that consumes OfficeIMO:
+Use .NET 10 and enable NativeAOT in the application that consumes OfficeIMO:
 
 ```xml
 <PropertyGroup>

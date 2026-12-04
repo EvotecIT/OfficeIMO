@@ -1,7 +1,7 @@
 param(
     [string] $OutputDirectory = "artifacts/pdf-visual-review",
     [string] $Configuration = "Debug",
-    [string] $Framework = "net8.0",
+    [string] $Framework = "net10.0",
     [switch] $NoRestore,
     [switch] $RequireRasterizer,
     [switch] $SkipRasterBaselines

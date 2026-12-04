@@ -3,7 +3,7 @@
     <Description>Bounded offline import of notebook scripts, publishing formats, Deepnote and Zeppelin into OfficeIMO.Notebook.</Description>
     <VersionPrefix>3.6.2</VersionPrefix>
     <!-- Keep the netstandard2.0 target used by the OfficeIMO aggregate package. -->
-    <TargetFrameworks>netstandard2.0;net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' ">$(TargetFrameworks);net472</TargetFrameworks>
     <LangVersion>Latest</LangVersion>
     <IsPackable>true</IsPackable>

@@ -144,7 +144,7 @@ All integrations accept the same `IOcrEngine`; providers do not reference Reader
 
 ## Targets and license
 
-- Targets: `netstandard2.0`, `net8.0`, `net10.0` (`net472` is also included on Windows builds).
+- Targets: `netstandard2.0`, `net10.0` (`net472` is also included on Windows builds).
 - Dependencies: none.
 - License: MIT.
 

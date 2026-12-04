@@ -12,7 +12,7 @@ verified: 2026-11-14
 dotnet add package OfficeIMO.Archives
 ```
 
-Targets .NET Standard 2.0, .NET 8, .NET 10 and .NET Framework 4.7.2.
+Targets .NET Standard 2.0, .NET 10 and .NET Framework 4.7.2.
 
 ## Inspect and read members
 

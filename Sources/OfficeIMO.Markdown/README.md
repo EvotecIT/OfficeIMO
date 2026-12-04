@@ -70,7 +70,7 @@ The [compatibility matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Doc
 
 ## Targets and dependencies
 
-- Targets: `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+- Targets: `netstandard2.0` and `net10.0`, plus `net472` on Windows.
 - Dependencies: `OfficeIMO.Core`, plus `OfficeIMO.Yaml` and `OfficeIMO.Toml` for front matter. No external dependencies.
 - License: MIT.
 

@@ -9,7 +9,7 @@ $testProject = Join-Path $repoRoot 'Sources/OfficeIMO.Html.Tests/OfficeIMO.Html.
 $outputPath = Join-Path $repoRoot 'Docs/officeimo.html-support-matrix.md'
 
 if ($Check) {
-    dotnet test $testProject --framework net8.0 --filter 'FullyQualifiedName~HtmlSupportMatrix_CheckedInArtifactMatchesExecutableContracts' --no-restore -m:2
+    dotnet test $testProject --framework net10.0 --filter 'FullyQualifiedName~HtmlSupportMatrix_CheckedInArtifactMatchesExecutableContracts' --no-restore -m:2
     if ($LASTEXITCODE -ne 0) {
         throw 'The generated HTML support matrix is out of date.'
     }
@@ -21,7 +21,7 @@ $previousOutputPath = $env:OFFICEIMO_HTML_SUPPORT_MATRIX_OUTPUT
 try {
     $env:OFFICEIMO_UPDATE_HTML_SUPPORT_MATRIX = '1'
     $env:OFFICEIMO_HTML_SUPPORT_MATRIX_OUTPUT = $outputPath
-    dotnet test $testProject --framework net8.0 --filter 'FullyQualifiedName~HtmlSupportMatrix_CheckedInArtifactMatchesExecutableContracts' --no-restore -m:2
+    dotnet test $testProject --framework net10.0 --filter 'FullyQualifiedName~HtmlSupportMatrix_CheckedInArtifactMatchesExecutableContracts' --no-restore -m:2
     if ($LASTEXITCODE -ne 0) {
         throw 'Failed to generate the HTML support matrix.'
     }

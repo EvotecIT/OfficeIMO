@@ -65,7 +65,7 @@ Document-level expansion uses the current edited definitions, including optional
 
 See the [LaTeX support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.latex-support-matrix.md) for the exact boundary.
 
-Targets: `netstandard2.0`, `net8.0`, `net10.0`, and `net472` on Windows.
+Targets: `netstandard2.0`, `net10.0` and `net472` on Windows.
 
 Parsing retains compact internal token records. `LatexDocument.Tokens` and
 `LatexTokenizer.Tokenize` expose the same read-only public token contract, with

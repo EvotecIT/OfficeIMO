@@ -273,14 +273,21 @@
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.get_CaptionAlign</Target>
-    <Left>lib/net8.0/OfficeIMO.Markdown.Pdf.dll</Left>
-    <Right>lib/net8.0/OfficeIMO.Markdown.Pdf.dll</Right>
+    <Left>lib/netstandard2.0/OfficeIMO.Markdown.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Markdown.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0002</DiagnosticId>
     <Target>M:OfficeIMO.Markdown.Pdf.MarkdownPdfFigureStyle.get_CaptionAlign</Target>
-    <Left>lib/netstandard2.0/OfficeIMO.Markdown.Pdf.dll</Left>
+    <Left>lib/net8.0/OfficeIMO.Markdown.Pdf.dll</Left>
+    <Right>lib/netstandard2.0/OfficeIMO.Markdown.Pdf.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0008</DiagnosticId>
+    <Target>T:OfficeIMO.Markdown.Pdf.MarkdownPdfFrontMatterRenderMode</Target>
+    <Left>lib/net8.0/OfficeIMO.Markdown.Pdf.dll</Left>
     <Right>lib/netstandard2.0/OfficeIMO.Markdown.Pdf.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>

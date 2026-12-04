@@ -11,7 +11,7 @@ XML-only applications can use `OfficeIMO.Invoicing`; PDF-only applications can u
 dotnet add package OfficeIMO.Invoicing.Pdf
 ```
 
-Targets: .NET Standard 2.0, .NET 8, .NET 10, and .NET Framework 4.7.2.
+Targets: .NET Standard 2.0, .NET 10, and .NET Framework 4.7.2.
 No external PDF renderer or Java runtime is required to generate the documents.
 
 ## Generate a PDF and its XML from one snapshot

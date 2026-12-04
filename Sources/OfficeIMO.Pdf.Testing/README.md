@@ -10,7 +10,7 @@ Snapshot tests for PDFs. `PdfSnapshot.Verify` renders every page with OfficeIMO'
 dotnet add package OfficeIMO.Pdf.Testing
 ```
 
-Targets `netstandard2.0`, `net8.0` and `net10.0`, plus `net472` on Windows.
+Targets `netstandard2.0` and `net10.0`, plus `net472` on Windows.
 
 ## Example
 

@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net10.0</TargetFrameworks>
     <!-- .NET Framework builds only the engine lanes (EPPlus and ClosedXML), so they compare on both runtimes. -->
     <TargetFrameworks Condition="'$(OS)' == 'Windows_NT'">$(TargetFrameworks);net472</TargetFrameworks>
     <!-- Windows PowerShell 5.1 is a 64-bit process; an SDK-style .NET Framework exe would otherwise run as x86. -->
@@ -11,12 +11,10 @@
 
     <LangVersion>Latest</LangVersion>
     <IsPackable>false</IsPackable>
-    <ExcelReaderBenchmarkVersion Condition="'$(TargetFramework)' == 'net8.0'">3.1.0</ExcelReaderBenchmarkVersion>
-    <ExcelReaderBenchmarkVersion Condition="'$(TargetFramework)' != 'net8.0'">7.5.0</ExcelReaderBenchmarkVersion>
+    <ExcelReaderBenchmarkVersion>7.5.0</ExcelReaderBenchmarkVersion>
     <!-- Opt-in competitor watch: -p:OfficeImoLatestCompetitors=true floats the compared libraries to their newest
-         stable NuGet versions. Restore it into its own packages and artifacts folders; net8.0 keeps the older
-         ExcelReader.NET API line its lanes are written for. -->
-    <ExcelReaderBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true' And '$(TargetFramework)' != 'net8.0'">*</ExcelReaderBenchmarkVersion>
+         stable NuGet versions. Restore it into its own packages and artifacts folders. -->
+    <ExcelReaderBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true'">*</ExcelReaderBenchmarkVersion>
     <SylvanExcelBenchmarkVersion>0.5.8</SylvanExcelBenchmarkVersion>
     <SylvanExcelBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true'">*</SylvanExcelBenchmarkVersion>
   </PropertyGroup>
