@@ -22,6 +22,34 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void FieldCodes_AreWrittenAndRecognizedIndependentlyOfCulture() {
+            var current = CultureInfo.CurrentCulture;
+            var currentUi = CultureInfo.CurrentUICulture;
+            try {
+                CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
+                CultureInfo.CurrentUICulture = new CultureInfo("tr-TR");
+
+                var fieldTypes = new WordFieldType?[] { WordFieldType.Title, WordFieldType.FileName, WordFieldType.Hyperlink, WordFieldType.If };
+                byte[] saved;
+                using (var document = WordDocument.Create()) {
+                    document.AddField(WordFieldType.Title);
+                    document.AddField(WordFieldType.FileName);
+                    document.AddField(WordFieldType.Hyperlink, parameters: new List<string> { "\"https://example.com\"" });
+                    document.AddField(WordFieldType.If, parameters: new List<string> { "1", "=", "1", "\"Yes\"", "\"No\"" });
+                    saved = document.ToBytes();
+                }
+
+                using var reopened = WordDocument.Load(new MemoryStream(saved));
+                Assert.Equal(fieldTypes, reopened.Fields.Select(field => field.FieldType).ToArray());
+                Assert.Contains(reopened.Fields, field => field.Field.StartsWith(" TITLE ", StringComparison.Ordinal));
+                Assert.Contains(reopened.Fields, field => field.Field.StartsWith(" HYPERLINK ", StringComparison.Ordinal));
+            } finally {
+                CultureInfo.CurrentCulture = current;
+                CultureInfo.CurrentUICulture = currentUi;
+            }
+        }
+
+        [Fact]
         public void WatermarkParsing_IsCultureInvariant() {
             var current = CultureInfo.CurrentCulture;
             var currentUi = CultureInfo.CurrentUICulture;

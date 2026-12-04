@@ -723,3 +723,6 @@ static OfficeIMO.Word.WordFontResolver.ToDocumentFont(string? fontFamily) -> str
 *REMOVED*OfficeIMO.Word.WordDocument.DocumentIsValid.get -> bool
 *REMOVED*OfficeIMO.Word.WordDocument.DocumentValidationErrors.get -> System.Collections.Generic.List<OfficeIMO.OfficeOpenXmlValidationError!>!
 *REMOVED*OfficeIMO.Word.WordDocument.ValidateDocument(OfficeIMO.OfficeOpenXmlFileFormatVersion fileFormatVersion = OfficeIMO.OfficeOpenXmlFileFormatVersion.Microsoft365) -> System.Collections.Generic.List<OfficeIMO.OfficeOpenXmlValidationError!>!
+*REMOVED*OfficeIMO.Word.WordFieldType.HyperlinkIf = 23 -> OfficeIMO.Word.WordFieldType
+OfficeIMO.Word.WordFieldType.Hyperlink = 23 -> OfficeIMO.Word.WordFieldType
+OfficeIMO.Word.WordFieldType.If = 73 -> OfficeIMO.Word.WordFieldType

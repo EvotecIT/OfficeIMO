@@ -98,7 +98,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string Build() {
             var sb = new System.Text.StringBuilder();
-            sb.Append(' ').Append(FieldType.ToString().ToUpper()).Append(' ');
+            sb.Append(' ').Append(FieldType.ToString().ToUpperInvariant()).Append(' ');
             var parameters = GetParameters();
             if (parameters.Count > 0) {
                 sb.Append(string.Join(" ", parameters)).Append(' ');

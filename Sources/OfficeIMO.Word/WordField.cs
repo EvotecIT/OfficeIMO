@@ -57,8 +57,8 @@ namespace OfficeIMO.Word {
         GoToButton,
         /// <summary>GreetingLine field code.</summary>
         GreetingLine,
-        /// <summary>HyperlinkIf field code.</summary>
-        HyperlinkIf,
+        /// <summary>Hyperlink field code.</summary>
+        Hyperlink,
         /// <summary>IncludePicture field code.</summary>
         IncludePicture,
         /// <summary>IncludeText field code.</summary>
@@ -156,7 +156,9 @@ namespace OfficeIMO.Word {
         /// <summary>Formula field code, represented in Word field instructions as an equals expression.</summary>
         Formula,
         /// <summary>EQ mathematical equation field code used by legacy Word and RTF.</summary>
-        EQ
+        EQ,
+        /// <summary>If field code, which shows one of two results depending on a comparison.</summary>
+        If
     }
 
     /// <summary>

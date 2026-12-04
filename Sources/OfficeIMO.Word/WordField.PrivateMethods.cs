@@ -28,7 +28,7 @@ namespace OfficeIMO.Word {
         }
 
         private static string GenerateField(WordFieldType wordFieldType, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, List<string>? parameters = null) {
-            var fieldType = " " + wordFieldType.ToString().ToUpper() + " ";
+            var fieldType = " " + wordFieldType.ToString().ToUpperInvariant() + " ";
             var fieldFormat = string.Empty;
             if (wordFieldFormat != null) {
                 fieldFormat = @"\* " + WordFieldFormatCodec.ToInstruction(wordFieldFormat.Value) + " ";
